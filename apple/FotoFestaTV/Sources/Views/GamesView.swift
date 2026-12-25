@@ -347,6 +347,6 @@ struct MysteryGameView: View {
     /// La domanda va alla pagina della festa: i telefoni mostrano i titoli tra cui scegliere.
     private func ask() {
         guard let answer, let correct = choices.firstIndex(where: { $0.id == answer.id }) else { return }
-        phoneGame.ask(question: L("mystery.question"), choices: choices.map(\.title), correct: correct)
+        phoneGame.ask(question: L("mystery.question"), choices: choices.map(\.label), correct: correct)
     }
 }

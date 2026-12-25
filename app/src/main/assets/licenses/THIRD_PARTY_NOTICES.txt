@@ -13,20 +13,27 @@ Apache License 2.0
 - OkHttp e Okio - Copyright Square, Inc.
 - Kotlin e kotlinx.coroutines - Copyright JetBrains s.r.o. e i contributori di Kotlin
 - ZXing - Copyright ZXing authors
+- Accompanist (drawable painter) - Copyright The Android Open Source Project
 - smbj e asn-one - Copyright Jeroen van Erp (hierynomus) e contributori
 - Guava - Copyright The Guava Authors
 - Apache Commons Lang
     Apache Commons Lang
-    Copyright 2001-2015 The Apache Software Foundation
+    Copyright 2001-2025 The Apache Software Foundation
     This product includes software developed at
     The Apache Software Foundation (http://www.apache.org/).
     This product includes software from the Spring Framework,
     under the Apache License 2.0 (see: StringUtils.containsWhitespace())
 - Apache Commons IO
     Apache Commons IO
-    Copyright 2002-2020 The Apache Software Foundation
+    Copyright 2002-2025 The Apache Software Foundation
     This product includes software developed at
     The Apache Software Foundation (https://www.apache.org/).
+
+Google Play Core
+----------------
+- Play In-App Update e In-App Review (solo versione per Google Play) - Copyright Google LLC, distribuite
+  con i Play Core Software Development Kit Terms of Service
+  (https://developer.android.com/guide/playcore/license).
 
 BSD 3-Clause License
 --------------------
@@ -39,7 +46,7 @@ MIT License
 
 Bouncy Castle License (MIT)
 ---------------------------
-- Bouncy Castle Crypto (bcprov) - Copyright (c) 2000-2024 The Legion of the Bouncy Castle Inc.
+- Bouncy Castle Crypto (bcprov) - Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc.
   (https://www.bouncycastle.org)
 
 
@@ -127,7 +134,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Testo della licenza Bouncy Castle
 =====================================================================
 
-Copyright (c) 2000-2024 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org)
+Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 associated documentation files (the "Software"), to deal in the Software without restriction,

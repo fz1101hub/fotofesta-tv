@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
+import it.fotofesta.tv.guests.PartyPlay
+import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.CountdownEvent
@@ -62,6 +64,8 @@ object ScreenshotScenario {
             }
         }
     }
+
+    private val PEOPLE = listOf("Giulia", "Marco", "Alessandra e Francesca", "Sara")
 
     private class Run(private val activity: MainActivity, private val vm: FotoFestaViewModel, intent: Intent) {
         private val services = activity.appServices
@@ -207,7 +211,16 @@ object ScreenshotScenario {
                     )
                     demo()
                 }
-                else -> error("Scenario sconosciuto: $scenario")
+                else -> when {
+                    scenario.startsWith("wave_") -> wave(Destination.valueOf(scenario.removePrefix("wave_").uppercase()))
+                    scenario.startsWith("play_") -> playGame(PartyPlay.Kind.valueOf(scenario.removePrefix("play_").uppercase()))
+                    scenario.startsWith("settings_") -> {
+                        fresh()
+                        vm.setSettingsCategory(SettingsCategory.valueOf(scenario.removePrefix("settings_").uppercase()))
+                        vm.navigate(Destination.SETTINGS)
+                    }
+                    else -> error("Scenario sconosciuto: $scenario")
+                }
             }
             // Messaggi e avanzamento in sovrimpressione non devono finire nelle schermate.
             until("fine caricamento") { !it.busy }
@@ -233,6 +246,49 @@ object ScreenshotScenario {
             fresh()
             vm.useDemoAndPlay()
             until("slideshow") { it.destination == Destination.SLIDESHOW }
+        }
+
+        /** Festa piena: foto, arrivi, dediche, reazioni, scaletta, invitati attesi e quiz. Un nome è lungo apposta. */
+        private suspend fun fullParty() {
+            val setup = services.partySetup
+            setup.setName("Festa di Giulia e Marco")
+            setup.setSchedule("19:30 Aperitivo in giardino\n21:00 Cena\n23:30 Torta e brindisi")
+            setup.setGuestList(PEOPLE.joinToString("\n") + "\nNonna Pina\nZio Carlo")
+            setup.setQuiz(
+                "Dove si sono conosciuti Giulia e Marco? | A un concerto | Al mare | A scuola | In treno\n" +
+                    "Chi dei due cucina meglio? | Marco | Giulia | Nessuno dei due"
+            )
+            if (setup.state.value.kids.isEmpty()) PEOPLE.take(3).forEach { setup.addKid(it, guestPhoto(portrait = false)) }
+            party(PEOPLE)
+            val hub = services.partyHub
+            val messages = listOf("Auguri a tutti, che serata!", "Vi vogliamo un mondo di bene, ci vediamo in pista fra dieci minuti con le scarpe comode")
+            PEOPLE.forEachIndexed { index, name ->
+                val player = "telefono-prova-$index"
+                hub.handle(mapOf("type" to "arrive", "player" to player, "name" to name))
+                messages.getOrNull(index)?.let { hub.handle(mapOf("type" to "message", "player" to player, "name" to name, "text" to it)) }
+            }
+            vm.state.value.photos.firstOrNull { it.guestPhotoId != null }?.let { photo ->
+                hub.showing(photo.guestPhotoId)
+                PEOPLE.indices.forEach { hub.react("telefono-prova-$it", it, PEOPLE[it]) }
+            }
+        }
+
+        /** Una schermata delle ondate 1-12 con la festa piena. */
+        private suspend fun wave(destination: Destination) {
+            fullParty()
+            when (destination) {
+                Destination.PHONE_WALL -> vm.startPhoneWall()
+                Destination.NETWORK_CHECK -> vm.openNetworkCheck()
+                Destination.GUEST_WIFI -> vm.openGuestWifi()
+                else -> vm.navigate(destination)
+            }
+            until("schermata $destination") { it.destination == destination }
+        }
+
+        private suspend fun playGame(kind: PartyPlay.Kind) {
+            fullParty()
+            check(vm.startPlay(kind)) { "Il gioco $kind non parte" }
+            until("gioco $kind") { it.destination == Destination.PLAY }
         }
 
         /** Festa con le foto demo come raccolta e le foto mandate da [senders], una a testa. */

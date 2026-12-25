@@ -2,10 +2,11 @@
 # Schermate dell'app nell'emulatore Android TV, una per scenario (vedi
 # app/src/debug/java/it/fotofesta/tv/ScreenshotScenario.kt).
 # Uso, dalla cartella principale, con l'emulatore acceso e l'APK di debug compilato:
-#   scripts/android_screenshots.sh <lingua> <store|checks>
+#   scripts/android_screenshots.sh <lingua> <store|checks|waves>
 # "store": le schermate per Google Play a piena risoluzione (JPEG 1920x1080). "checks": tutte le
 # schermate, ridotte, comprese cartelle condivise, cartelle di rete e video dai server di
-# scripts/android_test_servers.sh. Le PNG finiscono in build/screenshots/<lingua>-<insieme>; alla fine il
+# scripts/android_test_servers.sh. "waves": le schermate delle funzioni per la festa (giochi con i
+# telefoni, spettacoli, ingresso, dispositivi) con una festa piena. Le PNG finiscono in build/screenshots/<lingua>-<insieme>; alla fine il
 # log riporta ogni schermata in JPEG base64, fra "===SHOT nome===" e "===END===". Il passo fallisce se
 # l'app si chiude da sola o se uno scenario non arriva alla sua schermata.
 set -euo pipefail
@@ -88,6 +89,19 @@ if [ "$SET" = store ]; then
   shoot who_phone 3
   shoot puzzle_game 4
   shoot mosaic 3
+elif [ "$SET" = waves ]; then
+  for screen in guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
+    shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \
+    phone_wall network_check absent artwork sound_show living_qr dream museum chapters on_this_day \
+    differences quiz_hosts quiz_kids quiz_songs devices; do
+    shoot "wave_$screen" 4
+  done
+  for game in draw_guess drawing_wall story whisper compliments missions paparazzi same_moment recreate mole capsule; do
+    shoot "play_$game" 2
+  done
+  for section in music tv screensaver privacy; do
+    shoot "settings_$section" 2
+  done
 else
   shoot home 4
   shoot slideshow 5

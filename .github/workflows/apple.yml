@@ -23,15 +23,15 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: apple
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       # App Store Connect accetta solo build fatte con Xcode 26 o successivo.
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
 
@@ -75,7 +75,7 @@ jobs:
           ditto -c -k --keepParent "build/mac/Build/Products/Release/FotoFesta TV.app" build/FotoFesta-TV-mac.zip
 
       - name: App Mac di prova
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: FotoFesta-TV-mac
           path: apple/build/FotoFesta-TV-mac.zip
@@ -100,7 +100,7 @@ jobs:
 
       - name: Carica le schermate
         if: steps.shots.outputs.run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: FotoFestaTV-screenshots
           path: apple/build/screenshots/*.png

@@ -154,8 +154,13 @@ dependencies {
     implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
     implementation("com.google.zxing:core:3.5.3")
     // Cartelle condivise (SMB 2/3) di PC e NAS, ed elenco delle condivisioni (DCE/RPC).
-    implementation("com.hierynomus:smbj:0.14.0")
+    implementation("com.hierynomus:smbj:0.15.0")
     implementation("com.rapid7.client:dcerpc:0.12.13")
+    constraints {
+        // dcerpc chiede versioni con difetti di sicurezza noti (CVE-2024-47554, CVE-2025-48924).
+        implementation("commons-io:commons-io:2.20.0")
+        implementation("org.apache.commons:commons-lang3:3.18.0")
+    }
     // Canale di FotoFesta nella schermata Home della TV; aggiornamenti solo nella versione per Google Play.
     implementation("androidx.tvprovider:tvprovider:1.0.0")
     "playImplementation"("com.google.android.play:app-update-ktx:2.1.0")

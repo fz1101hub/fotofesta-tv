@@ -121,7 +121,62 @@ extension AppModel {
                 await waitUntil { self.collectionSource == .library }
                 self.play()
             }
-        default: break
+        default:
+            guard scenario.hasPrefix("wave_") else { return }
+            openWave(String(scenario.dropFirst("wave_".count)))
+        }
+    }
+
+    /// Una schermata delle funzioni per la festa, con una festa piena: foto, arrivi, dediche, reazioni,
+    /// scaletta, invitati attesi e quiz. Un nome è lungo apposta.
+    private func openWave(_ name: String) {
+        let screens: [String: Route] = [
+            "guestbook": .guestbook, "announce": .announce, "guest_wifi": .guestWifi, "poll": .poll, "lottery": .lottery,
+            "party_games": .partyGames, "tournament": .tournament, "bets": .bets, "toast": .toast, "coins": .coins,
+            "shows": .shows, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
+            "teletext": .teletext, "sky": .sky, "stats": .stats, "door": .door, "phone_wall": .phoneWall,
+            "absent": .absent, "artwork": .artwork, "sound_show": .soundShow, "living_qr": .livingQR, "dream": .dream,
+            "museum": .museum, "chapters": .chapters, "on_this_day": .onThisDay, "differences": .differences,
+            "quiz_hosts": .quizHosts, "quiz_kids": .quizKids, "devices": .devices, "photo_booth": .photoBooth,
+            "awards": .awards, "guests": .guests, "settings": .settings, "games": .games,
+        ]
+        let people = ["Giulia", "Marco", "Alessandra e Francesca", "Sara"]
+        let pictures = ["demo_birthday", "demo_mountains", "demo_picnic", "demo_coast"].compactMap { file in
+            (Bundle.main.url(forResource: file, withExtension: "jpg")
+                ?? Bundle.main.url(forResource: file, withExtension: "jpg", subdirectory: "Demo")).flatMap { try? Data(contentsOf: $0) }
+        }
+        let setup = guests.partySetup
+        setup.setName("Festa di Giulia e Marco")
+        setup.setSchedule("19:30 Aperitivo in giardino\n21:00 Cena\n23:30 Torta e brindisi")
+        setup.setGuestList((people + ["Nonna Pina", "Zio Carlo"]).joined(separator: "\n"))
+        setup.setQuiz("""
+        Dove si sono conosciuti Giulia e Marco? | A un concerto | Al mare | A scuola | In treno
+        Chi dei due cucina meglio? | Marco | Giulia | Nessuno dei due
+        """)
+        startGuestParty()
+        Task {
+            await waitUntil { self.guests.url != nil }
+            if setup.state.kids.isEmpty {
+                for (person, picture) in zip(people.prefix(3), pictures) { _ = setup.addKid(name: person, data: picture) }
+            }
+            for (person, picture) in zip(people, pictures) { guests.addCameraPhoto(picture, sender: person) }
+            await waitUntil { self.approvedGuestCount >= pictures.count }
+            let hub = guests.partyHub
+            let messages = ["Auguri a tutti, che serata!", "Vi vogliamo un mondo di bene, ci vediamo in pista fra dieci minuti con le scarpe comode"]
+            hub.showing(photos.first { $0.sender != nil }?.id)
+            for (index, person) in people.enumerated() {
+                let player = "telefono-prova-\(index)"
+                _ = hub.arrive(player: player, name: person)
+                if index < messages.count { _ = hub.message(player: player, text: messages[index], name: person) }
+                _ = hub.react(player: player, index: index, name: person)
+            }
+            if let route = screens[name] {
+                if route == .phoneWall { guests.startPhoneWall() }
+                path = [route]
+            } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")) {
+                path = [.partyGames]
+                _ = startPlay(kind)
+            }
         }
     }
 

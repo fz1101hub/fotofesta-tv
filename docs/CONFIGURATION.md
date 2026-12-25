@@ -45,7 +45,7 @@ PHOTOS_CLIENT_SECRET=GOCSPX-...
 PHOTOS_REDIRECT_URI=https://utente.github.io/fotofesta-tv/google/
 ```
 
-10. Ricompila l’app: rilancia la CI (**Actions › Android CI › Run workflow**) o `./scripts/build.sh`. Se la TV ha già una versione installata con un'altra firma debug, disinstallala prima.
+10. Ricompila l’app con `./scripts/build.sh` o con il workflow di release (**Actions › Android release › Run workflow**): la CI normale compila senza Google Foto. Se la TV ha già una versione installata con un'altra firma debug, disinstallala prima.
 
 Senza credenziali, le build debug mostrano comunque la scheda Google Foto con un messaggio che spiega cosa manca, mentre le build di release la nascondono. Il workflow di release si ferma se mancano i secret o la variabile, salvo l'opzione "Build senza Google Foto".
 

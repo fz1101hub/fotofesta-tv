@@ -1,13 +1,13 @@
 # Risposte per Google Play Data safety e App Store Privacy
 
-Queste risposte descrivono la build attuale (Android 1.4.0, Apple TV 1.2.0). Vanno ricontrollate a ogni nuova versione e ogni volta che si aggiunge un SDK.
+Queste risposte descrivono il ramo di sviluppo attuale: Android TV, Fire TV, Apple TV e Mac con le funzioni per la festa. Vanno ricontrollate a ogni nuova versione e ogni volta che si aggiunge un SDK.
 
 ## Google Play – Sicurezza dei dati
 
 Dalla versione 1.3.0 l'app per Android TV non include più Google Cast né altri SDK che inviano dati: le dipendenze sono AndroidX, Jetpack Compose, Media3 (lettore video), Coil, OkHttp, kotlinx.coroutines, ZXing e, per le cartelle condivise, smbj, dcerpc e Bouncy Castle, che lavorano solo sul dispositivo o verso il computer scelto dall'utente. Il codice dell'app non invia nulla allo sviluppatore. Google considera "raccolti" i dati trasmessi fuori dal dispositivo; qui non ce ne sono:
 
 - **Google Foto**: le chiamate a Google partono su richiesta dell'utente per leggere il suo stesso account e mostrargli le foto scelte. Le foto passano da Google alla TV solo per essere mostrate, senza essere salvate.
-- **Foto degli invitati**: vanno dal telefono dell'invitato alla TV attraverso la rete di casa, senza passare da internet né da server dello sviluppatore. Restano sulla TV solo durante la festa (in memoria, con una cartella temporanea di riserva) e vengono cancellate alla fine. Nome facoltativo dell'invitato: mostrato sulla TV accanto alle sue foto e cancellato con esse.
+- **Foto degli invitati**: vanno dal telefono dell'invitato alla TV attraverso la rete di casa, senza passare da internet né da server dello sviluppatore. Restano sulla TV solo durante la festa (in memoria e nella cartella privata dell'app) e vengono cancellate alla fine, tranne le copie che l'organizzatore chiede: galleria, chiavetta USB, stampe e archivio ZIP scaricato dai telefoni. Nome facoltativo dell'invitato: mostrato sulla TV accanto alle sue foto e cancellato con esse.
 - **Token Google, password della Wi‑Fi** per il QR degli invitati **e password delle cartelle condivise**: cifrati sul dispositivo, mai trasmessi allo sviluppatore. La password delle cartelle condivise va solo al computer o al NAS scelto, nell'accesso SMB (NTLM), sulla rete di casa.
 - **Foto, video e musica del disco USB**: letti dal disco con i permessi di lettura di foto, video e audio, solo per mostrarli e riprodurli sulla TV. Non vengono copiati né trasmessi; sulla TV resta solo il percorso della cartella e del brano scelti.
 - **Cartelle della rete di casa** (server multimediali DLNA di NAS, router, PC): la TV cerca i server sulla rete locale e legge foto e video dal server scelto solo per mostrarli, senza copiarli e senza passare da internet. Sulla TV restano il nome della cartella e l'identificativo del server.

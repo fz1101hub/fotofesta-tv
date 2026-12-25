@@ -3,7 +3,7 @@
 **Data:** 7 settembre 2026  
 **Versione app:** 1.0.0 (`versionCode 1`)
 
-> Questo rapporto descrive la build 1.0.0. Le correzioni successive all’audit del 6 ottobre 2026 e le versioni 1.2.0 e 1.3.0 sono documentate in [AUDIT.md](AUDIT.md) e verificate dalla CI GitHub Actions. Dalla 1.3.0 Google Cast è stato rimosso e sostituito dalle foto degli invitati.
+> Questo rapporto descrive la build 1.0.0. Le versioni successive e tutti gli audit sono documentati in [AUDIT.md](AUDIT.md) e verificate dalla CI GitHub Actions. Dalla 1.3.0 Google Cast è stato rimosso e sostituito dalle foto degli invitati.
 
 ## Risultati
 
