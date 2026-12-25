@@ -67,6 +67,7 @@
     <string name="settings_google_data_body">Rimuove dalla TV l’accesso a Google Foto e l’elenco delle foto scelte.</string>
     <string name="settings_google_disconnect">Disconnetti e cancella</string>
     <string name="settings_privacy">Privacy: FotoFesta TV non contiene pubblicità e non invia nulla allo sviluppatore. Le foto USB non vengono copiate. Le foto scelte da Google non vengono copiate sulla TV: si caricano da Google durante lo slideshow e ‘Disconnetti e cancella’ revoca l’accesso. Le foto degli invitati passano solo dalla rete di casa e vengono cancellate a fine festa.</string>
+    <string name="settings_privacy_link">Informativa privacy completa: inquadra il codice con il telefono o apri %1$s</string>
     <string name="settings_ken_burns">Movimento lento</string>
     <string name="settings_ken_burns_body">Zoom e spostamento lenti su ogni foto mentre è sullo schermo.</string>
     <string name="settings_sleep_timer">Pausa automatica</string>

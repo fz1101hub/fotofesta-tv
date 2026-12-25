@@ -5,7 +5,7 @@
 default_platform(:android)
 
 AAB = "app/build/outputs/bundle/playRelease/app-play-release.aab"
-MAPPING = "app/build/outputs/mapping/release/mapping.txt"
+MAPPING = "app/build/outputs/mapping/playRelease/mapping.txt"
 
 platform :android do
   desc "Carica l'AAB firmato sulla traccia di test interno come bozza"

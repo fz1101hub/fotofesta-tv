@@ -22,7 +22,8 @@ Entrambi gli store chiedono l'URL di un'informativa privacy. App Store chiede an
 3. Annota i due URL, ad esempio `https://<sito>/` per il supporto e `https://<sito>/privacy/` per l'informativa.
 4. Scrivili al posto di `EXAMPLE`:
    - in `apple/fastlane/metadata/*/support_url.txt` e `privacy_url.txt`;
-   - in `PrivacyPolicyURL` di `apple/project.yml`: l'app Apple TV mostra l'informativa come QR nelle impostazioni, perché tvOS non apre i link.
+   - in `PrivacyPolicyURL` di `apple/project.yml`: l'app Apple TV mostra l'informativa come QR nelle impostazioni, perché tvOS non apre i link;
+   - per Android nella variabile `PRIVACY_POLICY_URL` del repository (**Settings › Secrets and variables › Actions › Variables**) o in `local.properties`: le impostazioni la mostrano come QR nella sezione Privacy.
 5. In `apple/fastlane/metadata/copyright.txt` sostituisci `[Titolare]` con il tuo nome o quello della tua attività.
 
 ### Client OAuth Google (facoltativo, serve solo per Google Foto)

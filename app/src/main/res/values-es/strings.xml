@@ -67,6 +67,7 @@
     <string name="settings_google_data_body">Elimina de la TV el acceso a Google Fotos y la lista de fotos elegidas.</string>
     <string name="settings_google_disconnect">Desconectar y borrar</string>
     <string name="settings_privacy">Privacidad: FotoFesta TV no tiene anuncios y no envía nada al desarrollador. Las fotos del USB nunca se copian. Las fotos elegidas de Google no se copian en la TV: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta.</string>
+    <string name="settings_privacy_link">Política de privacidad completa: escanea el código con el móvil o abre %1$s</string>
     <string name="settings_ken_burns">Movimiento lento</string>
     <string name="settings_ken_burns_body">Acerca y desplaza suavemente cada foto mientras está en pantalla.</string>
     <string name="settings_sleep_timer">Temporizador</string>

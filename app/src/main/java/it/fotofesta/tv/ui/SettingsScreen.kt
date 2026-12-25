@@ -37,12 +37,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import it.fotofesta.tv.BuildConfig
 import it.fotofesta.tv.R
 import it.fotofesta.tv.store.StoreHome
 import it.fotofesta.tv.tv.TvFeatures
@@ -820,6 +822,31 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (focused) OnFocusSecondary else TextSecondary,
                                 )
+                            }
+                            // La TV non ha un browser comodo: l'informativa completa si apre dal telefono.
+                            val policy = BuildConfig.PRIVACY_POLICY_URL
+                            if (policy.startsWith("https://")) {
+                                FocusSurface(
+                                    onClick = {},
+                                    modifier = Modifier.fillMaxWidth().then(toCategory),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = SurfaceDark,
+                                    focusScale = 1.015f,
+                                ) { focused ->
+                                    Row(
+                                        Modifier.padding(18.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        val text = stringResource(R.string.settings_privacy_link, policy.removePrefix("https://"))
+                                        QrCode(policy, text, Modifier.clip(RoundedCornerShape(10.dp)), size = 120.dp, padding = 8.dp)
+                                        Text(
+                                            text,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = if (focused) OnFocusSecondary else TextSecondary,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

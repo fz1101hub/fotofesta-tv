@@ -67,6 +67,7 @@
     <string name="settings_google_data_body">Entfernt den Zugriff auf Google Fotos und die Liste der ausgewählten Fotos vom Fernseher.</string>
     <string name="settings_google_disconnect">Trennen und löschen</string>
     <string name="settings_privacy">Datenschutz: FotoFesta TV enthält keine Werbung und sendet nichts an den Entwickler. USB-Fotos werden nie kopiert. Bei Google ausgewählte Fotos werden nicht auf den Fernseher kopiert, sondern während der Diashow von Google geladen; „Trennen und löschen“ widerruft den Zugriff. Gästefotos werden nur über dein Heimnetz übertragen und am Ende der Party gelöscht.</string>
+    <string name="settings_privacy_link">Vollständige Datenschutzerklärung: Scanne den Code mit dem Handy oder öffne %1$s</string>
     <string name="settings_ken_burns">Langsamer Schwenk und Zoom</string>
     <string name="settings_ken_burns_body">Zoomt und schwenkt sanft über jedes Foto, solange es angezeigt wird.</string>
     <string name="settings_sleep_timer">Sleep-Timer</string>

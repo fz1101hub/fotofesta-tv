@@ -73,6 +73,7 @@ jobs:
           PHOTOS_CLIENT_ID: ${{ secrets.PHOTOS_CLIENT_ID }}
           PHOTOS_CLIENT_SECRET: ${{ secrets.PHOTOS_CLIENT_SECRET }}
           PHOTOS_REDIRECT_URI: ${{ vars.PHOTOS_REDIRECT_URI }}
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
         run: ./gradlew --no-daemon testPlayReleaseUnitTest lintPlayRelease lintAmazonRelease bundlePlayRelease assembleAmazonRelease
 
       # jarsigner -verify termina con 0 anche su un file non firmato: si controlla il testo.
@@ -87,6 +88,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: FotoFesta-TV-release
+          # Il repository è pubblico: i file firmati restano scaricabili solo il tempo di prenderli.
+          retention-days: 3
           path: |
             app/build/outputs/bundle/playRelease/app-play-release.aab
             app/build/outputs/apk/amazon/release/app-amazon-release.apk
@@ -110,3 +113,7 @@ jobs:
           fi
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
           PLAY_JSON_KEY_FILE="$RUNNER_TEMP/play.json" bundle exec fastlane android internal
+
+      - name: Cancella chiave di firma e credenziali
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"

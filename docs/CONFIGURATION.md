@@ -35,7 +35,7 @@ Dal 31 marzo 2025 un’app di terze parti non può più leggere indiscriminatame
 7. In **Google Auth Platform › Client** premi **Crea client**, scegli il tipo **Applicazione web**, dai un nome e, sotto **URI di reindirizzamento autorizzati**, aggiungi l'indirizzo della pagina `google/` del sito (con la barra finale). Il flusso per "TV e dispositivi con input limitato" non si può usare: Google non vi ammette lo scope del Photos Picker.
 8. Copia **ID client** e **Client secret**.
 9. Inserisci i tre valori, a seconda di dove compili:
-   - **GitHub Actions** (APK della CI): nel repository, **Settings › Secrets and variables › Actions**, crea i secret `PHOTOS_CLIENT_ID` e `PHOTOS_CLIENT_SECRET` e, nella scheda **Variables**, la variabile `PHOTOS_REDIRECT_URI` con l'indirizzo della pagina `google/`. Li usano sia la CI sia il workflow di release.
+   - **GitHub Actions** (solo il workflow di release): nel repository, **Settings › Secrets and variables › Actions**, crea i secret `PHOTOS_CLIENT_ID` e `PHOTOS_CLIENT_SECRET` e, nella scheda **Variables**, la variabile `PHOTOS_REDIRECT_URI` con l'indirizzo della pagina `google/`. Li usa solo il workflow di release: la CI compila senza, perché con un repository pubblico i suoi APK li può scaricare chiunque abbia un account GitHub, e con loro il client secret. Per lo stesso motivo, con il repository pubblico, avvia la release solo quando ti serve e poi cancella l'artefatto da **Actions** (o rendi privato il repository).
    - **Computer locale**: in `local.properties`, senza aggiungere il file a Git:
 
 ```properties

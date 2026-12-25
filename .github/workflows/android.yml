@@ -35,13 +35,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Il runner include l'Android SDK. Con i secret PHOTOS_CLIENT_ID e PHOTOS_CLIENT_SECRET l'APK
-      # debug include Google Foto; senza, l'app lo segnala quando si sceglie Google Foto.
+      # Il runner include l'Android SDK. Niente credenziali Google qui: con un repository pubblico gli
+      # artefatti li scarica chiunque abbia un account GitHub, e il client secret finirebbe negli APK. Senza,
+      # l'app lo segnala quando si sceglie Google Foto; per provarlo si compila con local.properties.
       - name: Test, lint e build debug
-        env:
-          PHOTOS_CLIENT_ID: ${{ secrets.PHOTOS_CLIENT_ID }}
-          PHOTOS_CLIENT_SECRET: ${{ secrets.PHOTOS_CLIENT_SECRET }}
-          PHOTOS_REDIRECT_URI: ${{ vars.PHOTOS_REDIRECT_URI }}
         # Due versioni: Google Play (Android TV, Google TV) e Amazon Appstore (Fire TV).
         run: ./gradlew --no-daemon testPlayDebugUnitTest lintPlayDebug lintAmazonDebug assemblePlayDebug assembleAmazonDebug
 
