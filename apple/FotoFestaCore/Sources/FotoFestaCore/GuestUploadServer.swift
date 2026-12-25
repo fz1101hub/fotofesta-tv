@@ -770,8 +770,11 @@ public final class GuestUploadServer: @unchecked Sendable {
     <meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title></head>
     <body style="font:18px/1.5 system-ui,sans-serif;margin:32px 20px;background:#0b1222;color:#eef2fa">
     <h1 style="font-size:1.4rem">FotoFesta</h1>
-    <p>Questo link non è più valido: inquadra di nuovo il QR sulla TV.</p>
-    <p>This link is no longer valid: scan the QR code on the TV again.</p>
+    <p lang="it">Questo link non è più valido: inquadra di nuovo il QR sulla TV.</p>
+    <p lang="en">This link is no longer valid: scan the QR code on the TV again.</p>
+    <p lang="fr">Ce lien n’est plus valide : scannez à nouveau le QR code sur la TV.</p>
+    <p lang="es">Este enlace ya no es válido: vuelve a escanear el QR de la TV.</p>
+    <p lang="de">Dieser Link ist nicht mehr gültig: Scanne den QR-Code auf dem Fernseher erneut.</p>
     </body></html>
     """
 }

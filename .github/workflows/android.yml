@@ -83,6 +83,19 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # Pagine dei telefoni (invitati, regia, parete, Google Foto) in Chromium, con una TV finta.
+  phone-pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Prove delle pagine dei telefoni
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node scripts/test_guest_pages.js
+
   # Schermate nell'emulatore Android TV 1080p: quelle per Google Play in ogni lingua e, in italiano,
   # tutte le schermate con cartelle condivise (Samba), cartelle di rete (DLNA) e video da server di
   # prova sul runner. Fallisce se l'app si chiude da sola o se una schermata non si apre.

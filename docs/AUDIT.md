@@ -293,6 +293,27 @@ Un terzo auditor ha esaminato l'intero snapshot (351 file testuali, hash verific
 
 Verifiche: test JVM nuovi per paginazione con totale ignoto, server dimenticato, risoluzione assurda e rinnovo tardivo del token; limite dell'upload provato con la funzione reale della pagina. Lato Apple compila e testa la CI; il ciclo dei brani e il caricatore video vanno riprovati su dispositivo (USB scollegata, server che risponde 200 a `Range`).
 
+## Quarto audit indipendente (dicembre 2026, revisione `9aa3df3`)
+
+Sette revisori hanno esaminato il codice separatamente, ognuno su una copia pulita e senza conoscere le conclusioni degli altri: server e rete Android, logica e avvio Android, schermate Android, pagine dei telefoni, nucleo Swift, app Apple TV e Mac, rilascio con privacy e documenti. Ogni segnalazione è stata verificata sul codice prima di correggerla.
+
+| Area | Difetti principali | Correzione |
+| --- | --- | --- |
+| Privacy | I video mandati dai telefoni conservavano posizione GPS e modello del telefono; le foto delle fotocamere (FTP, USB) i metadati; con "Festa senza tracce" partivano comunque stampe e copie | Metadati tolti all'arrivo, foto ricodificate, stampe e copie solo per le foto in mostra e mai senza tracce |
+| Server della festa | Preparare l'album ZIP fermava gli altri telefoni; un telefono fermo teneva occupato un posto; il blocco della regia dopo PIN sbagliati valeva per tutti; dopo un riavvio cambiava la porta e il QR stampato non valeva più | Album preparato a parte e condiviso, scadenze sulle connessioni ferme, limiti per indirizzo, stessa porta dopo il riavvio |
+| Fotocamere FTP | Arresto durante un trasferimento con possibile chiusura dell'app (Apple), sessioni mai scadute, password che cambiava al ritorno nell'app | Sessioni con limiti di tempo, password stabile, ripartenza e avviso se la porta è occupata |
+| Avvio Android | Su alcune TV l'app si chiudeva appena aperta senza spiegazioni | La sessione multimediale è facoltativa e, al riavvio, l'app mostra il motivo della chiusura |
+| Telecomando | Il fuoco spariva quando un pulsante si spegneva o una riga se ne andava; risultati dei giochi più lunghi dello schermo irraggiungibili | Il fuoco passa sempre a un elemento vicino; le liste scorrono con le frecce |
+| Pagine dei telefoni | Errori silenziosi a festa finita o TV spenta; la regia diceva "Salvato" anche quando la TV rifiutava; parete ferma sui browser vecchi | Avvisi chiari, ripresa automatica della coda, conferme solo dalla TV, parete riscritta |
+| Giochi | Risposte uguali fra loro nella foto misteriosa, punti doppi ai pulsanti quiz, quiz con una sola domanda senza uscita | Risposte sempre diverse, un punto per domanda, si può ricominciare |
+| Apple TV e Mac | Moduli del Mac tagliati, cabina bloccata se la fotocamera si scollegava, foto non ancora sviluppate visibili sulla parete | Moduli con lo scorrimento, cabina che controlla la connessione, regole del rullino rispettate ovunque |
+| Rilascio | La CI di un repository pubblico metteva le credenziali Google (se configurate) in APK scaricabili da tutti; chiave di firma lasciata sul runner; Actions indicate con etichette spostabili; wrapper Gradle senza somma di controllo; commons-io e commons-lang3 con difetti noti | Credenziali solo nel workflow di release, pulizia finale e artefatto firmato per tre giorni, Actions fissate a un commit, somma del wrapper, librerie aggiornate |
+| Informativa privacy | Mancava il Mac; la versione inglese aveva meno voci di quella italiana; "solo in memoria" non era vero con "Riprendi la festa" | Informativa e testi degli store riscritti su ciò che l'app fa; su Android il QR dell'informativa nelle impostazioni |
+
+Prove aggiunte: test JVM e XCTest per ogni correzione della logica, `scripts/test_guest_pages.js` (tredici prove delle pagine dei telefoni in Chromium con una TV finta), i test delle cartelle condivise ripetuti contro un Samba vero e gli scenari delle schermate per le funzioni della festa.
+
+Restano da decidere o fare a mano: il client secret di Google dentro l'app (vedi [CONFIGURATION.md](CONFIGURATION.md)), i dati del titolare nell'informativa, le prove su dispositivi veri.
+
 ## Raccomandazioni aperte
 
 | Priorità | Raccomandazione |

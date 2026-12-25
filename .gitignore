@@ -47,3 +47,4 @@ apple/fastlane/metadata/review_information/demo_password.txt
 # Bundler locale
 vendor/bundle/
 .bundle/
+node_modules/
