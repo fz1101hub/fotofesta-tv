@@ -191,15 +191,20 @@ capture library_slideshow 14
 # Funzioni per la festa, con una festa piena preparata dallo scenario stesso.
 for screen in guests settings games guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
   shows rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
-  dream museum chapters on_this_day differences quiz_hosts quiz_kids devices photo_booth \
+  dream museum chapters on_this_day differences quiz_hosts quiz_kids devices \
   play_draw_guess play_wall play_story play_whisper play_compliments play_missions play_paparazzi play_moment \
   play_recreate play_mole play_capsule; do
   launch "wave_$screen"
   capture "wave_$screen" 9
 done
-# Mosaico per ultimo: cambia l'impostazione salvata. Dopo due cambi di foto le caselle sono piene.
+# Mosaico alla fine: cambia l'impostazione salvata. Dopo due cambi di foto le caselle sono piene.
 launch mosaic
 capture mosaic 20
+launch wave_event_frame
+capture wave_event_frame 10
+# La cabina chiede il permesso della fotocamera, e la richiesta resterebbe sopra le schermate dopo.
+launch wave_photo_booth
+capture wave_photo_booth 9
 xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
 
 for shot in "${SHOTS[@]}"; do

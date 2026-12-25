@@ -59,6 +59,37 @@ struct ShelfCardLabel: View {
     }
 }
 
+/// Contenuto delle schede piccole di "Giochi con i telefoni" e "Spettacoli": tutte alte uguali, con il
+/// titolo su due righe perché in alcune lingue è lungo.
+struct HubTileLabel: View {
+    let title: String
+    let text: String
+    let systemImage: String
+
+    #if os(tvOS)
+    private static let height: CGFloat = 226
+    #else
+    private static let height: CGFloat = 170
+    #endif
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 18) {
+            Image(systemName: systemImage)
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(Theme.highlight)
+                .frame(width: 52)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.callout.bold()).lineLimit(2)
+                Text(text).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(3)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
+    }
+}
+
 /// Etichetta piccola evidenziata, come "In uso".
 struct Badge: View {
     let text: String

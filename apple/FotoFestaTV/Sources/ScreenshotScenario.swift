@@ -173,6 +173,14 @@ extension AppModel {
             if let route = screens[name] {
                 if route == .phoneWall { guests.startPhoneWall() }
                 path = [route]
+            } else if name == "event_frame" {
+                // Slideshow con nome e logo dell'evento in alto.
+                if let logo = pictures.first { _ = setup.setLogo(logo) }
+                updateSettings {
+                    $0.layout = .single
+                    $0.frameStyle = .band
+                }
+                play()
             } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")) {
                 path = [.partyGames]
                 _ = startPlay(kind)

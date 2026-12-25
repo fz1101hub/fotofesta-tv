@@ -25,7 +25,7 @@ struct QRCodeView: View {
             }
         }
         .padding(18)
-        .background(Color.white)
+        .background(Color.white, ignoresSafeAreaEdges: [])
         .frame(width: size, height: size)
         .accessibilityLabel(Text(accessibilityLabel))
     }

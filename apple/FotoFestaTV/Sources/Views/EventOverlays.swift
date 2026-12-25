@@ -14,7 +14,8 @@ struct EventLogo: View {
     @State private var image: PlatformImage?
 
     var body: some View {
-        Group {
+        // Non un Group: finché è vuoto non comparirebbe, e il caricamento non partirebbe mai.
+        ZStack {
             if let image {
                 Image(platformImage: image).resizable().scaledToFit()
             }

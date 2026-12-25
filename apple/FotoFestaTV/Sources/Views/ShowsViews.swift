@@ -44,19 +44,7 @@ struct ShowsView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 4), spacing: 32) {
                         ForEach(tiles) { tile in
                             NavigationLink(value: tile.id) {
-                                HStack(alignment: .top, spacing: 18) {
-                                    Image(systemName: tile.systemImage)
-                                        .font(.system(size: 40, weight: .semibold))
-                                        .foregroundStyle(Theme.highlight)
-                                        .frame(width: 52)
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(tile.title).font(.headline).lineLimit(1)
-                                        Text(tile.body).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(3)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(24)
-                                .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
+                                HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
                             }
                             .cardButtonStyle()
                             // Le foto servono a tutti tranne Televideo, cielo, numeri e titoli di coda.
@@ -330,6 +318,8 @@ struct CreditsView: View {
                 }
             }
         }
+        // Tutto lo schermo: con i margini di sicurezza il nero dei titoli resterebbe un riquadro.
+        .ignoresSafeArea()
         .passiveScreen()
         .onAppear { sections = model.credits() }
     }

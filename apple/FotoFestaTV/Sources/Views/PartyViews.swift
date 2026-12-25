@@ -368,6 +368,7 @@ struct LotteryView: View {
 struct GuestbookView: View {
     @Environment(AppModel.self) private var model
 
+    // "Scarta" senza `role: .destructive`: su tvOS diventa rosso su rosso e non si legge.
     var body: some View {
         let guests = model.guests
         ZStack {
@@ -389,12 +390,12 @@ struct GuestbookView: View {
                         ForEach(guests.pendingMessages) { message in
                             MessageRow(message: message, pending: true) {
                                 Button(L("guestbook.show")) { guests.approveMessage(message) }
-                                Button(L("guestbook.discard"), role: .destructive) { guests.discardMessage(message) }
+                                Button(L("guestbook.discard")) { guests.discardMessage(message) }
                             }
                         }
                         ForEach(guests.messages.reversed()) { message in
                             MessageRow(message: message, pending: false) {
-                                Button(L("guestbook.discard"), role: .destructive) { guests.discardMessage(message) }
+                                Button(L("guestbook.discard")) { guests.discardMessage(message) }
                             }
                         }
                     }

@@ -194,7 +194,7 @@ fun SoundShowScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
             if (current != null) {
                 PhotoContent(current.first, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
             } else if (colors.isNotEmpty()) {
-                TvButton(stringResource(R.string.sound_again), { run++ })
+                TvButton(stringResource(R.string.sound_again), { run++ }, modifier = Modifier.initialFocus())
             } else {
                 Text(stringResource(R.string.sound_loading), color = TextSecondary, style = MaterialTheme.typography.titleMedium)
             }

@@ -95,19 +95,7 @@ struct PartyGamesView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 4), spacing: 32) {
                         ForEach(tiles) { tile in
                             Button(action: tile.action) {
-                                HStack(alignment: .top, spacing: 18) {
-                                    Image(systemName: tile.systemImage)
-                                        .font(.system(size: 40, weight: .semibold))
-                                        .foregroundStyle(Theme.highlight)
-                                        .frame(width: 52)
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(tile.title).font(.headline).lineLimit(1)
-                                        Text(tile.body).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(3)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(24)
-                                .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
+                                HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
                             }
                             .cardButtonStyle()
                             .disabled(!partyOn)
@@ -635,6 +623,7 @@ struct BetsView: View {
                 }
                 Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { if question != nil { game.stop() } }
     }

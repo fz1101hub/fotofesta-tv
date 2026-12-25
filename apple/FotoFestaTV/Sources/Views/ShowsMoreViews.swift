@@ -67,7 +67,7 @@ private struct NameColumn: View {
             Text(title).font(.title2.bold()).foregroundStyle(color)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 14) {
                 ForEach(Array(names.prefix(Self.shown).enumerated()), id: \.offset) { _, name in
-                    Text(name).font(.headline).lineLimit(1)
+                    Text(name).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.horizontal, 18).padding(.vertical, 10)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -102,9 +102,10 @@ struct ArtworkView: View {
                     }
                 }
                 .padding(14)
-                .background(Color(hex: 0xF4EEDF))
+                // Senza `ignoresSafeAreaEdges: []` la cornice si allungherebbe fino al bordo dello schermo.
+                .background(Color(hex: 0xF4EEDF), ignoresSafeAreaEdges: [])
                 .padding(22)
-                .background(Color(hex: 0x2A1E12))
+                .background(Color(hex: 0x2A1E12), ignoresSafeAreaEdges: [])
                 .aspectRatio(1.25, contentMode: .fit)
                 VStack(alignment: .leading, spacing: 16) {
                     Text(L("artwork.title")).font(.title2.italic())
@@ -126,6 +127,7 @@ struct SoundShowView: View {
     @State private var tracks: [(photo: Photo, color: UInt32)] = []
     @State private var index = -1
     @State private var run = 0
+    @FocusState private var againFocused: Bool
 
     var body: some View {
         let notes = PartyGames.notes(tracks.map { $0.color })
@@ -134,11 +136,15 @@ struct SoundShowView: View {
                 ZStack {
                     Color.black
                     if tracks.indices.contains(index) {
+                        // Durante la melodia non ci sono pulsanti: il fuoco sta qui, poi passa a "Suona ancora".
                         PhotoImage(photo: tracks[index].photo, fitMode: .contain, maxPixelSize: 1920, placeholder: false)
+                            .passiveScreen()
                     } else if !tracks.isEmpty {
                         Button(L("sound.again")) { run += 1 }
+                            .focused($againFocused)
+                            .onAppear { againFocused = true }
                     } else {
-                        Text(L("sound.loading")).font(.title3).foregroundStyle(Theme.secondaryText)
+                        Text(L("sound.loading")).font(.title3).foregroundStyle(Theme.secondaryText).passiveScreen()
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -205,7 +211,7 @@ struct LivingQRView: View {
                         }
                     }
                     .padding(24)
-                    .background(Color.white)
+                    .background(Color.white, ignoresSafeAreaEdges: [])
                     .aspectRatio(1, contentMode: .fit)
                 }
                 .accessibilityLabel(L("show.living_qr"))
@@ -297,9 +303,9 @@ struct MuseumView: View {
                     HStack(spacing: 56) {
                         PhotoImage(photo: photo, fitMode: .contain, maxPixelSize: 1920, placeholder: false)
                             .padding(26)
-                            .background(Color(hex: 0xF7F2E7))
+                            .background(Color(hex: 0xF7F2E7), ignoresSafeAreaEdges: [])
                             .padding(22)
-                            .background(LinearGradient(colors: [Color(hex: 0xC9A44C), Color(hex: 0x8A6A22), Color(hex: 0xE8CF7A)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .background(LinearGradient(colors: [Color(hex: 0xC9A44C), Color(hex: 0x8A6A22), Color(hex: 0xE8CF7A)], startPoint: .topLeading, endPoint: .bottomTrailing), ignoresSafeAreaEdges: [])
                             .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .id(photo.id)
