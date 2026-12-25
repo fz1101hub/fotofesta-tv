@@ -587,13 +587,13 @@ fun DoorScreen(guestUrl: String?, arrivals: List<String>, onBack: () -> Unit) {
             return@Column
         }
         val wallUrl = guestUrl.replace("/?k=", "/wall?k=")
-        Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             DoorCard(guestUrl + "&arrivo=1", stringResource(R.string.door_entrance), stringResource(R.string.door_entrance_body))
             DoorCard(wallUrl, stringResource(R.string.door_wall), stringResource(R.string.door_wall_body, wallUrl))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Kicker(quantityStringResource(R.plurals.door_arrived, arrivals.size))
                 arrivals.takeLast(DOOR_NAMES).asReversed().forEach { name ->
-                    Text(name, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1)
+                    Text(name, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -602,7 +602,7 @@ fun DoorScreen(guestUrl: String?, arrivals: List<String>, onBack: () -> Unit) {
 
 @Composable
 private fun DoorCard(url: String, title: String, body: String) {
-    Column(Modifier.width(320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         QrCode(url, title, Modifier.clip(RoundedCornerShape(16.dp)), size = 190.dp, padding = 12.dp)
         Text(title, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         Text(body, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
