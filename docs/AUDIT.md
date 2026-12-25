@@ -299,9 +299,9 @@ Sette revisori hanno esaminato il codice separatamente, ognuno su una copia puli
 
 | Area | Difetti principali | Correzione |
 | --- | --- | --- |
-| Privacy | I video mandati dai telefoni conservavano posizione GPS e modello del telefono; le foto delle fotocamere (FTP, USB) i metadati; con "Festa senza tracce" partivano comunque stampe e copie | Metadati tolti all'arrivo, foto ricodificate, stampe e copie solo per le foto in mostra e mai senza tracce |
+| Privacy | I video mandati dai telefoni conservavano posizione GPS e modello del telefono; le foto delle fotocamere (FTP, USB) i metadati; con "Festa senza tracce" partivano comunque stampe e copie | Metadati tolti all'arrivo, foto ricodificate; copie solo per le foto approvate, stampe solo per quelle in mostra, mai niente senza tracce |
 | Server della festa | Preparare l'album ZIP fermava gli altri telefoni; un telefono fermo teneva occupato un posto; il blocco della regia dopo PIN sbagliati valeva per tutti; dopo un riavvio cambiava la porta e il QR stampato non valeva più | Album preparato a parte e condiviso, scadenze sulle connessioni ferme, limiti per indirizzo, stessa porta dopo il riavvio |
-| Fotocamere FTP | Arresto durante un trasferimento con possibile chiusura dell'app (Apple), sessioni mai scadute, password che cambiava al ritorno nell'app | Sessioni con limiti di tempo, password stabile, ripartenza e avviso se la porta è occupata |
+| Fotocamere FTP | Arresto durante un trasferimento con possibile chiusura dell'app (Apple), sessioni mai scadute, password che cambiava al ritorno nell'app | Sessioni con limiti di tempo, password stabile, ripartenza e avviso se la porta è occupata; una fotocamera che si ricollega prende il posto della sua connessione persa |
 | Avvio Android | Su alcune TV l'app si chiudeva appena aperta senza spiegazioni | La sessione multimediale è facoltativa e, al riavvio, l'app mostra il motivo della chiusura |
 | Telecomando | Il fuoco spariva quando un pulsante si spegneva o una riga se ne andava; risultati dei giochi più lunghi dello schermo irraggiungibili | Il fuoco passa sempre a un elemento vicino; le liste scorrono con le frecce |
 | Pagine dei telefoni | Errori silenziosi a festa finita o TV spenta; la regia diceva "Salvato" anche quando la TV rifiutava; parete ferma sui browser vecchi | Avvisi chiari, ripresa automatica della coda, conferme solo dalla TV, parete riscritta |
@@ -310,7 +310,20 @@ Sette revisori hanno esaminato il codice separatamente, ognuno su una copia puli
 | Rilascio | La CI di un repository pubblico metteva le credenziali Google (se configurate) in APK scaricabili da tutti; chiave di firma lasciata sul runner; Actions indicate con etichette spostabili; wrapper Gradle senza somma di controllo; commons-io e commons-lang3 con difetti noti | Credenziali solo nel workflow di release, pulizia finale e artefatto firmato per tre giorni, Actions fissate a un commit, somma del wrapper, librerie aggiornate |
 | Informativa privacy | Mancava il Mac; la versione inglese aveva meno voci di quella italiana; "solo in memoria" non era vero con "Riprendi la festa" | Informativa e testi degli store riscritti su ciò che l'app fa; su Android il QR dell'informativa nelle impostazioni |
 
-Prove aggiunte: test JVM e XCTest per ogni correzione della logica, `scripts/test_guest_pages.js` (tredici prove delle pagine dei telefoni in Chromium con una TV finta), i test delle cartelle condivise ripetuti contro un Samba vero e gli scenari delle schermate per le funzioni della festa.
+Prove aggiunte: test JVM e XCTest per ogni correzione della logica, `scripts/test_guest_pages.js` (quindici prove delle pagine dei telefoni in Chromium con una TV finta), i test delle cartelle condivise ripetuti contro un Samba vero e gli scenari delle schermate per le funzioni della festa.
+
+### Revisione delle correzioni
+
+Altri due revisori hanno poi cercato regressioni nelle correzioni stesse, uno per Android e uno per Apple. Ne hanno trovate diciannove, tutte vere e tutte corrette; una ventesima l'hanno mostrata le schermate del simulatore:
+
+- su Apple TV e Mac il server della festa non partiva più all'apertura dell'app;
+- le copie di sicurezza aspettavano lo sviluppo del rullino: chiudendo la festa prima andavano perse. Ora si fanno all'approvazione, le stampe quando la foto compare;
+- la chiusura della festa aspettava le ultime copie prima di segnarla finita: con l'app chiusa in quel momento la festa riprendeva;
+- una stampante spenta fermava anche gli scontrini; un errore momentaneo di rete spegneva la ricezione dalle fotocamere;
+- con la chiavetta USB assente all'accensione, le foto della festa in corso si dividevano fra due cartelle;
+- l'azzeramento notturno poteva scattare per una correzione dell'orologio della TV.
+
+Le schermate di Android in italiano e in tedesco hanno mostrato difetti che i test non vedono: nomi ammucchiati in un angolo nel "Cielo della festa", indirizzo della parete tagliato in "Ingresso e parete", titoli delle schede troncati, un carattere diverso dal resto in alcuni titoli. Corretti.
 
 Restano da decidere o fare a mano: il client secret di Google dentro l'app (vedi [CONFIGURATION.md](CONFIGURATION.md)), i dati del titolare nell'informativa, le prove su dispositivi veri.
 
