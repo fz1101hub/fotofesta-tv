@@ -1,5 +1,7 @@
 package it.fotofesta.tv.ui
 
+import java.util.Date
+import it.fotofesta.tv.model.MysteryRound
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,15 +58,21 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
     var round by remember { mutableIntStateOf(0) }
     // Non è uno State osservato: serve solo a non riproporre subito la stessa foto.
     val lastAnswerId = remember { arrayOfNulls<String>(1) }
-    val answer = remember(round, photos) {
-        photos.filter { it.id != lastAnswerId[0] }.ifEmpty { photos }.random().also { lastAnswerId[0] = it.id }
+    val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+    // Il turno resta com'è anche se intanto arrivano foto nuove dagli invitati.
+    val current = remember(round) {
+        MysteryRound.create(photos, lastAnswerId[0], { timeFormat.format(Date(it)) })?.also { lastAnswerId[0] = it.answer.photo.id }
     }
-    val choices = remember(answer, photos) {
-        (listOf(answer) + photos.filter { it.id != answer.id }.shuffled().take(2)).shuffled()
+    if (current == null) {
+        // Tutte le foto hanno lo stesso titolo: non ci sarebbe nulla da scegliere.
+        NotEnoughPhotos(stringResource(R.string.games_mystery_title), onBack)
+        return
     }
-    var revealed by remember(round, photos) { mutableStateOf(false) }
-    var hintLevel by remember(round, photos) { mutableIntStateOf(0) }
-    var feedbackRes by remember(round, photos) { mutableIntStateOf(R.string.mystery_prompt) }
+    val answer = current.answer.photo
+    val choices = current.choices
+    var revealed by remember(round) { mutableStateOf(false) }
+    var hintLevel by remember(round) { mutableIntStateOf(0) }
+    var feedbackRes by remember(round) { mutableIntStateOf(R.string.mystery_prompt) }
     val newPhotoFocus = remember { FocusRequester() }
     // Dopo la risposta giusta le scelte si disattivano: il focus passa a "Nuova foto".
     LaunchedEffect(revealed) { if (revealed) runCatching { newPhotoFocus.requestFocus() } }
@@ -74,7 +82,7 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
     val question = stringResource(R.string.mystery_question)
     LaunchedEffect(answer, phoneMode) {
         if (!phoneMode || phones == null) return@LaunchedEffect
-        phones.game.ask(question, choices.map { it.title }, choices.indexOf(answer))
+        phones.game.ask(question, choices.map { it.label }, choices.indexOf(current.answer))
         repeat(2) {
             delay(PHONE_HINT_DELAY_MS)
             if (!revealed) hintLevel = (hintLevel + 1).coerceAtMost(2)
@@ -86,7 +94,7 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(
                 stringResource(R.string.games_mystery_title),
-                if (revealed) stringResource(R.string.mystery_solved, answer.title) else stringResource(R.string.mystery_question),
+                if (revealed) stringResource(R.string.mystery_solved, current.answer.label) else stringResource(R.string.mystery_question),
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(16.dp))
@@ -142,7 +150,7 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
             }
             if (phoneMode && phones != null) {
                 Column(Modifier.weight(.75f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-                    choices.forEach { choice -> ChoiceLabel(choice.title, highlighted = revealed && choice.id == answer.id) }
+                    choices.forEach { choice -> ChoiceLabel(choice.label, highlighted = revealed && choice == current.answer) }
                     PhonePlayPanel(phones, revealed, Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
             } else Column(Modifier.weight(.75f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
@@ -150,9 +158,9 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
                 Spacer(Modifier.padding(8.dp))
                 choices.forEach { choice ->
                     TvButton(
-                        choice.title,
+                        choice.label,
                         onClick = {
-                            if (choice.id == answer.id) {
+                            if (choice == current.answer) {
                                 revealed = true
                                 feedbackRes = R.string.mystery_correct
                             } else {
@@ -162,7 +170,7 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
                             .then(if (choice == choices.first()) Modifier.initialFocus(answer.id) else Modifier),
-                        selected = revealed && choice.id == answer.id,
+                        selected = revealed && choice == current.answer,
                         enabled = !revealed,
                     )
                 }

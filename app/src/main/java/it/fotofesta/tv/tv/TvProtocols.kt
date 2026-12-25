@@ -106,6 +106,10 @@ class BuzzerRound(private val maxTeams: Int = 4) {
     var winner: Int? = null
         private set
 
+    /** Il punto di questa domanda è già stato dato. */
+    var awarded = false
+        private set
+
     /** Squadre iscritte, in ordine di iscrizione (identificativo del dispositivo). */
     fun teams(): List<Int> = teams.toList()
 
@@ -126,18 +130,24 @@ class BuzzerRound(private val maxTeams: Int = 4) {
     /** Nuova domanda: si attende il primo che preme. */
     fun arm() {
         winner = null
+        awarded = false
         armed = true
     }
 
-    /** La risposta della squadra di turno era giusta: un punto. */
+    /** La risposta della squadra di turno era giusta: un punto, una volta sola per domanda. */
     fun award() {
-        winner?.let { scores[it] = (scores[it] ?: 0) + 1 }
+        if (awarded) return
+        winner?.let {
+            scores[it] = (scores[it] ?: 0) + 1
+            awarded = true
+        }
     }
 
     fun reset() {
         teams.clear()
         scores.clear()
         winner = null
+        awarded = false
         armed = false
     }
 }

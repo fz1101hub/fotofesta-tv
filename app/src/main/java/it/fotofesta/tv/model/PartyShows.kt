@@ -167,7 +167,14 @@ enum class PartyTemplate(val labelRes: Int, val titleRes: Int) {
     REUNION(it.fotofesta.tv.R.string.template_reunion, it.fotofesta.tv.R.string.template_title_reunion);
 
     /** Impostazioni con il modello applicato. */
-    fun apply(settings: SlideshowSettings): SlideshowSettings = when (this) {
+    fun apply(settings: SlideshowSettings): SlideshowSettings = applyTo(
+        // Il conto alla rovescia di mezzanotte arriva con Capodanno e se ne va con lui.
+        if (settings.template == NEW_YEAR && this != NEW_YEAR && settings.countdownMinutes == 0 && settings.countdownEvent == CountdownEvent.MIDNIGHT) {
+            settings.copy(countdown = false)
+        } else settings
+    )
+
+    private fun applyTo(settings: SlideshowSettings): SlideshowSettings = when (this) {
         NONE -> settings.copy(template = this)
         BIRTHDAY -> settings.copy(template = this, transition = TransitionType.ZOOM, layout = SlideshowLayout.STACK, filter = PhotoFilter.NONE, confetti = true, openingTitles = true)
         WEDDING -> settings.copy(template = this, transition = TransitionType.FADE, layout = SlideshowLayout.SINGLE, filter = PhotoFilter.WARM, confetti = false, openingTitles = true, kenBurns = true)

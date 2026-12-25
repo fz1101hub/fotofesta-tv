@@ -72,8 +72,12 @@ class TvProtocolsTest {
         assertFalse(round.press(10))
         assertEquals(20, round.winner)
         round.award()
+        // "Giusta" premuto due volte vale un punto solo.
+        round.award()
         assertEquals(1, round.score(20))
+        assertTrue(round.awarded)
         round.arm()
+        assertFalse(round.awarded)
         assertNull(round.winner)
     }
 

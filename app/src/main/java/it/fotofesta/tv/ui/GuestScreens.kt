@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -189,6 +191,7 @@ private fun Step(number: Int, text: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PartyInProgress(
     guests: GuestsUiState,
@@ -217,15 +220,26 @@ private fun PartyInProgress(
         }
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Column(
-                Modifier.fillMaxSize().padding(start = 44.dp, end = 48.dp, top = 60.dp, bottom = 27.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 40.dp, end = 48.dp, top = 52.dp, bottom = 27.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Kicker(stringResource(R.string.home_guests_title))
                 Text(stringResource(R.string.guests_party_started), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Stat(guests.shown, quantityStringResource(R.plurals.guests_stat_received, guests.shown), highlight = false)
                     if (guests.approval || guests.pending.isNotEmpty()) {
                         Stat(guests.pending.size, quantityStringResource(R.plurals.guests_stat_pending, guests.pending.size), highlight = guests.pending.isNotEmpty())
+                    }
+                    if (hostPin != null) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            // Il PIN si legge a gruppi di tre, come un codice di verifica.
+                            Text(
+                                stringResource(R.string.host_pin, hostPin.chunked(3).joinToString(" ")),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                            )
+                            Text(stringResource(R.string.host_pin_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        }
                     }
                 }
                 if (recent.isNotEmpty()) {
@@ -241,7 +255,12 @@ private fun PartyInProgress(
                         }
                     }
                 }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Con approvazione, dediche, rullino e rete della TV i pulsanti sono fino a otto: vanno a capo.
+                FlowRow(
+                    Modifier.padding(top = 4.dp, start = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     TvButton(
                         stringResource(R.string.action_start_slideshow),
                         onPlay,
@@ -275,15 +294,6 @@ private fun PartyInProgress(
                             icon = Icons.Rounded.WifiTethering,
                         )
                     }
-                }
-                if (hostPin != null) {
-                    // Il PIN si legge a gruppi di tre, come un codice di verifica.
-                    Text(
-                        stringResource(R.string.host_pin, hostPin.chunked(3).joinToString(" ")),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                    )
-                    HintText(stringResource(R.string.host_pin_hint))
                 }
             }
             EndPartyButton(onEnd, Modifier.align(Alignment.TopEnd).padding(horizontal = 48.dp, vertical = 27.dp))

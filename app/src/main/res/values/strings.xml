@@ -1050,6 +1050,7 @@
     <string name="check_title">Will the phones reach the TV?</string>
     <string name="check_subtitle">Scan the QR with a phone on the party Wi‑Fi: it\'s the only way to discover “guest” networks that isolate devices.</string>
     <string name="check_again">Check again</string>
+    <string name="check_running">Checking…</string>
     <string name="check_network">TV network</string>
     <string name="check_network_fail">The TV isn\'t on a network: connect it to the Wi‑Fi or create the TV network.</string>
     <string name="check_network_hotspot">TV network</string>

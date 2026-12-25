@@ -1,5 +1,7 @@
 package it.fotofesta.tv.ui
 
+import it.fotofesta.tv.model.FrameStyle
+import androidx.compose.ui.platform.LocalFocusManager
 import android.content.Context
 import android.media.ExifInterface
 import android.net.Uri
@@ -186,6 +188,8 @@ fun SlideshowScreen(
         if (state.settings.confetti) reactions.collect { if (it.reaction == PartyHub.Reaction.PARTY) confetti++ }
     }
 
+    val focusManager = LocalFocusManager.current
+
     fun showControls(focusBar: Boolean) {
         controlsVisible = true
         if (focusBar) focusControlsRequest++
@@ -248,7 +252,10 @@ fun SlideshowScreen(
             .onSizeChanged { viewport = it }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) interactions++
-                false
+                // TV in verticale: tra i pulsanti le frecce vanno tradotte (sulla foto le usa lo slideshow).
+                val direction = if (state.settings.portrait && !screenFocused) portraitDirection(event.nativeKeyEvent.keyCode) else null
+                if (direction != null && event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+                direction != null
             }
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -289,7 +296,7 @@ fun SlideshowScreen(
             .focusable()
     ) {
         if (photo != null && mosaic) {
-            MosaicSlide(photo, mosaicSidePhotos(state.photos, state.currentIndex, recentIds), state, Modifier.fillMaxSize())
+            MosaicSlide(photo, mosaicSidePhotos(state.photos, state.currentIndex, recentIds), state, photoAge, Modifier.fillMaxSize())
         } else if (photo != null && stack) {
             val previous = recentIds.mapNotNull { id -> state.photos.firstOrNull { it.id == id && !it.video } }
             StackSlide(photo, previous, state.settings.filter, Modifier.fillMaxSize())
@@ -385,60 +392,86 @@ fun SlideshowScreen(
             ) { ClockText() }
         }
 
-        if (state.guests.active) {
-            if (state.settings.phoneMessages) MessageBanner(state.party.messages)
-            if (state.settings.phoneReactions) ReactionsOverlay(reactions)
-            DirectorBadge(state.party.director)
-            if (state.party.undeveloped) DisposableBadge(state.party.shotsTaken)
-            QuietOverlay(state.party.quietUntilMillis)
-            AnnouncementOverlay(state.party.announcement)
-            state.photos.getOrNull(state.currentIndex)?.let(photoTag)?.let { GameTagBadge(it) }
-            state.play.treasureUrl?.let { TreasureOverlay(it) }
-            ArrivalOverlay(arrivals)
-        }
-
-        if (state.settings.countdown) CountdownOverlay(state.settings)
-
-        if (photo != null && state.settings.transition == TransitionType.ZAPPING && !state.settings.reducedMotion) {
-            ZappingOverlay(photo.id, state.currentIndex + 1)
-        }
-        if (state.settings.confetti) ConfettiOverlay(confetti)
         val partyTitle = stringResource(state.settings.template.titleRes)
-        if (state.settings.newsMode && photo != null) {
+        val news = state.settings.newsMode && photo != null
+        if (news) {
             val ticker = state.party.messages.takeLast(NEWS_MESSAGES).asReversed().map { message ->
                 message.name?.let { "$it: ${message.text}" } ?: message.text
             } + listOfNotNull(
                 state.guests.shown.takeIf { it > 0 }?.let { quantityStringResource(R.plurals.news_photos, it) },
                 state.play.coins.firstOrNull()?.let { stringResource(R.string.news_richest, it.name) },
             )
-            NewsOverlay(partyTitle, photoTag(photo) ?: photo.sender?.let { stringResource(R.string.guest_photo_from, it) }, ticker)
+            NewsOverlay(partyTitle, photoTag(photo!!) ?: photo.sender?.let { stringResource(R.string.guest_photo_from, it) }, ticker)
         }
+
+        // In alto al centro, uno sotto l'altro: conto alla rovescia, regista di turno, foto di un gioco.
+        // La cornice dell'evento mette lì il suo nome: si parte più in basso.
+        val framed = photo != null && state.settings.frameStyle != FrameStyle.NONE && (setup.brand.hasLogo || setup.brand.name.isNotBlank())
+        val countdown = if (state.settings.countdown) rememberCountdownPhase(state.settings) else CountdownPhase.Hidden
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(top = if (framed) 84.dp else 27.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            (countdown as? CountdownPhase.Showing)?.let { CountdownChip(it, state.settings.countdownEvent) }
+            if (state.guests.active) {
+                DirectorBadge(state.party.director)
+                photo?.let(photoTag)?.let { GameTagBadge(it) }
+            }
+        }
+
+        if (state.guests.active) {
+            if (state.settings.phoneMessages) MessageBanner(state.party.messages)
+            if (state.settings.phoneReactions) ReactionsOverlay(reactions)
+            if (state.party.undeveloped) DisposableBadge(state.party.shotsTaken)
+            QuietOverlay(state.party.quietUntilMillis)
+            AnnouncementOverlay(state.party.announcement)
+            state.play.treasureUrl?.let { TreasureOverlay(it) }
+            ArrivalOverlay(arrivals)
+        }
+
+        CountdownOverlay(countdown, state.settings.countdownEvent)
+
+        if (photo != null && state.settings.transition == TransitionType.ZAPPING && !state.settings.reducedMotion) {
+            ZappingOverlay(photo.id, state.currentIndex + 1)
+        }
+        if (state.settings.confetti) ConfettiOverlay(confetti)
         if (state.settings.openingTitles) OpeningTitles(partyTitle, rememberTodayText())
         if (photo != null && state.settings.rivalParty) RivalPartyOverlay(state.slideTick)
-        if (photo != null && state.settings.boredTv && state.guests.active) {
+        // Con il rullino usa e getta le foto arrivano ma non si vedono: la TV non si lamenta.
+        if (photo != null && state.settings.boredTv && state.guests.active && !state.party.undeveloped) {
             val lastGuestPhoto = remember(state.photos) { state.photos.maxOfOrNull { it.receivedAtMillis ?: 0L } ?: 0L }
             BoredTvOverlay(lastGuestPhoto, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 120.dp))
         }
         SponsorOverlay(state.slideTick, state.settings.sponsorEvery, setup.sponsors, loadSponsor)
 
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 48.dp, end = 48.dp, bottom = 32.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 48.dp, end = 48.dp, bottom = if (news) NEWS_HEIGHT else 32.dp),
         ) {
             AnimatedVisibility(
                 visible = controlsVisible || !state.isPlaying,
                 enter = fadeIn(tween(200)),
                 exit = fadeOut(tween(400)),
             ) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                val toggleLabel = stringResource(if (state.isPlaying) R.string.slideshow_pause else R.string.slideshow_resume)
+                val toggleIcon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
+                // In verticale la riga è larga la metà: solo icone.
+                if (state.settings.portrait) Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvIconButton(stringResource(R.string.action_back), onBack, Icons.AutoMirrored.Rounded.ArrowBack)
+                    TvIconButton(stringResource(R.string.slideshow_previous), onPrevious, Icons.Rounded.SkipPrevious)
+                    TvIconButton(toggleLabel, onToggle, toggleIcon, modifier = Modifier.focusRequester(playFocus))
+                    TvIconButton(stringResource(R.string.slideshow_next), onNext, Icons.Rounded.SkipNext)
+                    TvIconButton(stringResource(R.string.action_settings), onSettings, Icons.Rounded.Settings)
+                } else Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
                     Spacer(Modifier.width(12.dp))
                     TvIconButton(stringResource(R.string.slideshow_previous), onPrevious, Icons.Rounded.SkipPrevious)
                     Spacer(Modifier.width(12.dp))
                     TvButton(
-                        if (state.isPlaying) stringResource(R.string.slideshow_pause) else stringResource(R.string.slideshow_resume),
+                        toggleLabel,
                         onToggle,
                         modifier = Modifier.focusRequester(playFocus),
-                        icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        icon = toggleIcon,
                     )
                     Spacer(Modifier.width(12.dp))
                     TvIconButton(stringResource(R.string.slideshow_next), onNext, Icons.Rounded.SkipNext)
@@ -446,7 +479,8 @@ fun SlideshowScreen(
                     TvButton(stringResource(R.string.action_settings), onSettings, icon = Icons.Rounded.Settings)
                 }
             }
-            if (photo != null) {
+            // Con il TG il titolo della foto è già nella fascia rossa.
+            if (photo != null && !news) {
                 Caption(photo, state)
                 // La barra misura il tempo di una foto; un video dura quanto dura.
                 if (!photo.video) {
@@ -458,12 +492,9 @@ fun SlideshowScreen(
     }
 }
 
-/**
- * Conto alla rovescia: nell'ultima ora un'etichetta in alto al centro, negli ultimi secondi numeri
- * grandi a tutto schermo, poi il messaggio del momento.
- */
+/** A che punto è il conto alla rovescia, aggiornato a ogni secondo. */
 @Composable
-private fun BoxScope.CountdownOverlay(settings: SlideshowSettings) {
+private fun rememberCountdownPhase(settings: SlideshowSettings): CountdownPhase {
     val phase by produceState<CountdownPhase>(CountdownPhase.Hidden, settings.countdownMinutes) {
         while (true) {
             val now = System.currentTimeMillis()
@@ -472,24 +503,33 @@ private fun BoxScope.CountdownOverlay(settings: SlideshowSettings) {
             delay(1_000 - now % 1_000)
         }
     }
-    val event = settings.countdownEvent
+    return phase
+}
+
+/** Nell'ultima ora: un'etichetta con il tempo che manca. */
+@Composable
+private fun CountdownChip(phase: CountdownPhase.Showing, event: CountdownEvent) {
+    Row(
+        Modifier
+            .background(Background.copy(alpha = .72f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(event.icon, contentDescription = null, tint = Accent, modifier = Modifier.size(22.dp))
+        Text(
+            stringResource(R.string.countdown_in, stringResource(event.labelRes), Countdown.format(phase.seconds)),
+            style = MaterialTheme.typography.titleMedium,
+            color = TextPrimary,
+        )
+    }
+}
+
+/** Negli ultimi secondi numeri grandi a tutto schermo, poi il messaggio del momento. */
+@Composable
+private fun BoxScope.CountdownOverlay(phase: CountdownPhase, event: CountdownEvent) {
     when (val current = phase) {
-        CountdownPhase.Hidden -> Unit
-        is CountdownPhase.Showing -> Row(
-            Modifier.align(Alignment.TopCenter)
-                .padding(vertical = 27.dp)
-                .background(Background.copy(alpha = .72f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(event.icon, contentDescription = null, tint = Accent, modifier = Modifier.size(22.dp))
-            Text(
-                stringResource(R.string.countdown_in, stringResource(event.labelRes), Countdown.format(current.seconds)),
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-            )
-        }
+        CountdownPhase.Hidden, is CountdownPhase.Showing -> Unit
         is CountdownPhase.Final -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)), contentAlignment = Alignment.Center) {
             Text(
                 current.seconds.toString(),
@@ -523,7 +563,7 @@ private const val MOSAIC_HISTORY = 6
 
 /** Mosaico: la foto attuale in grande a sinistra, accanto in colonna le ultime mostrate. */
 @Composable
-private fun MosaicSlide(photo: PhotoItem, side: List<PhotoItem>, state: AppState, modifier: Modifier = Modifier) {
+private fun MosaicSlide(photo: PhotoItem, side: List<PhotoItem>, state: AppState, photoAge: (PhotoItem) -> Float, modifier: Modifier = Modifier) {
     val motion = !state.settings.reducedMotion
     Row(modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AnimatedContent(
@@ -539,7 +579,7 @@ private fun MosaicSlide(photo: PhotoItem, side: List<PhotoItem>, state: AppState
                 state.settings,
                 playing = state.isPlaying,
                 durationMillis = state.settings.intervalSeconds * 1_000 + 800,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().aging(photoAge(item)).photoFilter(state.settings.filter),
             )
         }
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -552,7 +592,13 @@ private fun MosaicSlide(photo: PhotoItem, side: List<PhotoItem>, state: AppState
                     label = "mosaicSide$index",
                     modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)),
                 ) { tile ->
-                    PhotoContent(tile, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
+                    PhotoContent(
+                        tile,
+                        FitMode.CROP,
+                        Modifier.fillMaxSize().aging(photoAge(tile)).photoFilter(state.settings.filter),
+                        contentDescription = null,
+                        placeholder = false,
+                    )
                 }
             }
         }

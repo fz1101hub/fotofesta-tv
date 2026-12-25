@@ -1094,6 +1094,7 @@
     <string name="check_title">¿Llegarán los móviles a la TV?</string>
     <string name="check_subtitle">Escanea el QR con un móvil en la Wi‑Fi de la fiesta: es la única forma de descubrir las redes «de invitados» que aíslan los dispositivos.</string>
     <string name="check_again">Volver a comprobar</string>
+    <string name="check_running">Comprobando…</string>
     <string name="check_network">Red de la TV</string>
     <string name="check_network_fail">La TV no está conectada: conéctala a la Wi‑Fi o crea la red de la TV.</string>
     <string name="check_network_hotspot">Red de la TV</string>

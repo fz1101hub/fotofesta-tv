@@ -354,6 +354,8 @@ fun PhotoMosaicScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
 // Titoli di coda
 // ---------------------------------------------------------------------------------------------
 
+private const val CREDITS_PAGE_MS = 6_000L
+
 /** Titoli di coda della festa, che scorrono come al cinema. */
 @Composable
 fun CreditsScreen(title: String, sections: List<PartyShows.CreditSection>, music: String?, onBack: () -> Unit) {
@@ -361,7 +363,14 @@ fun CreditsScreen(title: String, sections: List<PartyShows.CreditSection>, music
     val reduced = LocalReducedMotion.current
     LaunchedEffect(sections, reduced) {
         delay(600)
-        while (!reduced) {
+        // Con "Riduci movimento" i titoli non scorrono: si voltano come pagine.
+        var top = 0
+        while (reduced) {
+            scroll.scrollTo(top)
+            delay(CREDITS_PAGE_MS)
+            top = if (top >= scroll.maxValue) 0 else (top + scroll.viewportSize * 3 / 4).coerceAtMost(scroll.maxValue)
+        }
+        while (true) {
             scroll.scrollTo(0)
             delay(1_500)
             val distance = scroll.maxValue
@@ -413,6 +422,10 @@ private val TeletextGreen = Color(0xFF00FF00)
 private val TeletextRed = Color(0xFFFF0000)
 private val TeletextMagenta = Color(0xFFFF00FF)
 
+// Quante righe stanno sopra i tasti colorati: le dediche ne prendono due.
+private const val TELETEXT_NEWS = 4
+private const val TELETEXT_RANKS = 6
+
 /** Pagina 888 del Televideo della festa: notizie, classifica e numeri, con le sottopagine che girano. */
 @Composable
 fun TeletextScreen(title: String, messages: List<PartyHub.Message>, coins: List<PartyPlay.Coins>, stats: PartyShows.Stats, onBack: () -> Unit) {
@@ -443,7 +456,7 @@ fun TeletextScreen(title: String, messages: List<PartyHub.Message>, coins: List<
             )
             when (page) {
                 0 -> if (messages.isEmpty()) Text(stringResource(R.string.teletext_no_news), style = mono, color = TeletextCyan)
-                else messages.takeLast(8).asReversed().forEachIndexed { index, message ->
+                else messages.takeLast(TELETEXT_NEWS).asReversed().forEachIndexed { index, message ->
                     Text(
                         (message.name?.uppercase()?.let { "$it: " } ?: "") + message.text,
                         style = mono,
@@ -453,7 +466,7 @@ fun TeletextScreen(title: String, messages: List<PartyHub.Message>, coins: List<
                     )
                 }
                 1 -> if (coins.isEmpty()) Text(stringResource(R.string.coins_empty), style = mono, color = TeletextCyan)
-                else coins.take(9).forEachIndexed { index, entry ->
+                else coins.take(TELETEXT_RANKS).forEachIndexed { index, entry ->
                     Row(Modifier.fillMaxWidth()) {
                         Text("${index + 1}.", style = mono, color = TeletextYellow, modifier = Modifier.width(80.dp))
                         Text(entry.name.uppercase(), style = mono, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,5 +1,8 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -228,7 +231,10 @@ fun LivingQrScreen(url: String?, photos: List<PhotoItem>, onBack: () -> Unit) {
             }.getOrNull()
         }
     }
-    val pulse by rememberInfiniteTransition(label = "qr").animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = LinearEasing), RepeatMode.Restart), label = "pulse")
+    val pulse = if (LocalReducedMotion.current) 0f else {
+        val moving by rememberInfiniteTransition(label = "qr").animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = LinearEasing), RepeatMode.Restart), label = "pulse")
+        moving
+    }
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ShowHeader(stringResource(R.string.show_living_qr), stringResource(R.string.show_living_qr_body), onBack)
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -267,33 +273,52 @@ private fun darkened(color: Int, maxLuminance: Float): Color {
 @Composable
 fun DreamScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
     val stills = remember { photos.filterNot { it.video }.shuffled() }
+    val reduced = LocalReducedMotion.current
+    var previous by remember { mutableIntStateOf(0) }
     var index by remember { mutableIntStateOf(0) }
-    LaunchedEffect(stills.size) {
+    // La foto nuova compare piano sopra la precedente, che resta sotto fino alla fine.
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(stills.size, reduced) {
         while (stills.size > 1) {
             delay(DREAM_STEP_MS)
+            fade.snapTo(if (reduced) 1f else 0f)
+            previous = index
             index = (index + 1) % stills.size
+            if (!reduced) fade.animateTo(1f, tween(DREAM_FADE_MS, easing = LinearEasing))
         }
     }
-    val drift by rememberInfiniteTransition(label = "dream").animateFloat(0f, 1f, infiniteRepeatable(tween(DREAM_STEP_MS.toInt() * 2, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
+    val drift = if (reduced) .5f else {
+        val moving by rememberInfiniteTransition(label = "dream").animateFloat(0f, 1f, infiniteRepeatable(tween(DREAM_STEP_MS.toInt() * 2, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
+        moving
+    }
     Box(Modifier.fillMaxSize().background(Color(0xFF07060F))) {
         if (stills.isEmpty()) {
             ShowHeader(stringResource(R.string.show_dream), stringResource(R.string.slideshow_empty), onBack)
             return@Box
         }
-        listOf(index, (index + 1) % stills.size).forEachIndexed { layer, i ->
-            PhotoContent(
-                stills[i],
-                FitMode.CROP,
-                Modifier.fillMaxSize().graphicsLayer {
-                    alpha = if (layer == 0) 1f - drift * 0.6f else drift * 0.6f
-                    scaleX = 1.08f + drift * 0.06f
-                    scaleY = 1.08f + drift * 0.06f
-                    translationX = (drift - 0.5f) * 60f * (if (layer == 0) 1 else -1)
-                },
-                contentDescription = null,
-                placeholder = false,
-            )
+        // La prossima è già lì, trasparente, così è pronta quando tocca a lei.
+        val next = (index + 1) % stills.size
+        listOf(previous, index, next).distinct().forEach { i ->
+            key(stills[i].id) {
+                PhotoContent(
+                    stills[i],
+                    FitMode.CROP,
+                    Modifier.fillMaxSize().zIndex(if (i == index) 1f else 0f).graphicsLayer {
+                        alpha = when (i) {
+                            index -> fade.value
+                            previous -> 1f
+                            else -> 0f
+                        }
+                        scaleX = 1.08f + drift * 0.06f
+                        scaleY = 1.08f + drift * 0.06f
+                        translationX = (drift - 0.5f) * 60f * (if (i % 2 == 0) 1 else -1)
+                    },
+                    contentDescription = null,
+                    placeholder = false,
+                )
+            }
         }
+        Box(Modifier.fillMaxSize().zIndex(2f)) {
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.Transparent, Color(0xCC1A0B2E)), radius = 1400f)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x338B6CFF), Color(0x33FF4F9A)))))
         Text(
@@ -304,6 +329,7 @@ fun DreamScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
         )
         Box(Modifier.align(Alignment.TopEnd).padding(horizontal = 48.dp, vertical = 27.dp)) {
             TvButton(stringResource(R.string.action_back), onBack, modifier = Modifier.initialFocus(), ghost = true)
+        }
         }
     }
 }
@@ -546,8 +572,10 @@ fun QuizScreen(
 ) {
     var index by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
+    // Con una domanda sola l'indice non cambia ricominciando: conta anche il giro.
+    var turn by remember { mutableIntStateOf(0) }
     val item = items.getOrNull(index)
-    LaunchedEffect(index, phones) {
+    LaunchedEffect(turn, phones) {
         revealed = false
         if (item == null) return@LaunchedEffect
         phones?.game?.ask(item.question, item.choices, item.correct)
@@ -567,6 +595,7 @@ fun QuizScreen(
                             phones?.game?.reveal()
                         } else {
                             index = if (index + 1 < items.size) index + 1 else 0
+                            turn++
                         }
                     },
                     modifier = Modifier.initialFocus(),
@@ -602,7 +631,10 @@ fun QuizScreen(
 /** Barre che saltano mentre suona il brano da indovinare. */
 @Composable
 private fun MusicBars(modifier: Modifier) {
-    val time by rememberInfiniteTransition(label = "bars").animateFloat(0f, 1f, infiniteRepeatable(tween(1_200, easing = LinearEasing)), label = "t")
+    val time = if (LocalReducedMotion.current) 0f else {
+        val moving by rememberInfiniteTransition(label = "bars").animateFloat(0f, 1f, infiniteRepeatable(tween(1_200, easing = LinearEasing)), label = "t")
+        moving
+    }
     Canvas(modifier) {
         val bars = 24
         val width = size.width / bars
@@ -618,6 +650,7 @@ private const val MAX_SOUND_PHOTOS = 40
 private const val MAX_MUSEUM = 40
 private const val MAX_CHAPTER_PHOTOS = 12
 private const val DREAM_STEP_MS = 7_000L
+private const val DREAM_FADE_MS = 2_600
 private const val MUSEUM_STEP_MS = 9_000L
 private const val CHAPTER_TITLE_MS = 3_500L
 private const val CHAPTER_PHOTO_MS = 4_000L

@@ -1,5 +1,7 @@
 package it.fotofesta.tv.ui
 
+import android.view.KeyEvent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -119,7 +121,11 @@ fun Modifier.photoFilter(filter: PhotoFilter): Modifier {
     }
 }
 
-/** Zapping: mezzo secondo di "neve" e il numero del canale a ogni cambio di foto. */
+/**
+ * Zapping: mezzo secondo di "neve" e il numero del canale a ogni cambio di foto. La neve è un solo
+ * disegno fermo e poco contrastato: rifatta a ogni fotogramma sfarfallerebbe a tutto schermo, un
+ * rischio per chi soffre di epilessia fotosensibile.
+ */
 @Composable
 fun BoxScope.ZappingOverlay(key: Any?, channel: Int) {
     var visible by remember { mutableStateOf(false) }
@@ -129,20 +135,14 @@ fun BoxScope.ZappingOverlay(key: Any?, channel: Int) {
         visible = false
     }
     if (!visible) return
-    val frame by produceState(0, key) {
-        while (true) {
-            delay(60)
-            value = value + 1
-        }
-    }
     Canvas(Modifier.fillMaxSize()) {
-        val random = Random(frame)
+        val random = Random(key.hashCode())
         val cell = 12.dp.toPx()
         var y = 0f
         while (y < size.height) {
             var x = 0f
             while (x < size.width) {
-                val gray = random.nextFloat()
+                val gray = .24f + random.nextFloat() * .22f
                 drawRect(Color(gray, gray, gray), Offset(x, y), Size(cell, cell))
                 x += cell
             }
@@ -189,33 +189,34 @@ fun BoxScope.ConfettiOverlay(trigger: Int) {
 }
 
 /**
- * TG della festa: logo e ora in alto, titolo della foto nella fascia rossa in basso e le notizie
- * (dediche, numeri della festa) che scorrono.
+ * TG della festa: in basso il logo, il titolo della foto nella fascia rossa e le notizie (dediche,
+ * numeri della festa) che scorrono. Sta tutto in basso perché in alto ci sono QR, ora e avvisi.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BoxScope.NewsOverlay(title: String, headline: String?, ticker: List<String>) {
-    Row(
-        Modifier.align(Alignment.TopStart).padding(36.dp)
-            .background(Color(0xFFC62828), RoundedCornerShape(8.dp))
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.news_logo), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = Color.White)
-        Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 30.dp)) {
-        Row(Modifier.padding(start = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(start = 48.dp, bottom = 8.dp)
+                .background(Color(0xFFC62828), RoundedCornerShape(8.dp))
+                .padding(horizontal = 14.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.news_logo), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = Color.White)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.news_breaking),
                 Modifier.background(Color(0xFFC62828)).padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
                 color = Color.White,
+                maxLines = 1,
             )
             Text(
                 headline ?: title,
-                Modifier.background(Color.White).padding(horizontal = 18.dp, vertical = 8.dp),
+                Modifier.weight(1f, fill = false).background(Color.White).padding(horizontal = 18.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = Color(0xFF111111),
                 maxLines = 1,
@@ -223,16 +224,31 @@ fun BoxScope.NewsOverlay(title: String, headline: String?, ticker: List<String>)
             )
         }
         if (ticker.isNotEmpty()) {
+            // Con "Riduci movimento" le notizie non scorrono: si alternano una alla volta.
+            val reduced = LocalReducedMotion.current
+            val turn by produceState(0, reduced) {
+                while (reduced) {
+                    delay(NEWS_TURN_MS)
+                    value++
+                }
+            }
             Text(
-                ticker.joinToString("   •   "),
-                Modifier.fillMaxWidth().background(Color(0xE6101420)).padding(vertical = 8.dp).basicMarquee(iterations = Int.MAX_VALUE),
+                if (reduced) ticker[turn % ticker.size] else ticker.joinToString("   •   "),
+                Modifier.fillMaxWidth().background(Color(0xE6101420))
+                    .padding(horizontal = if (reduced) 48.dp else 0.dp, vertical = 8.dp)
+                    .then(if (reduced) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)),
                 style = MaterialTheme.typography.titleSmall,
                 color = Color.White,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+/** Spazio in basso occupato dal TG: comandi e avvisi dello slideshow stanno sopra. */
+val NEWS_HEIGHT = 156.dp
+private const val NEWS_TURN_MS = 6_000L
 
 /** Sigla d'apertura: il titolo della festa per qualche secondo, quando parte lo slideshow. */
 @Composable
@@ -268,10 +284,12 @@ fun BoxScope.OpeningTitles(title: String, subtitle: String) {
 /** Pila di polaroid: la foto nuova cade sopra le precedenti, ognuna un po' storta. */
 @Composable
 fun StackSlide(photo: PhotoItem, previous: List<PhotoItem>, filter: PhotoFilter, modifier: Modifier = Modifier) {
+    val reduced = LocalReducedMotion.current
     Box(modifier.background(Color(0xFF1B1410)), contentAlignment = Alignment.Center) {
         (previous.take(STACK_DEPTH).asReversed() + photo).forEach { item ->
             key(item.id) {
-                val drop = remember { Animatable(if (item.id == photo.id) 0f else 1f) }
+                // Con "Riduci movimento" la foto è già al suo posto.
+                val drop = remember { Animatable(if (item.id == photo.id && !reduced) 0f else 1f) }
                 LaunchedEffect(Unit) { drop.animateTo(1f, tween(650)) }
                 val angle = ((abs(item.id.hashCode()) % 15) - 7).toFloat()
                 Box(
@@ -312,6 +330,18 @@ fun PortraitFrame(enabled: Boolean, content: @Composable () -> Unit) {
             placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) { rotationZ = 90f }
         }
     }
+}
+
+/**
+ * Con la TV in verticale il contenuto è ruotato di 90° in senso orario, ma Compose cerca la voce
+ * vicina nelle coordinate dello schermo: la "destra" di chi guarda è il "giù" dello schermo, e così via.
+ */
+fun portraitDirection(keyCode: Int): FocusDirection? = when (keyCode) {
+    KeyEvent.KEYCODE_DPAD_RIGHT -> FocusDirection.Down
+    KeyEvent.KEYCODE_DPAD_DOWN -> FocusDirection.Left
+    KeyEvent.KEYCODE_DPAD_LEFT -> FocusDirection.Up
+    KeyEvent.KEYCODE_DPAD_UP -> FocusDirection.Right
+    else -> null
 }
 
 /** Data di oggi per la sigla ("sabato 24 ottobre 2026"). */

@@ -1049,6 +1049,7 @@
     <string name="check_title">Erreichen die Handys den Fernseher?</string>
     <string name="check_subtitle">Scanne den QR-Code mit einem Handy im Party-WLAN: Nur so erkennst du Gästenetze, die Geräte voneinander trennen.</string>
     <string name="check_again">Erneut prüfen</string>
+    <string name="check_running">Wird geprüft…</string>
     <string name="check_network">Netzwerk des Fernsehers</string>
     <string name="check_network_fail">Der Fernseher ist nicht verbunden: Verbinde ihn mit dem WLAN oder erstelle das Netz des Fernsehers.</string>
     <string name="check_network_hotspot">Netz des Fernsehers</string>

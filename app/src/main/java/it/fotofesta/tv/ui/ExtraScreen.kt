@@ -155,11 +155,13 @@ private fun ExtraScreenSetup(client: ExtraScreenClient, onConnected: (ExtraScree
         }
         val chosen = target
         if (chosen == null) {
+            // Il fuoco si sposta da solo una volta: sulla prima festa trovata, se non si sta già scrivendo.
+            val searching = remember { found.isEmpty() }
             Kicker(stringResource(R.string.extra_found))
             if (found.isEmpty()) HintText(stringResource(R.string.extra_searching))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 found.take(4).forEachIndexed { index, party ->
-                    TvButton(party.name, { choose(party) }, modifier = if (index == 0) Modifier.initialFocus(found.size) else Modifier, icon = Icons.Rounded.Tv, enabled = !busy)
+                    TvButton(party.name, { choose(party) }, modifier = if (index == 0 && address.isBlank()) Modifier.initialFocus() else Modifier, icon = Icons.Rounded.Tv, enabled = !busy)
                 }
             }
             Row(Modifier.widthIn(max = 760.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -170,7 +172,7 @@ private fun ExtraScreenSetup(client: ExtraScreenClient, onConnected: (ExtraScree
                     placeholder = "192.168.1.20",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { if (address.isNotBlank()) target = ExtraScreenClient.base(address) }),
-                    modifier = Modifier.weight(1f).then(if (found.isEmpty()) Modifier.initialFocus() else Modifier),
+                    modifier = Modifier.weight(1f).then(if (searching) Modifier.initialFocus() else Modifier),
                 )
                 TvButton(stringResource(R.string.extra_use_address), { if (address.isNotBlank()) target = ExtraScreenClient.base(address) }, icon = Icons.Rounded.Link)
             }

@@ -1,5 +1,7 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -89,6 +91,14 @@ fun BuzzerScreen(onBack: () -> Unit) {
     fun changed() {
         revision++
     }
+    // "Giusta" e "Sbagliata" si spengono dopo l'uso: il fuoco torna su "Via!", altrimenti la
+    // schermata non riceverebbe più i tasti delle squadre.
+    var decisions by remember { mutableIntStateOf(0) }
+    fun decide(action: () -> Unit) {
+        action()
+        changed()
+        decisions++
+    }
 
     Column(
         Modifier.fillMaxSize().background(Background)
@@ -101,12 +111,13 @@ fun BuzzerScreen(onBack: () -> Unit) {
                 }
                 true
             }
-            .padding(horizontal = 48.dp, vertical = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+            .padding(horizontal = 48.dp, vertical = 27.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         val teams = remember(revision) { round.teams() }
         val winner = remember(revision) { round.winner }
         val armed = remember(revision) { round.armed }
+        val awarded = remember(revision) { round.awarded }
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.buzzer_kicker),
@@ -117,7 +128,7 @@ fun BuzzerScreen(onBack: () -> Unit) {
             Spacer(Modifier.width(16.dp))
             TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
-        Row(Modifier.fillMaxWidth().height(180.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.fillMaxWidth().height(116.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             repeat(TEAM_COLORS.size) { index ->
                 val team = teams.getOrNull(index)
                 val color = TEAM_COLORS[index]
@@ -126,7 +137,7 @@ fun BuzzerScreen(onBack: () -> Unit) {
                     Modifier.weight(1f).fillMaxHeight()
                         .background(if (answering) color else SurfaceDark, RoundedCornerShape(18.dp))
                         .border(2.dp, if (team != null) color else Outline, RoundedCornerShape(18.dp))
-                        .padding(20.dp),
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
@@ -139,8 +150,9 @@ fun BuzzerScreen(onBack: () -> Unit) {
                     } else {
                         Text(
                             quantityStringResource(R.plurals.buzzer_points, round.score(team)),
-                            style = MaterialTheme.typography.displaySmall,
+                            style = MaterialTheme.typography.headlineMedium,
                             color = if (answering) OnAccent else color,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -155,10 +167,10 @@ fun BuzzerScreen(onBack: () -> Unit) {
                     teams.isEmpty() -> stringResource(R.string.buzzer_join)
                     else -> stringResource(R.string.buzzer_ready)
                 },
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 color = if (winnerIndex >= 0) TEAM_COLORS[winnerIndex] else TextPrimary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(32.dp),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -166,13 +178,13 @@ fun BuzzerScreen(onBack: () -> Unit) {
                 stringResource(R.string.buzzer_go),
                 { round.arm(); changed() },
                 // Sempre attivo: deve avere il fuoco perché la schermata riceva i tasti delle squadre.
-                modifier = Modifier.initialFocus(),
+                modifier = Modifier.initialFocus(decisions),
                 icon = Icons.Rounded.PlayArrow,
             )
-            TvButton(stringResource(R.string.buzzer_right), { round.award(); changed() }, icon = Icons.Rounded.Check, enabled = winner != null)
+            TvButton(stringResource(R.string.buzzer_right), { decide(round::award) }, icon = Icons.Rounded.Check, enabled = winner != null && !awarded)
             // Risposta sbagliata: si riapre il turno per tutte le squadre.
-            TvButton(stringResource(R.string.buzzer_wrong), { round.arm(); changed() }, icon = Icons.Rounded.Close, enabled = winner != null)
-            TvButton(stringResource(R.string.buzzer_reset), { round.reset(); changed() }, icon = Icons.Rounded.Refresh, ghost = true)
+            TvButton(stringResource(R.string.buzzer_wrong), { decide(round::arm) }, icon = Icons.Rounded.Close, enabled = winner != null && !awarded)
+            TvButton(stringResource(R.string.buzzer_reset), { decide(round::reset) }, icon = Icons.Rounded.Refresh, ghost = true)
         }
     }
 }
@@ -245,7 +257,7 @@ fun CameraScreen(
     }
 
     Row(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.width(380.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.width(388.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle(stringResource(R.string.camera_kicker), stringResource(R.string.camera_title), stringResource(R.string.camera_subtitle))
             TvTextField(
                 value = address,
@@ -289,8 +301,11 @@ fun CameraScreen(
                 ApplauseMeter(level, record)
                 TvButton(stringResource(R.string.camera_meter_reset), { record = 0f }, icon = Icons.Rounded.Refresh, ghost = true)
             }
-            HintText(stringResource(R.string.camera_help))
-            PhoneKeyboardHint()
+            // Le istruzioni servono finché non c'è l'immagine; poi lo spazio è per applausometro e record.
+            if (frame == null || failed) {
+                HintText(stringResource(R.string.camera_help))
+                PhoneKeyboardHint()
+            }
         }
         Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(SurfaceDark), contentAlignment = Alignment.Center) {
             val image = frame

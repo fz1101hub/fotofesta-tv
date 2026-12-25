@@ -241,7 +241,9 @@ private fun kindName(kind: PartyLights.Kind): String = when (kind) {
 private data class FoundService(val type: String, val name: String, val host: String, val port: Int, val attributes: Map<String, String>) {
     fun light(): PartyLights.Device? {
         val kind = PartyLights.Kind.entries.firstOrNull { PartyLights.serviceType(it) == type } ?: return null
-        return PartyLights.Device(kind, host, port.takeIf { it > 0 } ?: PartyLights.defaultPort(kind), name = name)
+        // Il bridge Hue annuncia la porta 443 (HTTPS con un certificato suo): i comandi vanno sulla 80.
+        val known = port.takeIf { it > 0 && kind != PartyLights.Kind.HUE } ?: PartyLights.defaultPort(kind)
+        return PartyLights.Device(kind, host, known, name = name)
     }
 
     fun printer(): Ipp.Printer = Ipp.Printer(host, port.takeIf { it > 0 } ?: Ipp.PORT, attributes["rp"]?.ifBlank { null } ?: "ipp/print", attributes["ty"]?.ifBlank { null } ?: name)

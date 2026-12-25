@@ -1094,6 +1094,7 @@
     <string name="check_title">Les téléphones atteindront-ils la TV ?</string>
     <string name="check_subtitle">Scannez le QR avec un téléphone sur le Wi‑Fi de la fête : c\'est le seul moyen de repérer les réseaux « invités » qui isolent les appareils.</string>
     <string name="check_again">Revérifier</string>
+    <string name="check_running">Vérification en cours…</string>
     <string name="check_network">Réseau de la TV</string>
     <string name="check_network_fail">La TV n\'est pas connectée : reliez-la au Wi‑Fi ou créez le réseau de la TV.</string>
     <string name="check_network_hotspot">Réseau de la TV</string>

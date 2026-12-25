@@ -283,7 +283,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
             val drawings = game.entries.filter { it.drawing != null }
             if (drawings.isEmpty()) Waiting(stringResource(R.string.play_waiting)) else LazyVerticalGrid(columns = GridCells.Fixed(5), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 itemsIndexed(drawings.takeLast(MAX_WALL), key = { _, entry -> entry.id }) { _, entry ->
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.readable(RoundedCornerShape(16.dp)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         DrawingCanvas(entry.drawing, Modifier.fillMaxWidth().aspectRatio(1f))
                         Text(entry.name ?: "?", style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -353,8 +353,10 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
                 game.voting -> {
                     Text(stringResource(R.string.play_mole_voting), style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
                     val total = game.votes.values.sum().coerceAtLeast(1)
-                    game.votes.entries.sortedByDescending { it.value }.forEach { (name, votes) ->
-                        VoteBar(name, votes, votes.toFloat() / total)
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(game.votes.entries.sortedByDescending { it.value }, key = { it.key }) { (name, votes) ->
+                            VoteBar(name, votes, votes.toFloat() / total, Modifier.readable())
+                        }
                     }
                 }
                 else -> Waiting(stringResource(R.string.play_mole_playing))
@@ -383,7 +385,7 @@ private fun Waiting(text: String, large: Boolean = false) {
 
 @Composable
 private fun StoryLine(text: String, name: String?) {
-    Column(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().readable().background(SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 12.dp)) {
         Text(text, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         if (name != null) Text(name, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
     }
@@ -391,7 +393,7 @@ private fun StoryLine(text: String, name: String?) {
 
 @Composable
 private fun WhisperCard(text: String?, drawing: String?, name: String?) {
-    Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.width(300.dp).readable(RoundedCornerShape(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (drawing != null) {
             DrawingCanvas(drawing, Modifier.fillMaxWidth().aspectRatio(1f))
         } else {
@@ -411,7 +413,7 @@ private fun PhotoGrid(photos: List<PhotoItem>, empty: String?, columns: Int = 4)
     }
     LazyVerticalGrid(columns = GridCells.Fixed(columns), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(photos.takeLast(MAX_GRID_PHOTOS), key = { _, photo -> photo.id }) { _, photo ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.readable(RoundedCornerShape(12.dp)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PhotoContent(photo, FitMode.CROP, Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(SurfaceDark, RoundedCornerShape(12.dp)), placeholder = false)
                 photo.sender?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
@@ -420,8 +422,8 @@ private fun PhotoGrid(photos: List<PhotoItem>, empty: String?, columns: Int = 4)
 }
 
 @Composable
-private fun VoteBar(label: String, votes: Int, fraction: Float) {
-    Box(Modifier.fillMaxWidth().height(54.dp).background(SurfaceDark, RoundedCornerShape(14.dp))) {
+private fun VoteBar(label: String, votes: Int, fraction: Float, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(54.dp).background(SurfaceDark, RoundedCornerShape(14.dp))) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(SurfaceRaised, RoundedCornerShape(14.dp)))
         Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -481,10 +483,10 @@ fun DrawingCanvas(drawing: String?, modifier: Modifier = Modifier) {
 
 /** Foto nata in un gioco: la sua etichetta in alto al centro dello slideshow. */
 @Composable
-fun BoxScope.GameTagBadge(text: String) {
+fun GameTagBadge(text: String) {
     Text(
         text,
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp)
+        modifier = Modifier
             .background(Accent, RoundedCornerShape(50))
             .padding(horizontal = 24.dp, vertical = 10.dp),
         style = MaterialTheme.typography.titleMedium,
@@ -525,7 +527,8 @@ fun TournamentScreen(photos: List<PhotoItem>, play: PhonePlay?, onBack: () -> Un
     val question = stringResource(R.string.tournament_question)
     val choices = listOf(stringResource(R.string.tournament_a), stringResource(R.string.tournament_b))
     val champion = round.singleOrNull()
-    val pair = if (champion == null && round.size >= 2) round[match * 2] to round[match * 2 + 1] else null
+    // Con meno di quattro foto il torneo non parte: ai telefoni non si chiede nulla.
+    val pair = if (entrants.size >= 4 && champion == null && round.size >= 2) round[match * 2] to round[match * 2 + 1] else null
     LaunchedEffect(pair?.first?.id, pair?.second?.id) {
         if (pair != null) play?.game?.askPoll(question, choices)
     }
@@ -616,6 +619,8 @@ fun BetsScreen(play: PhonePlay?, candidates: () -> List<String>, onSettle: (Int)
     var closed by remember { mutableStateOf(false) }
     var winners by remember { mutableStateOf<Int?>(null) }
     StopPhoneGameOnExit(play, active = question != null)
+    val names = rememberCandidates(candidates)
+    val firstReady = remember(question) { presets.indexOfFirst { it.choices != null || names.size >= 2 } }
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
@@ -650,9 +655,9 @@ fun BetsScreen(play: PhonePlay?, candidates: () -> List<String>, onSettle: (Int)
                                 play.game.askPoll(preset.question, options)
                             }
                         },
-                        modifier = if (index == 0) Modifier.initialFocus() else Modifier,
+                        modifier = if (index == firstReady) Modifier.initialFocus() else Modifier,
                         icon = Icons.Rounded.Payments,
-                        enabled = preset.choices != null || candidates().size >= 2,
+                        enabled = preset.choices != null || names.size >= 2,
                     )
                 }
             }
@@ -704,7 +709,7 @@ fun ToastScreen(candidates: () -> List<String>, onAnnounce: (String) -> Unit, on
     var spinning by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val reduced = LocalReducedMotion.current
-    val names = remember { candidates() }
+    val names = rememberCandidates(candidates)
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
@@ -714,7 +719,7 @@ fun ToastScreen(candidates: () -> List<String>, onAnnounce: (String) -> Unit, on
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(16.dp))
-            TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+            TvButton(stringResource(R.string.action_back), onBack, modifier = if (names.isEmpty()) Modifier.initialFocus() else Modifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
         Box(Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -748,7 +753,7 @@ fun ToastScreen(candidates: () -> List<String>, onAnnounce: (String) -> Unit, on
                     onAnnounce(winner)
                 }
             },
-            modifier = Modifier.initialFocus(),
+            modifier = if (names.isNotEmpty()) Modifier.initialFocus() else Modifier,
             icon = Icons.Rounded.WineBar,
             selected = true,
             enabled = names.isNotEmpty(),
@@ -775,7 +780,7 @@ fun CoinsScreen(coins: List<PartyPlay.Coins>, onBack: () -> Unit) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(coins) { index, entry ->
                 Row(
-                    Modifier.fillMaxWidth().background(if (index == 0) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 24.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().readable().background(if (index == 0) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 24.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val color = if (index == 0) OnAccent else TextPrimary

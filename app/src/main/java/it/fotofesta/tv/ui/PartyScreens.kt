@@ -1,5 +1,8 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -192,6 +195,9 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
     var revealed by rememberSaveable { mutableStateOf(false) }
     StopPhoneGameOnExit(play, active = poll != null)
     val presets = pollPresets()
+    val names = rememberCandidates(candidates)
+    // Le domande con i nomi servono almeno due partecipanti con un nome; il fuoco parte dalla prima possibile.
+    val firstReady = remember(poll) { presets.indexOfFirst { it.choices != null || names.size >= 2 } }
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
@@ -219,10 +225,9 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
                                 play.game.askPoll(preset.question, choices)
                             }
                         },
-                        modifier = if (index == 0) Modifier.initialFocus() else Modifier,
+                        modifier = if (index == firstReady) Modifier.initialFocus() else Modifier,
                         icon = Icons.Rounded.Poll,
-                        // Le domande con i nomi servono almeno due partecipanti con un nome.
-                        enabled = preset.choices != null || candidates().size >= 2,
+                        enabled = preset.choices != null || names.size >= 2,
                     )
                 }
             }
@@ -249,7 +254,13 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
                             icon = Icons.Rounded.Check,
                             enabled = !revealed,
                         )
-                        TvButton(stringResource(R.string.poll_new), { play.game.stop(); poll = null }, icon = Icons.Rounded.Refresh)
+                        // "Mostra i voti" si spegne dopo l'uso: il fuoco passa qui.
+                        TvButton(
+                            stringResource(R.string.poll_new),
+                            { play.game.stop(); poll = null },
+                            modifier = if (revealed) Modifier.initialFocus() else Modifier,
+                            icon = Icons.Rounded.Refresh,
+                        )
                     }
                 }
                 PhonePlayPanel(play, revealed = false, modifier = Modifier.width(340.dp))
@@ -293,6 +304,21 @@ private fun pollPresets(): List<PollPreset> = listOf(
     PollPreset(stringResource(R.string.poll_q_sleep), stringResource(R.string.poll_c_sleep).split('|')),
 )
 
+/** Nomi di chi partecipa, riletti ogni tanto: qualcuno può scrivere il suo mentre la schermata è aperta. */
+@Composable
+internal fun rememberCandidates(candidates: () -> List<String>): List<String> {
+    val latest by rememberUpdatedState(candidates)
+    val names by produceState(remember { candidates() }) {
+        while (true) {
+            delay(CANDIDATES_REFRESH_MS)
+            value = latest()
+        }
+    }
+    return names
+}
+
+private const val CANDIDATES_REFRESH_MS = 2_000L
+
 /** Risposte con i nomi: quattro, come nei giochi con i telefoni. */
 private const val MAX_NAME_CHOICES = 4
 
@@ -312,9 +338,9 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
     var shown by remember { mutableStateOf<String?>(null) }
     var spinning by remember { mutableStateOf(false) }
     var exhausted by remember { mutableStateOf(false) }
-    var revision by remember { mutableStateOf(0) }
+    var resets by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
-    val count = remember(revision) { candidates().size }
+    val count = rememberCandidates(candidates).size
     val reduced = LocalReducedMotion.current
 
     fun draw() {
@@ -339,7 +365,6 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
             shown = winner
             winners += winner
             spinning = false
-            revision++
         }
     }
 
@@ -352,7 +377,7 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(16.dp))
-            TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+            TvButton(stringResource(R.string.action_back), onBack, modifier = if (count == 0) Modifier.initialFocus() else Modifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
         Box(
             Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, RoundedCornerShape(20.dp)),
@@ -388,12 +413,13 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
             TvButton(
                 stringResource(if (winners.isEmpty()) R.string.lottery_draw else R.string.lottery_again),
                 ::draw,
-                modifier = Modifier.initialFocus(),
+                // Mentre i nomi scorrono resta attivo (draw non riparte): spegnendosi perderebbe il fuoco.
+                modifier = if (count > 0) Modifier.initialFocus(resets) else Modifier,
                 icon = Icons.Rounded.Casino,
-                enabled = !spinning && count > 0,
+                enabled = count > 0,
             )
             if (winners.isNotEmpty()) {
-                TvButton(stringResource(R.string.lottery_reset), { winners.clear(); shown = null; exhausted = false; revision++ }, icon = Icons.Rounded.Refresh, enabled = !spinning)
+                TvButton(stringResource(R.string.lottery_reset), { winners.clear(); shown = null; exhausted = false; resets++ }, icon = Icons.Rounded.Refresh, enabled = !spinning)
             }
         }
     }
@@ -414,6 +440,20 @@ fun GuestbookScreen(
     onApproveAll: () -> Unit,
     onBack: () -> Unit,
 ) {
+    // Dopo aver deciso su una dedica la sua riga sparisce o si sposta: il fuoco passa a quella che ne
+    // prende il posto, così se ne approvano tante di fila senza ritrovarsi su "Mostra tutte".
+    var decidedAt by remember { mutableStateOf<Int?>(null) }
+    val nextRow = remember { FocusRequester() }
+    val backButton = remember { FocusRequester() }
+    val rows = party.pendingMessages.size + party.messages.size
+    val target = decidedAt?.coerceAtMost(rows - 1)
+    LaunchedEffect(party.pendingMessages, party.messages) {
+        if (decidedAt == null) return@LaunchedEffect
+        // La riga nuova esiste solo dopo la prossima misura dell'elenco.
+        delay(80)
+        runCatching { (if (rows == 0) backButton else nextRow).requestFocus() }
+        decidedAt = null
+    }
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
@@ -425,21 +465,24 @@ fun GuestbookScreen(
             )
             Spacer(Modifier.width(16.dp))
             if (party.pendingMessages.size > 1) {
-                TvButton(stringResource(R.string.guestbook_approve_all), onApproveAll, icon = Icons.Rounded.Check)
+                TvButton(stringResource(R.string.guestbook_approve_all), { decidedAt = 0; onApproveAll() }, icon = Icons.Rounded.Check)
                 Spacer(Modifier.width(12.dp))
             }
-            TvButton(stringResource(R.string.action_back), onBack, modifier = Modifier.initialFocus(), icon = Icons.AutoMirrored.Rounded.ArrowBack)
+            TvButton(stringResource(R.string.action_back), onBack, modifier = Modifier.initialFocus().focusRequester(backButton), icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-            items(party.pendingMessages, key = { "p" + it.id }) { message ->
+            itemsIndexed(party.pendingMessages, key = { _, message -> "p" + message.id }) { index, message ->
+                val focus = if (index == target) Modifier.focusRequester(nextRow) else Modifier
                 MessageCard(message, pending = true) {
-                    TvButton(stringResource(R.string.guestbook_show), { onApprove(message) }, icon = Icons.Rounded.Check)
-                    TvButton(stringResource(R.string.guestbook_discard), { onDiscard(message) }, icon = Icons.Rounded.Close, ghost = true)
+                    TvButton(stringResource(R.string.guestbook_show), { decidedAt = index; onApprove(message) }, modifier = focus, icon = Icons.Rounded.Check)
+                    TvButton(stringResource(R.string.guestbook_discard), { decidedAt = index; onDiscard(message) }, icon = Icons.Rounded.Close, ghost = true)
                 }
             }
-            items(party.messages.asReversed(), key = { it.id }) { message ->
+            itemsIndexed(party.messages.asReversed(), key = { _, message -> message.id }) { position, message ->
+                val index = party.pendingMessages.size + position
+                val focus = if (index == target) Modifier.focusRequester(nextRow) else Modifier
                 MessageCard(message, pending = false) {
-                    TvButton(stringResource(R.string.guestbook_discard), { onDiscard(message) }, icon = Icons.Rounded.Close, ghost = true)
+                    TvButton(stringResource(R.string.guestbook_discard), { decidedAt = index; onDiscard(message) }, modifier = focus, icon = Icons.Rounded.Close, ghost = true)
                 }
             }
         }
@@ -508,7 +551,7 @@ fun BoxScope.AnnouncementOverlay(announcement: PartyHub.Announcement?) {
 
 /** Chi dirige lo slideshow dal telefono, con il tempo che resta. */
 @Composable
-fun BoxScope.DirectorBadge(director: PartyHub.Director?) {
+fun DirectorBadge(director: PartyHub.Director?) {
     val current = director ?: return
     val remaining by produceState(((current.untilMillis - System.currentTimeMillis()) / 1000).coerceAtLeast(0), current) {
         while (true) {
@@ -519,8 +562,7 @@ fun BoxScope.DirectorBadge(director: PartyHub.Director?) {
     }
     if (remaining <= 0) return
     Row(
-        Modifier.align(Alignment.TopCenter)
-            .padding(top = 27.dp)
+        Modifier
             .background(SurfaceRaised.copy(alpha = .94f), RoundedCornerShape(50))
             .padding(horizontal = 22.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

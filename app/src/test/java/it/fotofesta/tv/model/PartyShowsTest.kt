@@ -1,6 +1,7 @@
 package it.fotofesta.tv.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -90,5 +91,11 @@ class PartyShowsTest {
         assertTrue(newYear.shuffle)
         assertEquals(SlideshowLayout.STACK, PartyTemplate.BIRTHDAY.apply(start).layout)
         assertEquals(PartyTemplate.NONE, PartyTemplate.NONE.apply(newYear).template)
+        // Il conto alla rovescia di mezzanotte non resta alla festa di compleanno dopo.
+        assertTrue(newYear.countdown)
+        assertFalse(PartyTemplate.BIRTHDAY.apply(newYear).countdown)
+        // Quello scelto a mano (la torta alle 22) invece resta.
+        val cake = newYear.copy(countdownMinutes = 22 * 60, countdownEvent = CountdownEvent.CAKE)
+        assertTrue(PartyTemplate.BIRTHDAY.apply(cake).countdown)
     }
 }

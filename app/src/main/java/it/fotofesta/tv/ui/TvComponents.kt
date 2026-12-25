@@ -1,5 +1,6 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.foundation.focusable
 import androidx.annotation.PluralsRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -282,6 +283,9 @@ fun Modifier.screenAdjust(marginPercent: Int, keystone: Int): Modifier {
 
 private const val KEYSTONE_DEGREES = 1.6f
 
+/** Quanto della riga può occupare il valore di una voce. */
+private const val VALUE_WIDTH = .45f
+
 @Composable
 fun SettingsItem(
     title: String,
@@ -317,6 +321,11 @@ fun SettingsItem(
                 checked != null -> TvSwitch(checked)
                 value != null -> Text(
                     "$value ›",
+                    // Un valore lungo (il nome di una stampante, un indirizzo) lascia posto al titolo.
+                    Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth * VALUE_WIDTH).toInt()))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    },
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = if (focused) OnFocusSecondary else TextSecondary,
                     maxLines = 1,
@@ -325,6 +334,18 @@ fun SettingsItem(
             }
         }
     }
+}
+
+/**
+ * Voce da leggere di un elenco più lungo dello schermo: prende il fuoco solo per farlo scorrere con
+ * il telecomando, e un bordo bianco dice dove si è arrivati.
+ */
+@Composable
+fun Modifier.readable(shape: Shape = RoundedCornerShape(14.dp)): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    return this.onFocusChanged { focused = it.isFocused }
+        .border(2.dp, if (focused) FocusWhite else Color.Transparent, shape)
+        .focusable()
 }
 
 /** Interruttore acceso/spento, solo visivo: lo comanda la voce che lo contiene. */

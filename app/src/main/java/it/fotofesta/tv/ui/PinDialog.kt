@@ -1,5 +1,7 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +50,8 @@ fun PinDialog(purpose: PinPurpose, onSubmit: (String) -> Boolean, onCancel: () -
             }
         }
     }
-    Box(
+    // Una finestra propria: le frecce non escono sulla schermata sotto e, chiudendo, il fuoco torna dov'era.
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) { Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = .82f)).onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (val code = event.nativeKeyEvent.keyCode) {
@@ -105,7 +108,7 @@ fun PinDialog(purpose: PinPurpose, onSubmit: (String) -> Boolean, onCancel: () -
                 TvButton(stringResource(R.string.pin_cancel), onCancel, modifier = Modifier.width(96.dp), ghost = true)
             }
         }
-    }
+    } }
 }
 
 private const val PIN_DIGITS = 4

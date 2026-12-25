@@ -52,11 +52,17 @@ fun NetworkCheckScreen(check: NetworkCheck, guests: GuestsUiState, onRetry: () -
         }
         Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Finché una prova è in corso la riga lo dice: il suo esito arriva dopo.
                 CheckRow(check.network, stringResource(R.string.check_network), check.networkDetail ?: stringResource(R.string.check_network_fail))
                 CheckRow(check.server, stringResource(R.string.check_server), stringResource(if (check.server == CheckStatus.FAIL) R.string.check_server_fail else R.string.check_server_ok))
                 CheckRow(check.internet, stringResource(R.string.check_internet), stringResource(if (check.internet == CheckStatus.WARN) R.string.check_internet_warn else R.string.check_internet_ok))
                 CheckRow(check.signal, stringResource(R.string.check_signal), listOfNotNull(check.signalDetail, if (check.signal == CheckStatus.WARN) stringResource(R.string.check_signal_warn) else null).joinToString(" · ").ifEmpty { stringResource(R.string.check_signal_cable) })
-                CheckRow(check.phone, stringResource(R.string.check_phone), stringResource(if (check.phone == CheckStatus.OK) R.string.check_phone_ok else R.string.check_phone_waiting))
+                CheckRow(
+                    check.phone,
+                    stringResource(R.string.check_phone),
+                    stringResource(if (check.phone == CheckStatus.OK) R.string.check_phone_ok else R.string.check_phone_waiting),
+                    waiting = stringResource(R.string.check_phone_waiting),
+                )
             }
             if (check.phone != CheckStatus.OK) {
                 guests.url?.let { url ->
@@ -71,7 +77,7 @@ fun NetworkCheckScreen(check: NetworkCheck, guests: GuestsUiState, onRetry: () -
 }
 
 @Composable
-private fun CheckRow(status: CheckStatus, title: String, detail: String) {
+private fun CheckRow(status: CheckStatus, title: String, detail: String, waiting: String = stringResource(R.string.check_running)) {
     val (color, icon) = when (status) {
         CheckStatus.OK -> Color(0xFF4CD787) to Icons.Rounded.Check
         CheckStatus.WARN -> Color(0xFFFFC145) to Icons.Rounded.PriorityHigh
@@ -88,7 +94,7 @@ private fun CheckRow(status: CheckStatus, title: String, detail: String) {
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(if (status == CheckStatus.WAITING) waiting else detail, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
     }
 }
