@@ -64,4 +64,28 @@ class PhoneWallTest {
         assertEquals(4 to 2, PhoneWall.grid(8))
         assertEquals(4 to 3, PhoneWall.grid(12))
     }
+
+    @Test
+    fun `a phone that goes away leaves its place while lining up`() {
+        var now = 1_000L
+        val wall = PhoneWall { now }
+        wall.start()
+        wall.handle(mapOf("command" to "join", "player" to "telefono-1"))
+        wall.handle(mapOf("command" to "join", "player" to "telefono-2"))
+        now += PhoneWall.SILENT_MS - 1
+        wall.phoneJson("telefono-2")
+        assertEquals(listOf("telefono-1", "telefono-2"), wall.state()!!.players)
+        now += 2
+        wall.phoneJson("telefono-2")
+        assertEquals(listOf("telefono-2"), wall.state()!!.players)
+        // Con la foto in mostra la disposizione resta quella.
+        assertTrue(wall.show("foto-1"))
+        now += 10 * PhoneWall.SILENT_MS
+        wall.phoneJson(null)
+        assertEquals(listOf("telefono-2"), wall.state()!!.players)
+        // Di nuovo in fila, ha il tempo di farsi sentire.
+        wall.rearrange()
+        wall.phoneJson(null)
+        assertEquals(listOf("telefono-2"), wall.state()!!.players)
+    }
 }

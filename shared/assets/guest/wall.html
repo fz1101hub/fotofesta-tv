@@ -28,7 +28,7 @@
   [hidden] { display: none !important; }
   html { background: var(--bg); }
   body { margin: 0; color: var(--fg); font: 17px/1.5 var(--text); -webkit-text-size-adjust: 100%; }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  body::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none;
     background:
       radial-gradient(60vmax 40vmax at 0% -5%, rgba(255,122,87,.30), transparent 60%),
       radial-gradient(55vmax 40vmax at 105% 5%, rgba(255,79,154,.22), transparent 60%),
@@ -47,24 +47,25 @@
   html, body { height: 100%; overflow: hidden; }
   body::before { display: none; }
   body { background: #000; }
-  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
-  .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.2s ease; }
+  #stage { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; }
+  .photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.2s ease; }
   .photo.on { opacity: 1; }
   #empty { text-align: center; padding: 24px; }
-  #empty .big { font: 800 clamp(2rem, 5vw, 3.4rem)/1.1 var(--display); margin: 0 0 .6rem; }
-  header { position: fixed; top: 0; left: 0; right: 0; padding: max(18px, env(safe-area-inset-top)) 24px 40px; background: linear-gradient(rgba(0,0,0,.65), transparent); }
-  header p { margin: .4rem 0 0; font: 800 clamp(1.1rem, 2.6vw, 1.7rem)/1.2 var(--display); }
+  #empty .big { font: 800 2.4rem/1.1 var(--display); font-size: clamp(2rem, 5vw, 3.4rem); margin: 0 0 .6rem; }
+  header { position: fixed; top: 0; left: 0; right: 0; padding: 18px 24px 40px; padding-top: max(18px, env(safe-area-inset-top)); background: linear-gradient(rgba(0,0,0,.65), transparent); }
+  header p { margin: .4rem 0 0; font: 800 1.4rem/1.2 var(--display); font-size: clamp(1.1rem, 2.6vw, 1.7rem); }
   #caption { position: fixed; left: 24px; bottom: 96px; padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.55); font: 700 1.1rem/1.2 var(--display); }
-  #announce { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); width: min(90vw, 900px); padding: 22px 28px; border-radius: 22px; background: var(--party); color: var(--on-accent); font: 800 clamp(1.4rem, 3.4vw, 2.4rem)/1.2 var(--display); text-align: center; box-shadow: 0 20px 60px -20px rgba(255,79,154,.7); }
-  footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 16px; padding: 40px 24px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+  #announce { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); width: 90vw; max-width: 900px; padding: 22px 28px; border-radius: 22px; background: var(--party); color: var(--on-accent); font: 800 1.9rem/1.2 var(--display); font-size: clamp(1.4rem, 3.4vw, 2.4rem); text-align: center; box-shadow: 0 20px 60px -20px rgba(255,79,154,.7); }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 16px; padding: 40px 24px 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
   #ticker { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 1.15rem; color: var(--muted); }
   #tickerText { display: inline-block; padding-left: 100%; animation: ticker 40s linear infinite; }
   @keyframes ticker { to { transform: translateX(-100%); } }
-  #send { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; font: 800 .85rem/1.1 var(--display); }
-  #send img { width: clamp(84px, 11vw, 150px); height: auto; border-radius: 10px; background: #fff; padding: 6px; }
+  #send { flex: none; margin-left: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: 800 .85rem/1.1 var(--display); }
+  #send img { width: 110px; width: clamp(84px, 11vw, 150px); height: auto; border-radius: 10px; background: #fff; padding: 6px; }
   #full { position: fixed; top: 16px; right: 16px; border: 0; border-radius: var(--button-radius); padding: 10px 14px; background: rgba(255,255,255,.14); color: var(--fg); font: 700 .9rem/1 var(--display); cursor: pointer; transition: opacity .4s; }
   body.idle #full { opacity: 0; pointer-events: none; }
   body.idle { cursor: none; }
+  @media (prefers-reduced-motion: reduce) { #tickerText { animation: none; padding-left: 0; } }
 </style>
 </head>
 <body>
@@ -86,83 +87,160 @@
 <button id="full" type="button"></button>
 <script>
 "use strict";
-const TEXTS = {
-  it: { emptyTitle: "La parete delle foto", emptyHint: "Le foto degli invitati compaiono qui appena arrivano.", send: "Manda le tue foto", full: "Schermo intero", by: "📸 %s", count: (n) => n === 1 ? "1 foto" : n + " foto" },
-  en: { emptyTitle: "The photo wall", emptyHint: "Guest photos appear here as soon as they arrive.", send: "Send your photos", full: "Full screen", by: "📸 %s", count: (n) => n === 1 ? "1 photo" : n + " photos" },
-  fr: { emptyTitle: "Le mur de photos", emptyHint: "Les photos des invités apparaissent ici dès leur arrivée.", send: "Envoyez vos photos", full: "Plein écran", by: "📸 %s", count: (n) => n + " photo" + (n > 1 ? "s" : "") },
-  es: { emptyTitle: "El muro de fotos", emptyHint: "Las fotos de los invitados aparecen aquí en cuanto llegan.", send: "Envía tus fotos", full: "Pantalla completa", by: "📸 %s", count: (n) => n === 1 ? "1 foto" : n + " fotos" },
-  de: { emptyTitle: "Die Fotowand", emptyHint: "Die Fotos der Gäste erscheinen hier, sobald sie ankommen.", send: "Schick deine Fotos", full: "Vollbild", by: "📸 %s", count: (n) => n === 1 ? "1 Foto" : n + " Fotos" },
+// Scritto per browser anche di molti anni fa: la parete si apre su vecchi tablet e sul browser di altre TV.
+var TEXTS = {
+  it: { emptyTitle: "La parete delle foto", emptyHint: "Le foto degli invitati compaiono qui appena arrivano.", send: "Manda le tue foto", full: "Schermo intero", by: "📸 ", one: "1 foto", many: " foto", ended: "La festa è finita: grazie!", endedHint: "Per una nuova festa, apri di nuovo la parete dalla regia.", offline: "La TV non risponde", offlineHint: "La parete riparte da sola appena la TV torna raggiungibile." },
+  en: { emptyTitle: "The photo wall", emptyHint: "Guest photos appear here as soon as they arrive.", send: "Send your photos", full: "Full screen", by: "📸 ", one: "1 photo", many: " photos", ended: "The party is over: thank you!", endedHint: "For a new party, open the wall again from the host controls.", offline: "The TV is not responding", offlineHint: "The wall starts again by itself as soon as the TV can be reached." },
+  fr: { emptyTitle: "Le mur de photos", emptyHint: "Les photos des invités apparaissent ici dès leur arrivée.", send: "Envoyez vos photos", full: "Plein écran", by: "📸 ", one: "1 photo", many: " photos", ended: "La fête est finie : merci !", endedHint: "Pour une nouvelle fête, rouvrez le mur depuis la régie.", offline: "Le téléviseur ne répond pas", offlineHint: "Le mur reprend tout seul dès que le téléviseur est de nouveau joignable." },
+  es: { emptyTitle: "El muro de fotos", emptyHint: "Las fotos de los invitados aparecen aquí en cuanto llegan.", send: "Envía tus fotos", full: "Pantalla completa", by: "📸 ", one: "1 foto", many: " fotos", ended: "La fiesta ha terminado: ¡gracias!", endedHint: "Para una nueva fiesta, abre otra vez el muro desde el control.", offline: "La TV no responde", offlineHint: "El muro vuelve a empezar solo en cuanto la TV responda." },
+  de: { emptyTitle: "Die Fotowand", emptyHint: "Die Fotos der Gäste erscheinen hier, sobald sie ankommen.", send: "Schick deine Fotos", full: "Vollbild", by: "📸 ", one: "1 Foto", many: " Fotos", ended: "Die Party ist vorbei: danke!", endedHint: "Öffne die Wand für eine neue Party wieder über die Regie.", offline: "Der Fernseher antwortet nicht", offlineHint: "Die Wand startet von selbst wieder, sobald der Fernseher erreichbar ist." }
 };
-const LANG = ((navigator.languages && navigator.languages[0]) || navigator.language || "it").slice(0, 2).toLowerCase();
-const T = TEXTS[LANG] || TEXTS.en;
-const KEY = new URLSearchParams(location.search).get("k") || "";
-const $ = (id) => document.getElementById(id);
-document.documentElement.lang = TEXTS[LANG] ? LANG : "en";
-$("emptyTitle").textContent = T.emptyTitle;
-$("emptyHint").textContent = T.emptyHint;
+var LANG = "en";
+(function () {
+  var tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "it"];
+  for (var i = 0; i < tags.length; i++) {
+    var code = String(tags[i]).slice(0, 2).toLowerCase();
+    if (TEXTS.hasOwnProperty(code)) { LANG = code; return; }
+  }
+})();
+var T = TEXTS[LANG];
+var KEY = decodeURIComponent((/[?&]k=([^&]*)/.exec(location.search) || ["", ""])[1]);
+function $(id) { return document.getElementById(id); }
+function setText(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
+document.documentElement.lang = LANG;
 $("sendText").textContent = T.send;
 $("full").textContent = T.full;
-$("qr").src = "/party/qr.svg?k=" + encodeURIComponent(KEY);
 
 // Le foto nuove passano davanti, poi si riprende il giro.
-let photos = [];
-const seen = new Set();
-const fresh = [];
-let index = 0;
-let front = $("a");
-let back = $("b");
-let current = null;
-let polled = false;
+var photos = [];
+var seen = {};
+var fresh = [];
+var index = 0;
+var front = $("a");
+var back = $("b");
+var current = null;
+var polled = false;
+var misses = 0;
+var showing = 0;
 
-async function poll() {
-  try {
-    const response = await fetch("/wall/state?k=" + encodeURIComponent(KEY), { cache: "no-store" });
-    if (!response.ok) return;
-    const state = await response.json();
-    $("title").textContent = [state.title, T.count(state.count | 0)].filter(Boolean).join(" · ");
-    const list = Array.isArray(state.photos) ? state.photos : [];
-    // Al primo giro si parte dalla più recente; dopo, quelle mai viste passano davanti.
-    list.forEach((photo) => { if (!seen.has(photo.id)) { if (polled) fresh.push(photo); seen.add(photo.id); } });
-    polled = true;
-    photos = list;
-    $("empty").hidden = photos.length > 0;
-    const messages = Array.isArray(state.messages) ? state.messages : [];
-    const text = messages.map((m) => (m.name ? m.name + ": " : "") + m.text).join("   ✦   ");
-    $("ticker").hidden = !text;
-    if ($("tickerText").textContent !== text) $("tickerText").textContent = text;
-    $("announce").hidden = !state.announcement;
-    if (state.announcement) $("announceText").textContent = state.announcement;
-    if (!current && photos.length) next();
-  } catch (e) {
-    // La TV non risponde per un momento: si riprova al giro successivo.
-  }
+function has(id) {
+  for (var i = 0; i < photos.length; i++) if (photos[i].id === id) return true;
+  return false;
 }
+
+/** Niente foto in mostra: festa finita, TV spenta o nessuna foto ancora. Quelle di prima non restano. */
+function clearWall(title, hint, qr) {
+  photos = [];
+  fresh = [];
+  current = null;
+  showing++;
+  front.classList.remove("on");
+  back.classList.remove("on");
+  front.removeAttribute("src");
+  back.removeAttribute("src");
+  $("caption").hidden = true;
+  setText("emptyTitle", title);
+  setText("emptyHint", hint);
+  $("empty").hidden = false;
+  $("send").hidden = !qr;
+}
+
+function showState(state) {
+  var count = state.count | 0;
+  setText("title", (state.title ? state.title + " · " : "") + (count === 1 ? T.one : count + T.many));
+  if (!$("qr").getAttribute("src")) $("qr").src = "/party/qr.svg?k=" + encodeURIComponent(KEY);
+  var list = Array.isArray(state.photos) ? state.photos : [];
+  // Al primo giro si parte dalla più recente; dopo, quelle mai viste passano davanti.
+  for (var i = 0; i < list.length; i++) {
+    if (!seen.hasOwnProperty(list[i].id)) {
+      if (polled) fresh.push(list[i]);
+      seen[list[i].id] = true;
+    }
+  }
+  polled = true;
+  photos = list;
+  fresh = fresh.filter(function (photo) { return has(photo.id); });
+  if (!photos.length) clearWall(T.emptyTitle, T.emptyHint, true);
+  else {
+    $("empty").hidden = true;
+    $("send").hidden = false;
+    // La foto sullo schermo è stata tolta: si passa subito alla prossima.
+    if (!current || !has(current.id)) next();
+  }
+  var messages = Array.isArray(state.messages) ? state.messages : [];
+  var text = messages.map(function (m) { return (m.name ? m.name + ": " : "") + m.text; }).join("   ✦   ");
+  $("ticker").hidden = !text;
+  setText("tickerText", text);
+  $("announce").hidden = !state.announcement;
+  if (state.announcement) setText("announceText", state.announcement);
+}
+
+function quietScreen(title, hint) {
+  $("ticker").hidden = true;
+  $("announce").hidden = true;
+  setText("title", "");
+  $("qr").removeAttribute("src");
+  clearWall(title, hint, false);
+}
+
+function poll() {
+  var request = new XMLHttpRequest();
+  request.open("GET", "/wall/state?k=" + encodeURIComponent(KEY) + "&t=" + new Date().getTime());
+  request.timeout = 8000;
+  request.onload = function () {
+    var state = null;
+    if (request.status === 200) { try { state = JSON.parse(request.responseText); } catch (e) {} }
+    if (state) { misses = 0; showState(state); }
+    // Chiave non più valida: la festa è finita. Si richiede ogni tanto, nel caso riprenda.
+    else if (request.status === 401 || request.status === 403) quietScreen(T.ended, T.endedHint);
+    again(state ? 4000 : request.status === 401 || request.status === 403 ? 30000 : 6000);
+  };
+  request.onerror = request.ontimeout = function () {
+    misses++;
+    if (misses === 5) quietScreen(T.offline, T.offlineHint);
+    again(misses < 5 ? 4000 : 10000);
+  };
+  request.send();
+}
+function again(delay) { setTimeout(poll, delay); }
 
 function next() {
   if (!photos.length) return;
-  const photo = fresh.shift() || photos[index++ % photos.length];
+  var photo = fresh.length ? fresh.shift() : photos[index++ % photos.length];
+  var turn = ++showing;
   current = photo;
-  const image = new Image();
-  image.onload = () => {
+  var image = new Image();
+  image.onload = function () {
+    // Mentre si caricava è arrivata un'altra foto, o questa è stata tolta.
+    if (turn !== showing) return;
     back.src = image.src;
     back.classList.add("on");
     front.classList.remove("on");
-    [front, back] = [back, front];
+    var swap = front;
+    front = back;
+    back = swap;
     $("caption").hidden = !photo.sender;
-    if (photo.sender) $("caption").textContent = T.by.replace("%s", photo.sender);
+    if (photo.sender) $("caption").textContent = T.by + photo.sender;
   };
   image.src = "/wall/photo?k=" + encodeURIComponent(KEY) + "&id=" + encodeURIComponent(photo.id);
 }
 
+clearWall(T.emptyTitle, T.emptyHint, false);
 poll();
-setInterval(poll, 4000);
 setInterval(next, 7000);
 
 // Schermo intero dove il browser lo permette; il pulsante sparisce dopo qualche secondo.
-$("full").addEventListener("click", () => { (document.documentElement.requestFullscreen || function () {}).call(document.documentElement); });
-let idle = null;
-function wake() { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 4000); }
-["mousemove", "touchstart", "keydown"].forEach((event) => addEventListener(event, wake));
+var root = document.documentElement;
+var fullscreen = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen;
+$("full").hidden = !fullscreen;
+$("full").addEventListener("click", function () { if (fullscreen) fullscreen.call(root); });
+var idle = null;
+function wake() {
+  document.body.classList.remove("idle");
+  clearTimeout(idle);
+  idle = setTimeout(function () { document.body.classList.add("idle"); }, 4000);
+}
+["mousemove", "touchstart", "keydown"].forEach(function (event) { addEventListener(event, wake); });
 wake();
 </script>
 </body>

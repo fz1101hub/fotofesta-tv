@@ -701,7 +701,14 @@ class GuestUploadServerTest {
         try {
             stalled.forEach { socket -> assertEquals('H'.code, socket.getInputStream().read()) }
             assertEquals(503, send(request).status)
-            assertEquals(200, post(jpeg).status)
+            // La connessione appena chiusa conta ancora per un attimo nel limite per telefono (429).
+            var photo = 429
+            for (attempt in 1..20) {
+                photo = post(jpeg).status
+                if (photo != 429) break
+                Thread.sleep(50)
+            }
+            assertEquals(200, photo)
             // Dopo un po' il server li scollega e l'album torna disponibile.
             val deadline = System.nanoTime() + 5_000_000_000L
             var status = 503

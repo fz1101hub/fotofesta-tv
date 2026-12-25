@@ -6,7 +6,7 @@ package it.fotofesta.tv.guests
  * (ognuno riceve il suo numero), poi la TV manda la foto. Si usano solo foto approvate degli
  * invitati, che i telefoni scaricano dalla parete con la chiave della festa.
  */
-class PhoneWall {
+class PhoneWall(private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000 }) {
     enum class Phase(val key: String) { JOINING("joining"), SHOWING("showing") }
 
     data class State(val phase: Phase, val players: List<String>, val columns: Int, val rows: Int, val photoId: String?)
@@ -16,6 +16,8 @@ class PhoneWall {
 
     private var phase: Phase? = null
     private val players = ArrayList<String>()
+    /** Ultima volta che ogni telefono in fila ha chiesto lo stato. */
+    private val lastSeen = HashMap<String, Long>()
     private var photoId: String? = null
     /** Cresce a ogni foto: i telefoni ridisegnano anche se la foto è la stessa di prima. */
     private var serial = 0L
@@ -51,6 +53,8 @@ class PhoneWall {
             phase = Phase.JOINING
             photoId = null
             serial++
+            // Il conto del silenzio riparte: con la foto in mostra non si toglieva nessuno.
+            players.forEach { lastSeen[it] = maxOf(lastSeen[it] ?: 0L, nowMillis() - SILENT_MS / 2) }
         }
         onChange?.invoke()
     }
@@ -80,7 +84,26 @@ class PhoneWall {
     }
 
     /** Stato per la pagina di un telefono; "null" se il muro è spento. */
-    fun phoneJson(player: String?): String = synchronized(this) {
+    fun phoneJson(player: String?): String {
+        val dropped = synchronized(this) { dropSilent(player) }
+        if (dropped) onChange?.invoke()
+        return json(player)
+    }
+
+    /**
+     * Mentre ci si mette in fila, un telefono spento o andato via lascia il posto: altrimenti nel muro
+     * resterebbe un buco nero. A foto mandata la disposizione non cambia più.
+     */
+    private fun dropSilent(asking: String?): Boolean {
+        val now = nowMillis()
+        if (asking != null && asking in players) lastSeen[asking] = now
+        if (phase != Phase.JOINING) return false
+        val silent = players.filter { now - (lastSeen[it] ?: now) > SILENT_MS }
+        silent.forEach { players.remove(it); lastSeen.remove(it) }
+        return silent.isNotEmpty()
+    }
+
+    private fun json(player: String?): String = synchronized(this) {
         val current = phase ?: return "null"
         val (columns, rows) = grid(players.size)
         val slot = player?.let { players.indexOf(it) }?.takeIf { it >= 0 }
@@ -114,6 +137,7 @@ class PhoneWall {
                 players.size >= MAX_PHONES -> 507 to """{"error":"full"}"""
                 else -> {
                     players += player
+                    lastSeen[player] = nowMillis()
                     200 to """{"status":"ok"}"""
                 }
             }
@@ -124,6 +148,8 @@ class PhoneWall {
 
     companion object {
         const val MAX_PHONES = 12
+        /** I telefoni chiedono lo stato ogni secondo e mezzo: dopo tanto silenzio non ci sono più. */
+        const val SILENT_MS = 15_000L
 
         /**
          * Colonne e righe per [count] telefoni in verticale: fino a quattro in fila, poi due o tre

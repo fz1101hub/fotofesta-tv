@@ -28,7 +28,7 @@
   html { background: var(--bg); }
   body { margin: 0; color: var(--fg); font: 17px/1.5 var(--text); -webkit-text-size-adjust: 100%; }
   /* Luci della festa sullo sfondo: tre aloni sfocati, fermi, che non disturbano la lettura. */
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  body::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none;
     background:
       radial-gradient(60vmax 40vmax at 0% -5%, rgba(255,122,87,.30), transparent 60%),
       radial-gradient(55vmax 40vmax at 105% 5%, rgba(255,79,154,.22), transparent 60%),
@@ -98,7 +98,7 @@
 
   /* Reazioni */
   .reactions { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-  .reactions button { aspect-ratio: 1; font-size: 1.65rem; line-height: 1; padding: 0; border-radius: var(--button-radius); border: 0; background: var(--raised); cursor: pointer; transition: transform .15s; }
+  .reactions button { min-height: 46px; aspect-ratio: 1; font-size: 1.65rem; line-height: 1; padding: 0; border-radius: var(--button-radius); border: 0; background: var(--raised); cursor: pointer; transition: transform .15s; }
   .reactions button:active { transform: scale(.92); }
   .reactions button.sent { animation: pop .35s ease-out; background: rgba(255,122,87,.25); }
   @keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.3) rotate(-8deg); } 100% { transform: scale(1); } }
@@ -112,7 +112,7 @@
 
   /* Annunci e pausa senza telefoni: banda con i colori della festa e qualche coriandolo */
   .announce { position: relative; overflow: hidden; margin: 1.1rem 0; padding: 18px 20px; border-radius: var(--radius); background: var(--party); color: var(--on-accent); box-shadow: 0 14px 40px -16px rgba(255,79,154,.6); }
-  .announce::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  .announce::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: .5;
     background:
       radial-gradient(circle at 88% 22%, var(--gold) 0 4px, transparent 5px),
       radial-gradient(circle at 76% 70%, #fff 0 3px, transparent 4px),
@@ -197,15 +197,15 @@
   :focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 
   /* Cabina per un tablet: solo il grande pulsante per scattare */
-  body.booth main > *:not(#pick):not(#boothStatus):not(.brand):not(h1):not(#list) { display: none !important; }
+  body.booth main > *:not(#pick):not(#boothStatus):not(#banner):not(.brand):not(h1):not(#list) { display: none !important; }
   body.booth #pick { min-height: 46vh; font-size: 1.6rem; }
   body.booth #list li:nth-child(n+2) { display: none; }
   #boothStatus { margin-top: 1rem; font: 800 1.3rem/1.3 var(--display); text-align: center; min-height: 1.4em; }
 
   /* Muro di telefoni: a tutto schermo il numero del telefono, poi il suo pezzo di foto */
   .wallcard { background: linear-gradient(120deg, var(--accent) 0%, var(--gold) 100%); }
-  #phoneWallScreen { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; touch-action: none; }
-  #phoneWallScreen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #phoneWallScreen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: #000; display: grid; place-items: center; touch-action: none; }
+  #phoneWallScreen canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
   #phoneWallNumber { position: relative; color: #fff; font: 900 min(60vw, 40vh)/1 var(--display); text-shadow: 0 0 40px rgba(255,122,87,.8); }
   #phoneWallHint { position: absolute; left: 16px; right: 16px; bottom: max(24px, env(safe-area-inset-bottom)); color: rgba(255,255,255,.75); font: 700 1rem/1.3 var(--display); text-align: center; }
   #phoneWallExit { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 1.2rem; cursor: pointer; }
@@ -222,11 +222,12 @@
   .row input { flex: 1; min-width: 0; }
   .row button { flex: none; padding: 0 18px; border: 0; border-radius: var(--button-radius); background: var(--accent); color: var(--on-accent); font: 800 1rem/1 var(--display); cursor: pointer; }
   .pending { display: grid; gap: 8px; margin-top: .6rem; }
-  .pending .item { display: flex; align-items: center; gap: 10px; background: var(--raised); border-radius: var(--radius-s); padding: 8px; }
+  .pending .item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--raised); border-radius: var(--radius-s); padding: 8px; }
   .pending img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: var(--line); flex: none; }
-  .pending .text { flex: 1; min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
-  .pending button { flex: none; min-height: 40px; font: 700 .92rem/1 var(--display); padding: 10px 12px; border-radius: 12px; border: 0; cursor: pointer; }
+  .pending .text { flex: 1 1 calc(100% - 84px); min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
+  .pending button { flex: 1 1 40%; min-height: 44px; font: 700 .92rem/1 var(--display); padding: 10px 12px; border-radius: 12px; border: 0; cursor: pointer; }
   .pending .yes { background: var(--mint); color: #08210f; }
+  .pending button:disabled { opacity: .5; }
   .pending .no { background: var(--err-bg); color: var(--err); }
   details summary { cursor: pointer; font: 700 1rem/1.4 var(--display); padding: 6px 0; }
   #speechText { min-height: 160px; font-size: 1.15rem; line-height: 1.5; }
@@ -236,12 +237,12 @@
   .canvas-wrap { position: relative; margin-top: .7rem; }
   .canvas-wrap canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-s); background: #fff; touch-action: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
   .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 10px; }
-  .palette button { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; transition: transform .12s; }
+  .palette button { min-height: 34px; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; transition: transform .12s; }
   .palette button.on { box-shadow: 0 0 0 2px var(--fg); transform: scale(1.12); }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #playList { margin: .5rem 0 0; padding-left: 1.2rem; display: block; }
   #playList li { display: list-item; background: none; padding: 4px 0; border-radius: 0; }
-  #lights { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 0 16px max(28px, env(safe-area-inset-bottom)); color: #fff; font: 800 1.05rem/1.3 var(--display); text-align: center; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  #lights { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 0 16px max(28px, env(safe-area-inset-bottom)); color: #fff; font: 800 1.05rem/1.3 var(--display); text-align: center; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
   #treasureStatus { margin: 1.1rem 0; padding: 16px 18px; border-radius: var(--radius); background: var(--card); border: 2px solid var(--gold); font: 800 1.05rem/1.35 var(--display); }
 
   /* Coda della pagina */
@@ -250,7 +251,7 @@
   .linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font: inherit; padding: 6px 0; cursor: pointer; }
 
   /* Coriandoli quando una foto arriva sulla TV o la risposta è giusta */
-  #confetti { position: fixed; inset: 0; z-index: 70; pointer-events: none; width: 100%; height: 100%; }
+  #confetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; pointer-events: none; width: 100%; height: 100%; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     #confetti { display: none; }
@@ -303,14 +304,14 @@
   </div>
 
   <!-- Tre minuti senza telefoni: la TV non accetta foto, reazioni e dediche. -->
-  <div id="quiet" class="announce" hidden role="status">
-    <div class="announce-kicker" id="quietKicker"></div>
+  <div id="quiet" class="announce" hidden>
+    <div class="announce-kicker" id="quietKicker" role="status"></div>
     <p id="quietText"></p>
   </div>
 
   <!-- Regista per due minuti: compare solo sul telefono estratto. -->
-  <section id="director" class="game" hidden aria-live="polite">
-    <div class="game-kicker" id="directorKicker"></div>
+  <section id="director" class="game" hidden>
+    <div class="game-kicker" id="directorKicker" role="status"></div>
     <p class="game-question" id="directorText"></p>
     <div class="remote">
       <button type="button" data-director="previous" id="directorPrev"></button>
@@ -438,6 +439,7 @@
         <input type="text" id="hostAnnounce" maxlength="120" enterkeyhint="send">
         <button type="button" id="hostAnnounceSend"></button>
       </div>
+      <p class="muted" id="hostStatus" role="status" hidden></p>
       <p class="box-title" id="hostPendingTitle" style="margin-top:1rem"></p>
       <div class="pending" id="hostPending"></div>
       <div class="links" id="hostLinks" hidden>
@@ -586,7 +588,7 @@ const IT = {
   inRoll: "Nel rullino: la vedrai allo sviluppo",
   hostQuiet: "Tre minuti senza telefoni",
   hostDevelop: "Sviluppa il rullino",
-  shotsLeft: (n, limit) => (n === 1 ? "Ti resta 1 scatto su %l" : "Ti restano %n scatti su %l".replace("%n", n)).replace("%l", limit),
+  shotsLeft: (n, limit) => (n === 1 ? "Ti resta 1 scatto su %l" : "Ti restano %n scatti su %l".replace("%n", () => n)).replace("%l", () => limit),
   prev: "◀ Indietro",
   next: "Avanti ▶",
   pause: "Pausa",
@@ -674,11 +676,16 @@ const IT = {
   discoPlaying: "In riproduzione, allineata alla TV",
   discoPaused: "La musica è in pausa sulla TV",
   discoError: "Questo telefono non riesce a suonare il brano. Riprova o usa un altro browser.",
+  discoTap: "Tocca di nuovo «Ascolta» per sentire la musica.",
+  drawLabel: "Il tuo disegno",
+  signLabel: "La tua firma",
+  colors: ["Nero", "Rosso", "Arancione", "Giallo", "Verde", "Blu", "Viola", "Bianco"],
+  accents: ["Corallo", "Fucsia", "Viola", "Azzurro", "Verde", "Giallo", "Rosso", "Bronzo"],
   phoneWallTitle: "Muro di telefoni 📱📱📱",
   phoneWallBody: "Metti il telefono sul tavolo accanto agli altri: insieme formano una foto gigante.",
   phoneWallJoin: "Entra nel muro",
   phoneWallYou: "Sei il numero %d: guarda la TV per sapere dove mettere il telefono.",
-  phoneWallHint: "Metti il telefono in verticale dove la TV mostra questo numero, schermo in su, luminosità al massimo.",
+  phoneWallHint: "Metti il telefono in verticale dove la TV mostra questo numero, schermo in su, luminosità al massimo. Spegni il blocco automatico dello schermo.",
   phoneWallLate: "Il muro è già partito: entri al prossimo giro.",
   phoneWallFull: "Il muro è al completo.",
   phoneWallLeave: "Esci dal muro",
@@ -694,7 +701,7 @@ const IT = {
   memoryWorking: "Preparo il tuo ricordo…",
   memoryKicker: "Il mio ricordo della festa",
   memoryDefaultTitle: "Che festa!",
-  memoryCount: "%d foto mandate alla TV",
+  memoryCount: (n) => n === 1 ? "1 foto mandata alla TV" : "%d foto mandate alla TV".replace("%d", () => n),
   memoryDone: "Salvato! Lo trovi nei download.",
   memoryFailed: "Questo telefono non è riuscito a creare l'immagine.",
   songLabel: "Chiedi una canzone 🎵",
@@ -825,7 +832,7 @@ const EN = {
   inRoll: "In the roll: you'll see it when it's developed",
   hostQuiet: "Three minutes without phones",
   hostDevelop: "Develop the roll",
-  shotsLeft: (n, limit) => (n === 1 ? "1 shot left of %l" : "%n shots left of %l".replace("%n", n)).replace("%l", limit),
+  shotsLeft: (n, limit) => (n === 1 ? "1 shot left of %l" : "%n shots left of %l".replace("%n", () => n)).replace("%l", () => limit),
   prev: "◀ Back",
   next: "Next ▶",
   pause: "Pause",
@@ -913,11 +920,16 @@ const EN = {
   discoPlaying: "Playing in sync with the TV",
   discoPaused: "The music is paused on the TV",
   discoError: "This phone can’t play the song. Try again or use another browser.",
+  discoTap: "Tap “Listen” again to hear the music.",
+  drawLabel: "Your drawing",
+  signLabel: "Your signature",
+  colors: ["Black", "Red", "Orange", "Yellow", "Green", "Blue", "Purple", "White"],
+  accents: ["Coral", "Pink", "Violet", "Light blue", "Green", "Yellow", "Red", "Bronze"],
   phoneWallTitle: "Phone wall 📱📱📱",
   phoneWallBody: "Put your phone on the table next to the others: together they make one big photo.",
   phoneWallJoin: "Join the wall",
   phoneWallYou: "You are number %d: look at the TV to see where to put your phone.",
-  phoneWallHint: "Put the phone upright where the TV shows this number, screen up, brightness at maximum.",
+  phoneWallHint: "Put the phone upright where the TV shows this number, screen up, brightness at maximum. Turn off the screen auto-lock.",
   phoneWallLate: "The wall has already started: you can join the next round.",
   phoneWallFull: "The wall is full.",
   phoneWallLeave: "Leave the wall",
@@ -933,7 +945,7 @@ const EN = {
   memoryWorking: "Preparing your keepsake…",
   memoryKicker: "My party keepsake",
   memoryDefaultTitle: "What a party!",
-  memoryCount: "%d photos sent to the TV",
+  memoryCount: (n) => n === 1 ? "1 photo sent to the TV" : "%d photos sent to the TV".replace("%d", () => n),
   memoryDone: "Saved! Find it in your downloads.",
   memoryFailed: "This phone couldn't create the picture.",
   songLabel: "Request a song 🎵",
@@ -1064,7 +1076,7 @@ const FR = {
   inRoll: "Dans la pellicule : vous la verrez au développement",
   hostQuiet: "Trois minutes sans téléphones",
   hostDevelop: "Développer la pellicule",
-  shotsLeft: (n, limit) => (n === 1 ? "Il vous reste 1 photo sur %l" : "Il vous reste %n photos sur %l".replace("%n", n)).replace("%l", limit),
+  shotsLeft: (n, limit) => (n === 1 ? "Il vous reste 1 photo sur %l" : "Il vous reste %n photos sur %l".replace("%n", () => n)).replace("%l", () => limit),
   prev: "◀ Retour",
   next: "Suivante ▶",
   pause: "Pause",
@@ -1152,11 +1164,16 @@ const FR = {
   discoPlaying: "Lecture en phase avec la TV",
   discoPaused: "La musique est en pause sur la TV",
   discoError: "Ce téléphone ne peut pas lire le morceau. Réessayez ou utilisez un autre navigateur.",
+  discoTap: "Touchez de nouveau « Écouter » pour entendre la musique.",
+  drawLabel: "Votre dessin",
+  signLabel: "Votre signature",
+  colors: ["Noir", "Rouge", "Orange", "Jaune", "Vert", "Bleu", "Violet", "Blanc"],
+  accents: ["Corail", "Rose", "Violet", "Bleu clair", "Vert", "Jaune", "Rouge", "Bronze"],
   phoneWallTitle: "Mur de téléphones 📱📱📱",
   phoneWallBody: "Posez votre téléphone sur la table à côté des autres : ensemble, ils forment une photo géante.",
   phoneWallJoin: "Rejoindre le mur",
   phoneWallYou: "Vous êtes le numéro %d : regardez la TV pour savoir où poser votre téléphone.",
-  phoneWallHint: "Posez le téléphone à la verticale là où la TV affiche ce numéro, écran vers le haut, luminosité au maximum.",
+  phoneWallHint: "Posez le téléphone à la verticale là où la TV affiche ce numéro, écran vers le haut, luminosité au maximum. Désactivez le verrouillage automatique de l’écran.",
   phoneWallLate: "Le mur a déjà commencé : vous pourrez rejoindre le prochain tour.",
   phoneWallFull: "Le mur est complet.",
   phoneWallLeave: "Quitter le mur",
@@ -1172,7 +1189,7 @@ const FR = {
   memoryWorking: "Préparation de votre souvenir…",
   memoryKicker: "Mon souvenir de la fête",
   memoryDefaultTitle: "Quelle fête !",
-  memoryCount: "%d photos envoyées à la TV",
+  memoryCount: (n) => n === 1 ? "1 photo envoyée à la TV" : "%d photos envoyées à la TV".replace("%d", () => n),
   memoryDone: "Enregistré ! Vous le trouverez dans vos téléchargements.",
   memoryFailed: "Ce téléphone n'a pas pu créer l'image.",
   songLabel: "Demandez une chanson 🎵",
@@ -1303,7 +1320,7 @@ const ES = {
   inRoll: "En el carrete: la verás al revelarlo",
   hostQuiet: "Tres minutos sin móviles",
   hostDevelop: "Revelar el carrete",
-  shotsLeft: (n, limit) => (n === 1 ? "Te queda 1 foto de %l" : "Te quedan %n fotos de %l".replace("%n", n)).replace("%l", limit),
+  shotsLeft: (n, limit) => (n === 1 ? "Te queda 1 foto de %l" : "Te quedan %n fotos de %l".replace("%n", () => n)).replace("%l", () => limit),
   prev: "◀ Atrás",
   next: "Siguiente ▶",
   pause: "Pausa",
@@ -1391,11 +1408,16 @@ const ES = {
   discoPlaying: "Sonando sincronizada con la TV",
   discoPaused: "La música está en pausa en la TV",
   discoError: "Este móvil no puede reproducir la canción. Inténtalo de nuevo o usa otro navegador.",
+  discoTap: "Toca otra vez «Escuchar» para oír la música.",
+  drawLabel: "Tu dibujo",
+  signLabel: "Tu firma",
+  colors: ["Negro", "Rojo", "Naranja", "Amarillo", "Verde", "Azul", "Morado", "Blanco"],
+  accents: ["Coral", "Rosa", "Violeta", "Celeste", "Verde", "Amarillo", "Rojo", "Bronce"],
   phoneWallTitle: "Muro de móviles 📱📱📱",
   phoneWallBody: "Pon el móvil en la mesa junto a los demás: juntos forman una foto gigante.",
   phoneWallJoin: "Unirse al muro",
   phoneWallYou: "Eres el número %d: mira la TV para saber dónde poner el móvil.",
-  phoneWallHint: "Pon el móvil en vertical donde la TV muestra este número, pantalla hacia arriba, brillo al máximo.",
+  phoneWallHint: "Pon el móvil en vertical donde la TV muestra este número, pantalla hacia arriba, brillo al máximo. Desactiva el bloqueo automático de la pantalla.",
   phoneWallLate: "El muro ya ha empezado: podrás unirte en la próxima ronda.",
   phoneWallFull: "El muro está completo.",
   phoneWallLeave: "Salir del muro",
@@ -1411,7 +1433,7 @@ const ES = {
   memoryWorking: "Preparando tu recuerdo…",
   memoryKicker: "Mi recuerdo de la fiesta",
   memoryDefaultTitle: "¡Qué fiesta!",
-  memoryCount: "%d fotos enviadas a la TV",
+  memoryCount: (n) => n === 1 ? "1 foto enviada a la TV" : "%d fotos enviadas a la TV".replace("%d", () => n),
   memoryDone: "¡Guardado! Lo encontrarás en tus descargas.",
   memoryFailed: "Este móvil no ha podido crear la imagen.",
   songLabel: "Pide una canción 🎵",
@@ -1542,7 +1564,7 @@ const DE = {
   inRoll: "Im Film: Du siehst es nach dem Entwickeln",
   hostQuiet: "Drei Minuten ohne Handys",
   hostDevelop: "Film entwickeln",
-  shotsLeft: (n, limit) => (n === 1 ? "Noch 1 Foto von %l" : "Noch %n Fotos von %l".replace("%n", n)).replace("%l", limit),
+  shotsLeft: (n, limit) => (n === 1 ? "Noch 1 Foto von %l" : "Noch %n Fotos von %l".replace("%n", () => n)).replace("%l", () => limit),
   prev: "◀ Zurück",
   next: "Weiter ▶",
   pause: "Pause",
@@ -1630,11 +1652,16 @@ const DE = {
   discoPlaying: "Läuft synchron zum Fernseher",
   discoPaused: "Die Musik ist am Fernseher pausiert",
   discoError: "Dieses Handy kann den Titel nicht abspielen. Versuch es erneut oder nimm einen anderen Browser.",
+  discoTap: "Tippe noch einmal auf „Anhören“, um die Musik zu hören.",
+  drawLabel: "Deine Zeichnung",
+  signLabel: "Deine Unterschrift",
+  colors: ["Schwarz", "Rot", "Orange", "Gelb", "Grün", "Blau", "Lila", "Weiß"],
+  accents: ["Koralle", "Pink", "Violett", "Hellblau", "Grün", "Gelb", "Rot", "Bronze"],
   phoneWallTitle: "Handy‑Wand 📱📱📱",
   phoneWallBody: "Leg dein Handy neben die anderen auf den Tisch: Zusammen ergeben sie ein riesiges Foto.",
   phoneWallJoin: "Mitmachen",
   phoneWallYou: "Du bist Nummer %d: Schau auf den Fernseher, wo dein Handy hinkommt.",
-  phoneWallHint: "Leg das Handy hochkant dorthin, wo der Fernseher diese Nummer zeigt, Bildschirm nach oben, Helligkeit auf Maximum.",
+  phoneWallHint: "Leg das Handy hochkant dorthin, wo der Fernseher diese Nummer zeigt, Bildschirm nach oben, Helligkeit auf Maximum. Schalte die automatische Bildschirmsperre aus.",
   phoneWallLate: "Die Wand läuft schon: Du kannst in der nächsten Runde mitmachen.",
   phoneWallFull: "Die Wand ist voll.",
   phoneWallLeave: "Wand verlassen",
@@ -1650,7 +1677,7 @@ const DE = {
   memoryWorking: "Deine Erinnerung wird erstellt…",
   memoryKicker: "Meine Party-Erinnerung",
   memoryDefaultTitle: "Was für eine Party!",
-  memoryCount: "%d Fotos an den Fernseher geschickt",
+  memoryCount: (n) => n === 1 ? "1 Foto an den Fernseher geschickt" : "%d Fotos an den Fernseher geschickt".replace("%d", () => n),
   memoryDone: "Gespeichert! Du findest es bei deinen Downloads.",
   memoryFailed: "Dieses Handy konnte das Bild nicht erstellen.",
   songLabel: "Wünsch dir ein Lied 🎵",
@@ -1719,6 +1746,25 @@ const T = TEXTS[LANG];
 document.documentElement.lang = LANG;
 
 const $ = (id) => document.getElementById(id);
+/** Scrive solo se il testo cambia: chi usa un lettore di schermo non risente tutto a ogni giro. */
+function setText(id, text) {
+  const element = $(id);
+  if (element.textContent !== String(text)) element.textContent = text;
+}
+/** Aggiorna un elenco riga per riga: quelle che restano non si ricreano, e un tocco non va perso. */
+function syncList(list, rows, make) {
+  const old = new Map(Array.from(list.children).map((element) => [element.dataset.key, element]));
+  const wanted = new Set(rows.map((row) => row.key));
+  old.forEach((element, key) => { if (!wanted.has(key)) element.remove(); });
+  rows.forEach((row, index) => {
+    let element = old.get(row.key);
+    if (!element) {
+      element = make(row);
+      element.dataset.key = row.key;
+    }
+    if (list.children[index] !== element) list.insertBefore(element, list.children[index] || null);
+  });
+}
 $("title").textContent = T.title;
 $("intro").textContent = T.intro;
 $("senderLabel").textContent = T.senderLabel;
@@ -1772,27 +1818,73 @@ const PLAYER = (() => {
 const game = { round: null, choice: null };
 
 // Una sola richiesta per tutto: cosa la TV permette (reazioni, dediche) e il gioco in corso.
+const poll = { busy: false, again: false, misses: 0, notBefore: 0, offline: false };
+
 async function pollGame() {
-  if (document.hidden || expired) return;
+  // A schermo spento si continua solo con la silent disco: serve per sapere quando cambia il brano.
+  if (expired || (document.hidden && !disco.on)) return;
+  if (poll.busy) { poll.again = true; return; }
+  poll.busy = true;
+  const abort = window.AbortController ? new AbortController() : null;
+  const timer = abort ? setTimeout(() => abort.abort(), 8000) : null;
+  let state = null;
   try {
     const response = await fetch("/party?player=" + encodeURIComponent(PLAYER), {
       headers: { "X-FotoFesta-Key": KEY },
       cache: "no-store",
+      signal: abort ? abort.signal : undefined,
     });
-    if (response.ok) {
-      const state = await response.json();
-      showFeatures(state.features || {});
-      showGame(state.game);
-      showParty(state.party || {});
-      showPlay(state.play || null);
-      showSetup(state.setup || null);
-      showDisco(state.disco || null);
-      showPhoneWall(state.phoneWall || null);
-      $("host").hidden = !state.host;
-    }
+    if (response.status === 401) expire();
+    else if (response.ok) state = await response.json();
   } catch (e) {
-    // La TV non risponde per un momento: si riprova al giro successivo.
+    tvMissed();
   }
+  clearTimeout(timer);
+  poll.busy = false;
+  if (state) {
+    tvAnswered();
+    showFeatures(state.features || {});
+    showGame(state.game);
+    showParty(state.party || {});
+    showPlay(state.play || null);
+    showSetup(state.setup || null);
+    showDisco(state.disco || null);
+    showPhoneWall(state.phoneWall || null);
+    $("host").hidden = !state.host;
+    // Dopo "senza telefoni" o un momento senza rete la coda riparte da sola.
+    if (paused && !quietLeft && performance.now() - pausedAt > 5000) resume();
+  }
+  if (poll.again) { poll.again = false; pollGame(); }
+}
+
+/** Un giro a vuoto può capitare; dopo qualcuno di fila si avvisa e si chiede più di rado. */
+function tvMissed() {
+  poll.misses++;
+  if (poll.misses < 4) return;
+  poll.notBefore = performance.now() + 5000;
+  if (!poll.offline && !paused) {
+    poll.offline = true;
+    showBanner(T.offline, false);
+  }
+}
+
+function tvAnswered() {
+  poll.misses = 0;
+  poll.notBefore = 0;
+  if (poll.offline && !paused) hideBanner();
+  poll.offline = false;
+}
+
+/** La festa è finita (o ne è iniziata un'altra): questo indirizzo non vale più, serve un nuovo QR. */
+function expire() {
+  if (expired) return;
+  expired = true;
+  while (queue.length) setState(queue.shift().item, T.failed, "err");
+  stopDisco();
+  for (const id of ["disco", "phoneWall", "phoneWallScreen", "play", "game", "director", "quiet", "announcement", "arrive", "react", "message", "songs", "host"]) $(id).hidden = true;
+  showLights(null);
+  showBanner(T.expired, false);
+  if (BOOTH) $("boothStatus").textContent = "";
 }
 
 function showFeatures(features) {
@@ -1812,7 +1904,7 @@ function showFeatures(features) {
 
 function showQuiet() {
   $("quiet").hidden = !quietLeft;
-  if (quietLeft) $("quietText").textContent = T.quietText.replace("%s", Math.floor(quietLeft / 60) + ":" + String(quietLeft % 60).padStart(2, "0"));
+  if (quietLeft) setText("quietText", T.quietText.replace("%s", () => Math.floor(quietLeft / 60) + ":" + String(quietLeft % 60).padStart(2, "0")));
   updatePick();
 }
 
@@ -1834,7 +1926,7 @@ function showShots() {
 }
 
 function updatePick() {
-  const off = quietLeft > 0 || !!(shots && (shots.left | 0) <= 0);
+  const off = quietLeft > 0 || !!(!BOOTH && shots && (shots.left | 0) <= 0);
   $("pick").classList.toggle("off", off);
   $("files").disabled = off;
 }
@@ -1851,7 +1943,7 @@ COLORS.forEach((color, index) => {
   const button = document.createElement("button");
   button.type = "button";
   button.style.background = color;
-  button.setAttribute("aria-label", color);
+  button.setAttribute("aria-label", T.colors[index]);
   button.addEventListener("click", () => {
     play.color = index;
     document.querySelectorAll("#palette button").forEach((b, i) => b.classList.toggle("on", i === index));
@@ -1864,7 +1956,7 @@ function showPlay(state) {
   if (!state) { $("play").hidden = true; showLights(null, 0); return; }
   play.offset = (state.now || Date.now()) - Date.now();
   $("playCoins").hidden = !(state.coins > 0);
-  $("playCoins").textContent = T.coins.replace("%s", state.coins | 0);
+  $("playCoins").textContent = T.coins.replace("%s", () => state.coins | 0);
   showLights(state.lights || null);
   const game = state.game;
   $("play").hidden = !game;
@@ -1887,8 +1979,8 @@ function renderPlay() {
   const game = play.game;
   if (!game) return;
   const kind = game.kind;
-  $("playTitle").textContent = T["t_" + kind] || "";
-  $("playPrompt").textContent = game.prompt || "";
+  setText("playTitle", T["t_" + kind] || "");
+  setText("playPrompt", game.prompt || "");
   let info = "";
   let secret = "";
   let input = game.input;
@@ -1897,10 +1989,10 @@ function renderPlay() {
   let previousDrawing = null;
   switch (kind) {
     case "draw_guess":
-      if (game.winner) info = T.guessWon.replace("%1", game.winner).replace("%2", game.answer || "");
-      else if (game.revealed) info = T.guessAnswer.replace("%s", game.answer || "");
-      else if (game.you) secret = T.drawYou.replace("%s", game.secret || "");
-      else info = T.drawGuess.replace("%s", game.special || "");
+      if (game.winner) info = T.guessWon.replace("%1", () => game.winner).replace("%2", () => game.answer || "");
+      else if (game.revealed) info = T.guessAnswer.replace("%s", () => game.answer || "");
+      else if (game.you) secret = T.drawYou.replace("%s", () => game.secret || "");
+      else info = T.drawGuess.replace("%s", () => game.special || "");
       break;
     case "wall": info = T.wallHint; break;
     case "story":
@@ -1909,7 +2001,7 @@ function renderPlay() {
       break;
     case "whisper":
       if (game.turn) {
-        info = (input === "draw" ? T.whisperDraw : T.whisperDescribe) + " " + T.whisperLeft.replace("%s", formatSeconds(game.seconds | 0));
+        info = (input === "draw" ? T.whisperDraw : T.whisperDescribe) + " " + T.whisperLeft.replace("%s", () => formatSeconds(game.seconds | 0));
         if (game.previousDrawing) previousDrawing = game.previousDrawing;
         else secret = game.previous || "";
       } else {
@@ -1924,12 +2016,12 @@ function renderPlay() {
     case "missions":
       if (game.secret) { info = T.missionYour; secret = game.secret + " · " + T.missionHint; }
       break;
-    case "paparazzi": info = game.you ? T.paparazziStar : T.paparazziHunt.replace("%s", game.special || ""); break;
+    case "paparazzi": info = game.you ? T.paparazziStar : T.paparazziHunt.replace("%s", () => game.special || ""); break;
     case "moment": info = momentText(game); startMomentTimer(); break;
     case "recreate": info = T.recreateHint; break;
     case "mole":
-      if (game.revealed) info = (game.caught ? T.moleCaught : T.moleFree).replace("%s", game.special || "");
-      else if (game.voting) { info = game.voted ? T.moleVoted.replace("%s", game.voted) : T.moleVote; choices = game.choices || []; }
+      if (game.revealed) info = (game.caught ? T.moleCaught : T.moleFree).replace("%s", () => game.special || "");
+      else if (game.voting) { info = game.voted ? T.moleVoted.replace("%s", () => game.voted) : T.moleVote; choices = game.choices || []; }
       else if (game.you) { info = T.moleYou; secret = game.secret || ""; }
       else info = T.moleOthers;
       break;
@@ -1939,18 +2031,21 @@ function renderPlay() {
       break;
   }
   if (kind !== "moment") stopMomentTimer();
-  $("playInfo").textContent = info;
+  setText("playInfo", info);
   $("playSecret").hidden = !secret;
-  $("playSecret").textContent = secret;
+  setText("playSecret", secret);
   $("playPreviousWrap").hidden = !previousDrawing;
   if (previousDrawing) drawStrokes($("playPrevious"), parseDrawing(previousDrawing));
   $("playList").hidden = !list;
-  $("playList").textContent = "";
-  (list || []).forEach((text) => { const li = document.createElement("li"); li.textContent = text; $("playList").appendChild(li); });
+  syncList($("playList"), (list || []).map((text, index) => ({ key: index + ":" + text, text })), (row) => {
+    const li = document.createElement("li");
+    li.textContent = row.text;
+    return li;
+  });
   renderChoices(kind, choices, game);
   $("playDraw").hidden = input !== "draw";
   $("playText").hidden = input !== "text";
-  $("playTextInput").placeholder = kind === "draw_guess" ? T.drawGuess.replace("%s", game.special || "").replace(/[:：]\s*$/, "") : "";
+  $("playTextInput").placeholder = kind === "draw_guess" ? T.drawGuess.replace("%s", () => game.special || "").replace(/[:：]\s*$/, "") : "";
   // Chi disegna in "Disegna e indovina" manda il disegno da solo, mentre lo fa.
   $("drawSend").hidden = kind === "draw_guess";
 }
@@ -1988,7 +2083,7 @@ function formatSeconds(seconds) {
 function momentText(game) {
   const now = Date.now() + play.offset;
   const left = Math.ceil((game.moment - now) / 1000);
-  if (left > 0) return T.momentReady.replace("%s", String(left));
+  if (left > 0) return T.momentReady.replace("%s", () => String(left));
   if (now < game.moment + 60000) return T.momentNow;
   return T.momentDone;
 }
@@ -2064,6 +2159,7 @@ function addPoint(event) {
   drawStrokes(canvas, play.strokes);
 }
 
+const BLANK_DRAWING = COLORS.length - 1 + ",0,0";
 function encodeDrawing() {
   return play.strokes.filter((s) => s.p.length >= 2).map((s) => [s.c].concat(s.p).join(",")).join(";");
 }
@@ -2114,8 +2210,7 @@ $("drawSend").addEventListener("click", () => {
 setInterval(() => {
   const game = play.game;
   if (!game || game.kind !== "draw_guess" || !game.you || game.input !== "draw" || !play.dirty) return;
-  const encoded = encodeDrawing();
-  if (!encoded) return;
+  const encoded = encodeDrawing() || BLANK_DRAWING;
   play.dirty = false;
   sendPlay({ drawing: encoded, command: "live" });
 }, 1500);
@@ -2124,6 +2219,7 @@ drawStrokes(canvas, []);
 // Telefoni come luci: lo stesso colore su tutti i telefoni, calcolato dall'ora della TV.
 function showLights(lights) {
   const box = $("lights");
+  play.lights = lights;
   if (!lights || lights.started === play.lightsSeen) {
     box.hidden = true;
     if (play.lightsTimer) { cancelAnimationFrame(play.lightsTimer); play.lightsTimer = null; }
@@ -2133,6 +2229,8 @@ function showLights(lights) {
   box.onclick = () => { play.lightsSeen = lights.started; showLights(null); };
   const seed = Array.from(PLAYER).reduce((sum, c) => sum + c.charCodeAt(0), 0) % 360;
   const frame = () => {
+    const lights = play.lights;
+    if (!lights) return;
     const t = (Date.now() + play.offset - lights.started) / 1000;
     let color;
     switch (lights.pattern) {
@@ -2154,12 +2252,16 @@ function showLights(lights) {
   if (!token) return;
   params.delete("t");
   try { history.replaceState(null, "", location.pathname + "?" + params.toString()); } catch (e) {}
-  let text = T.treasureLate;
-  try {
-    const response = await sendAction({ type: "play", command: "treasure", token });
-    if (response.ok) text = T.treasureOk;
-    else if (response.status === 409) text = T.treasureAgain;
-  } catch (e) {}
+  let text = T.offline;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt) await sleep(2000);
+    let status = 0;
+    try { status = (await sendAction({ type: "play", command: "treasure", token })).status; } catch (e) {}
+    // TV occupata o senza rete per un momento: il QR trovato non va perso.
+    if (status === 0 || status === 429 || status === 503) continue;
+    text = status === 200 ? T.treasureOk : status === 409 ? T.treasureAgain : status === 423 ? T.quietRefused : status === 401 ? T.expired : T.treasureLate;
+    break;
+  }
   $("treasureStatus").textContent = text;
   $("treasureStatus").hidden = false;
 })();
@@ -2184,14 +2286,14 @@ function showParty(party) {
   showShots();
   const announcement = party.announcement;
   $("announcement").hidden = !announcement;
-  if (announcement) $("announceText").textContent = announcement.text;
+  if (announcement) setText("announceText", announcement.text);
   const director = party.director;
   const mine = !!(director && director.you);
   $("director").hidden = !mine;
   if (mine) {
     const seconds = Math.max(0, director.seconds | 0);
     const left = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-    $("directorText").textContent = T.directorYou + " " + T.directorLeft.replace("%s", left);
+    setText("directorText", T.directorYou + " " + T.directorLeft.replace("%s", () => left));
   }
 }
 
@@ -2270,23 +2372,30 @@ function setHostToken(token) {
 }
 
 async function hostCommand(fields) {
-  if (!hostToken) return;
+  if (!hostToken) return false;
+  let ok = false;
+  let problem = T.offline;
   try {
     const response = await fetch("/party/host", {
       method: "POST",
       headers: { "X-FotoFesta-Key": KEY, "X-FotoFesta-Host": hostToken, "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams(fields).toString(),
     });
+    ok = response.ok;
+    problem = T.failed;
     if (response.status === 401) setHostToken(null);
   } catch (e) {}
+  $("hostStatus").textContent = ok ? "" : problem;
+  $("hostStatus").hidden = ok;
   setTimeout(pollHost, 400);
+  return ok;
 }
 
 function sendAnnouncement() {
   const text = $("hostAnnounce").value.trim();
   if (!text) return;
-  $("hostAnnounce").value = "";
-  hostCommand({ command: "announce", text: Array.from(text).slice(0, 120).join("") });
+  hostCommand({ command: "announce", text: Array.from(text).slice(0, 120).join("") })
+    .then((ok) => { if (ok && $("hostAnnounce").value.trim() === text) $("hostAnnounce").value = ""; });
 }
 
 async function pollHost() {
@@ -2301,35 +2410,31 @@ async function pollHost() {
 function showHost(state) {
   hostState = state;
   const title = state.title || "";
-  $("hostNow").textContent = !state.slideshow ? T.hostNotSlideshow : (state.playing ? T.hostNowPlaying : T.hostNowPaused).replace("%s", title);
+  $("hostNow").textContent = !state.slideshow ? T.hostNotSlideshow : (state.playing ? T.hostNowPlaying : T.hostNowPaused).replace("%s", () => title);
   $("hostToggle").textContent = state.slideshow && state.playing ? T.pause : T.play;
-  $("hostDirector").textContent = state.director ? T.hostDirectorNow.replace("%s", state.director) : T.hostDirector;
-  const list = $("hostPending");
-  list.textContent = "";
+  $("hostDirector").textContent = state.director ? T.hostDirectorNow.replace("%s", () => state.director) : T.hostDirector;
   const photos = Array.isArray(state.pendingPhotos) ? state.pendingPhotos : [];
   const messages = Array.isArray(state.pendingMessages) ? state.pendingMessages : [];
-  photos.forEach((photo) => {
-    const img = document.createElement("img");
-    img.alt = "";
-    loadThumb(photo.id, img);
-    list.appendChild(pendingItem(img, photo.sender ? T.hostFromGuest.replace("%s", photo.sender) : T.hostAnonymous, "photo", photo.id));
-  });
-  messages.forEach((message) => {
-    list.appendChild(pendingItem(null, (message.name ? message.name + ": " : "") + message.text, "message", message.id));
-  });
-  if (!photos.length && !messages.length) {
+  const waiting = photos.map((photo) => ({ key: "photo:" + photo.id, photo }))
+    .concat(messages.map((message) => ({ key: "message:" + message.id, message })));
+  syncList($("hostPending"), waiting.length ? waiting : [{ key: "empty" }], (row) => {
+    if (row.photo) {
+      const img = document.createElement("img");
+      img.alt = "";
+      loadThumb(row.photo.id, img);
+      return pendingItem(img, row.photo.sender ? T.hostFromGuest.replace("%s", () => row.photo.sender) : T.hostAnonymous, "photo", row.photo.id);
+    }
+    if (row.message) return pendingItem(null, (row.message.name ? row.message.name + ": " : "") + row.message.text, "message", row.message.id);
     const empty = document.createElement("p");
     empty.className = "muted";
     empty.textContent = T.hostNothing;
-    list.appendChild(empty);
-  }
+    return empty;
+  });
   $("hostApproveAll").hidden = photos.length + messages.length < 2;
   showHostSetup(state.setup || null);
   const songs = Array.isArray(state.songs) ? state.songs : [];
   $("hostSongsTitle").hidden = !songs.length;
-  const songList = $("hostSongs");
-  songList.textContent = "";
-  songs.forEach((song) => {
+  syncList($("hostSongs"), songs.map((song) => ({ key: String(song.id), song })), ({ song }) => {
     const item = document.createElement("div");
     item.className = "item";
     const label = document.createElement("div");
@@ -2340,7 +2445,7 @@ function showHost(state) {
     done.textContent = T.songDone;
     done.addEventListener("click", () => hostCommand({ command: "song_done", id: song.id }));
     item.append(label, done);
-    songList.appendChild(item);
+    return item;
   });
   // Le miniature delle foto già decise si liberano.
   const ids = new Set(photos.map((photo) => photo.id));
@@ -2356,23 +2461,49 @@ function pendingItem(img, text, kind, id) {
   label.textContent = text;
   const yes = document.createElement("button");
   yes.type = "button"; yes.className = "yes"; yes.textContent = T.hostApprove;
-  yes.addEventListener("click", () => hostCommand({ command: "approve_" + kind, id }));
+  // Un tocco solo: la riga sparisce al giro dopo, o si riattiva se la TV non l'ha ricevuto.
+  const decide = async (command) => {
+    yes.disabled = no.disabled = true;
+    if (!await hostCommand({ command, id })) yes.disabled = no.disabled = false;
+  };
+  yes.addEventListener("click", () => decide("approve_" + kind));
   const no = document.createElement("button");
   no.type = "button"; no.className = "no"; no.textContent = T.hostReject;
-  no.addEventListener("click", () => hostCommand({ command: "reject_" + kind, id }));
+  no.addEventListener("click", () => decide("reject_" + kind));
   item.append(label, yes, no);
   return item;
 }
 
-async function loadThumb(id, img) {
+// Le miniature si caricano una alla volta: la TV accetta poche richieste insieme, e servono agli invitati.
+const thumbQueue = [];
+let thumbBusy = false;
+function loadThumb(id, img) {
   if (thumbs.has(id)) { img.src = thumbs.get(id); return; }
+  thumbQueue.push({ id, img, attempts: 0 });
+  nextThumb();
+}
+async function nextThumb() {
+  if (thumbBusy || !thumbQueue.length) return;
+  thumbBusy = true;
+  await Promise.resolve();
+  const job = thumbQueue.shift();
   try {
-    const response = await fetch("/party/host/photo?id=" + encodeURIComponent(id), { headers: { "X-FotoFesta-Key": KEY, "X-FotoFesta-Host": hostToken } });
-    if (!response.ok) return;
-    const url = URL.createObjectURL(await response.blob());
-    thumbs.set(id, url);
-    img.src = url;
+    if (hostToken && job.img.isConnected) {
+      const response = await fetch("/party/host/photo?id=" + encodeURIComponent(job.id), { headers: { "X-FotoFesta-Key": KEY, "X-FotoFesta-Host": hostToken } });
+      if (response.ok) {
+        // La foto intera pesa: in memoria resta solo una versione da 160 pixel.
+        const small = await shrinkImage(await response.blob(), 160, "image/jpeg");
+        const url = URL.createObjectURL(small);
+        thumbs.set(job.id, url);
+        job.img.src = url;
+      } else if ((response.status === 429 || response.status === 503) && job.attempts++ < 5) {
+        thumbQueue.push(job);
+        await sleep(2000);
+      }
+    }
   } catch (e) {}
+  thumbBusy = false;
+  nextThumb();
 }
 
 setInterval(pollHost, 2000);
@@ -2444,11 +2575,11 @@ function showGame(state) {
   }
   if (state.round !== game.round) {
     game.round = state.round;
-    game.choice = null;
+    game.choice = savedAnswer(state.round);
   }
   box.hidden = false;
-  $("gameKicker").textContent = state.poll ? T.pollKicker : T.gameKicker;
-  $("gameQuestion").textContent = state.question;
+  setText("gameKicker", state.poll ? T.pollKicker : T.gameKicker);
+  setText("gameQuestion", state.question);
   const choices = $("gameChoices");
   if (choices.dataset.round !== state.round) {
     choices.textContent = "";
@@ -2467,7 +2598,8 @@ function showGame(state) {
     button.disabled = game.choice !== null || !state.open;
     button.classList.toggle("mine", index === game.choice);
     button.classList.toggle("right", state.answer === index || (tally !== null && best > 0 && tally[index] === best));
-    button.textContent = state.choices[index] + (tally ? " · " + T.votes(tally[index] || 0) : "");
+    const label = state.choices[index] + (tally ? " · " + T.votes(tally[index] || 0) : "");
+    if (button.textContent !== label) button.textContent = label;
   });
   let status = "";
   if (state.poll) {
@@ -2479,7 +2611,15 @@ function showGame(state) {
   } else {
     status = T.gameClosed;
   }
-  $("gameStatus").textContent = status;
+  setText("gameStatus", status);
+}
+
+const ANSWER_KEY = "fotofesta.answer";
+function savedAnswer(round) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ANSWER_KEY) || "null");
+    return saved && saved.round === round ? saved.choice : null;
+  } catch (e) { return null; }
 }
 
 async function sendAnswer(index) {
@@ -2493,7 +2633,9 @@ async function sendAnswer(index) {
       headers: { "X-FotoFesta-Key": KEY, "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
     });
-    if (!response.ok) {
+    if (response.ok) {
+      try { localStorage.setItem(ANSWER_KEY, JSON.stringify({ round: body.get("round"), choice: index })); } catch (e) {}
+    } else {
       // La TV l'ha rifiutata (domanda già chiusa, TV occupata): non conta come data.
       game.choice = null;
       if (response.status === 409) $("gameStatus").textContent = T.gameClosed;
@@ -2505,8 +2647,8 @@ async function sendAnswer(index) {
   pollGame();
 }
 
-setInterval(pollGame, 1500);
-document.addEventListener("visibilitychange", pollGame);
+setInterval(() => { if (!poll.busy && performance.now() >= poll.notBefore) pollGame(); }, 1500);
+document.addEventListener("visibilitychange", () => { poll.notBefore = 0; pollGame(); });
 
 // Attese tra un tentativo e l'altro quando la TV non risponde o è occupata: circa un minuto in tutto.
 const RETRY_DELAYS = [2000, 4000, 8000, 16000, 30000];
@@ -2517,6 +2659,7 @@ let done = 0;
 let running = false;
 // La TV non risponde: la coda aspetta "Riprova" o una nuova scelta di foto.
 let paused = false;
+let pausedAt = 0;
 // La chiave non vale più (festa finita o ricominciata): serve un nuovo QR.
 let expired = false;
 
@@ -2607,17 +2750,15 @@ async function run() {
       if (outcome === "offline" || outcome === "quiet") {
         // La foto resta in testa alla coda: "Riprova" ricomincia da lei.
         paused = true;
+        pausedAt = performance.now();
         if (outcome === "offline") setState(job.item, T.failed, "err");
         showBanner(outcome === "quiet" ? T.quietRefused : T.offline, true);
         break;
       }
       queue.shift();
       job.prepared = null;
-      if (outcome === "expired") {
-        expired = true;
-        while (queue.length) setState(queue.shift().item, T.failed, "err");
-        showBanner(T.expired, false);
-      }
+      if (outcome === "expired") expire();
+      if (BOOTH && outcome === "failed") $("boothStatus").textContent = job.item.state.textContent;
       updateSummary();
     }
   } finally {
@@ -2665,11 +2806,11 @@ async function processOne(job) {
   if (result.status === 200) {
     done++;
     if (result.body && result.body.receipt) rememberSent(result.body.id, result.body.receipt, job.prepared.thumb, item);
-    if (BOOTH) boothDone();
+    if (BOOTH) boothDone(result.body && result.body.status === "pending" ? T.pending : shots && shots.disposable && !shots.developed ? T.inRoll : T.boothDone);
     if (result.body && result.body.status === "pending") setState(item, T.pending, "wait");
     else if (shots && shots.disposable && !shots.developed) setState(item, T.inRoll, "ok");
     else { setState(item, T.shown, "ok"); celebrate(); }
-    if (shots && shots.left > 0) { shots.left--; showShots(); }
+    if (!BOOTH && shots && shots.left > 0) { shots.left--; showShots(); }
     return "done";
   }
   if (result.status === 403 && error === "limit") {
@@ -2802,7 +2943,7 @@ async function prepareVideo(file, item) {
       setTimeout(() => reject(new Error("timeout")), 10000);
     });
     if (isFinite(video.duration) && video.duration > (CONFIG.videoSeconds || 30) + 1) {
-      setState(item, T.videoTooLong.replace("%d", CONFIG.videoSeconds || 30), "err");
+      setState(item, T.videoTooLong.replace("%d", () => CONFIG.videoSeconds || 30), "err");
       return null;
     }
     let thumb = null;
@@ -2836,9 +2977,10 @@ function upload(job) {
     // Lo stesso identificativo a ogni tentativo: la TV non salva due volte la stessa foto.
     request.setRequestHeader("X-FotoFesta-Upload", job.uploadId);
     // Per contare gli scatti a testa quando la TV ha un limite.
-    request.setRequestHeader("X-FotoFesta-Player", PLAYER);
+    // Nella cabina ogni scatto è di un ospite diverso: il limite a testa non deve fermare il tablet.
+    request.setRequestHeader("X-FotoFesta-Player", BOOTH ? job.uploadId : PLAYER);
     // Taglio per caratteri e non per unità UTF-16: un'emoji tagliata a metà non sarebbe codificabile.
-    const sender = Array.from(senderInput.value.trim()).slice(0, 40).join("");
+    const sender = BOOTH ? "" : Array.from(senderInput.value.trim()).slice(0, 40).join("");
     if (sender) request.setRequestHeader("X-FotoFesta-Sender", encodeURIComponent(sender));
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) job.item.bar.value = event.loaded / event.total;
@@ -2941,7 +3083,7 @@ function celebrate() {
 }
 
 // Silent disco: il telefono suona il brano della TV e si riallinea quando si sposta di oltre 0,35 s.
-const disco = { state: null, at: 0, on: false, track: null, error: false };
+const disco = { state: null, at: 0, on: false, track: null, error: false, failed: null, blocked: false };
 const discoAudio = $("discoAudio");
 $("discoTitle").textContent = T.discoTitle;
 $("discoBody").textContent = T.discoBody;
@@ -2965,7 +3107,10 @@ function discoTarget() {
 
 function syncDisco() {
   const s = disco.state;
-  if (!disco.on || !s || disco.error) return;
+  if (!disco.on || !s) return;
+  // Un brano che questo telefono non sa suonare non ferma quelli dopo.
+  if (disco.error && s.track !== disco.failed) disco.error = false;
+  if (disco.error) return;
   if (!s.track || !s.playing) { discoAudio.pause(); return; }
   if (disco.track !== s.track) {
     disco.track = s.track;
@@ -2975,7 +3120,13 @@ function syncDisco() {
     const target = discoTarget();
     if (Math.abs(discoAudio.currentTime - target) > 0.35) discoAudio.currentTime = target;
   }
-  if (discoAudio.paused) discoAudio.play().catch(() => {});
+  if (discoAudio.paused) discoAudio.play().catch((error) => {
+    // Il telefono vuole un tocco per far partire l'audio (la musica era ferma quando si è toccato "Ascolta").
+    if (!error || error.name !== "NotAllowedError" || !disco.on) return;
+    stopDisco();
+    disco.blocked = true;
+    renderDisco();
+  });
 }
 
 function stopDisco() {
@@ -2993,6 +3144,7 @@ function renderDisco() {
   const status = $("discoStatus");
   status.textContent = "";
   status.classList.remove("playing");
+  if (!disco.on && disco.blocked && disco.state) status.textContent = T.discoTap;
   if (!disco.on || !disco.state) return;
   let text = T.discoPlaying;
   if (disco.error) text = T.discoError;
@@ -3016,6 +3168,7 @@ $("discoToggle").addEventListener("click", () => {
   else {
     disco.on = true;
     disco.error = false;
+    disco.blocked = false;
     syncDisco();
   }
   renderDisco();
@@ -3026,6 +3179,7 @@ discoAudio.addEventListener("pause", renderDisco);
 discoAudio.addEventListener("error", () => {
   if (!disco.on || !discoAudio.getAttribute("src")) return;
   disco.error = true;
+  disco.failed = disco.track;
   disco.track = null;
   renderDisco();
 });
@@ -3047,7 +3201,7 @@ function showPhoneWall(state) {
   $("phoneWallJoin").hidden = joined || (state && state.phase === "showing");
   let status = "";
   if (state && !joined && state.phase === "showing") status = T.phoneWallLate;
-  else if (joined) status = T.phoneWallYou.replace("%d", state.slot + 1);
+  else if (joined) status = T.phoneWallYou.replace("%d", () => state.slot + 1);
   $("phoneWallStatus").textContent = status;
   const screen = $("phoneWallScreen");
   screen.hidden = !joined || phoneWall.closed;
@@ -3074,18 +3228,21 @@ function wallFinale() {
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduced) {
     const timer = setInterval(() => {
+      // Meno di tre cambi al secondo: lampi più veloci possono dare fastidio a chi è fotosensibile.
       screen.style.background = colors[step % colors.length];
-      $("phoneWallCanvas").style.opacity = step % 2 ? "1" : "0.25";
-      if (++step > 12) { clearInterval(timer); screen.style.background = ""; $("phoneWallCanvas").style.opacity = "1"; }
-    }, 140);
+      $("phoneWallCanvas").style.opacity = "0.35";
+      if (++step > 6) { clearInterval(timer); screen.style.background = ""; $("phoneWallCanvas").style.opacity = "1"; }
+    }, 400);
   }
   celebrate();
 }
 
 async function loadWallImage(id, serial) {
+  // Se non arriva, si riprova al giro dopo: altrimenti questo pezzo della foto resterebbe nero.
+  const retry = () => { if (phoneWall.serial === serial) phoneWall.serial = -1; };
   try {
     const response = await fetch("/wall/photo?k=" + encodeURIComponent(KEY) + "&id=" + encodeURIComponent(id), { cache: "force-cache" });
-    if (!response.ok) return;
+    if (!response.ok) { retry(); return; }
     const url = URL.createObjectURL(await response.blob());
     const image = new Image();
     image.onload = () => {
@@ -3094,8 +3251,9 @@ async function loadWallImage(id, serial) {
       phoneWall.image = image;
       drawPhoneWall();
     };
+    image.onerror = () => { URL.revokeObjectURL(url); retry(); };
     image.src = url;
-  } catch (e) {}
+  } catch (e) { retry(); }
 }
 
 function drawPhoneWall() {
@@ -3335,7 +3493,7 @@ $("memoryMake").addEventListener("click", async () => {
   context.font = "500 34px system-ui, sans-serif";
   const name = guestName();
   context.fillText((name ? name + " · " : "") + new Date().toLocaleDateString(), 110, y + 4);
-  context.fillText(T.memoryCount.replace("%d", sent.length), 110, y + 52);
+  context.fillText(T.memoryCount(sent.length), 110, y + 52);
   const images = await Promise.all(sent.slice(-6).map((entry) => new Promise((resolve) => {
     if (!entry.thumb) return resolve(null);
     const image = new Image();
@@ -3444,7 +3602,7 @@ $("signClear").addEventListener("click", () => {
 });
 // La firma in bianco con un'ombra, in basso a destra: si legge su foto chiare e scure.
 function drawSignature(context, width, height) {
-  if (!signOn || !signatureImage || !signatureImage.complete || !signatureImage.naturalWidth) return;
+  if (BOOTH || !signOn || !signatureImage || !signatureImage.complete || !signatureImage.naturalWidth) return;
   const w = Math.round(Math.min(width, height) * 0.42);
   const h = Math.round(w * signatureImage.naturalHeight / signatureImage.naturalWidth);
   const tinted = document.createElement("canvas");
@@ -3463,8 +3621,8 @@ function drawSignature(context, width, height) {
 }
 
 // Cabina: un grande pulsante, la foto parte da sola, poi il prossimo ospite.
-function boothDone() {
-  $("boothStatus").textContent = T.boothDone;
+function boothDone(text) {
+  $("boothStatus").textContent = text;
   setTimeout(() => { $("boothStatus").textContent = T.boothNext; }, 4000);
 }
 if (BOOTH) {
@@ -3528,6 +3686,7 @@ let setupKey = "";
 let logoVersion = 0;
 $("scheduleTitle").textContent = T.scheduleTitle;
 function showSetup(setup) {
+  showSchedule((setup && Array.isArray(setup.schedule)) ? setup.schedule : []);
   const key = JSON.stringify(setup);
   if (key === setupKey) return;
   setupKey = key;
@@ -3540,16 +3699,36 @@ function showSetup(setup) {
   } else $("eventLogo").hidden = true;
   if (setup && setup.accent && /^#[0-9a-f]{6}$/i.test(setup.accent)) document.documentElement.style.setProperty("--accent", setup.accent);
   else document.documentElement.style.removeProperty("--accent");
-  const schedule = (setup && Array.isArray(setup.schedule)) ? setup.schedule : [];
+}
+
+/** Minuti di ogni momento dall'inizio della serata: un orario più piccolo del precedente è del giorno dopo. */
+function scheduleMinutes(schedule) {
+  let days = 0, last = -1;
+  return schedule.map((slot) => {
+    const parts = String(slot.time).split(":");
+    const minute = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    if (minute < last) days++;
+    last = minute;
+    return minute + days * 1440;
+  });
+}
+
+let scheduleKey = "";
+function showSchedule(schedule) {
+  const now = new Date();
+  let minute = now.getHours() * 60 + now.getMinutes();
+  const key = JSON.stringify(schedule) + minute;
+  if (key === scheduleKey) return;
+  scheduleKey = key;
+  const minutes = scheduleMinutes(schedule);
+  // Dopo mezzanotte, con una serata cominciata ieri, l'ora di adesso va contata da ieri.
+  if (minutes.length && minutes[minutes.length - 1] >= 1440 && minute < minutes[0] - 360) minute += 1440;
   $("schedule").hidden = !schedule.length;
   const list = $("scheduleList");
   list.textContent = "";
-  const now = new Date();
-  const minute = now.getHours() * 60 + now.getMinutes();
-  schedule.forEach((slot) => {
+  schedule.forEach((slot, index) => {
     const li = document.createElement("li");
-    const parts = String(slot.time).split(":");
-    if (parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10) < minute) li.className = "past";
+    if (minutes[index] < minute) li.className = "past";
     const time = document.createElement("b");
     time.textContent = slot.time;
     const title = document.createElement("span");
@@ -3572,18 +3751,18 @@ $("setupScheduleSave").textContent = T.setupSave;
 $("setupGuestsSave").textContent = T.setupSave;
 $("setupSchedule").placeholder = T.setupSchedulePlaceholder;
 $("setupGuests").placeholder = T.setupGuestsPlaceholder;
-ACCENTS.forEach((color) => {
+ACCENTS.forEach((color, index) => {
   const button = document.createElement("button");
   button.type = "button";
   button.style.background = color;
   button.dataset.color = color;
-  button.setAttribute("aria-label", color);
-  button.addEventListener("click", () => hostCommand({ command: "brand_accent", text: color }).then(() => setupDone()));
+  button.setAttribute("aria-label", T.accents[index]);
+  button.addEventListener("click", () => hostCommand({ command: "brand_accent", text: color }).then(setupDone));
   $("setupColors").appendChild(button);
 });
 let setupFilled = false;
 const sponsorThumbs = new Map();
-function setupDone() { $("setupStatus").textContent = T.setupSaved; setTimeout(() => { $("setupStatus").textContent = ""; }, 2500); }
+function setupDone(ok) { $("setupStatus").textContent = ok ? T.setupSaved : T.failed; if (ok) setTimeout(() => { $("setupStatus").textContent = ""; }, 2500); }
 function showHostSetup(setup) {
   if (!setup) return;
   // I campi si riempiono una volta: non si cancella quello che si sta scrivendo.
@@ -3594,49 +3773,39 @@ function showHostSetup(setup) {
     $("setupGuests").value = (setup.guests || []).join("\n");
     $("setupQuiz").value = setup.quiz || "";
   }
-  const kids = $("setupKids");
-  kids.textContent = "";
-  (setup.kids || []).forEach((kid) => {
+  syncList($("setupKids"), (setup.kids || []).map((kid) => ({ key: String(kid.id), kid })), ({ kid }) => {
     const li = document.createElement("li");
     const name = document.createElement("span");
     name.textContent = kid.name;
-    const remove = document.createElement("button");
-    remove.type = "button"; remove.textContent = "✕"; remove.setAttribute("aria-label", T.setupRemove);
-    remove.addEventListener("click", () => hostCommand({ command: "kid_remove", id: kid.id }));
-    li.append(name, remove);
-    kids.appendChild(li);
+    li.append(name, removeButton({ command: "kid_remove", id: kid.id }));
+    return li;
   });
   for (const button of $("setupColors").children) button.classList.toggle("on", button.dataset.color === setup.accent);
-  const logo = $("setupLogo");
-  logo.textContent = "";
-  if (setup.logo) {
-    const wrap = document.createElement("div");
-    wrap.className = "t";
+  syncList($("setupLogo"), setup.logo ? [{ key: "logo:" + logoVersion }] : [], () => {
     const img = document.createElement("img");
     img.src = "/party/logo?k=" + encodeURIComponent(KEY) + "&v=" + logoVersion;
-    img.alt = "";
-    const remove = document.createElement("button");
-    remove.type = "button"; remove.textContent = "✕"; remove.setAttribute("aria-label", T.setupRemove);
-    remove.addEventListener("click", () => hostCommand({ command: "logo_remove" }));
-    wrap.append(img, remove);
-    logo.appendChild(wrap);
-  }
-  const sponsors = $("setupSponsors");
-  sponsors.textContent = "";
-  (setup.sponsors || []).forEach((id) => {
-    const wrap = document.createElement("div");
-    wrap.className = "t";
+    return setupThumb(img, { command: "logo_remove" });
+  });
+  syncList($("setupSponsors"), (setup.sponsors || []).map((id) => ({ key: String(id), id })), ({ id }) => {
     const img = document.createElement("img");
-    img.alt = "";
     if (sponsorThumbs.has(id)) img.src = sponsorThumbs.get(id);
     else fetch("/party/host/sponsor?id=" + encodeURIComponent(id), { headers: { "X-FotoFesta-Key": KEY, "X-FotoFesta-Host": hostToken } })
       .then((r) => r.ok ? r.blob() : null).then((blob) => { if (blob) { const url = URL.createObjectURL(blob); sponsorThumbs.set(id, url); img.src = url; } }).catch(() => {});
-    const remove = document.createElement("button");
-    remove.type = "button"; remove.textContent = "✕"; remove.setAttribute("aria-label", T.setupRemove);
-    remove.addEventListener("click", () => hostCommand({ command: "sponsor_remove", id }));
-    wrap.append(img, remove);
-    sponsors.appendChild(wrap);
+    return setupThumb(img, { command: "sponsor_remove", id });
   });
+}
+function removeButton(command) {
+  const remove = document.createElement("button");
+  remove.type = "button"; remove.textContent = "✕"; remove.setAttribute("aria-label", T.setupRemove);
+  remove.addEventListener("click", () => hostCommand(command));
+  return remove;
+}
+function setupThumb(img, command) {
+  const wrap = document.createElement("div");
+  wrap.className = "t";
+  img.alt = "";
+  wrap.append(img, removeButton(command));
+  return wrap;
 }
 $("setupNameSave").addEventListener("click", () => hostCommand({ command: "brand_name", text: $("setupName").value.trim() }).then(setupDone));
 $("setupScheduleSave").addEventListener("click", () => hostCommand({ command: "schedule", text: $("setupSchedule").value }).then(setupDone));
@@ -3645,7 +3814,7 @@ $("setupQuizSave").addEventListener("click", () => hostCommand({ command: "quiz"
 $("setupChapterSave").addEventListener("click", () => {
   const title = $("setupChapter").value.trim();
   if (!title) { $("setupChapter").focus(); return; }
-  hostCommand({ command: "chapter", text: title }).then(() => { $("setupChapter").value = ""; setupDone(); });
+  hostCommand({ command: "chapter", text: title }).then((ok) => { if (ok) $("setupChapter").value = ""; setupDone(ok); });
 });
 
 // Logo e sponsor: ridotti sul telefono prima di mandarli (al massimo 1280 pixel per lato).
@@ -3660,18 +3829,25 @@ async function shrinkImage(file, maxSide, type) {
 }
 async function uploadSetupImage(file, kind, name) {
   $("setupStatus").textContent = T.setupUploading;
+  let blob;
   try {
-    const blob = await shrinkImage(file, kind === "logo" ? 512 : 1280, kind === "logo" ? "image/png" : "image/jpeg");
+    blob = await shrinkImage(file, kind === "logo" ? 512 : 1280, kind === "logo" ? "image/png" : "image/jpeg");
+  } catch (e) {
+    $("setupStatus").textContent = T.unsupported;
+    return false;
+  }
+  try {
     const response = await fetch("/party/host/upload?kind=" + kind + (name ? "&name=" + encodeURIComponent(name) : ""), {
       method: "POST",
       headers: { "X-FotoFesta-Key": KEY, "X-FotoFesta-Host": hostToken, "Content-Type": blob.type },
       body: blob,
     });
-    if (response.ok) { logoVersion++; setupDone(); pollHost(); return; }
-    $("setupStatus").textContent = response.status === 507 ? (kind === "kid" ? T.setupKidsFull : T.setupFull) : T.offline;
+    if (response.ok) { logoVersion++; setupDone(true); pollHost(); return true; }
+    $("setupStatus").textContent = response.status === 507 ? (kind === "kid" ? T.setupKidsFull : T.setupFull) : T.failed;
   } catch (e) {
-    $("setupStatus").textContent = T.unsupported;
+    $("setupStatus").textContent = T.offline;
   }
+  return false;
 }
 $("setupLogoFile").addEventListener("change", (event) => {
   const file = event.target.files && event.target.files[0];
@@ -3681,7 +3857,7 @@ $("setupLogoFile").addEventListener("change", (event) => {
 $("setupSponsorFile").addEventListener("change", async (event) => {
   const files = Array.from(event.target.files || []);
   event.target.value = "";
-  for (const file of files) await uploadSetupImage(file, "sponsor");
+  for (const file of files) if (!await uploadSetupImage(file, "sponsor")) break;
 });
 $("setupKidFile").addEventListener("change", async (event) => {
   const file = event.target.files && event.target.files[0];
@@ -3689,8 +3865,7 @@ $("setupKidFile").addEventListener("change", async (event) => {
   const name = $("setupKidName").value.trim();
   if (!file) return;
   if (!name) { $("setupStatus").textContent = T.setupKidNeedsName; $("setupKidName").focus(); return; }
-  await uploadSetupImage(file, "kid", name);
-  $("setupKidName").value = "";
+  if (await uploadSetupImage(file, "kid", name)) $("setupKidName").value = "";
 });
 
 // Testo più grande, ricordato da questo telefono.
@@ -3708,9 +3883,17 @@ $("textSize").addEventListener("click", () => {
   try { localStorage.setItem(LARGE_KEY, largeText ? "1" : "0"); } catch (e) {}
 });
 
+for (const id of ["hostAnnounce", "arriveName", "inviteWhen", "inviteWhere", "inviteText", "setupKidName", "messageText"]) $(id).setAttribute("aria-label", $(id).placeholder);
+$("hostPin").setAttribute("aria-label", T.hostPinLabel);
+$("playTextInput").setAttribute("aria-labelledby", "playTitle playPrompt");
+for (const [id, label] of [["drawCanvas", T.drawLabel], ["signPad", T.signLabel]]) { $(id).setAttribute("role", "img"); $(id).setAttribute("aria-label", label); }
+
 // Domanda già in corso sulla TV: si mostra subito, senza aspettare il primo giro.
 pollGame();
-if (hostToken) setHostToken(hostToken);
+// Il tablet della cabina passa di mano in mano: chi lo usa non deve poter entrare nella regia.
+if (BOOTH) setHostToken(null);
+else if (hostToken) setHostToken(hostToken);
+window.addEventListener("storage", (event) => { if (event.key === HOST_KEY && !event.newValue && hostToken) setHostToken(null); });
 </script>
 </body>
 </html>

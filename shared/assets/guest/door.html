@@ -28,7 +28,7 @@
   [hidden] { display: none !important; }
   html { background: var(--bg); }
   body { margin: 0; color: var(--fg); font: 17px/1.5 var(--text); -webkit-text-size-adjust: 100%; }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  body::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none;
     background:
       radial-gradient(60vmax 40vmax at 0% -5%, rgba(255,122,87,.30), transparent 60%),
       radial-gradient(55vmax 40vmax at 105% 5%, rgba(255,79,154,.22), transparent 60%),
@@ -45,7 +45,7 @@
   .button:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   .lead { font-size: 1.15rem; line-height: 1.45; max-width: 34rem; }
-  .qr { margin: 1.6rem 0 1.2rem; padding: 18px; width: min(86vw, 440px); aspect-ratio: 1; background: #fff; border-radius: 24px; box-shadow: 0 18px 50px -18px rgba(255,79,154,.6); }
+  .qr { margin: 1.6rem 0 1.2rem; padding: 18px; width: 86vw; max-width: 440px; aspect-ratio: 1; background: #fff; border-radius: 24px; box-shadow: 0 18px 50px -18px rgba(255,79,154,.6); }
   .qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   main { text-align: left; }
   .print-only { display: none; }
@@ -117,10 +117,13 @@ const CARD_TEXTS = {
   es: { title: "Tarjetas para las mesas", lead: "Imprímelas en un folio A4 y recórtalas: los invitados escanean el QR y envían sus fotos a la TV.", print: "Imprimir las tarjetas", card: "¡Envía tus fotos a la TV!", cardBody: "Escanea el QR con la cámara. Hace falta la Wi‑Fi de la fiesta.", nfcTitle: "Pegatina NFC", nfcBody: "Con una app como «NFC Tools», escribe esta dirección en una pegatina NFC: al acercar el móvil se abre la página de la fiesta.", copy: "Copiar la dirección", copied: "¡Copiado!", fixedHint: "El QR y la pegatina valen mientras dura la fiesta. Para usarlos cada noche, activa «Dirección fija» en los ajustes de la fiesta de la TV y da a la TV una dirección fija en el router." },
   de: { title: "Tischkarten", lead: "Drucke sie auf A4 und schneide sie aus: Die Gäste scannen den QR-Code und schicken ihre Fotos an den Fernseher.", print: "Karten drucken", card: "Schick deine Fotos an den Fernseher!", cardBody: "Scanne den QR-Code mit der Kamera. Du brauchst das Party-WLAN.", nfcTitle: "NFC-Aufkleber", nfcBody: "Schreib diese Adresse mit einer App wie „NFC Tools“ auf einen NFC-Aufkleber: Wer das Handy daran hält, öffnet die Party-Seite.", copy: "Adresse kopieren", copied: "Kopiert!", fixedHint: "QR-Code und Aufkleber gelten, solange die Party läuft. Um sie jeden Abend zu nutzen, schalte in den Party-Einstellungen des Fernsehers „Feste Adresse“ ein und gib dem Fernseher im Router eine feste Adresse." },
 };
-const LANG = ((navigator.languages && navigator.languages[0]) || navigator.language || "it").slice(0, 2).toLowerCase();
-const T = TEXTS[LANG] || TEXTS.en;
+// Prima lingua del telefono che la pagina conosce, altrimenti inglese.
+const LANG = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""])
+  .map((tag) => String(tag).toLowerCase().split("-")[0])
+  .find((code) => Object.prototype.hasOwnProperty.call(TEXTS, code)) || "en";
+const T = TEXTS[LANG];
 const KEY = new URLSearchParams(location.search).get("k") || "";
-document.documentElement.lang = TEXTS[LANG] ? LANG : "en";
+document.documentElement.lang = LANG;
 for (const id of ["title", "lead", "hint", "printHint"]) document.getElementById(id).textContent = T[id];
 document.getElementById("qr").src = "/party/qr.svg?for=door&k=" + encodeURIComponent(KEY);
 document.getElementById("qr").alt = T.title;

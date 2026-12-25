@@ -284,7 +284,7 @@ class LocalHttpServer(
 
         /** Pagine con script in linea che parlano solo con la TV. */
         const val SCRIPT_PAGE_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-            "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+            "font-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
         private fun reason(status: Int): String = when (status) {
             200 -> "OK"
