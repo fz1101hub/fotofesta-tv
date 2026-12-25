@@ -1,5 +1,53 @@
 import Foundation
 
+/// Toglie da un video MP4/MOV i metadati che i telefoni aggiungono (posizione GPS, modello, commenti): la
+/// pagina degli invitati promette che la posizione non arriva agli altri, e l'album si scarica. I riquadri
+/// ("box") con i metadati diventano spazio vuoto della stessa misura, così gli indirizzi interni del video
+/// restano validi. Come `VideoPrivacy` in `MediaPrivacy.kt`.
+public enum VideoPrivacy {
+    private static let maxBoxes = 10_000
+
+    public static func scrubbed(_ data: Data) -> Data {
+        // Una copia che comincia da zero: gli indici dei byte sono le posizioni nel file.
+        var bytes = [UInt8](data)
+        walk(&bytes, from: 0, to: bytes.count)
+        return Data(bytes)
+    }
+
+    private static func walk(_ bytes: inout [UInt8], from start: Int, to end: Int) {
+        var at = start
+        var boxes = 0
+        while at + 8 <= end, boxes < maxBoxes {
+            boxes += 1
+            var size = Int(number(bytes, at: at, count: 4))
+            var header = 8
+            if size == 0 {
+                size = end - at // fino alla fine del file
+            } else if size == 1 {
+                guard at + 16 <= end, let long = Int(exactly: number(bytes, at: at + 8, count: 8)) else { return }
+                header = 16
+                size = long
+            }
+            // Misure impossibili: il file è danneggiato, si lascia com'è.
+            guard size >= header, size <= end - at else { return }
+            switch String(decoding: bytes[(at + 4)..<(at + 8)], as: UTF8.self) {
+            case "moov", "trak":
+                walk(&bytes, from: at + header, to: at + size)
+            case "udta", "meta", "uuid":
+                bytes.replaceSubrange((at + 4)..<(at + 8), with: Array("free".utf8))
+                for index in (at + header)..<(at + size) { bytes[index] = 0 }
+            default:
+                break
+            }
+            at += size
+        }
+    }
+
+    private static func number(_ bytes: [UInt8], at start: Int, count: Int) -> UInt64 {
+        bytes[start..<(start + count)].reduce(0) { $0 << 8 | UInt64($1) }
+    }
+}
+
 /// Video brevi mandati dagli invitati: vanno su disco, in una cartella con un limite (`maxTotalBytes`
 /// e al massimo `freeShare` dello spazio libero). Come per le foto, i dati di ogni video stanno nel
 /// nome del file, così la festa riprende dopo un riavvio. A fine festa (`clear`) si cancella tutto.
@@ -73,7 +121,7 @@ public final class GuestVideoStore: @unchecked Sendable {
                 let at = now()
                 let clean = GuestSender.clean(sender)
                 let url = directory.appendingPathComponent(Self.fileName(id: id, at: at, sender: clean))
-                try data.write(to: url, options: .atomic)
+                try VideoPrivacy.scrubbed(data).write(to: url, options: .atomic)
                 let added = Video(id: id, sender: clean, receivedAt: at, sizeBytes: data.count, url: url)
                 stored.append(added)
                 return .added(added)
@@ -145,7 +193,8 @@ public final class GuestVideoStore: @unchecked Sendable {
 
     static func parse(_ name: String) -> (id: String, at: Date, sender: String?)? {
         guard name.hasPrefix("v_"), name.hasSuffix(".mp4") else { return nil }
-        let parts = name.dropFirst(2).dropLast(4).split(separator: "_", omittingEmptySubsequences: false)
+        // Il nome codificato può contenere altri "_" (base64 per gli indirizzi): resta tutto nell'ultima parte.
+        let parts = name.dropFirst(2).dropLast(4).split(separator: "_", maxSplits: 2, omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0].count == idLength, parts[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               let millis = Int64(parts[1]) else { return nil }
         var sender: String?

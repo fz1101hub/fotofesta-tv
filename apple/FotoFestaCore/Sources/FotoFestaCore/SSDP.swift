@@ -34,7 +34,7 @@ public enum SSDP {
 
     /// Risposta a M-SEARCH ("HTTP/1.1 200 OK" con LOCATION e USN); nil se non è una risposta valida.
     public static func parseAnswer(_ text: String) -> Answer? {
-        let lines = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\r")) }
+        let lines = text.networkLines
         guard let status = lines.first?.trimmingCharacters(in: .whitespaces).uppercased(),
               status.hasPrefix("HTTP/1.1 200") || status.hasPrefix("HTTP/1.0 200") else { return nil }
         var headers: [String: String] = [:]
@@ -134,10 +134,17 @@ public enum LANAddress {
     /// di serie e mai acceso nell'app pubblicata.
     public nonisolated(unsafe) static var allowsLoopback = false
 
+    /// Un indirizzo IPv4 senza la scheda di rete che il sistema a volte aggiunge ("192.168.1.5%en0"). In
+    /// IPv6 invece resta: per gli indirizzi fe80:: serve a collegarsi.
+    public static func plain(_ host: String) -> String {
+        guard !host.contains(":"), let percent = host.firstIndex(of: "%") else { return host }
+        return String(host[..<percent])
+    }
+
     /// Indirizzo IP numerico privato o locale: 10/8, 172.16/12, 192.168/16, 169.254/16, IPv6
     /// link-local (fe80::/10) e locali (fc00::/7). I nomi non contano: potrebbero puntare fuori.
     public static func isLocal(_ host: String) -> Bool {
-        let bare = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
+        let bare = plain(host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host)
         var v4 = in_addr()
         if inet_pton(AF_INET, bare, &v4) == 1 {
             let value = UInt32(bigEndian: v4.s_addr)
@@ -160,5 +167,15 @@ public enum LANAddress {
     public static func isLocal(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "http", let host = url.host else { return false }
         return isLocal(host)
+    }
+}
+
+extension String {
+    /// Righe di un'intestazione di rete, chiuse da CRLF o da LF. Si divide byte per byte: per Swift "\r\n" è un
+    /// carattere solo, e cercare "\n" nel testo non lo troverebbe.
+    var networkLines: [String] {
+        utf8.split(separator: 0x0A, omittingEmptySubsequences: false).map { line in
+            String(decoding: line.last == 0x0D ? line.dropLast() : line, as: UTF8.self)
+        }
     }
 }

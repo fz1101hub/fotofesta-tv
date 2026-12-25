@@ -33,7 +33,9 @@ final class PartyDevices {
     let ftpPassword: String
     /// Il server FTP non è partito (di solito la porta è occupata): non si riprova da soli.
     private(set) var ftpFailed = false
+    /// Foto e scontrini stampati da soli in questa festa: ognuno ha il suo limite.
     private(set) var printed = 0
+    private(set) var receipts = 0
 
     static let maxAutoPrints = 100
     private static let key = "partyDevices"
@@ -42,6 +44,7 @@ final class PartyDevices {
     @ObservationIgnored private var browsers: [NWBrowser] = []
     @ObservationIgnored private var resolving: [NWConnection] = []
     @ObservationIgnored private var ftp: FtpServer?
+    @ObservationIgnored private var ftpRetry: Task<Void, Never>?
     @ObservationIgnored private var lastColor: UInt32?
     @ObservationIgnored private let lights: PartyLightsClient
     @ObservationIgnored private let ipp: IppClient
@@ -55,7 +58,10 @@ final class PartyDevices {
         ipp = IppClient(http: http)
         var stored = UserDefaults.standard.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(DeviceSettings.self, from: $0) } ?? DeviceSettings()
         // Le luci, con le chiavi di abbinamento, stanno nel Portachiavi.
-        stored.lights = LightsKeychain.read().flatMap { try? JSONDecoder().decode([PartyLights.Device].self, from: $0) } ?? []
+        stored.lights = (LightsKeychain.read().flatMap { try? JSONDecoder().decode([PartyLights.Device].self, from: $0) } ?? []).map { light in
+            // Le versioni precedenti salvavano Hue con la porta annunciata (443), dove i comandi non arrivano.
+            PartyLights.Device(kind: light.kind, host: light.host, port: light.kind.port(announced: light.port), token: light.token, name: light.name)
+        }
         config = stored
         var password = UserDefaults.standard.string(forKey: Self.ftpPasswordKey) ?? ""
         if password.count != 6 {
@@ -81,7 +87,7 @@ final class PartyDevices {
         for kind in PartyLights.Kind.allCases {
             browse(kind.serviceType) { [weak self] host, port, name in
                 guard let self else { return }
-                let device = PartyLights.Device(kind: kind, host: host, port: port == 0 ? kind.defaultPort : port, name: name)
+                let device = PartyLights.Device(kind: kind, host: host, port: kind.port(announced: port), name: name)
                 if !self.foundLights.contains(where: { $0.host == host && $0.kind == kind }) { self.foundLights.append(device) }
             }
         }
@@ -124,7 +130,8 @@ final class PartyDevices {
             switch state {
             case .ready:
                 if case let .hostPort(host, port) = connection.currentPath?.remoteEndpoint, case let .ipv4(address) = host {
-                    let text = "\(address)"
+                    // Per un servizio trovato con Bonjour l'indirizzo arriva con la scheda di rete ("…%en0").
+                    let text = LANAddress.plain("\(address)")
                     Task { @MainActor in if LANAddress.isLocal(text) { done(text, Int(port.rawValue)) } }
                 }
                 connection.cancel()
@@ -224,17 +231,15 @@ final class PartyDevices {
         save()
     }
 
-    /// Stampe automatiche rimaste per questa festa, foto e scontrini insieme.
+    /// Foto che si possono ancora stampare da sole in questa festa.
     var autoPrintsLeft: Int { max(Self.maxAutoPrints - printed, 0) }
 
     /// Stampa la foto; `automatic` conta verso il limite della festa.
     func print(_ photo: Photo, automatic: Bool) async -> Bool {
         guard let printer = config.printer else { return false }
-        if automatic {
-            guard printed < Self.maxAutoPrints else { return false }
-            printed += 1
-        }
+        if automatic, printed >= Self.maxAutoPrints { return false }
         guard let jpeg = await Self.jpeg(for: photo, maxPixelSize: 2400) else { return false }
+        if automatic { printed += 1 }
         return (try? await ipp.print(printer, jpeg: jpeg, jobName: photo.sender ?? "FotoFesta")) == true
     }
 
@@ -242,8 +247,8 @@ final class PartyDevices {
         let host = config.receiptHost
         guard !host.isEmpty else { return false }
         if automatic {
-            guard printed < Self.maxAutoPrints else { return false }
-            printed += 1
+            guard receipts < Self.maxAutoPrints else { return false }
+            receipts += 1
         }
         let gray = await Self.gray(for: photo, width: config.paper.rawValue - 32)
         let time = (photo.receivedAt ?? Date()).formatted(date: .abbreviated, time: .shortened)
@@ -252,7 +257,9 @@ final class PartyDevices {
     }
 
     func resetPrintCount() {
+        guard printed > 0 || receipts > 0 else { return }
         printed = 0
+        receipts = 0
     }
 
     /// JPEG della foto ridotta, per la stampante.
@@ -282,10 +289,25 @@ final class PartyDevices {
 
     // MARK: Fotocamere Wi‑Fi
 
-    func startFTP(onFile: @escaping @Sendable (String, Data) -> Void, onFailure: @escaping () -> Void) {
+    func startFTP(onFile: @escaping @Sendable (String, Data) -> Void, onFailure: @escaping @MainActor () -> Void) {
         guard ftp == nil, !ftpFailed else { return }
         let password = ftpPassword
-        let server = FtpServer(user: ftpUser, password: { password }, onFile: onFile)
+        let relay = FtpRelay()
+        let server = FtpServer(user: ftpUser, password: { password }, onFailure: { [weak self] in
+            Task { @MainActor [weak self] in
+                // La rete è caduta con il server acceso: si riprova tra poco, se nel frattempo serve ancora.
+                guard let self, let failed = relay.server, self.ftp === failed else { return }
+                self.ftp = nil
+                self.ftpPort = nil
+                self.ftpRetry?.cancel()
+                self.ftpRetry = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(5))
+                    guard !Task.isCancelled else { return }
+                    self?.startFTP(onFile: onFile, onFailure: onFailure)
+                }
+            }
+        }, onFile: onFile)
+        relay.server = server
         ftp = server
         Task {
             do {
@@ -306,11 +328,18 @@ final class PartyDevices {
     var ftpActive: Bool { ftp != nil }
 
     func stopFTP() {
+        ftpRetry?.cancel()
+        ftpRetry = nil
         ftp?.stop()
         ftp = nil
         ftpPort = nil
         ftpFailed = false
     }
+}
+
+/// Server a cui si riferisce la notifica di errore, impostato subito dopo la creazione.
+private final class FtpRelay: @unchecked Sendable {
+    weak var server: FtpServer?
 }
 
 /// Luci abbinate con le loro chiavi, nel Portachiavi e solo su questo dispositivo.

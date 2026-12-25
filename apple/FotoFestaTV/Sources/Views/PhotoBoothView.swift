@@ -29,7 +29,11 @@ struct PhotoBoothView: View {
             case .running:
                 live
             case .denied:
+                #if os(tvOS)
+                message(L("booth.denied_tv")).passiveScreen()
+                #else
                 message(L("booth.denied"))
+                #endif
             case .noCamera:
                 VStack(alignment: .leading, spacing: 24) {
                     message(L("booth.no_camera"))

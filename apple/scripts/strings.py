@@ -20,10 +20,12 @@ INFO_PLIST = {
     "en": {
         "NSLocalNetworkUsageDescription": "FotoFesta TV receives the photos your guests send from their phones and shows the photos of the media servers (NAS, PC) on your home network.",
         "NSPhotoLibraryUsageDescription": "FotoFesta TV shows the albums of your Photos library in the slideshow. Photos stay in your library and aren’t sent anywhere.",
+        "NSCameraUsageDescription": "FotoFesta TV uses the camera only for the photo booth: the strips stay in the party on this device.",
     },
     "it": {
         "NSLocalNetworkUsageDescription": "FotoFesta TV riceve le foto che gli invitati mandano dal telefono e mostra le foto dei server multimediali (NAS, PC) della rete di casa.",
         "NSPhotoLibraryUsageDescription": "FotoFesta TV mostra nello slideshow gli album della tua libreria Foto. Le foto restano nella libreria e non vengono inviate altrove.",
+        "NSCameraUsageDescription": "FotoFesta TV usa la fotocamera solo per la cabina fotografica: le strisce restano nella festa su questo dispositivo.",
     },
 }
 
@@ -659,7 +661,7 @@ STRINGS = {
     "song.message_named": ("🎵 %@ asks for: %@", "🎵 %@ chiede: %@"),
     "door.button": ("Entrance and photo wall", "Ingresso e parete"),
     "door.title": ("Entrance and photo wall", "Ingresso e parete delle foto"),
-    "door.subtitle": ("Put the entrance QR by the door: whoever arrives taps “I’m here!” and the TV welcomes them with a fanfare.", "Metti il QR dell’ingresso vicino alla porta: chi arriva tocca «Eccomi!» e la TV gli dà il benvenuto con la fanfara."),
+    "door.subtitle": ("Put the entrance QR by the door: whoever arrives taps “I’m here!” and the TV welcomes them by name.", "Metti il QR dell’ingresso vicino alla porta: chi arriva tocca «Eccomi!» e lo schermo gli dà il benvenuto per nome."),
     "door.entrance": ("Entrance", "Ingresso"),
     "door.entrance_body": ("Photograph it with the phone, or print it from the host page on the phone (Entrance QR).", "Fotografalo con il telefono, oppure stampalo dalla regia sul telefono (QR dell’ingresso)."),
     "door.wall": ("Photo wall", "Parete delle foto"),
@@ -876,6 +878,7 @@ STRINGS = {
     "booth.no_party": ("Start the party to add the strips to the slideshow.", "Avvia la festa per aggiungere le strisce allo slideshow."),
     "booth.sender": ("Photo booth", "Cabina"),
     "booth.denied": ("FotoFesta can't use the camera: allow it in System Settings › Privacy & Security › Camera.", "FotoFesta non può usare la fotocamera: consentilo in Impostazioni di Sistema › Privacy e sicurezza › Fotocamera."),
+    "booth.denied_tv": ("FotoFesta can't use the camera. Allow it on the iPhone or iPad, or on this Apple TV in Settings › General › Privacy & Security › Camera.", "FotoFesta non può usare la fotocamera. Consentilo sull'iPhone o sull'iPad, oppure su questa Apple TV in Impostazioni › Generali › Privacy e sicurezza › Fotocamera."),
     "booth.no_camera": ("No camera found. On the Mac use the built-in camera or an iPhone nearby; on Apple TV connect an iPhone or iPad with Continuity Camera.", "Nessuna fotocamera trovata. Sul Mac usa quella integrata o un iPhone vicino; sulla Apple TV collega un iPhone o un iPad con Continuity Camera."),
     "booth.connect_iphone": ("Connect an iPhone or iPad", "Collega un iPhone o un iPad"),
 }

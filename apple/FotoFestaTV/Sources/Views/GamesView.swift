@@ -215,8 +215,7 @@ struct MemoryGameView: View {
 
 struct MysteryGameView: View {
     @Environment(AppModel.self) private var model
-    @State private var answer: Photo?
-    @State private var choices: [Photo] = []
+    @State private var round: MysteryRound?
     @State private var revealed = false
     @State private var hintLevel = 0
     @State private var feedback = L("mystery.prompt")
@@ -230,6 +229,8 @@ struct MysteryGameView: View {
     /// Indirizzo della pagina della festa: il gioco con i telefoni c'è solo durante la festa.
     private var phoneURL: String? { model.guests.active ? model.guests.url : nil }
     private var phoneGame: PhoneGame { model.guests.phoneGame }
+    private var answer: Photo? { round?.answer.photo }
+    private var choices: [MysteryRound.Choice] { round?.choices ?? [] }
 
     var body: some View {
         HStack(spacing: 56) {
@@ -250,13 +251,13 @@ struct MysteryGameView: View {
 
             VStack(alignment: .leading, spacing: 24) {
                 Text(L("games.mystery_title")).font(.headline).foregroundStyle(Theme.secondaryText)
-                Text(revealed ? L("mystery.solved", answer?.title ?? "") : L("mystery.question"))
+                Text(revealed ? L("mystery.solved", round?.answer.label ?? "") : L("mystery.question"))
                     .font(.title2.bold())
                     .fixedSize(horizontal: false, vertical: true)
                 if phoneMode {
                     VStack(spacing: 12) {
                         ForEach(choices) { choice in
-                            ChoiceLabel(text: choice.title, highlighted: revealed && choice.id == answer?.id)
+                            ChoiceLabel(text: choice.label, highlighted: revealed && choice.id == answer?.id)
                         }
                     }
                     if !revealed {
@@ -269,7 +270,7 @@ struct MysteryGameView: View {
                 } else {
                     Text(feedback).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
                     ForEach(choices) { choice in
-                        Button(choice.title) { choose(choice) }
+                        Button(choice.label) { choose(choice) }
                             .disabled(revealed)
                     }
                 }
@@ -302,7 +303,7 @@ struct MysteryGameView: View {
         }
     }
 
-    private func choose(_ choice: Photo) {
+    private func choose(_ choice: MysteryRound.Choice) {
         if choice.id == answer?.id {
             revealed = true
             feedback = L("mystery.correct")
@@ -317,10 +318,10 @@ struct MysteryGameView: View {
     private func newRound() {
         let photos = model.stillPhotos
         guard photos.count >= minimumGamePhotos else { return }
-        let candidates = photos.filter { $0.id != answer?.id }
-        let next = (candidates.isEmpty ? photos : candidates).randomElement()!
-        answer = next
-        choices = ([next] + photos.filter { $0.id != next.id }.shuffled().prefix(2)).shuffled()
+        let time: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
+        // Tutte con lo stesso titolo e la stessa ora: non c'è niente da indovinare.
+        guard let next = MysteryRound(photos: photos, lastAnswer: answer?.id, time: time) else { return }
+        round = next
         revealed = false
         hintLevel = 0
         feedback = L("mystery.prompt")

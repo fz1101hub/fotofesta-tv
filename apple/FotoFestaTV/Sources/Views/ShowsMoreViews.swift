@@ -213,6 +213,7 @@ struct LivingQRView: View {
                 Text(L("living_qr.start")).font(.title3).foregroundStyle(Theme.secondaryText)
             }
         }
+        .passiveScreen()
         .task(id: model.guests.url) {
             matrix = model.guests.url.flatMap { QRSVG.modules($0, correction: "H") }
             colors = await photoColors(model.stillPhotos, limit: 60)
@@ -261,6 +262,7 @@ struct DreamView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 40)
             }
         }
+        .passiveScreen()
         .animation(.easeInOut(duration: 3), value: index)
         .task {
             stills = model.stillPhotos.shuffled()
@@ -319,6 +321,7 @@ struct MuseumView: View {
                 }
             }
         }
+        .passiveScreen()
         .animation(.easeInOut(duration: 1.2), value: index)
         .task {
             stills = Array(model.stillPhotos.prefix(40))
@@ -368,6 +371,7 @@ struct ChaptersView: View {
                 ShowPage(title: L("show.chapters"), subtitle: L("chapters.empty")) { EmptyView() }
             }
         }
+        .passiveScreen()
         .animation(.easeInOut(duration: 0.8), value: photoIndex)
         .animation(.easeInOut(duration: 0.8), value: section)
         .task {
@@ -427,6 +431,7 @@ struct OnThisDayView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
         }
+        .passiveScreen()
         .animation(.easeInOut(duration: 1), value: index)
         .task {
             if PhotoLibrary.access == .notDetermined { _ = await PhotoLibrary.requestAccess() }
@@ -565,6 +570,8 @@ struct QuizView: View {
     let kind: QuizKind
     @State private var items: [QuizItem] = []
     @State private var index = 0
+    /// Cresce a ogni domanda: con una domanda sola l'indice resta 0, ma il giro ricomincia lo stesso.
+    @State private var turn = 0
     @State private var revealed = false
     @State private var started = false
 
@@ -581,6 +588,7 @@ struct QuizView: View {
                         Button(revealed ? (index + 1 < items.count ? L("quiz.next") : L("quiz.restart")) : L("quiz.reveal")) {
                             if revealed {
                                 index = index + 1 < items.count ? index + 1 : 0
+                                turn += 1
                             } else {
                                 revealed = true
                                 model.guests.phoneGame.reveal()
@@ -620,7 +628,7 @@ struct QuizView: View {
             items = model.quizItems(kind)
             ask()
         }
-        .onChange(of: index) { _, _ in
+        .onChange(of: turn) { _, _ in
             revealed = false
             ask()
         }

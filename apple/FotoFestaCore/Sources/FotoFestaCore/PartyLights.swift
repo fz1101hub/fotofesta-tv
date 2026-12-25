@@ -17,6 +17,9 @@ public enum PartyLights {
         }
 
         public var defaultPort: Int { self == .nanoleaf ? 16021 : 80 }
+        /// Porta da usare per una luce trovata nella rete. Hue annuncia la 443 (HTTPS con un certificato suo): i
+        /// comandi vanno alla 80, come su Android.
+        public func port(announced: Int) -> Int { self == .hue || announced <= 0 ? defaultPort : announced }
         /// Hue e Nanoleaf vogliono l'abbinamento con il pulsante; WLED no.
         public var needsPairing: Bool { self != .wled }
     }

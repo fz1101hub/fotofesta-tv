@@ -20,14 +20,24 @@ final class BoothCamera: NSObject {
     @ObservationIgnored private let output = AVCapturePhotoOutput()
     @ObservationIgnored private let queue = DispatchQueue(label: "it.fotofesta.booth")
     @ObservationIgnored private var pending: CheckedContinuation<Data?, Never>?
+    /// Cambia a ogni avvio e arresto: un avvio lento finito dopo l'uscita non riaccende la schermata.
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var shot = 0
+    @ObservationIgnored private var watching: Task<Void, Never>?
+
+    /// Uno scatto che non arriva (iPhone allontanato) non blocca la cabina.
+    private static let captureTime: Duration = .seconds(8)
 
     func start() async {
         guard state != .running, state != .starting else { return }
         state = .starting
+        generation += 1
+        let current = generation
         var status = AVCaptureDevice.authorizationStatus(for: .video)
         if status == .notDetermined {
             status = await AVCaptureDevice.requestAccess(for: .video) ? .authorized : .denied
         }
+        guard current == generation else { return }
         guard status == .authorized else {
             state = .denied
             return
@@ -42,6 +52,10 @@ final class BoothCamera: NSObject {
         if session.canAddInput(input) { session.addInput(input) }
         if !session.outputs.contains(output), session.canAddOutput(output) { session.addOutput(output) }
         session.commitConfiguration()
+        guard !session.inputs.isEmpty, output.connection(with: .video) != nil else {
+            state = .noCamera
+            return
+        }
         let capture = session
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             queue.async {
@@ -49,10 +63,31 @@ final class BoothCamera: NSObject {
                 continuation.resume()
             }
         }
+        guard current == generation else { return }
         state = capture.isRunning ? .running : .noCamera
+        if state == .running { watch(device) }
+    }
+
+    /// Fotocamera scollegata (iPhone portato via, webcam staccata): si torna alla schermata per collegarla.
+    private func watch(_ device: AVCaptureDevice) {
+        watching?.cancel()
+        let id = device.uniqueID
+        watching = Task { [weak self] in
+            for await gone in NotificationCenter.default.notifications(named: AVCaptureDevice.wasDisconnectedNotification)
+                .map({ ($0.object as? AVCaptureDevice)?.uniqueID }) where gone == id {
+                guard let self, !Task.isCancelled else { return }
+                self.stop()
+                self.state = .noCamera
+                return
+            }
+        }
     }
 
     func stop() {
+        generation += 1
+        watching?.cancel()
+        watching = nil
+        finish(nil)
         let capture = session
         queue.async { capture.stopRunning() }
         state = .idle
@@ -60,7 +95,14 @@ final class BoothCamera: NSObject {
 
     /// Uno scatto in JPEG; nil se la fotocamera non risponde.
     func capture() async -> Data? {
-        guard state == .running, pending == nil else { return nil }
+        // Senza un collegamento attivo lo scatto farebbe chiudere l'app.
+        guard state == .running, pending == nil, output.connection(with: .video)?.isActive == true else { return nil }
+        shot += 1
+        let current = shot
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.captureTime)
+            if let self, self.shot == current { self.finish(nil) }
+        }
         return await withCheckedContinuation { continuation in
             pending = continuation
             let settings = output.availablePhotoCodecTypes.contains(.jpeg)

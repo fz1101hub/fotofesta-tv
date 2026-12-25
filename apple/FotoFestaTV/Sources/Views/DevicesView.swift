@@ -112,6 +112,7 @@ struct DevicesView: View {
                 Text(L("devices.cameras"))
             }
         }
+        .settingsForm()
         .navigationTitle(L("devices.title"))
         .onAppear {
             receiptHost = devices.config.receiptHost

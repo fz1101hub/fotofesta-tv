@@ -34,6 +34,7 @@ struct SettingsView: View {
             .accessibilityHidden(true)
 
             form
+                .settingsForm()
                 .frame(maxWidth: .infinity)
         }
         .navigationTitle(L("settings.title"))

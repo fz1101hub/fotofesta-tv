@@ -623,7 +623,7 @@
 "song.message_named" = "🎵 %@ chiede: %@";
 "door.button" = "Ingresso e parete";
 "door.title" = "Ingresso e parete delle foto";
-"door.subtitle" = "Metti il QR dell’ingresso vicino alla porta: chi arriva tocca «Eccomi!» e la TV gli dà il benvenuto con la fanfara.";
+"door.subtitle" = "Metti il QR dell’ingresso vicino alla porta: chi arriva tocca «Eccomi!» e lo schermo gli dà il benvenuto per nome.";
 "door.entrance" = "Ingresso";
 "door.entrance_body" = "Fotografalo con il telefono, oppure stampalo dalla regia sul telefono (QR dell’ingresso).";
 "door.wall" = "Parete delle foto";
@@ -832,5 +832,6 @@
 "booth.no_party" = "Avvia la festa per aggiungere le strisce allo slideshow.";
 "booth.sender" = "Cabina";
 "booth.denied" = "FotoFesta non può usare la fotocamera: consentilo in Impostazioni di Sistema › Privacy e sicurezza › Fotocamera.";
+"booth.denied_tv" = "FotoFesta non può usare la fotocamera. Consentilo sull'iPhone o sull'iPad, oppure su questa Apple TV in Impostazioni › Generali › Privacy e sicurezza › Fotocamera.";
 "booth.no_camera" = "Nessuna fotocamera trovata. Sul Mac usa quella integrata o un iPhone vicino; sulla Apple TV collega un iPhone o un iPad con Continuity Camera.";
 "booth.connect_iphone" = "Collega un iPhone o un iPad";

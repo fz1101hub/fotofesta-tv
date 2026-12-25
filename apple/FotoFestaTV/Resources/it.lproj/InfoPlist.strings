@@ -2,3 +2,4 @@
 
 "NSLocalNetworkUsageDescription" = "FotoFesta TV riceve le foto che gli invitati mandano dal telefono e mostra le foto dei server multimediali (NAS, PC) della rete di casa.";
 "NSPhotoLibraryUsageDescription" = "FotoFesta TV mostra nello slideshow gli album della tua libreria Foto. Le foto restano nella libreria e non vengono inviate altrove.";
+"NSCameraUsageDescription" = "FotoFesta TV usa la fotocamera solo per la cabina fotografica: le strisce restano nella festa su questo dispositivo.";

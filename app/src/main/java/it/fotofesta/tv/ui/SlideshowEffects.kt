@@ -229,7 +229,7 @@ fun BoxScope.NewsOverlay(title: String, headline: String?, ticker: List<String>)
             val turn by produceState(0, reduced) {
                 while (reduced) {
                     delay(NEWS_TURN_MS)
-                    value++
+                    value = value + 1
                 }
             }
             Text(

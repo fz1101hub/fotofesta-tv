@@ -197,8 +197,8 @@ final class GoogleConsentPages: @unchecked Sendable {
         case "/status":
             return .json(200, pickerURL.map { Self.json(["picker": $0]) } ?? "{}")
         case "/google":
-            let code = request.query["code"].flatMap { $0.removingPercentEncoding } ?? ""
-            let error = request.query["error"].flatMap { $0.removingPercentEncoding } ?? ""
+            let code = request.query["code"] ?? ""
+            let error = request.query["error"] ?? ""
             if !code.isEmpty {
                 // Un ritorno ripetuto (ricarica della pagina) non consegna due volte lo stesso codice.
                 if claimDelivery() { onCode(code) }

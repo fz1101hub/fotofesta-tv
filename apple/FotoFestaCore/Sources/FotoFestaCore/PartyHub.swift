@@ -504,7 +504,9 @@ public final class PartyHub: @unchecked Sendable {
                 photos: photosByPlayer,
                 developed: developed,
                 arrivals: arrivals.map { Snapshot.ArrivalItem(player: $0.player, name: $0.name, at: $0.date.timeIntervalSince1970) },
-                chapters: chapterMarks.map { Snapshot.Chapter(title: $0.title, at: $0.date.timeIntervalSince1970) }
+                chapters: chapterMarks.map { Snapshot.Chapter(title: $0.title, at: $0.date.timeIntervalSince1970) },
+                kinds: reactionKinds,
+                songs: songs.map { Snapshot.Song(id: $0.id, text: $0.text, name: $0.name, at: $0.date.timeIntervalSince1970) }
             )
         }
         return (try? JSONEncoder().encode(state)) ?? Data()
@@ -533,6 +535,12 @@ public final class PartyHub: @unchecked Sendable {
             for item in (state.arrivals ?? []).prefix(Self.maxTrackedPlayers) where PhoneGame.isValidPlayer(item.player) {
                 guard let name = GuestSender.clean(item.name), !arrivals.contains(where: { $0.player == item.player }) else { continue }
                 arrivals.append(Arrival(player: item.player, name: name, date: Date(timeIntervalSince1970: item.at), order: arrivals.count + 1))
+            }
+            let kinds = state.kinds ?? []
+            reactionKinds = reactionKinds.indices.map { $0 < kinds.count ? max(kinds[$0], 0) : 0 }
+            songs = (state.songs ?? []).prefix(Self.maxSongs).compactMap { item in
+                guard let text = GuestSender.clean(item.text, maxLength: Self.maxSongLength) else { return nil }
+                return SongRequest(id: item.id.isEmpty ? UUID().uuidString : item.id, text: text, name: GuestSender.clean(item.name), date: Date(timeIntervalSince1970: item.at))
             }
             chapterMarks = (state.chapters ?? []).prefix(Self.maxChapters).compactMap { item in
                 GuestSender.clean(item.title, maxLength: 60).map { ChapterMark(title: $0, date: Date(timeIntervalSince1970: item.at)) }
@@ -567,6 +575,13 @@ public final class PartyHub: @unchecked Sendable {
             let at: TimeInterval
         }
 
+        struct Song: Codable {
+            let id: String
+            let text: String
+            let name: String?
+            let at: TimeInterval
+        }
+
         let messages: [Message]
         let names: [Name]
         let reactions: [String: Int]
@@ -575,6 +590,8 @@ public final class PartyHub: @unchecked Sendable {
         // Facoltativi: i salvataggi delle versioni precedenti non li hanno.
         var arrivals: [ArrivalItem]?
         var chapters: [Chapter]?
+        var kinds: [Int]?
+        var songs: [Song]?
     }
 
     /// Annuncio e regista di turno per la pagina del telefono `player`, in JSON.
@@ -734,7 +751,9 @@ public final class PartyHub: @unchecked Sendable {
         recent.append(current)
         times[player] = recent
         // I telefoni passati di qui sono al massimo qualche centinaio: la mappa non cresce senza limite.
-        if times.count > Self.maxTrackedPlayers { times = times.filter { !$0.value.isEmpty } }
+        if times.count > Self.maxTrackedPlayers {
+            times = times.filter { current.timeIntervalSince($0.value.last ?? .distantPast) < window }
+        }
         return true
     }
 }

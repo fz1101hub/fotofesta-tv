@@ -159,8 +159,9 @@ public actor NetworkMedia {
             files += page.files
             // Alcuni server dichiarano TotalMatches 0: ci si ferma quando una pagina arriva vuota.
             total = page.total
-            start += page.returned
-            if page.returned <= 0 { break }
+            guard page.returned > 0 else { break }
+            // Il conto lo scrive il server: uno assurdo non deve far traboccare la somma.
+            start += min(page.returned, Self.maxChildren)
         } while (total <= 0 || start < total) && start < Self.maxChildren
         return BrowsePage(containers: containers, files: files, returned: start, total: total)
     }

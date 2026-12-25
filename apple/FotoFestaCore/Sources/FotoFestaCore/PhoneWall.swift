@@ -30,13 +30,30 @@ public final class PhoneWall: @unchecked Sendable {
     /// Cresce a ogni gran finale: i telefoni del muro esplodono in coriandoli tutti insieme.
     private var finaleSerial = 0
     private var revision = 0
+    /// Ultima richiesta di ogni telefono in fila (la pagina chiede lo stato ogni pochi secondi).
+    private var lastSeen: [String: Date] = [:]
+    private let now: @Sendable () -> Date
+    /// Un telefono che tace da tanto è andato via: mentre ci si mette in fila lascia il posto agli altri.
+    static let silence: TimeInterval = 15
 
-    public init() {}
+    public init(now: @escaping @Sendable () -> Date = { Date() }) {
+        self.now = now
+    }
+
+    /// Solo in fila: a foto mandata i pezzi non si spostano sotto gli occhi di tutti.
+    private func dropSilentLocked() {
+        guard phase == .joining else { return }
+        let current = now()
+        let before = players.count
+        players.removeAll { current.timeIntervalSince(lastSeen[$0] ?? .distantPast) > Self.silence }
+        if players.count != before { revision += 1 }
+    }
 
     public func start() {
         lock.withLock {
             phase = .joining
             players = []
+            lastSeen = [:]
             photoID = nil
             serial += 1
             revision += 1
@@ -47,6 +64,7 @@ public final class PhoneWall: @unchecked Sendable {
     @discardableResult
     public func show(_ id: String) -> Bool {
         lock.withLock {
+            dropSilentLocked()
             guard phase != nil, !players.isEmpty else { return false }
             phase = .showing
             photoID = id
@@ -61,6 +79,8 @@ public final class PhoneWall: @unchecked Sendable {
         lock.withLock {
             guard phase != nil else { return }
             phase = .joining
+            // Il giro riparte da chi c'è: ognuno ha di nuovo tutto il tempo per farsi sentire.
+            for player in players { lastSeen[player] = now() }
             photoID = nil
             serial += 1
             revision += 1
@@ -90,6 +110,7 @@ public final class PhoneWall: @unchecked Sendable {
 
     public func state() -> State? {
         lock.withLock {
+            dropSilentLocked()
             guard let phase else { return nil }
             let (columns, rows) = Self.grid(players.count)
             return State(phase: phase, players: players, columns: columns, rows: rows, photoID: photoID)
@@ -100,6 +121,8 @@ public final class PhoneWall: @unchecked Sendable {
     public func phoneJSON(player: String?) -> String {
         lock.withLock {
             guard let phase else { return "null" }
+            if let player, players.contains(player) { lastSeen[player] = now() }
+            dropSilentLocked()
             let (columns, rows) = Self.grid(players.count)
             let slot = player.flatMap { players.firstIndex(of: $0) }.map(String.init) ?? "null"
             let photo = photoID.map(PartyHub.json) ?? "null"
@@ -112,6 +135,8 @@ public final class PhoneWall: @unchecked Sendable {
         guard let player = form["player"], PhoneGame.isValidPlayer(player) else { return (400, #"{"error":"invalid"}"#) }
         return lock.withLock {
             guard phase != nil else { return (403, #"{"error":"disabled"}"#) }
+            lastSeen[player] = now()
+            dropSilentLocked()
             switch form["command"] {
             case "leave":
                 players.removeAll { $0 == player }

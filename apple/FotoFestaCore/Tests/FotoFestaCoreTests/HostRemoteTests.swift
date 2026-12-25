@@ -49,9 +49,13 @@ final class HostRemoteTests: XCTestCase {
         for index in 0..<(HostRemote.maxFailures - HostRemote.maxAttemptsPerClient) {
             _ = host.login(wrong, client: "10.0.0.\(index / HostRemote.maxAttemptsPerClient + 1)")
         }
-        XCTAssertEqual(host.login(host.currentPIN(), client: "10.0.0.99"), .locked)
+        // Chi ha sbagliato aspetta, anche se ora scrive il PIN giusto.
+        clock.advance(HostRemote.attemptWindow)
+        XCTAssertEqual(host.login(host.currentPIN(), client: "10.0.0.1"), .locked)
+        // Chi organizza, che non ha mai sbagliato, entra lo stesso.
+        if case .accepted = host.login(host.currentPIN(), client: "10.0.0.99") {} else { XCTFail("chi conosce il PIN non resta fuori") }
         clock.advance(HostRemote.lockTime)
-        if case .accepted = host.login(host.currentPIN(), client: "10.0.0.99") {} else { XCTFail("dopo il blocco si entra") }
+        if case .accepted = host.login(host.currentPIN(), client: "10.0.0.1") {} else { XCTFail("dopo il blocco si entra") }
     }
 
     func testThePINCanBeTypedWithSpacesAndTheHostPageCanBeTurnedOff() {

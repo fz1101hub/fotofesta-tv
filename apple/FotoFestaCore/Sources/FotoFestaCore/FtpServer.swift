@@ -11,11 +11,18 @@ public final class FtpServer: @unchecked Sendable {
     static let maxSessions = 3
     static let maxFailures = 3
     static let maxLine = 1_024
+    /// Una fotocamera spenta o fuori portata non saluta: senza limiti terrebbe il posto per sempre.
+    static let idleTime: TimeInterval = 5 * 60
+    static let dataTime: TimeInterval = 30
 
     let user: String
     let password: @Sendable () -> String
     let onFile: @Sendable (String, Data) -> Void
+    /// Il server si è fermato da solo dopo l'avvio (di solito la rete è caduta). Chiamato sulla sua coda.
+    private let onFailure: @Sendable () -> Void
     let maxFileBytes: Int
+    /// Attesa dopo una password sbagliata: provarle tutte diventa lungo.
+    let failureDelay: TimeInterval
     private let port: UInt16
     private let allowLoopback: Bool
     let queue = DispatchQueue(label: "it.fotofesta.ftp")
@@ -28,8 +35,12 @@ public final class FtpServer: @unchecked Sendable {
         port: UInt16 = FtpServer.defaultPort,
         maxFileBytes: Int = FtpServer.maxFileBytes,
         allowLoopback: Bool = false,
+        failureDelay: TimeInterval = 1,
+        onFailure: @escaping @Sendable () -> Void = {},
         onFile: @escaping @Sendable (String, Data) -> Void
     ) {
+        self.failureDelay = failureDelay
+        self.onFailure = onFailure
         self.user = user
         self.password = password
         self.port = port
@@ -46,12 +57,18 @@ public final class FtpServer: @unchecked Sendable {
         listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<UInt16, Error>) in
             let once = PortOnce(continuation)
-            listener.stateUpdateHandler = { state in
+            listener.stateUpdateHandler = { [weak self, weak listener] state in
                 switch state {
-                case .ready: once.resume(listener.port?.rawValue ?? 0)
-                case let .failed(error): once.fail(error)
-                case .cancelled: once.fail(CancellationError())
-                default: break
+                case .ready:
+                    once.resume(listener?.port?.rawValue ?? 0)
+                case let .failed(error), let .waiting(error):
+                    // Senza rete il listener aspetterebbe all'infinito: meglio dirlo subito.
+                    listener?.cancel()
+                    if !once.fail(error) { self?.stoppedByItself(listener) }
+                case .cancelled:
+                    once.fail(CancellationError())
+                default:
+                    break
                 }
             }
             queue.sync { self.listener = listener }
@@ -68,10 +85,20 @@ public final class FtpServer: @unchecked Sendable {
         }
     }
 
+    /// Sulla coda del server: conta solo il listener attivo, non uno già sostituito o fermato apposta.
+    private func stoppedByItself(_ stopped: NWListener?) {
+        guard let stopped, stopped === listener else { return }
+        listener = nil
+        sessions.values.forEach { $0.close() }
+        sessions = [:]
+        onFailure()
+    }
+
     func host(of endpoint: NWEndpoint) -> String? {
         if case let .hostPort(host, _) = endpoint {
             switch host {
-            case let .ipv4(address): return "\(address)"
+            // Il sistema può aggiungere la scheda di rete ("192.168.1.5%en0"): non fa parte dell'indirizzo.
+            case let .ipv4(address): return LANAddress.plain("\(address)")
             case let .ipv6(address): return "\(address)"
             case let .name(name, _): return name
             @unknown default: return nil
@@ -99,7 +126,9 @@ public final class FtpServer: @unchecked Sendable {
 final class FtpSession {
     private let control: NWConnection
     private let peer: String
-    private unowned let server: FtpServer
+    /// Forte di proposito: un trasferimento può finire dopo che la festa ha spento il server. Il server
+    /// lascia le sue sessioni quando si chiudono.
+    private let server: FtpServer
     var onClose: (() -> Void)?
     private var buffer = Data()
     private var userOK = false
@@ -111,6 +140,11 @@ final class FtpSession {
     /// Caricamento chiesto prima che la fotocamera abbia aperto la connessione dei dati.
     private var pendingTransfer: ((NWConnection?) -> Void)?
     private var closed = false
+    /// I comandi aspettano la fine di un trasferimento o l'attesa dopo una password sbagliata.
+    private var paused = false
+    private var idle: DispatchWorkItem?
+    /// Tempo massimo senza byte (o senza connessione) del trasferimento in corso.
+    private var transferTimer: DispatchWorkItem?
 
     init(connection: NWConnection, peer: String, server: FtpServer) {
         control = connection
@@ -127,44 +161,59 @@ final class FtpSession {
         }
         control.start(queue: server.queue)
         reply(220, "FotoFesta")
-        readLine()
+        resume()
     }
 
     /// Chiude dopo aver mandato le risposte già in coda (l'ultimo "221" o "530").
     func close() {
         guard !closed else { return }
         closed = true
+        idle?.cancel()
+        transferTimer?.cancel()
+        pendingTransfer = nil
         passive?.cancel()
         dataConnection?.cancel()
         let control = control
         control.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in control.cancel() })
         server.queue.asyncAfter(deadline: .now() + 2) { control.cancel() }
         onClose?()
+        onClose = nil
     }
+
+    /// Riprende i comandi: prima quelli già arrivati, poi i prossimi dalla rete.
+    private func resume() {
+        paused = false
+        guard !closed else { return }
+        while !paused, let newline = buffer.firstIndex(of: 0x0A) {
+            let line = String(decoding: buffer[buffer.startIndex..<newline].prefix(FtpServer.maxLine), as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            buffer = Data(buffer[buffer.index(after: newline)...])
+            guard handle(line) else { return close() }
+        }
+        guard !paused else { return }
+        guard buffer.count <= FtpServer.maxLine * 4 else { return close() }
+        readLine()
+    }
+
+    /// Una sola lettura alla volta: un trasferimento che finisce subito riprende i comandi da solo.
+    private var reading = false
 
     private func readLine() {
+        guard !reading else { return }
+        reading = true
+        idle?.cancel()
+        let timeout = DispatchWorkItem { [weak self] in self?.close() }
+        idle = timeout
+        server.queue.asyncAfter(deadline: .now() + FtpServer.idleTime, execute: timeout)
         control.receive(minimumIncompleteLength: 1, maximumLength: 4_096) { [weak self] data, _, complete, error in
             guard let self, !self.closed else { return }
+            self.reading = false
+            self.idle?.cancel()
             if let data { self.buffer.append(data) }
-            while let newline = self.buffer.firstIndex(of: 0x0A) {
-                let lineData = self.buffer[self.buffer.startIndex..<newline]
-                self.buffer.removeSubrange(self.buffer.startIndex...newline)
-                let line = String(decoding: lineData.prefix(FtpServer.maxLine), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-                if !self.handle(line) {
-                    self.close()
-                    return
-                }
-            }
-            if self.buffer.count > FtpServer.maxLine * 4 || complete || error != nil {
-                self.close()
-                return
-            }
-            // Durante un trasferimento la lettura riprende alla fine (vedi `store`).
-            if self.pendingTransfer == nil, !self.transferring { self.readLine() }
+            if (complete || error != nil) && !self.buffer.contains(0x0A) { return self.close() }
+            self.resume()
         }
     }
-
-    private var transferring = false
 
     /// false per chiudere la connessione.
     private func handle(_ line: String) -> Bool {
@@ -181,8 +230,13 @@ final class FtpSession {
                 return reply(230, "OK")
             }
             failures += 1
-            reply(530, "Login incorrect")
-            return failures < FtpServer.maxFailures
+            paused = true
+            server.queue.asyncAfter(deadline: .now() + server.failureDelay) { [weak self] in
+                guard let self, !self.closed else { return }
+                self.reply(530, "Login incorrect")
+                if self.failures < FtpServer.maxFailures { self.resume() } else { self.close() }
+            }
+            return true
         case "QUIT":
             reply(221, "Bye")
             return false
@@ -226,10 +280,18 @@ final class FtpSession {
                 guard let self else { return }
                 guard let data else { return self.finishTransfer(425, "No data connection") }
                 self.reply(150, "Ready")
-                self.receive(data, into: Data(), tooLarge: false) { bytes in
-                    guard let bytes else { return self.finishTransfer(552, "File too large") }
-                    self.server.onFile(name, bytes)
-                    self.finishTransfer(226, "Received")
+                self.receive(data, into: Data(), tooLarge: false) { [weak self] result in
+                    guard let self, !self.closed else { return }
+                    switch result {
+                    case let .file(bytes):
+                        self.server.onFile(name, bytes)
+                        self.finishTransfer(226, "Received")
+                    case .tooLarge:
+                        self.finishTransfer(552, "File too large")
+                    case .aborted:
+                        // Rete caduta a metà: la fotocamera riproverà.
+                        self.finishTransfer(426, "Transfer aborted")
+                    }
                 }
             }
             return true
@@ -285,37 +347,48 @@ final class FtpSession {
         return true
     }
 
-    /// La connessione dei dati già aperta, o la prossima entro 30 secondi.
+    /// La connessione dei dati già aperta, o la prossima entro `dataTime` secondi.
     private func withData(_ use: @escaping (NWConnection?) -> Void) {
-        transferring = true
+        paused = true
         if let connection = dataConnection {
-            dataConnection = nil
             return use(connection)
         }
         guard passive != nil else { return use(nil) }
-        pendingTransfer = { [weak self] connection in
-            self?.dataConnection = nil
-            use(connection)
-        }
-        server.queue.asyncAfter(deadline: .now() + 30) { [weak self] in
+        pendingTransfer = use
+        startTransferTimer { [weak self] in
             guard let self, let pending = self.pendingTransfer else { return }
             self.pendingTransfer = nil
             pending(nil)
         }
     }
 
+    private func startTransferTimer(_ action: @escaping () -> Void) {
+        transferTimer?.cancel()
+        let item = DispatchWorkItem(block: action)
+        transferTimer = item
+        server.queue.asyncAfter(deadline: .now() + FtpServer.dataTime, execute: item)
+    }
+
     private func finishTransfer(_ code: Int, _ text: String) {
+        guard !closed else { return }
+        transferTimer?.cancel()
+        dataConnection = nil
         passive?.cancel()
         passive = nil
         reply(code, text)
-        transferring = false
-        readLine()
+        resume()
     }
 
-    /// Il file intero, o nil se supera il limite (il resto si legge e si butta).
-    private func receive(_ connection: NWConnection, into data: Data, tooLarge: Bool, done: @escaping (Data?) -> Void) {
+    private enum Received {
+        case file(Data), tooLarge, aborted
+    }
+
+    /// Il file intero; se supera il limite il resto si legge e si butta. Ogni pezzo rinnova il tempo.
+    private func receive(_ connection: NWConnection, into data: Data, tooLarge: Bool, done: @escaping (Received) -> Void) {
+        // Scaduto il tempo la connessione si chiude, e la lettura qui sotto finisce con un errore.
+        startTransferTimer { connection.cancel() }
         connection.receive(minimumIncompleteLength: 1, maximumLength: 256 * 1024) { [weak self] chunk, _, complete, error in
-            guard let self else { return }
+            guard let self, !self.closed else { return connection.cancel() }
             var data = data
             var tooLarge = tooLarge
             if let chunk, !tooLarge {
@@ -328,7 +401,7 @@ final class FtpSession {
             }
             if complete || error != nil {
                 connection.cancel()
-                done(tooLarge || error != nil && !complete ? nil : data)
+                done(tooLarge ? .tooLarge : (complete ? .file(data) : .aborted))
             } else {
                 self.receive(connection, into: data, tooLarge: tooLarge, done: done)
             }
@@ -364,5 +437,12 @@ private final class PortOnce: @unchecked Sendable {
     }
 
     func resume(_ port: UInt16) { take()?.resume(returning: port) }
-    func fail(_ error: Error) { take()?.resume(throwing: error) }
+
+    /// False se il server era già partito.
+    @discardableResult
+    func fail(_ error: Error) -> Bool {
+        guard let continuation = take() else { return false }
+        continuation.resume(throwing: error)
+        return true
+    }
 }

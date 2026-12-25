@@ -67,6 +67,10 @@ public enum PartyTemplate: String, Codable, CaseIterable, Sendable {
 
     public func apply(to settings: SlideshowSettings) -> SlideshowSettings {
         var result = settings
+        // Il conto alla rovescia di mezzanotte arriva con Capodanno e se ne va con lui.
+        if settings.template == .newYear, self != .newYear, settings.countdownMinutes == 0, settings.countdownEvent == .midnight {
+            result.countdown = false
+        }
         result.template = self
         switch self {
         case .none:

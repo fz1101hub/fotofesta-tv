@@ -34,8 +34,11 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
 
     func wallPage() -> String { wall }
 
+    /// Foto che gli altri possono vedere: approvate e, con il rullino usa e getta, solo dopo lo sviluppo.
+    private var visiblePhotos: [GuestPhoto] { hub.isDeveloped() ? store.photos.filter(\.approved) : [] }
+
     func wallState() -> String {
-        let approved = store.photos.filter(\.approved).sorted { $0.receivedAt > $1.receivedAt }
+        let approved = visiblePhotos.sorted { $0.receivedAt > $1.receivedAt }
         let name = setup.state.brand.name
         let title = name.isEmpty ? AppModel.partyTitle(for: AppModel.storedSettings().template) : name
         let photos = approved.prefix(Self.wallPhotos).map { #"{"id":\#(Self.json($0.id)),"sender":\#($0.sender.map(Self.json) ?? "null")}"# }
@@ -45,18 +48,18 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
     }
 
     func wallPhoto(_ id: String) -> Data? {
-        guard store.photos.contains(where: { $0.id == id && $0.approved }) else { return nil }
+        guard visiblePhotos.contains(where: { $0.id == id }) else { return nil }
         return store.read(id)
     }
 
     func album() -> [ZipStream.Entry]? {
         guard albumEnabled.value else { return nil }
         let store = self.store
-        let photos = store.photos.filter(\.approved).enumerated().map { index, photo in
-            ZipStream.Entry(name: String(format: "FotoFesta-%03d", index + 1) + Self.suffix(photo.sender) + ".jpg") { store.read(photo.id) }
+        let photos = visiblePhotos.enumerated().map { index, photo in
+            ZipStream.Entry(name: String(format: "FotoFesta-%03d", index + 1) + Self.suffix(photo.sender) + ".jpg", id: photo.id) { store.read(photo.id) }
         }
-        let clips = videos.videos.enumerated().map { index, video in
-            ZipStream.Entry(name: String(format: "FotoFesta-video-%03d", index + 1) + Self.suffix(video.sender) + ".mp4") {
+        let clips = (hub.isDeveloped() ? videos.videos : []).enumerated().map { index, video in
+            ZipStream.Entry(name: String(format: "FotoFesta-video-%03d", index + 1) + Self.suffix(video.sender) + ".mp4", id: video.id) {
                 try? Data(contentsOf: video.url)
             }
         }

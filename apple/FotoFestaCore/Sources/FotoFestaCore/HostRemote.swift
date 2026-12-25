@@ -84,6 +84,8 @@ public final class HostRemote: @unchecked Sendable {
     private var enabled = true
     private var tokens: [String] = []
     private var attempts: [String: [Date]] = [:]
+    /// Telefoni che hanno sbagliato il PIN in questa festa.
+    private var offenders: Set<String> = []
     private var failures = 0
     private var lockedUntil = Date.distantPast
     private var status = Status()
@@ -115,6 +117,7 @@ public final class HostRemote: @unchecked Sendable {
             pin = Self.newPin()
             tokens = []
             attempts = [:]
+            offenders = []
             failures = 0
             lockedUntil = .distantPast
         }
@@ -129,7 +132,9 @@ public final class HostRemote: @unchecked Sendable {
         lock.withLock {
             let current = now()
             guard enabled else { return .disabled }
-            guard current >= lockedUntil else { return .locked }
+            // Il blocco vale per chi ha già sbagliato: altrimenti un invitato dispettoso chiuderebbe fuori
+            // anche chi organizza, che il PIN lo legge sulla TV.
+            guard current >= lockedUntil || !offenders.contains(client) else { return .locked }
             var recent = (attempts[client] ?? []).filter { current.timeIntervalSince($0) < Self.attemptWindow }
             guard recent.count < Self.maxAttemptsPerClient else {
                 attempts[client] = recent
@@ -137,13 +142,16 @@ public final class HostRemote: @unchecked Sendable {
             }
             recent.append(current)
             attempts[client] = recent
-            if attempts.count > Self.maxTrackedClients { attempts = attempts.filter { !$0.value.isEmpty } }
+            if attempts.count > Self.maxTrackedClients {
+                attempts = attempts.filter { current.timeIntervalSince($0.value.last ?? .distantPast) < Self.attemptWindow }
+            }
             let typed = String((candidate ?? "").filter(\.isASCII).filter(\.isNumber))
             guard Self.constantTimeEquals(typed, pin) else {
+                if offenders.count < Self.maxTrackedClients { offenders.insert(client) }
                 failures += 1
                 if failures >= Self.maxFailures {
                     // Troppi errori in tutto: qualcuno prova tutti i PIN. Il PIN resta quello mostrato
-                    // sulla TV, ma per qualche minuto non entra nessuno.
+                    // sulla TV, ma per qualche minuto chi ha già sbagliato non può riprovare.
                     lockedUntil = current.addingTimeInterval(Self.lockTime)
                     failures = 0
                 }

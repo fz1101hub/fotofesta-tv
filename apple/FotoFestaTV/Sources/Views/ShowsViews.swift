@@ -193,6 +193,7 @@ struct BarcodeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
         }
+        .passiveScreen()
         .task {
             let ordered = Array(model.stillPhotos.sorted { ($0.receivedAt ?? .distantPast) < ($1.receivedAt ?? .distantPast) }.prefix(600))
             total = ordered.count
@@ -297,14 +298,31 @@ struct CreditsView: View {
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .background(GeometryReader { content in Color.clear.onAppear { contentHeight = content.size.height } })
-                .offset(y: reduceMotion ? 0 : offset)
+                // Tutta l'altezza che serve, anche oltre lo schermo; cambia quando arrivano i nomi.
+                .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { content in
+                    Color.clear.onChange(of: content.size.height, initial: true) { _, height in contentHeight = height }
+                })
+                .offset(y: offset)
             }
             .clipped()
             .task(id: contentHeight) {
-                guard !reduceMotion else { return }
+                let screen = max(geometry.size.height, 1)
+                if reduceMotion {
+                    // Una pagina alla volta, senza scorrere.
+                    let pages = max(Int((contentHeight / screen).rounded(.up)), 1)
+                    var page = 0
+                    while !Task.isCancelled {
+                        offset = -CGFloat(page) * screen
+                        try? await Task.sleep(for: .seconds(8))
+                        page = (page + 1) % pages
+                    }
+                    return
+                }
                 while !Task.isCancelled {
                     offset = geometry.size.height
+                    // Il ritorno sotto lo schermo va disegnato prima di animare, o il secondo giro resta fermo.
+                    try? await Task.sleep(for: .milliseconds(60))
                     let distance = geometry.size.height + contentHeight
                     let duration = max(Double(distance) / 60, 8)
                     withAnimation(.linear(duration: duration)) { offset = -contentHeight }
@@ -312,6 +330,7 @@ struct CreditsView: View {
                 }
             }
         }
+        .passiveScreen()
         .onAppear { sections = model.credits() }
     }
 

@@ -24,6 +24,13 @@ enum PinPurpose: String, Identifiable {
 final class AnnouncementSpeaker {
     private let synthesizer = AVSpeechSynthesizer()
 
+    init() {
+        #if os(tvOS)
+        // Con una sessione audio sua il sistema abbassa il video dello slideshow mentre la voce parla.
+        synthesizer.usesApplicationAudioSession = false
+        #endif
+    }
+
     func speak(_ text: String) {
         synthesizer.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: text)

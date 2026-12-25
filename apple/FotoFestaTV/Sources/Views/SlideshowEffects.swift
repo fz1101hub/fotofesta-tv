@@ -184,7 +184,9 @@ private struct Ticker: View {
                     .font(.headline)
                     .foregroundStyle(.white)
                     .fixedSize()
-                    .background(GeometryReader { text in Color.clear.onAppear { width = text.size.width } })
+                    .background(GeometryReader { text in
+                        Color.clear.onChange(of: text.size.width, initial: true) { _, value in width = value }
+                    })
                     .offset(x: geometry.size.width - shift)
             }
         }

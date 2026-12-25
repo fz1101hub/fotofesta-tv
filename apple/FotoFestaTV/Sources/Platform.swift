@@ -128,6 +128,30 @@ private struct KeyboardFocusOnAppear: ViewModifier {
 }
 #endif
 
+extension View {
+    /// Schermata da guardare, senza pulsanti: su tvOS qualcosa deve avere il fuoco, altrimenti il tasto
+    /// Indietro del telecomando non torna alla schermata precedente.
+    @ViewBuilder
+    func passiveScreen() -> some View {
+        #if os(tvOS)
+        focusable()
+        #else
+        self
+        #endif
+    }
+
+    /// Moduli delle impostazioni: sul Mac a schede con lo scorrimento, come in Impostazioni di Sistema (lo
+    /// stile predefinito taglia le sezioni che non entrano nella finestra).
+    @ViewBuilder
+    func settingsForm() -> some View {
+        #if os(macOS)
+        formStyle(.grouped)
+        #else
+        self
+        #endif
+    }
+}
+
 /// Schermo sempre acceso: su Apple TV il blocco del timer di inattività, sul Mac un'attività che
 /// impedisce lo spegnimento dello schermo.
 @MainActor

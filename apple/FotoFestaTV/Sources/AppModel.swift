@@ -139,6 +139,9 @@ final class AppModel {
     @ObservationIgnored private var lastShownPhoto: Photo?
     @ObservationIgnored private var quietTask: Task<Void, Never>?
     @ObservationIgnored private var rehearsalTask: Task<Void, Never>?
+    /// Foto degli invitati già passate a stampe e copie (nil finché la festa interrotta non è ripresa).
+    @ObservationIgnored private var handledGuestIDs: Set<String>?
+    @ObservationIgnored private var printing: Task<Void, Never>?
     /// Prova generale in corso, con telefoni simulati.
     private(set) var rehearsal = false
     /// Tastierino del chiosco aperto e per cosa.
@@ -229,7 +232,11 @@ final class AppModel {
         IntentTarget.model = self
         // Festa sempre attiva (locali, uso fisso): parte da sola all'apertura dell'app.
         if settings.alwaysParty {
-            Task { @MainActor [weak self] in self?.startPartyAndPlay() }
+            // Dopo la ripresa: una festa vecchia di un giorno prima si chiude, poi si riparte.
+            Task { @MainActor [weak self] in
+                await self?.guests.waitUntilReady()
+                self?.startPartyAndPlay()
+            }
         }
     }
 
@@ -1138,6 +1145,9 @@ final class AppModel {
 
     func endGuestParty() {
         quietTask?.cancel()
+        // Chiusa a mano durante la prova: i telefoni finti non devono finire nella festa vera di dopo.
+        rehearsalTask?.cancel()
+        rehearsal = false
         showCounts = [:]
         guests.end()
         freshPhotos.clear()
@@ -1176,8 +1186,24 @@ final class AppModel {
         let all = guests.photos
         let approved = all.filter(\.approved)
         let clips = guests.videos
+        // Copie e stampe quando una foto si può vedere: approvata e, con il rullino, dopo lo sviluppo. Le foto
+        // già in mostra all'apertura dell'app sono state copiate prima dell'interruzione.
+        if guests.ready {
+            let visible = guests.developed ? approved : []
+            if let handled = handledGuestIDs {
+                let fresh = visible.filter { !handled.contains($0.id) }
+                handledGuestIDs = handled.union(fresh.map(\.id))
+                if !rehearsal {
+                    autoPrint(fresh)
+                    #if os(macOS)
+                    guests.backUp(fresh)
+                    #endif
+                }
+            } else {
+                handledGuestIDs = Set(visible.map(\.id))
+            }
+        }
         if guests.ready, let known = knownGuestIDs {
-            autoPrint(approved.filter { !known.contains($0.id) })
             freshPhotos.add(approved.filter { !known.contains($0.id) }.map { "guest:\($0.id)" } +
                             clips.filter { !known.contains($0.id) }.map { "guestvideo:\($0.id)" })
         }
@@ -1201,9 +1227,12 @@ final class AppModel {
     private func autoPrint(_ fresh: [GuestPhoto]) {
         guard settings.autoPrint || settings.autoReceipt, !fresh.isEmpty, !guests.noTraces else { return }
         let title = guests.setup.brand.name.isEmpty ? partyTitle : guests.setup.brand.name
-        for guest in fresh {
-            let photo = Self.photo(for: guest)
-            Task { [weak self, devices, settings] in
+        // Una stampa alla volta, nell'ordine di arrivo: molte stampanti rifiutano due lavori insieme.
+        let previous = printing
+        let photos = fresh.map(Self.photo(for:))
+        printing = Task { [weak self, devices, settings] in
+            await previous?.value
+            for photo in photos {
                 let left = devices.autoPrintsLeft
                 if settings.autoPrint { _ = await devices.print(photo, automatic: true) }
                 if settings.autoReceipt { _ = await devices.receipt(photo, title: title, automatic: true) }
@@ -1235,7 +1264,7 @@ final class AppModel {
         } else if !wanted, devices.ftpActive || devices.ftpFailed {
             devices.stopFTP()
         }
-        if !guests.active, devices.printed > 0 { devices.resetPrintCount() }
+        if !guests.active { devices.resetPrintCount() }
         #if os(macOS)
         let party = guests
         let add: (Data) -> Void = { data in party.addCameraPhoto(data, sender: L("devices.camera_sender")) }

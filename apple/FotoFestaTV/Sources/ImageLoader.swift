@@ -190,6 +190,8 @@ struct PhotoImage: View {
         .task(id: "\(photo.id)#\(maxPixelSize)") {
             failed = false
             let loaded = await ImageLoader.shared.image(for: photo, maxPixelSize: maxPixelSize)
+            // Foto già cambiata: il risultato vecchio non deve coprire quella nuova.
+            guard !Task.isCancelled else { return }
             image = loaded
             failed = loaded == nil
         }

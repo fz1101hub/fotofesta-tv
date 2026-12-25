@@ -45,6 +45,7 @@ struct DoorView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(80)
+        .passiveScreen()
     }
 }
 

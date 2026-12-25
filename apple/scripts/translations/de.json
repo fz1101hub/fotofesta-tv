@@ -623,7 +623,7 @@
     "song.message_named": "🎵 %@ wünscht sich: %@",
     "door.button": "Eingang und Fotowand",
     "door.title": "Eingang und Fotowand",
-    "door.subtitle": "Leg den Eingangs-QR an die Tür: Wer ankommt, tippt auf „Ich bin da!“ und der Fernseher begrüßt ihn mit einer Fanfare.",
+    "door.subtitle": "Leg den Eingangs-QR an die Tür: Wer ankommt, tippt auf „Ich bin da!“ und wird auf dem Bildschirm mit Namen begrüßt.",
     "door.entrance": "Eingang",
     "door.entrance_body": "Fotografiere ihn mit dem Telefon oder drucke ihn über die Regie auf dem Telefon aus (QR für den Eingang).",
     "door.wall": "Fotowand",
@@ -832,11 +832,13 @@
     "booth.no_party": "Starte die Party, um die Streifen zur Diashow hinzuzufügen.",
     "booth.sender": "Fotobox",
     "booth.denied": "FotoFesta kann die Kamera nicht verwenden: Erlaube es in Systemeinstellungen › Datenschutz & Sicherheit › Kamera.",
+    "booth.denied_tv": "FotoFesta kann die Kamera nicht verwenden. Erlaube es auf dem iPhone oder iPad oder auf diesem Apple TV unter Einstellungen › Allgemein › Datenschutz & Sicherheit › Kamera.",
     "booth.no_camera": "Keine Kamera gefunden. Am Mac die eingebaute Kamera oder ein iPhone in der Nähe verwenden; am Apple TV ein iPhone oder iPad mit Integrationskamera verbinden.",
     "booth.connect_iphone": "iPhone oder iPad verbinden"
   },
   "infoPlist": {
     "NSLocalNetworkUsageDescription": "FotoFesta TV empfängt die Fotos, die deine Gäste vom Handy senden, und zeigt die Fotos der Medienserver (NAS, PC) in deinem Heimnetz.",
-    "NSPhotoLibraryUsageDescription": "FotoFesta TV zeigt die Alben deiner Fotomediathek in der Diashow. Die Fotos bleiben in deiner Mediathek und werden nirgendwohin gesendet."
+    "NSPhotoLibraryUsageDescription": "FotoFesta TV zeigt die Alben deiner Fotomediathek in der Diashow. Die Fotos bleiben in deiner Mediathek und werden nirgendwohin gesendet.",
+    "NSCameraUsageDescription": "FotoFesta TV verwendet die Kamera nur für die Fotokabine: Die Streifen bleiben in der Party auf diesem Gerät."
   }
 }

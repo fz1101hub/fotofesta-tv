@@ -130,7 +130,7 @@ public final class PartySetup: @unchecked Sendable {
     /// Invitati attesi, uno per riga o separati da virgole.
     public func setGuestList(_ text: String?) {
         var seen = Set<String>()
-        let names = (text ?? "").split(whereSeparator: { $0 == "\n" || $0 == "," || $0 == ";" })
+        let names = (text ?? "").split(whereSeparator: { $0.isNewline || $0 == "," || $0 == ";" })
             .compactMap { GuestSender.clean(String($0)) }
             .filter { seen.insert($0).inserted }
         update { $0.guestList = Array(names.prefix(Self.maxGuests)) }

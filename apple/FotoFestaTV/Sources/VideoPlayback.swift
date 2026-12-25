@@ -407,6 +407,7 @@ struct VideoSlideView: View {
     let onEnded: () -> Void
 
     @State private var playback: VideoPlayback?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -443,6 +444,10 @@ struct VideoSlideView: View {
         }
         .onChange(of: playing) { _, nowPlaying in
             playback?.setPlaying(nowPlaying)
+        }
+        // In background il sistema ferma il video: al ritorno va fatto ripartire.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { playback?.setPlaying(playing) }
         }
         .onChange(of: settings.videoSound) { _, sound in playback?.player.isMuted = !sound }
         .onChange(of: loop) { _, value in playback?.loop = value }

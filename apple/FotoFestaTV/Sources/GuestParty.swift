@@ -84,6 +84,7 @@ final class GuestParty {
     private(set) var photos: [GuestPhoto] = []
     /// Vero quando le foto di una festa interrotta sono state riprese (o cancellate) all'avvio.
     private(set) var ready = false
+    @ObservationIgnored private var waitingReady: [CheckedContinuation<Void, Never>] = []
     /// I telefoni mandano reazioni alla foto sullo schermo.
     private(set) var reactionsEnabled: Bool
     /// I telefoni mandano dediche, mostrate nello slideshow e nel libro degli ospiti.
@@ -321,10 +322,17 @@ final class GuestParty {
     /// Fine della festa: il server si ferma e tutte le foto ricevute vengono cancellate.
     func end() {
         stopServing()
+        #if os(macOS)
+        // Le copie ancora in coda finiscono prima che le foto si cancellino: sono scritture locali, brevi.
+        Self.backups.sync {}
+        #endif
         // Subito, non in background: una festa ricominciata un attimo dopo non deve perdere le foto nuove.
         store.clear()
         videoStore.clear()
         phoneWall.stop()
+        // Nomi e punti dei quiz sono di questa festa: la prossima riparte da zero.
+        phoneGame.stop()
+        phoneGame.resetScores()
         defaults.set(false, forKey: Keys.active)
         defaults.removeObject(forKey: Keys.secret)
         defaults.removeObject(forKey: Keys.startedAt)
@@ -435,7 +443,7 @@ final class GuestParty {
     nonisolated func addCameraPhoto(_ data: Data, sender: String) {
         let store = GuestStorage.store
         let approval = approvalFlag
-        Task.detached(priority: .utility) {
+        Task.detached(priority: .utility) { [weak self] in
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                       kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -446,6 +454,8 @@ final class GuestParty {
             guard let destination = CGImageDestinationCreateWithData(output as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil) else { return }
             CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
             guard CGImageDestinationFinalize(destination) else { return }
+            // Uno scatto lavorato mentre la festa finiva non deve riapparire in quella dopo.
+            guard await self?.active == true else { return }
             _ = store.add(output as Data, sender: sender, approved: !approval.value)
         }
     }
@@ -572,6 +582,11 @@ final class GuestParty {
     private func syncPartyRules() {
         partyHub.setPhotoRules(PartyHub.PhotoRules(perGuest: photoLimit.perGuest, disposable: photoLimit == .disposable))
         store.setDurable(resumeParty && !noTraces)
+        // Senza "Riprendi la festa", o con la festa senza tracce, nomi e dediche non restano su disco.
+        if !resumeParty || noTraces {
+            try? FileManager.default.removeItem(at: Self.hubFile)
+            savedState = nil
+        }
         #if os(macOS)
         backupFlag.value = backupCopy && !noTraces
         #endif
@@ -614,7 +629,7 @@ final class GuestParty {
 
     /// Salva lo stato delle attività quando è cambiato, al massimo una volta al secondo.
     private func saveHubIfChanged() {
-        guard active else { return }
+        guard active, resumeParty, !noTraces else { return }
         let current = (revision: partyHub.currentRevision(), reactions: partyHub.lastReactionSerial())
         if let savedState, savedState == current { return }
         savedState = current
@@ -692,8 +707,16 @@ final class GuestParty {
         videos = videoStore.videos
         ready = true
         onChange?()
+        waitingReady.forEach { $0.resume() }
+        waitingReady = []
         // Il server parte solo ora: una foto ricevuta durante la ripresa andrebbe persa.
         if active, foreground { refresh() }
+    }
+
+    /// Aspetta che la festa interrotta sia stata ripresa o chiusa: prima, `end` cancellerebbe quella nuova.
+    func waitUntilReady() async {
+        guard !ready else { return }
+        await withCheckedContinuation { waitingReady.append($0) }
     }
 
     /// Il server si è fermato da solo (ad esempio la rete è caduta): si riavvia.
@@ -826,7 +849,6 @@ final class GuestParty {
         let flag = approvalFlag
         let hub = partyHub
         let play = partyPlay
-        let backup = backupFlag
         return { data, sender, player in
             guard GuestImageFormat.isDisplayable(data) else { return .init(.unsupported) }
             // Limite di foto a testa (una a testa, rullino) e tre minuti senza telefoni.
@@ -838,7 +860,6 @@ final class GuestParty {
             switch store.add(data, sender: sender, approved: !flag.value) {
             case let .added(photo):
                 play.photoArrived(player: player, photoID: photo.id)
-                if backup.value { Self.backup(data, sender: sender) }
                 return .init(photo.approved ? .shown : .pending, photoID: photo.id)
             case .full:
                 hub.returnPhoto(player: player)
@@ -849,6 +870,19 @@ final class GuestParty {
             }
         }
     }
+
+    #if os(macOS)
+    private nonisolated static let backups = DispatchQueue(label: "it.fotofesta.backup", qos: .utility)
+
+    /// Copia le foto diventate visibili (approvate e sviluppate), una alla volta, se l'impostazione lo chiede.
+    func backUp(_ photos: [GuestPhoto]) {
+        guard backupFlag.value else { return }
+        let store = self.store
+        for photo in photos {
+            Self.backups.async { if let data = store.read(photo.id) { Self.backup(data, sender: photo.sender) } }
+        }
+    }
+    #endif
 
     /// Copia di una foto degli invitati in Immagini/FotoFesta/<data>, sul Mac.
     private nonisolated static func backup(_ data: Data, sender: String?) {

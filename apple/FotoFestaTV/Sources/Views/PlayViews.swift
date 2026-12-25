@@ -531,6 +531,8 @@ struct TournamentView: View {
                     PhotoImage(photo: champion, fitMode: .contain)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+                        // Il pulsante "Prossima sfida" è sparito: il fuoco passa alla foto vincitrice.
+                        .passiveScreen()
                 } else if let pair {
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                         let tally = game.tally()

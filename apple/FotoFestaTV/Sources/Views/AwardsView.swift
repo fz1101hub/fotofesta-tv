@@ -37,6 +37,7 @@ struct AwardsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .passiveScreen()
     }
 
     private func summary(_ awards: PartyAwards) -> String {

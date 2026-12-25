@@ -371,6 +371,7 @@ struct GuestWifiView: View {
                 }
             }
         }
+        .settingsForm()
         .navigationTitle(L("wifi.title"))
         .onAppear {
             guard !loaded else { return }

@@ -6,10 +6,13 @@ public enum ZipStream {
     /// Una voce dell'archivio: `read` dà i byte (nil se nel frattempo il file è sparito).
     public struct Entry: Sendable {
         public let name: String
+        /// Dice se due archivi hanno lo stesso contenuto (nome e posizione non bastano: una foto si può togliere).
+        public let id: String
         public let read: @Sendable () -> Data?
 
-        public init(name: String, read: @escaping @Sendable () -> Data?) {
+        public init(name: String, id: String? = nil, read: @escaping @Sendable () -> Data?) {
             self.name = name
+            self.id = id ?? name
             self.read = read
         }
     }
@@ -113,6 +116,66 @@ public enum ZipStream {
         let time: Int = (hour << 11) | (minute << 5) | second
         let day: Int = (year << 9) | (month << 5) | dayOfMonth
         return (UInt16(time), UInt16(day))
+    }
+}
+
+/// Archivio pronto su un file temporaneo: il file sparisce quando nessuno lo usa più.
+final class AlbumFile: @unchecked Sendable {
+    let url: URL
+    let size: Int
+
+    init(url: URL, size: Int) {
+        self.url = url
+        self.size = size
+    }
+
+    deinit { try? FileManager.default.removeItem(at: url) }
+}
+
+/// Prepara l'album della festa fuori dalla coda del server, una volta sola per tutti i telefoni che lo
+/// chiedono insieme: a fine festa lo fanno in tanti, e ogni copia occuperebbe spazio e minuti di lettura.
+/// Si usa solo dalla coda del server.
+final class AlbumShare: @unchecked Sendable {
+    static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fotofesta-album", isDirectory: true)
+
+    private let work = DispatchQueue(label: "it.fotofesta.album", qos: .utility)
+    private weak var ready: AlbumFile?
+    private var readyContent: [String] = []
+    private var waiting: [(AlbumFile?) -> Void] = []
+
+    init() {
+        // Un archivio rimasto da un'app chiusa a metà download.
+        work.async { try? FileManager.default.removeItem(at: Self.folder) }
+    }
+
+    /// `done` arriva su `queue`, con nil se l'archivio non si può scrivere (spazio finito).
+    func file(for entries: [ZipStream.Entry], on queue: DispatchQueue, done: @escaping (AlbumFile?) -> Void) {
+        let content = entries.map(\.id)
+        if let ready, readyContent == content { return done(ready) }
+        waiting.append(done)
+        guard waiting.count == 1 else { return }
+        work.async { [weak self] in
+            let file = Self.write(entries)
+            queue.async {
+                guard let self else { return }
+                self.ready = file
+                self.readyContent = content
+                let all = self.waiting
+                self.waiting = []
+                all.forEach { $0(file) }
+            }
+        }
+    }
+
+    private static func write(_ entries: [ZipStream.Entry]) -> AlbumFile? {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("\(UUID().uuidString).zip")
+        guard (try? ZipStream.write(entries, to: url)) != nil,
+              let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
+            try? FileManager.default.removeItem(at: url)
+            return nil
+        }
+        return AlbumFile(url: url, size: size)
     }
 }
 

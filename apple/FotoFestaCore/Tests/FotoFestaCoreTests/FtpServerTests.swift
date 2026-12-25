@@ -73,7 +73,7 @@ final class FtpServerTests: XCTestCase {
     }
 
     private func makeServer(_ received: Received, arrived: XCTestExpectation? = nil) async throws -> (FtpServer, UInt16) {
-        let server = FtpServer(user: "fotofesta", password: { "123456" }, port: 0, maxFileBytes: 1_000, allowLoopback: true) { name, data in
+        let server = FtpServer(user: "fotofesta", password: { "123456" }, port: 0, maxFileBytes: 1_000, allowLoopback: true, failureDelay: 0.05) { name, data in
             received.add(name, data)
             arrived?.fulfill()
         }
@@ -142,5 +142,25 @@ final class FtpServerTests: XCTestCase {
         XCTAssertTrue(intruder.send("PASS 2").hasPrefix("530"))
         XCTAssertTrue(intruder.send("PASS 3").hasPrefix("530"))
         XCTAssertEqual(intruder.read(), "")
+    }
+
+    /// Festa finita a metà di un trasferimento: la sessione si chiude senza far cadere l'app.
+    func testStoppingDuringATransferIsSafe() async throws {
+        let received = Received()
+        let (server, port) = try await makeServer(received)
+        let client = try XCTUnwrap(LineClient(port: port))
+        _ = client.read()
+        _ = client.send("USER fotofesta")
+        _ = client.send("PASS 123456")
+        let pasv = client.send("PASV")
+        let data = try XCTUnwrap(LineClient(port: try XCTUnwrap(passivePort(pasv))))
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(client.send("STOR a.jpg").hasPrefix("150"))
+        data.write(Data(repeating: 1, count: 100))
+        server.stop()
+        data.write(Data(repeating: 1, count: 100))
+        data.shutdownWrite()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(received.all.isEmpty)
     }
 }

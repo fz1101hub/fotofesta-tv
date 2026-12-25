@@ -7,7 +7,12 @@ struct LibraryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
 
+    #if os(macOS)
+    // Tante colonne quante ne entrano nella finestra.
+    private let columns = [GridItem(.adaptive(minimum: 400, maximum: 400), spacing: 48, alignment: .leading)]
+    #else
     private let columns = Array(repeating: GridItem(.fixed(400), spacing: 48), count: 4)
+    #endif
 
     var body: some View {
         ZStack {

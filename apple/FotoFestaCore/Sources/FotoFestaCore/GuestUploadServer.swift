@@ -53,7 +53,7 @@ public final class GuestUploadServer: @unchecked Sendable {
     }
 
     public static let maxUploadBytes = 12 * 1024 * 1024
-    /// Video brevi degli invitati: al massimo 60 MB, uno alla volta.
+    /// Video brevi degli invitati: al massimo 60 MB, due alla volta.
     public static let maxVideoBytes = 60 * 1024 * 1024
     /// Durata massima dei video, controllata dalla pagina.
     public static let videoSeconds = 30
@@ -88,8 +88,14 @@ public final class GuestUploadServer: @unchecked Sendable {
     private let play: PartyPlay?
     /// Risposte dei telefoni: poche decine di byte, con margine per nomi lunghi.
     static let maxAnswerBytes = 1_024
-    /// Reazioni, dediche e disegni dei giochi (al massimo `PartyPlay.maxDrawingLength` caratteri).
-    static let maxActionBytes = 24_576
+    /// Reazioni, dediche e disegni dei giochi: al massimo `PartyPlay.maxDrawingLength` caratteri, che nel
+    /// modulo diventano fino a tre volte tanti (ogni virgola e punto e virgola è "%2C", "%3B").
+    static let maxActionBytes = 64 * 1_024
+    /// Dediche e canzoni al minuto dallo stesso indirizzo: cambiando nome non se ne mandano di più.
+    static let maxTextsPerMinute = 20
+    /// Video in arrivo insieme: stanno in memoria finché non arrivano interi.
+    static let maxVideoUploads = 2
+    static let videoDeadline: TimeInterval = 240
     static let maxActionsPerMinute = 150
     private let queue = DispatchQueue(label: "it.fotofesta.guest-upload")
 
@@ -101,9 +107,11 @@ public final class GuestUploadServer: @unchecked Sendable {
     private var perClient: [String: Int] = [:]
     private var recentUploads: [String: [Date]] = [:]
     private var recentActions: [String: [Date]] = [:]
+    private var recentTexts: [String: [Date]] = [:]
     private var inFlightBytes = 0
-    /// Un video alla volta: è grande e resta in memoria finché non arriva tutto.
-    private var videoInFlight = false
+    private var videosInFlight = 0
+    /// Album da scaricare, preparato una volta sola per i telefoni che lo chiedono insieme.
+    private let albums = AlbumShare()
     /// Invii già ricevuti, per non salvare due volte una foto se il telefono ripete l'invio.
     private var handledUploads: [String: GuestHTTPResponse] = [:]
     private var handledOrder: [String] = []
@@ -288,8 +296,8 @@ public final class GuestUploadServer: @unchecked Sendable {
             guard length <= Self.maxVideoBytes else { throw GuestHTTPError(status: 413, code: "too_large") }
             if let id = Self.uploadID(request), let cached = handledUploads[id] { return (length, cached) }
             guard allowUpload(client) else { throw GuestHTTPError(status: 429, code: "rate", retryAfter: 10) }
-            guard !videoInFlight else { throw GuestHTTPError(status: 503, code: "busy", retryAfter: 10) }
-            videoInFlight = true
+            guard videosInFlight < Self.maxVideoUploads else { throw GuestHTTPError(status: 503, code: "busy", retryAfter: 10) }
+            videosInFlight += 1
             return (length, nil)
         }
         if request.path == "/party/action" {
@@ -323,7 +331,7 @@ public final class GuestUploadServer: @unchecked Sendable {
 
     /// Il posto per il video riservato da `prepare` si libera (video arrivato o connessione chiusa).
     func releaseVideo() {
-        videoInFlight = false
+        videosInFlight = max(videosInFlight - 1, 0)
     }
 
     /// Risposta a una richiesta completa. `body` contiene il corpo già letto per intero; i byte
@@ -358,15 +366,11 @@ public final class GuestUploadServer: @unchecked Sendable {
                 guard keyMatches(request.query["k"]) else { throw GuestHTTPError(status: 401, code: "key") }
                 guard let entries = extras?.album() else { throw GuestHTTPError(status: 404, code: "not_found") }
                 guard !entries.isEmpty else { throw GuestHTTPError(status: 404, code: "empty") }
-                let file = FileManager.default.temporaryDirectory.appendingPathComponent("FotoFesta-\(UUID().uuidString).zip")
-                guard (try? ZipStream.write(entries, to: file)) != nil,
-                      let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
-                    try? FileManager.default.removeItem(at: file)
-                    throw GuestHTTPError(status: 507, code: "full")
-                }
+                // Centinaia di foto si leggono in parecchi secondi: lo fa un'altra coda, e intanto la
+                // festa continua a rispondere agli altri telefoni.
                 return GuestHTTPResponse(status: 200, contentType: "application/zip", body: Data(),
                                          extraHeaders: [("Content-Disposition", #"attachment; filename="FotoFesta.zip""#)],
-                                         head: request.method == "HEAD", file: file, fileLength: size)
+                                         head: request.method == "HEAD", album: entries)
             case "/door", "/wall":
                 guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
                 guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
@@ -411,8 +415,7 @@ public final class GuestUploadServer: @unchecked Sendable {
                 let kind = request.query["kind"] ?? ""
                 guard ["logo", "sponsor", "kid"].contains(kind) else { throw GuestHTTPError(status: 400, code: "invalid") }
                 guard GuestImageFormat.sniff(body) != nil else { throw GuestHTTPError(status: 415, code: "unsupported") }
-                let name = request.query["name"].flatMap { $0.removingPercentEncoding }
-                guard extras?.hostUpload(kind: kind, data: body, name: name) == true else { throw GuestHTTPError(status: 507, code: "full") }
+                guard extras?.hostUpload(kind: kind, data: body, name: request.query["name"]) == true else { throw GuestHTTPError(status: 507, code: "full") }
                 return .json(200, #"{"status":"ok"}"#)
             case "/party/host/sponsor":
                 guard request.method == "GET" else { throw GuestHTTPError(status: 405, code: "method") }
@@ -479,6 +482,9 @@ public final class GuestUploadServer: @unchecked Sendable {
             case "/party/action":
                 guard let hub else { throw GuestHTTPError(status: 404, code: "not_found") }
                 let form = try Self.parseForm(String(decoding: body, as: UTF8.self))
+                if ["message", "song"].contains(form["type"] ?? ""), !allow(&recentTexts, client: client, limit: Self.maxTextsPerMinute) {
+                    throw GuestHTTPError(status: 429, code: "rate", retryAfter: 30)
+                }
                 let result: (status: Int, json: String)
                 if form["type"] == "wall" {
                     result = hub.quietTimeLeft() > 0 ? (423, #"{"error":"quiet"}"#) : (extras?.phoneWallAction(form) ?? (404, #"{"error":"not_found"}"#))
@@ -633,20 +639,20 @@ public final class GuestUploadServer: @unchecked Sendable {
         }
         times.append(now)
         recent[client] = times
+        if recent.count > Self.maxTrackedClients { recent = recent.filter { now.timeIntervalSince($0.value.last ?? .distantPast) <= 60 } }
         return true
     }
 
     /// Al massimo `maxUploadsPerMinute` invii al minuto dallo stesso telefono.
     private func allowUpload(_ client: String) -> Bool {
-        let now = Date()
-        var times = (recentUploads[client] ?? []).filter { now.timeIntervalSince($0) <= 60 }
-        guard times.count < maxUploadsPerMinute else {
-            recentUploads[client] = times
-            return false
-        }
-        times.append(now)
-        recentUploads[client] = times
-        return true
+        allow(&recentUploads, client: client, limit: maxUploadsPerMinute)
+    }
+
+    static let maxTrackedClients = 500
+
+    /// Archivio con le foto della festa per una connessione: `done` arriva sulla coda del server.
+    func album(_ entries: [ZipStream.Entry], done: @escaping (AlbumFile?) -> Void) {
+        albums.file(for: entries, on: queue, done: done)
     }
 
     private func checkHost(_ request: GuestHTTPRequest) throws {
@@ -689,7 +695,7 @@ public final class GuestUploadServer: @unchecked Sendable {
     /// Legge riga di richiesta e intestazioni (senza la riga vuota finale).
     public static func parseHead(_ head: Data) throws -> GuestHTTPRequest {
         guard let text = String(data: head, encoding: .isoLatin1) else { throw GuestHTTPError(status: 400, code: "request") }
-        var lines = text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
+        var lines = text.networkLines
         while lines.last?.isEmpty == true { lines.removeLast() }
         guard let first = lines.first else { throw GuestHTTPError(status: 400, code: "request") }
         let parts = first.split(separator: " ", omittingEmptySubsequences: false)
@@ -711,7 +717,9 @@ public final class GuestUploadServer: @unchecked Sendable {
         if let questionMark = target.firstIndex(of: "?") {
             for pair in target[target.index(after: questionMark)...].split(separator: "&") where !pair.isEmpty {
                 let pieces = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-                query[String(pieces[0])] = pieces.count > 1 ? String(pieces[1]) : ""
+                // I valori arrivano codificati ("Anna%20Maria"); uno malformato resta com'è.
+                let value = pieces.count > 1 ? String(pieces[1]) : ""
+                query[String(pieces[0])] = value.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? value
             }
         }
         return GuestHTTPRequest(method: String(parts[0]), path: path, query: query, headers: headers)
@@ -740,11 +748,11 @@ public final class GuestUploadServer: @unchecked Sendable {
     }
 
     static let pagePolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-        "img-src blob: data:; media-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+        "font-src data:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
     /// Ingresso e parete: le immagini (QR, foto) arrivano dal server con la chiave nell'indirizzo.
     static let mediaPagePolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-        "img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+        "font-src data:; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
     /// Logo e sponsor: al massimo 2 MB, già ridotti dalla pagina della regia.
     static let maxHostImageBytes = 2 * 1024 * 1024
@@ -786,9 +794,10 @@ struct GuestHTTPResponse {
     let body: Data
     var extraHeaders: [(String, String)] = []
     var head = false
-    /// Corpo grande su un file temporaneo (l'album), mandato a pezzi e poi cancellato.
-    var file: URL?
-    var fileLength = 0
+    /// Album ancora da preparare: lo fa `AlbumShare` prima dell'invio.
+    var album: [ZipStream.Entry]?
+    /// Corpo grande su un file temporaneo (l'album pronto), mandato a pezzi.
+    var file: AlbumFile?
 
     static func json(_ status: Int, _ body: String, retryAfter: Int? = nil) -> GuestHTTPResponse {
         GuestHTTPResponse(
@@ -813,18 +822,21 @@ struct GuestHTTPResponse {
         )
     }
 
-    /// Intestazioni e, se il corpo è in memoria, il corpo. Con `file` il corpo si manda a pezzi dopo.
-    var serialized: Data {
+    /// Riga di stato e intestazioni; il corpo, in memoria o su file, si manda a pezzi dopo.
+    var serializedHead: Data {
         var text = "HTTP/1.1 \(status) \(Self.reason(status))\r\n"
         text += "Content-Type: \(contentType)\r\n"
-        text += "Content-Length: \(file == nil ? body.count : fileLength)\r\n"
-        text += "Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
+        // Di un album ancora da preparare la misura non si sa: si omette, come permette HTTP per HEAD.
+        if album == nil { text += "Content-Length: \(file.map(\.size) ?? body.count)\r\n" }
+        if !extraHeaders.contains(where: { $0.0 == "Cache-Control" }) { text += "Cache-Control: no-store\r\n" }
+        text += "Connection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
         for (name, value) in extraHeaders { text += "\(name): \(value)\r\n" }
         text += "\r\n"
-        var data = Data(text.utf8)
-        if !head { data.append(body) }
-        return data
+        return Data(text.utf8)
     }
+
+    /// Tutto insieme, per le risposte brevi.
+    var serialized: Data { head ? serializedHead : serializedHead + body }
 
     static func reason(_ status: Int) -> String {
         switch status {
@@ -857,6 +869,8 @@ final class GuestConnection {
     private static let drainTime: TimeInterval = 1
     private static let writeTime: TimeInterval = 10
     private static let chunkSize = 256 * 1024
+    /// Tempo per preparare l'album, prima di cominciare a mandarlo.
+    private static let albumTime: TimeInterval = 300
 
     private let connection: NWConnection
     private weak var server: GuestUploadServer?
@@ -870,9 +884,11 @@ final class GuestConnection {
     private var reserved = 0
     /// Posto per un video riservato da `prepare`, da liberare se la connessione si chiude prima.
     private var videoReserved = false
-    /// Album in invio: il file temporaneo si legge a pezzi e alla fine si cancella.
+    /// Album in invio: il file si legge a pezzi e sparisce quando l'ultimo telefono ha finito.
     private var streaming: FileHandle?
-    private var streamingFile: URL?
+    private var streamingFile: AlbumFile?
+    /// Corpo in memoria ancora da mandare.
+    private var outgoing = Data()
     private var deadline: DispatchWorkItem?
     private var queue: DispatchQueue?
     private var draining = false
@@ -960,7 +976,7 @@ final class GuestConnection {
                 videoReserved = parsed.path == "/videos"
                 request = parsed
                 bodyStart = end.bodyStart
-                if expectedBody > 0 { setDeadline(bodyDeadline) }
+                if expectedBody > 0 { setDeadline(videoReserved ? max(bodyDeadline, GuestUploadServer.videoDeadline) : bodyDeadline) }
             } catch let error as GuestHTTPError {
                 send(.error(error), early: true)
                 return
@@ -991,52 +1007,59 @@ final class GuestConnection {
     /// Invia la risposta e chiude. `early`: il telefono potrebbe star ancora mandando la foto; chiudere
     /// subito farebbe arrivare un reset al posto della risposta, quindi si scarta il resto per un po'.
     private func send(_ response: GuestHTTPResponse, early: Bool) {
-        setDeadline(Self.writeTime)
-        if let file = response.file {
-            streamingFile = file
-            guard !response.head, let handle = try? FileHandle(forReadingFrom: file) else {
-                connection.send(content: response.serialized, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [weak self] _ in
-                    self?.finish()
-                })
-                return
-            }
-            streaming = handle
-            connection.send(content: response.serialized, completion: .contentProcessed { [weak self] error in
+        if let entries = response.album, !response.head, let server {
+            setDeadline(Self.albumTime)
+            server.album(entries) { [weak self] file in
                 guard let self, !self.finished else { return }
-                if error != nil { self.finish() } else { self.sendNextChunk() }
-            })
+                guard let file else { return self.send(.error(GuestHTTPError(status: 507, code: "full")), early: false) }
+                var ready = response
+                ready.album = nil
+                ready.file = file
+                self.send(ready, early: false)
+            }
             return
         }
-        connection.send(content: response.serialized, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [weak self] _ in
+        setDeadline(Self.writeTime)
+        if let file = response.file {
+            guard let handle = try? FileHandle(forReadingFrom: file.url) else { return finish() }
+            streamingFile = file
+            streaming = handle
+        } else if !response.head {
+            outgoing = response.body
+        }
+        connection.send(content: response.serializedHead, completion: .contentProcessed { [weak self] error in
             guard let self, !self.finished else { return }
-            if early {
-                self.draining = true
-                self.setDeadline(Self.drainTime)
-                self.receive()
-            } else {
-                self.finish()
-            }
+            if error != nil { self.finish() } else { self.sendNextChunk(early: early) }
         })
     }
 
-    /// Pezzo successivo del file in invio; alla fine la connessione si chiude.
-    private func sendNextChunk() {
-        guard let handle = streaming else {
-            finish()
-            return
+    /// Pezzo successivo del corpo; alla fine la connessione si chiude. Ogni pezzo rinnova il tempo: una
+    /// foto o un album su una rete lenta hanno bisogno di più dei dieci secondi di una risposta breve.
+    private func sendNextChunk(early: Bool) {
+        let chunk: Data
+        if let streaming {
+            chunk = ((try? streaming.read(upToCount: Self.chunkSize)) ?? nil) ?? Data()
+        } else {
+            chunk = Data(outgoing.prefix(Self.chunkSize))
+            outgoing = Data(outgoing.dropFirst(chunk.count))
         }
-        let chunk = (try? handle.read(upToCount: Self.chunkSize)) ?? nil
-        guard let chunk, !chunk.isEmpty else {
+        guard !chunk.isEmpty else {
             connection.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [weak self] _ in
-                self?.finish()
+                guard let self, !self.finished else { return }
+                if early {
+                    self.draining = true
+                    self.setDeadline(Self.drainTime)
+                    self.receive()
+                } else {
+                    self.finish()
+                }
             })
             return
         }
-        // Ogni pezzo rinnova il tempo: un album grande su una rete lenta ha bisogno di minuti.
         setDeadline(Self.writeTime)
         connection.send(content: chunk, completion: .contentProcessed { [weak self] error in
             guard let self, !self.finished else { return }
-            if error != nil { self.finish() } else { self.sendNextChunk() }
+            if error != nil { self.finish() } else { self.sendNextChunk(early: early) }
         })
     }
 
@@ -1061,10 +1084,8 @@ final class GuestConnection {
         }
         try? streaming?.close()
         streaming = nil
-        if let streamingFile {
-            try? FileManager.default.removeItem(at: streamingFile)
-            self.streamingFile = nil
-        }
+        streamingFile = nil
+        outgoing = Data()
         connection.cancel()
         onClose?()
         onClose = nil
