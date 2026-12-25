@@ -11,6 +11,7 @@ import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.CountdownEvent
+import it.fotofesta.tv.model.FrameStyle
 import it.fotofesta.tv.model.Destination
 import it.fotofesta.tv.model.SettingsCategory
 import it.fotofesta.tv.model.SlideshowLayout
@@ -210,6 +211,21 @@ object ScreenshotScenario {
                         )
                     )
                     demo()
+                }
+                "event_frame" -> {
+                    // Slideshow con tutto quello che sta in alto: fascia dell'evento, QR, conto alla rovescia, dedica.
+                    fullParty()
+                    services.partySetup.setLogo(guestPhoto(portrait = false))
+                    val now = Calendar.getInstance()
+                    vm.updateSettings(
+                        vm.state.value.settings.copy(
+                            frameStyle = FrameStyle.BAND,
+                            countdown = true,
+                            countdownMinutes = (now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE) + 35) % (24 * 60),
+                            countdownEvent = CountdownEvent.CAKE,
+                        )
+                    )
+                    vm.startPartyAndPlay()
                 }
                 else -> when {
                     scenario.startsWith("wave_") -> wave(Destination.valueOf(scenario.removePrefix("wave_").uppercase()))

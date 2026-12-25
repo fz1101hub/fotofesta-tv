@@ -197,22 +197,32 @@ struct SlideshowView: View {
             if model.guests.active, model.guests.qrInSlideshow, model.currentPhoto != nil {
                 SlideshowGuestQR(guests: model.guests)
                     .padding(.horizontal, 90)
-                    .padding(.top, 60)
+                    .padding(.top, topInset(settings))
             }
         }
         // Reazioni e dediche dei telefoni durante la festa.
         .overlay {
             if model.guests.active {
-                if model.guests.messagesEnabled { MessageBanner(messages: model.guests.messages) }
+                if model.guests.messagesEnabled { 
+                    // Sotto il QR (alto 212 punti), che deve restare leggibile.
+                    MessageBanner(messages: model.guests.messages, top: topInset(settings) + 232)
+                }
                 if model.guests.reactionsEnabled { ReactionsOverlay(hub: model.guests.partyHub) }
                 AnnouncementOverlay(announcement: model.guests.announcement)
                 if let until = model.guests.quietUntil { QuietOverlay(until: until) }
             }
         }
+        // In alto al centro, uno sotto l'altro: conto alla rovescia, regista di turno, foto di un gioco.
         .overlay(alignment: .top) {
-            if model.guests.active, let photo = model.currentPhoto, let tag = model.photoTag(photo) {
-                GameTagBadge(text: tag).padding(.top, 40)
+            VStack(spacing: 12) {
+                if settings.countdown { CountdownChip(settings: settings) }
+                if model.guests.active {
+                    if let director = model.guests.director { DirectorBadge(director: director) }
+                    if let photo = model.currentPhoto, let tag = model.photoTag(photo) { GameTagBadge(text: tag) }
+                }
             }
+            .padding(.top, topInset(settings))
+            .allowsHitTesting(false)
         }
         .overlay(alignment: .bottomLeading) {
             if let url = model.treasureURL {
@@ -228,11 +238,12 @@ struct SlideshowView: View {
                     .padding(.bottom, 150)
             }
         }
-        .overlay(alignment: .top) {
-            if model.guests.active, let director = model.guests.director {
-                DirectorBadge(director: director).padding(.top, 60)
-            }
-        }
+    }
+
+    /// Distanza dall'alto di QR e riquadri: la fascia dell'evento, con nome e logo, li sposta più in basso.
+    private func topInset(_ settings: SlideshowSettings) -> CGFloat {
+        let brand = model.guests.setup.brand
+        return settings.frameStyle == .band && (brand.hasLogo || !brand.name.isEmpty) ? 156 : 60
     }
 
     /// Effetti dello slideshow (zapping, coriandoli, TG, sigla), cornice, sponsor e margini.
@@ -429,19 +440,8 @@ private struct CountdownOverlay: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             switch Countdown.phase(at: context.date, minutesOfDay: settings.countdownMinutes, timeZone: .current) {
-            case .hidden:
+            case .hidden, .showing:
                 Color.clear
-            case let .showing(seconds):
-                VStack {
-                    Label(L("countdown.in", countdownName(settings.countdownEvent), Countdown.format(seconds)),
-                          systemImage: countdownSymbol(settings.countdownEvent))
-                        .font(.title3.weight(.semibold).monospacedDigit())
-                        .padding(.horizontal, 28)
-                        .padding(.vertical, 12)
-                        .background(.regularMaterial, in: Capsule())
-                        .padding(.top, 60)
-                    Spacer()
-                }
             case let .final(seconds):
                 ZStack {
                     Color.black.opacity(0.55)
@@ -460,6 +460,24 @@ private struct CountdownOverlay: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// "Torta tra 12:34", nell'ultima ora prima del momento.
+private struct CountdownChip: View {
+    let settings: SlideshowSettings
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            if case let .showing(seconds) = Countdown.phase(at: context.date, minutesOfDay: settings.countdownMinutes, timeZone: .current) {
+                Label(L("countdown.in", countdownName(settings.countdownEvent), Countdown.format(seconds)),
+                      systemImage: countdownSymbol(settings.countdownEvent))
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 12)
+                    .background(.regularMaterial, in: Capsule())
+            }
+        }
     }
 }
 

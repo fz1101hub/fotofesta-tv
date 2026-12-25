@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
@@ -125,9 +126,10 @@ private fun BoxScope.FloatingEmoji(item: FloatingReaction, reduced: Boolean, onD
 /**
  * Dediche in sovrimpressione: le nuove una alla volta, per nove secondi ciascuna; quando non ne
  * arrivano, ogni tanto ne torna una di quelle già lette, come un libro degli ospiti che si sfoglia.
+ * [top] è la distanza dall'alto, sotto il QR.
  */
 @Composable
-fun BoxScope.MessageBanner(messages: List<PartyHub.Message>) {
+fun BoxScope.MessageBanner(messages: List<PartyHub.Message>, top: Dp) {
     val seen = remember { mutableSetOf<String>() }
     val queue = remember { mutableStateListOf<PartyHub.Message>() }
     var current by remember { mutableStateOf<PartyHub.Message?>(null) }
@@ -158,7 +160,7 @@ fun BoxScope.MessageBanner(messages: List<PartyHub.Message>) {
     }
     AnimatedVisibility(
         visible = current != null,
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = 96.dp),
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = top),
         enter = fadeIn(tween(300)),
         exit = fadeOut(tween(400)),
     ) {

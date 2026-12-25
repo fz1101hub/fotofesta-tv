@@ -77,6 +77,8 @@ private struct FloatingEmoji: View {
 /// arrivano, ogni tanto ne torna una di quelle già lette, come un libro degli ospiti che si sfoglia.
 struct MessageBanner: View {
     let messages: [PartyHub.Message]
+    /// Distanza dall'alto, sotto il QR.
+    let top: CGFloat
     @State private var seen: Set<String> = []
     @State private var queue: [PartyHub.Message] = []
     @State private var current: PartyHub.Message?
@@ -102,7 +104,7 @@ struct MessageBanner: View {
                 .padding(.vertical, 24)
                 .frame(maxWidth: 1300, alignment: .leading)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .padding(.top, 150)
+                .padding(.top, top)
                 .transition(.opacity)
                 .id(current.id)
             }

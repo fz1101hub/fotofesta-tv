@@ -377,10 +377,13 @@ fun SlideshowScreen(
 
         val logo = rememberPartyImage(setup.brand.hasLogo to setup.brand.logoStamp) { if (setup.brand.hasLogo) loadLogo() else null }
         if (photo != null) EventFrame(state.settings.frameStyle, setup.brand, logo)
+        // La cornice mette in alto al centro nome e logo dell'evento: il resto in alto parte più in basso.
+        val framed = photo != null && state.settings.frameStyle != FrameStyle.NONE && (setup.brand.hasLogo || setup.brand.name.isNotBlank())
+        val top = if (framed) 84.dp else 27.dp
         ScheduleBadge(setup.schedule, Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = if (state.settings.showClock) 84.dp else 27.dp))
 
         if (photo != null && state.guests.active && state.guests.qrInSlideshow) {
-            SlideshowGuestQr(state.guests, Modifier.align(Alignment.TopStart).padding(horizontal = 48.dp, vertical = 27.dp))
+            SlideshowGuestQr(state.guests, Modifier.align(Alignment.TopStart).padding(start = 48.dp, end = 48.dp, top = top))
         }
 
         if (state.settings.showClock) {
@@ -405,11 +408,9 @@ fun SlideshowScreen(
         }
 
         // In alto al centro, uno sotto l'altro: conto alla rovescia, regista di turno, foto di un gioco.
-        // La cornice dell'evento mette lì il suo nome: si parte più in basso.
-        val framed = photo != null && state.settings.frameStyle != FrameStyle.NONE && (setup.brand.hasLogo || setup.brand.name.isNotBlank())
         val countdown = if (state.settings.countdown) rememberCountdownPhase(state.settings) else CountdownPhase.Hidden
         Column(
-            Modifier.align(Alignment.TopCenter).padding(top = if (framed) 84.dp else 27.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = top),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -421,7 +422,8 @@ fun SlideshowScreen(
         }
 
         if (state.guests.active) {
-            if (state.settings.phoneMessages) MessageBanner(state.party.messages)
+            // Sotto il QR (alto 96 dp), che deve restare leggibile.
+            if (state.settings.phoneMessages) MessageBanner(state.party.messages, top = top + 108.dp)
             if (state.settings.phoneReactions) ReactionsOverlay(reactions)
             if (state.party.undeveloped) DisposableBadge(state.party.shotsTaken)
             QuietOverlay(state.party.quietUntilMillis)

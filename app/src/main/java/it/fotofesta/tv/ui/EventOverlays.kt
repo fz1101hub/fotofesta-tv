@@ -103,7 +103,8 @@ fun BoxScope.EventFrame(style: FrameStyle, brand: PartySetup.Brand, logo: ImageB
             Row(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .75f), Color.Transparent)))
-                    .padding(horizontal = 48.dp, vertical = 18.dp),
+                    // Ai lati c'è l'orologio: un nome lungo finisce prima.
+                    .padding(horizontal = 140.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
             ) {

@@ -46,6 +46,8 @@ struct EventFrameOverlay: View {
                 .padding(.vertical, 14)
                 .background(accent.opacity(0.85), in: Capsule())
                 .foregroundStyle(.white)
+                // Ai lati c'è l'orologio: un nome lungo finisce prima.
+                .padding(.horizontal, 260)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.top, 40)
                 .allowsHitTesting(false)
