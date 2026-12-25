@@ -11,8 +11,9 @@ public final class FtpServer: @unchecked Sendable {
     static let maxSessions = 3
     static let maxFailures = 3
     static let maxLine = 1_024
-    /// Una fotocamera spenta o fuori portata non saluta: senza limiti terrebbe il posto per sempre.
-    static let idleTime: TimeInterval = 5 * 60
+    /// Una fotocamera spenta o fuori portata non saluta: senza limiti terrebbe il posto per sempre. Tra uno
+    /// scatto e l'altro però può passare parecchio, e non tutte si ricollegano da sole.
+    static let idleTime: TimeInterval = 30 * 60
     static let dataTime: TimeInterval = 30
 
     let user: String
@@ -110,9 +111,13 @@ public final class FtpServer: @unchecked Sendable {
     private func accept(_ connection: NWConnection) {
         let host = host(of: connection.endpoint) ?? ""
         let loopback = host == "127.0.0.1" || host == "::1"
-        guard LANAddress.isLocal(host) || (allowLoopback && loopback), sessions.count < Self.maxSessions else {
-            connection.cancel()
-            return
+        guard LANAddress.isLocal(host) || (allowLoopback && loopback) else { return connection.cancel() }
+        if sessions.count >= Self.maxSessions {
+            // Posti finiti: la stessa fotocamera che si ricollega prende quello della sua connessione persa.
+            guard let old = sessions.values.filter({ $0.peer == host && !$0.busy }).min(by: { $0.lastCommand < $1.lastCommand }) else {
+                return connection.cancel()
+            }
+            old.close()
         }
         let session = FtpSession(connection: connection, peer: host, server: self)
         let key = ObjectIdentifier(session)
@@ -125,7 +130,10 @@ public final class FtpServer: @unchecked Sendable {
 /// Una connessione di controllo FTP. Tutto avviene sulla coda del server.
 final class FtpSession {
     private let control: NWConnection
-    private let peer: String
+    let peer: String
+    private(set) var lastCommand = Date()
+    /// Trasferimento in corso, o attesa dopo una password sbagliata.
+    var busy: Bool { paused }
     /// Forte di proposito: un trasferimento può finire dopo che la festa ha spento il server. Il server
     /// lascia le sue sessioni quando si chiudono.
     private let server: FtpServer
@@ -188,6 +196,7 @@ final class FtpSession {
             let line = String(decoding: buffer[buffer.startIndex..<newline].prefix(FtpServer.maxLine), as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             buffer = Data(buffer[buffer.index(after: newline)...])
+            lastCommand = Date()
             guard handle(line) else { return close() }
         }
         guard !paused else { return }
@@ -287,7 +296,9 @@ final class FtpSession {
                         self.server.onFile(name, bytes)
                         self.finishTransfer(226, "Received")
                     case .tooLarge:
-                        self.finishTransfer(552, "File too large")
+                        // RAW e video mandati insieme ai JPEG si ignorano: un errore fermerebbe la coda.
+                        let photo = ["jpg", "jpeg"].contains((name as NSString).pathExtension.lowercased())
+                        self.finishTransfer(photo ? 552 : 226, photo ? "File too large" : "Ignored")
                     case .aborted:
                         // Rete caduta a metà: la fotocamera riproverà.
                         self.finishTransfer(426, "Transfer aborted")

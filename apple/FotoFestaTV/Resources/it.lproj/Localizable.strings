@@ -202,6 +202,7 @@
 "mystery.question" = "Quale ricordo è nascosto?";
 "mystery.new_photo" = "Nuova foto";
 "mystery.correct" = "Risposta corretta!";
+"mystery.need_names" = "Queste foto hanno tutte lo stesso nome: il gioco parte appena ne arrivano altre.";
 "mystery.wrong" = "Non è questa. La foto ora è più nitida.";
 "collection.demo" = "Foto demo";
 "fit.blur" = "Sfondo sfocato";
@@ -397,7 +398,7 @@
 "guests.develop.one" = "Sviluppa il rullino (%ld scatto)";
 "guests.develop.other" = "Sviluppa il rullino (%ld scatti)";
 "settings.backup" = "Copia in Immagini";
-"settings.backup_body" = "Ogni foto degli invitati viene copiata anche in Immagini/FotoFesta su questo Mac e resta lì dopo la festa.";
+"settings.backup_body" = "Ogni foto degli invitati approvata viene copiata anche in Immagini/FotoFesta su questo Mac e resta lì dopo la festa.";
 "games.party_title" = "Giochi con i telefoni";
 "games.party_body" = "Disegni, missioni, la talpa, un torneo, scommesse e altro: si gioca dal telefono.";
 "play.title_draw_guess" = "Disegna e indovina";

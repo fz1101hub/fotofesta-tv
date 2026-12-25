@@ -20,6 +20,8 @@ import it.fotofesta.tv.smb.SmbLocation
 import it.fotofesta.tv.tv.BootReceiver
 import it.fotofesta.tv.tv.TvFeatures
 
+private const val KEY_NIGHTLY_CHOSEN = "nightly_reset_chosen_at"
+
 /**
  * Preferenze dell'app, divise in due file:
  * - `slideshow_settings`: impostazioni dello slideshow, incluse nel backup del sistema;
@@ -173,6 +175,9 @@ class SettingsRepository(context: Context) {
         homeChannel = prefs.getBoolean("home_channel", true),
     )
 
+    /** Quando è stata scelta l'ora dell'azzeramento notturno; 0 se non si sa. */
+    fun nightlyResetChosenAt(): Long = prefs.getLong(KEY_NIGHTLY_CHOSEN, 0L)
+
     fun save(value: SlideshowSettings) {
         prefs.edit()
             .putInt("interval", value.intervalSeconds)
@@ -197,6 +202,7 @@ class SettingsRepository(context: Context) {
             .putBoolean("kiosk", value.kiosk)
             .putBoolean("always_party", value.alwaysParty)
             .putInt("nightly_reset", value.nightlyReset)
+            .putLong(KEY_NIGHTLY_CHOSEN, if (prefs.getInt("nightly_reset", -1) == value.nightlyReset) nightlyResetChosenAt() else System.currentTimeMillis())
             .putBoolean("panoramas", value.panoramas)
             .putBoolean("rival_party", value.rivalParty)
             .putBoolean("bored_tv", value.boredTv)

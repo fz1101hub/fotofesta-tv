@@ -144,6 +144,24 @@ final class FtpServerTests: XCTestCase {
         XCTAssertEqual(intruder.read(), "")
     }
 
+    /// Una fotocamera caduta dalla rete si ricollega: non deve trovare i posti occupati dalle sue connessioni perse.
+    func testACameraThatReconnectsTakesThePlaceOfItsLostConnection() async throws {
+        let (server, port) = try await makeServer(Received())
+        defer { server.stop() }
+        var clients: [LineClient] = []
+        for _ in 0..<FtpServer.maxSessions {
+            let client = try XCTUnwrap(LineClient(port: port))
+            XCTAssertTrue(client.read().hasPrefix("220"))
+            clients.append(client)
+        }
+        XCTAssertTrue(clients[0].send("NOOP").hasPrefix("200"))
+        let again = try XCTUnwrap(LineClient(port: port))
+        XCTAssertTrue(again.read().hasPrefix("220"))
+        // Cade quella ferma da più tempo, non quella appena usata.
+        XCTAssertEqual(clients[1].read(), "")
+        XCTAssertTrue(clients[0].send("NOOP").hasPrefix("200"))
+    }
+
     /// Festa finita a metà di un trasferimento: la sessione si chiude senza far cadere l'app.
     func testStoppingDuringATransferIsSafe() async throws {
         let received = Received()

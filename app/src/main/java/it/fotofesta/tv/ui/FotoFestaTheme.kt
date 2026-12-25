@@ -72,8 +72,11 @@ private fun style(size: Int, weight: FontWeight, lineHeight: Int, tracking: Doub
  */
 private val TvTypography = Typography(
     displayLarge = style(46, FontWeight.ExtraBold, 50, tracking = -0.9),
+    displayMedium = style(40, FontWeight.ExtraBold, 46, tracking = -0.7),
+    displaySmall = style(33, FontWeight.ExtraBold, 39, tracking = -0.5),
     headlineLarge = style(38, FontWeight.ExtraBold, 44, tracking = -0.7),
     headlineMedium = style(28, FontWeight.ExtraBold, 34, tracking = -0.5),
+    headlineSmall = style(22, FontWeight.Bold, 29, tracking = -0.1),
     titleLarge = style(24, FontWeight.ExtraBold, 30, tracking = -0.2),
     titleMedium = style(16, FontWeight.Bold, 21),
     titleSmall = style(15, FontWeight.Bold, 20),

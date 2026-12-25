@@ -136,4 +136,32 @@ class FtpServerTest {
         data.close()
         assertTrue(client.read().startsWith("550"))
     }
+
+    @Test
+    fun `RAW files sent next to the photos do not stop the camera`() {
+        accepted = false
+        val client = Client(server.localPort)
+        client.read()
+        client.send("USER fotofesta")
+        client.send("PASS 123456")
+        // Uno piccolo, che l'app non sa leggere, e uno oltre il limite.
+        listOf(100, 5_000).forEach { size ->
+            val port = client.send("EPSV").substringAfter("|||").substringBefore('|').toInt()
+            val data = Socket(InetAddress.getLoopbackAddress(), port)
+            assertTrue(client.send("STOR IMG_0001.CR3").startsWith("150"))
+            data.getOutputStream().write(ByteArray(size))
+            data.close()
+            assertTrue(client.read().startsWith("226"))
+        }
+    }
+
+    @Test
+    fun `a camera that reconnects takes the place of its lost connection`() {
+        val clients = List(3) { Client(server.localPort).also { assertTrue(it.read().startsWith("220")) } }
+        assertTrue(clients[0].send("NOOP").startsWith("200"))
+        assertTrue(Client(server.localPort).read().startsWith("220"))
+        // Cade quella ferma da più tempo, non quella appena usata.
+        assertTrue(clients[0].send("NOOP").startsWith("200"))
+        assertEquals(-1, runCatching { clients[1].socket.getInputStream().read() }.getOrDefault(-1))
+    }
 }

@@ -569,7 +569,7 @@
     <string name="settings_resume">Reprendre la fête après une interruption</string>
     <string name="settings_resume_body">Chaque photo est aussi enregistrée immédiatement : si l’app se ferme, photos, messages et scores reviennent au redémarrage.</string>
     <string name="settings_backup">Copie dans la galerie</string>
-    <string name="settings_backup_body">Chaque photo d’invité est aussi copiée dans Images/FotoFesta sur ce téléviseur et y reste après la fête.</string>
+    <string name="settings_backup_body">Chaque photo d’invité approuvée est aussi copiée dans Images/FotoFesta sur ce téléviseur et y reste après la fête.</string>
     <string name="message_developed">Pellicule développée : voici les photos !</string>
     <string name="games_quiet_title">Trois minutes sans téléphone</string>
     <string name="games_quiet_body">Tout le monde pose son téléphone : une seule photo à l’écran et un peu de calme.</string>
@@ -844,9 +844,10 @@
     <string name="settings_dlna">Téléviseur comme écran DLNA</string>
     <string name="settings_dlna_body">Pendant la fête, le téléviseur apparaît parmi les écrans de « Lire sur » et des apps DLNA, et les photos envoyées ainsi rejoignent la fête.</string>
     <string name="settings_usb_backup">Copie sur une clé USB</string>
-    <string name="settings_usb_backup_body">Chaque photo d’invité est aussi copiée dans FotoFesta/&lt;date&gt; sur la clé choisie, prête à emporter. Pas avec « Fête sans traces ».</string>
+    <string name="settings_usb_backup_body">Chaque photo d’invité approuvée est aussi copiée dans FotoFesta/&lt;date&gt; sur la clé choisie, prête à emporter. Pas avec « Fête sans traces ».</string>
     <string name="settings_usb_backup_default">Clé USB</string>
     <string name="settings_usb_backup_remove">Arrêter la copie sur la clé</string>
+    <string name="message_party_closing">Fin des copies de la fête précédente : la nouvelle commence dans un instant.</string>
     <string name="message_usb_backup_on">Les photos des invités seront aussi copiées sur %s</string>
     <string name="message_usb_backup_failed">Impossible d’écrire sur la clé : est-elle toujours branchée ?</string>
     <string name="channel_description">Diaporama, fête, jeux et spectacles</string>
@@ -1262,7 +1263,7 @@
     <string name="devices_usb_camera_connected">%s branché : les nouvelles photos entrent dans la fête.</string>
     <string name="settings_devices_body">Lumières qui suivent les photos, imprimantes photo et tickets, appareils Wi‑Fi et USB.</string>
     <string name="settings_nas_copy">Copie en direct vers le dossier réseau</string>
-    <string name="settings_nas_copy_body">Chaque photo des invités est aussi enregistrée sur l\'ordinateur ou le NAS choisi comme source, dans FotoFesta-copie.</string>
+    <string name="settings_nas_copy_body">Chaque photo d’invité approuvée est aussi enregistrée sur l\'ordinateur ou le NAS choisi comme source, dans FotoFesta-copie.</string>
     <string name="settings_motion_photos">Photos animées</string>
     <string name="settings_motion_photos_body">Les photos animées Pixel et Samsung jouent leur court clip avant la photo (clé USB et mémoire de la TV).</string>
     <string name="settings_hdr">Photos HDR</string>

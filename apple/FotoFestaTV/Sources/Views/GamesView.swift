@@ -251,7 +251,7 @@ struct MysteryGameView: View {
 
             VStack(alignment: .leading, spacing: 24) {
                 Text(L("games.mystery_title")).font(.headline).foregroundStyle(Theme.secondaryText)
-                Text(revealed ? L("mystery.solved", round?.answer.label ?? "") : L("mystery.question"))
+                Text(round.map { revealed ? L("mystery.solved", $0.answer.label) : L("mystery.question") } ?? L("mystery.need_names"))
                     .font(.title2.bold())
                     .fixedSize(horizontal: false, vertical: true)
                 if phoneMode {
@@ -268,7 +268,7 @@ struct MysteryGameView: View {
                         }
                     }
                 } else {
-                    Text(feedback).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
+                    if round != nil { Text(feedback).font(.title3.bold()).fixedSize(horizontal: false, vertical: true) }
                     ForEach(choices) { choice in
                         Button(choice.label) { choose(choice) }
                             .disabled(revealed)
@@ -285,6 +285,8 @@ struct MysteryGameView: View {
         .padding(64)
         .background(Theme.background.ignoresSafeArea())
         .onAppear { if answer == nil { newRound() } }
+        // Le foto arrivate intanto possono bastare per cominciare.
+        .onChange(of: model.stillPhotos.count) { if answer == nil { newRound() } }
         .onDisappear {
             if phoneMode { phoneGame.stop() }
         }

@@ -103,6 +103,8 @@ class GuestUploadServer(
     private val recentTexts = mutableMapOf<InetAddress, ArrayDeque<Long>>()
     /** Risposte in corso e ultimo pezzo consegnato: un telefono sparito a metà non tiene il posto. */
     private val writing = java.util.concurrent.ConcurrentHashMap<Socket, Long>()
+    /** Connessioni che stanno scaricando l'album. */
+    private val downloads: MutableSet<Socket> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private var watchdog: Thread? = null
     // Invii già ricevuti, per non salvare due volte una foto se il telefono ripete l'invio.
     private val handledUploads = object : LinkedHashMap<String, Response>(64, 0.75f, true) {
@@ -181,7 +183,10 @@ class GuestUploadServer(
             while (true) {
                 Thread.sleep((writeStallMillis / 4).coerceIn(50L, 5_000L))
                 val now = nowMillis()
-                writing.forEach { (socket, progress) -> if (now - progress > writeStallMillis) runCatching { socket.close() } }
+                writing.forEach { (socket, progress) ->
+                    val limit = if (socket in downloads) writeStallMillis * ALBUM_STALL_FACTOR else writeStallMillis
+                    if (now - progress > limit) runCatching { socket.close() }
+                }
             }
         } catch (_: InterruptedException) {
             // Server fermato.
@@ -278,12 +283,14 @@ class GuestUploadServer(
                     Response.json(error.status, """{"error":"${error.code}"}""", error.headers)
                 }
                 try {
+                    if (response.contentType == ZIP_TYPE) downloads += socket
                     writing[socket] = nowMillis()
                     val output = BufferedOutputStream(WatchedOutput(socket, socket.getOutputStream()))
                     write(output, response)
                     output.flush()
                 } finally {
                     writing.remove(socket)
+                    downloads -= socket
                     response.done()
                 }
                 // Chiudere con dati ancora da leggere farebbe arrivare un reset al posto della risposta
@@ -385,7 +392,7 @@ class GuestUploadServer(
                     val entries = pages.album() ?: throw HttpError(404, "not_found")
                     if (entries.isEmpty()) throw HttpError(404, "empty")
                     Response.stream(
-                        200, "application/zip", ZipStream.length(entries),
+                        200, ZIP_TYPE, ZipStream.length(entries),
                         listOf("Content-Disposition" to "attachment; filename=\"FotoFesta.zip\""),
                         request.method == "HEAD",
                         done = albumSlots::release,
@@ -872,8 +879,11 @@ class GuestUploadServer(
         private const val LONG_DRAIN_MS = 45_000L
         private const val MAX_LONG_DRAINS = 2
         private const val MAX_ALBUM_DOWNLOADS = 2
+        private const val ZIP_TYPE = "application/zip"
         /** Mezzo minuto senza che il telefono riceva un solo pezzo: la connessione è persa. */
         const val WRITE_STALL_MS = 30_000L
+        /** L'album aspetta di più: l'iPhone lo tiene fermo finché non si risponde "Scarica" alla sua domanda. */
+        private const val ALBUM_STALL_FACTOR = 6
         private const val WRITE_CHUNK = 16 * 1024
         private const val MAX_TRACKED_ADDRESSES = 500
         private const val DRAIN_TIMEOUT_MS = 1_000
@@ -1032,8 +1042,11 @@ document.getElementById("go").onclick=go;document.getElementById("c").onkeydown=
          */
         private const val MAX_ACTION_BYTES = 64 * 1024
         private const val MAX_ACTIONS_PER_MINUTE = 150
-        /** Dediche e canzoni: più di quante ne scriva una persona, anche di fretta. */
-        const val MAX_TEXTS_PER_MINUTE = 20
+        /**
+         * Dediche e canzoni. Dietro un secondo router o un ripetitore tanti invitati hanno lo stesso
+         * indirizzo, e durante un brindisi scrivono tutti insieme; il limite di ognuno sta in [PartyHub].
+         */
+        const val MAX_TEXTS_PER_MINUTE = 60
         private val TEXT_ACTIONS = setOf("message", "song")
 
         /** Campi di un modulo "a=1&b=2"; i valori malformati fanno rifiutare la richiesta. */

@@ -53,8 +53,14 @@ const tvServer = (tv) => http.createServer((request, response) => {
         tv.commands.push(Object.fromEntries(new URLSearchParams(body.toString())));
         return json(tv.commandStatus, { status: "ok" });
       case "/party/host/photo":
+        if (tv.photosDown) { tv.photoRequests++; return request.socket.destroy(); }
         tv.parallel++; tv.photoRequests++; tv.maxParallel = Math.max(tv.maxParallel, tv.parallel);
         return setTimeout(() => { tv.parallel--; jpeg(); }, 60);
+      case "/party/album.zip":
+        if (tv.albumBusy) return json(503, { error: "busy" });
+        response.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="FotoFesta.zip"' });
+        if (request.method === "GET") tv.albums = (tv.albums || 0) + 1;
+        return response.end(request.method === "HEAD" ? undefined : "zip");
       case "/wall/state": return json(tv.wallStatus, tv.wall);
       case "/wall/photo": return jpeg();
       case "/party/qr.svg": response.writeHead(200, { "Content-Type": "image/svg+xml" }); return response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9H0z"/></svg>');
@@ -146,6 +152,29 @@ test("regia: le righe da approvare restano ferme e le miniature arrivano una all
   await page.click("#hostPending .yes");
   await until(() => tv.commands.some((c) => c.command === "approve_photo" && c.id === "f0"), "approvazione");
 }, { viewport: { width: 360, height: 740 } });
+
+test("regia: una miniatura persa si richiede da sola", async (page, tv) => {
+  tv.photosDown = true;
+  tv.host.pendingPhotos = [{ id: "f1", sender: "Anna" }];
+  await login(page);
+  await until(() => tv.photoRequests > 0, "prima richiesta");
+  tv.photosDown = false;
+  await until(() => page.evaluate(() => !!document.querySelector("#hostPending img[src]")), "miniatura", 12000);
+});
+
+test("album: se la TV è occupata lo dice, altrimenti scarica", async (page, tv) => {
+  tv.party.features.album = true;
+  tv.albumBusy = true;
+  await until(() => visible(page, "albumLink"), "pulsante");
+  await page.click("#albumLink");
+  await until(async () => (await text(page, "takeStatus")).includes("riprova tra un minuto"), "avviso");
+  equal(tv.albums || 0, 0, "scaricamenti");
+  tv.albumBusy = false;
+  const download = page.waitForEvent("download");
+  await page.click("#albumLink");
+  equal((await download).suggestedFilename(), "FotoFesta.zip", "file");
+  equal(await text(page, "takeStatus"), "", "avviso tolto");
+});
 
 test("cabina: nessun nome, un ospite nuovo a ogni foto, errori visibili, regia chiusa", async (page, tv) => {
   tv.uploadBody = { status: "shown" };

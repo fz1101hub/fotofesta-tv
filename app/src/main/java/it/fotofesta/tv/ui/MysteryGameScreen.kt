@@ -60,8 +60,11 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
     val lastAnswerId = remember { arrayOfNulls<String>(1) }
     val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
     // Il turno resta com'è anche se intanto arrivano foto nuove dagli invitati.
-    val current = remember(round) {
-        MysteryRound.create(photos, lastAnswerId[0], { timeFormat.format(Date(it)) })?.also { lastAnswerId[0] = it.answer.photo.id }
+    // Se quelle di prima non bastavano, invece, si riprova a ogni arrivo.
+    val chosen = remember(round) { arrayOfNulls<MysteryRound>(1) }
+    val current = chosen[0] ?: MysteryRound.create(photos, lastAnswerId[0], { timeFormat.format(Date(it)) })?.also {
+        chosen[0] = it
+        lastAnswerId[0] = it.answer.photo.id
     }
     if (current == null) {
         // Tutte le foto hanno lo stesso titolo: non ci sarebbe nulla da scegliere.

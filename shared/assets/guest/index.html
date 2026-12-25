@@ -697,6 +697,7 @@ const IT = {
   takeBody: "Scarica tutte le foto della festa mostrate sulla TV, oppure crea un ricordo con le foto che hai mandato.",
   memoryBody: "Crea un'immagine ricordo con le foto che hai mandato.",
   albumDownload: "⬇️ Scarica tutte le foto (.zip)",
+  albumBusy: "Altri stanno scaricando l’album: riprova tra un minuto.",
   memoryMake: "✨ Il mio ricordo della festa",
   memoryWorking: "Preparo il tuo ricordo…",
   memoryKicker: "Il mio ricordo della festa",
@@ -941,6 +942,7 @@ const EN = {
   takeBody: "Download all the party photos shown on the TV, or make a keepsake with the photos you sent.",
   memoryBody: "Make a keepsake picture with the photos you sent.",
   albumDownload: "⬇️ Download all the photos (.zip)",
+  albumBusy: "Others are downloading the album: try again in a minute.",
   memoryMake: "✨ My party keepsake",
   memoryWorking: "Preparing your keepsake…",
   memoryKicker: "My party keepsake",
@@ -1185,6 +1187,7 @@ const FR = {
   takeBody: "Téléchargez toutes les photos de la fête montrées sur la TV, ou créez un souvenir avec vos photos.",
   memoryBody: "Créez une image souvenir avec les photos que vous avez envoyées.",
   albumDownload: "⬇️ Télécharger toutes les photos (.zip)",
+  albumBusy: "D’autres téléchargent l’album : réessayez dans une minute.",
   memoryMake: "✨ Mon souvenir de la fête",
   memoryWorking: "Préparation de votre souvenir…",
   memoryKicker: "Mon souvenir de la fête",
@@ -1429,6 +1432,7 @@ const ES = {
   takeBody: "Descarga todas las fotos de la fiesta que salieron en la TV, o crea un recuerdo con las fotos que enviaste.",
   memoryBody: "Crea una imagen de recuerdo con las fotos que enviaste.",
   albumDownload: "⬇️ Descargar todas las fotos (.zip)",
+  albumBusy: "Otros están descargando el álbum: inténtalo de nuevo en un minuto.",
   memoryMake: "✨ Mi recuerdo de la fiesta",
   memoryWorking: "Preparando tu recuerdo…",
   memoryKicker: "Mi recuerdo de la fiesta",
@@ -1673,6 +1677,7 @@ const DE = {
   takeBody: "Lade alle Partyfotos vom Fernseher herunter oder mach ein Andenken mit deinen gesendeten Fotos.",
   memoryBody: "Erstelle ein Erinnerungsbild mit deinen gesendeten Fotos.",
   albumDownload: "⬇️ Alle Fotos herunterladen (.zip)",
+  albumBusy: "Andere laden das Album gerade herunter: Versuch es in einer Minute noch einmal.",
   memoryMake: "✨ Meine Party-Erinnerung",
   memoryWorking: "Deine Erinnerung wird erstellt…",
   memoryKicker: "Meine Party-Erinnerung",
@@ -2430,6 +2435,10 @@ function showHost(state) {
     empty.textContent = T.hostNothing;
     return empty;
   });
+  // Miniature perse (rete caduta, telefono bloccato): le righe restano, quindi si richiedono qui.
+  for (const img of $("hostPending").querySelectorAll("img")) {
+    if (img.dataset.lost && Date.now() > Number(img.dataset.lost)) loadThumb(img.dataset.photo, img);
+  }
   $("hostApproveAll").hidden = photos.length + messages.length < 2;
   showHostSetup(state.setup || null);
   const songs = Array.isArray(state.songs) ? state.songs : [];
@@ -2479,6 +2488,8 @@ const thumbQueue = [];
 let thumbBusy = false;
 function loadThumb(id, img) {
   if (thumbs.has(id)) { img.src = thumbs.get(id); return; }
+  img.dataset.photo = id;
+  delete img.dataset.lost;
   thumbQueue.push({ id, img, attempts: 0 });
   nextThumb();
 }
@@ -2487,6 +2498,7 @@ async function nextThumb() {
   thumbBusy = true;
   await Promise.resolve();
   const job = thumbQueue.shift();
+  let lost = true;
   try {
     if (hostToken && job.img.isConnected) {
       const response = await fetch("/party/host/photo?id=" + encodeURIComponent(job.id), { headers: { "X-FotoFesta-Key": KEY, "X-FotoFesta-Host": hostToken } });
@@ -2496,12 +2508,15 @@ async function nextThumb() {
         const url = URL.createObjectURL(small);
         thumbs.set(job.id, url);
         job.img.src = url;
+        lost = false;
       } else if ((response.status === 429 || response.status === 503) && job.attempts++ < 5) {
         thumbQueue.push(job);
+        lost = false;
         await sleep(2000);
       }
     }
   } catch (e) {}
+  if (lost) job.img.dataset.lost = Date.now() + 5000;
   thumbBusy = false;
   nextThumb();
 }
@@ -3385,6 +3400,17 @@ if (!BOOTH) loadSent().forEach((entry) => {
 $("takeTitle").textContent = T.takeTitle;
 $("albumLink").textContent = T.albumDownload;
 $("albumLink").href = "/party/album.zip?k=" + encodeURIComponent(KEY);
+// La TV manda l'album a pochi telefoni alla volta: prima si chiede se c'è posto, così chi arriva dopo lo sa.
+let albumFree = false;
+$("albumLink").addEventListener("click", async (event) => {
+  if (albumFree) { albumFree = false; return; }
+  event.preventDefault();
+  $("takeStatus").textContent = "";
+  let status = 200;
+  try { status = (await fetch($("albumLink").href, { method: "HEAD", cache: "no-store" })).status; } catch (e) {}
+  if (status === 503) $("takeStatus").textContent = T.albumBusy;
+  else { albumFree = true; $("albumLink").click(); }
+});
 $("memoryMake").textContent = T.memoryMake;
 function showTakeHome() {
   const mine = BOOTH ? 0 : loadSent().length;

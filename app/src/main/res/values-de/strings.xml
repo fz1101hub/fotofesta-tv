@@ -537,7 +537,7 @@
     <string name="settings_resume">Party nach einer Unterbrechung fortsetzen</string>
     <string name="settings_resume_body">Jedes Foto wird sofort auch gespeichert: Schließt sich die App, sind Fotos, Grüße und Punkte beim Neustart wieder da.</string>
     <string name="settings_backup">Kopie in die Galerie</string>
-    <string name="settings_backup_body">Jedes Gästefoto wird zusätzlich in Bilder/FotoFesta auf diesem Fernseher kopiert und bleibt nach der Party dort.</string>
+    <string name="settings_backup_body">Jedes freigegebene Gästefoto wird zusätzlich in Bilder/FotoFesta auf diesem Fernseher kopiert und bleibt nach der Party dort.</string>
     <string name="message_developed">Film entwickelt: Hier sind die Fotos!</string>
     <string name="games_quiet_title">Drei Minuten ohne Handy</string>
     <string name="games_quiet_body">Alle legen das Handy weg: ein einziges Foto auf dem Bildschirm und ein wenig Ruhe.</string>
@@ -802,9 +802,10 @@
     <string name="settings_dlna">Fernseher als DLNA-Bildschirm</string>
     <string name="settings_dlna_body">Während der Party erscheint der Fernseher unter den Bildschirmen von „Wiedergeben auf“ und DLNA-Apps, und so gesendete Fotos kommen zur Party.</string>
     <string name="settings_usb_backup">Kopie auf USB-Stick</string>
-    <string name="settings_usb_backup_body">Jedes Gästefoto wird auch nach FotoFesta/&lt;Datum&gt; auf den gewählten USB-Stick kopiert, zum Mitnehmen. Nicht mit „Party ohne Spuren“.</string>
+    <string name="settings_usb_backup_body">Jedes freigegebene Gästefoto wird auch nach FotoFesta/&lt;Datum&gt; auf den gewählten USB-Stick kopiert, zum Mitnehmen. Nicht mit „Party ohne Spuren“.</string>
     <string name="settings_usb_backup_default">USB-Stick</string>
     <string name="settings_usb_backup_remove">Nicht mehr auf den Stick kopieren</string>
+    <string name="message_party_closing">Die Kopien der letzten Party werden fertiggestellt: Die neue beginnt gleich.</string>
     <string name="message_usb_backup_on">Gästefotos werden auch auf %s kopiert</string>
     <string name="message_usb_backup_failed">Kann nicht auf den USB-Stick schreiben: Steckt er noch?</string>
     <string name="channel_description">Diashow, Party, Spiele und Shows</string>
@@ -1213,7 +1214,7 @@
     <string name="devices_usb_camera_connected">%s verbunden: Neue Fotos kommen in die Party.</string>
     <string name="settings_devices_body">Lichter, die den Fotos folgen, Foto- und Bondrucker, WLAN- und USB-Kameras.</string>
     <string name="settings_nas_copy">Live-Kopie in den Netzwerkordner</string>
-    <string name="settings_nas_copy_body">Jedes Gästefoto wird auch auf dem als Quelle gewählten Computer oder NAS gespeichert, in FotoFesta-copie.</string>
+    <string name="settings_nas_copy_body">Jedes freigegebene Gästefoto wird auch auf dem als Quelle gewählten Computer oder NAS gespeichert, in FotoFesta-copie.</string>
     <string name="settings_motion_photos">Bewegte Fotos</string>
     <string name="settings_motion_photos_body">Bewegte Fotos von Pixel und Samsung zeigen ihren kurzen Clip vor dem Foto (USB-Stick und Fernsehspeicher).</string>
     <string name="settings_hdr">HDR-Fotos</string>

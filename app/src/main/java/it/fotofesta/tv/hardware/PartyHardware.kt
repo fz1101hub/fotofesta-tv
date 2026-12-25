@@ -14,7 +14,9 @@ class PartyHardware {
     private val lightsClient = PartyLightsClient()
     private val ippClient = IppClient()
     private val lightsWorker = Executors.newSingleThreadScheduledExecutor { runnable -> Thread(runnable, "party-lights").apply { isDaemon = true } }
+    /** Una fila per stampante: quella delle foto spenta non deve fermare gli scontrini. */
     private val printWorker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "party-print").apply { isDaemon = true } }
+    private val receiptWorker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "party-receipt").apply { isDaemon = true } }
 
     @Volatile var lights: List<PartyLights.Device> = emptyList()
     @Volatile private var lastColor = WARM_WHITE
@@ -51,8 +53,10 @@ class PartyHardware {
     fun pair(device: PartyLights.Device): String? = lightsClient.pair(device)
 
     /** Stampa la foto; [done] dice se la stampante l'ha accettata. */
-    fun print(printer: Ipp.Printer, jpeg: ByteArray, jobName: String, done: (Boolean) -> Unit = {}) {
+    fun print(printer: Ipp.Printer, read: () -> ByteArray?, jobName: String, done: (Boolean) -> Unit = {}) {
         printWorker.execute {
+            // Festa finita mentre era in coda: la foto non c'è più.
+            val jpeg = read() ?: return@execute done(false)
             val ok = runCatching { ippClient.print(printer, jpeg, jobName) }
                 .onFailure { Log.w(TAG, "Stampa non riuscita", it) }
                 .getOrDefault(false)
@@ -64,11 +68,12 @@ class PartyHardware {
     fun canPrint(printer: Ipp.Printer): Boolean = runCatching { ippClient.format(printer) != null }.getOrDefault(false)
 
     /** Scontrino della festa con la foto a puntini, chi l'ha mandata e l'ora. */
-    fun receipt(host: String, wide: Boolean, photo: ByteArray?, title: String, lines: List<String>, footer: String, done: (Boolean) -> Unit = {}) {
-        printWorker.execute {
+    fun receipt(host: String, wide: Boolean, read: () -> ByteArray?, title: String, lines: List<String>, footer: String, done: (Boolean) -> Unit = {}) {
+        receiptWorker.execute {
+            val photo = read() ?: return@execute done(false)
             val ok = runCatching {
                 val paper = if (wide) EscPos.Paper.MM80 else EscPos.Paper.MM58
-                val gray = photo?.let { grayFor(it, paper.dots) }
+                val gray = photo.takeIf { it.isNotEmpty() }?.let { grayFor(it, paper.dots) }
                 EscPosPrinter.print(host, EscPos.receipt(title, gray, lines, footer))
             }.onFailure { Log.w(TAG, "Scontrino non stampato", it) }.isSuccess
             done(ok)
@@ -78,6 +83,7 @@ class PartyHardware {
     fun close() {
         lightsWorker.shutdownNow()
         printWorker.shutdownNow()
+        receiptWorker.shutdownNow()
     }
 
     companion object {

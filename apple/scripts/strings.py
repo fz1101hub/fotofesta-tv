@@ -233,6 +233,7 @@ STRINGS = {
     "mystery.question": ("Which memory is hidden?", "Quale ricordo è nascosto?"),
     "mystery.new_photo": ("New photo", "Nuova foto"),
     "mystery.correct": ("Correct answer!", "Risposta corretta!"),
+    "mystery.need_names": ("These photos all have the same name: the game starts as soon as others arrive.", "Queste foto hanno tutte lo stesso nome: il gioco parte appena ne arrivano altre."),
     "mystery.wrong": ("Not this one. The photo is now sharper.", "Non è questa. La foto ora è più nitida."),
     "collection.demo": ("Demo photos", "Foto demo"),
     "fit.blur": ("Blurred background", "Sfondo sfocato"),
@@ -432,7 +433,7 @@ STRINGS = {
     "guests.develop.other": ("Develop the film (%ld shots)", "Sviluppa il rullino (%ld scatti)"),
     # Copia di sicurezza (solo Mac)
     "settings.backup": ("Copy to Pictures", "Copia in Immagini"),
-    "settings.backup_body": ("Each guest photo is also copied to Pictures/FotoFesta on this Mac, and stays there after the party.", "Ogni foto degli invitati viene copiata anche in Immagini/FotoFesta su questo Mac e resta lì dopo la festa."),
+    "settings.backup_body": ("Each approved guest photo is also copied to Pictures/FotoFesta on this Mac, and stays there after the party.", "Ogni foto degli invitati approvata viene copiata anche in Immagini/FotoFesta su questo Mac e resta lì dopo la festa."),
     # Giochi con i telefoni (ondata 4)
     "games.party_title": ("Games with phones", "Giochi con i telefoni"),
     "games.party_body": ("Drawings, missions, the mole, a tournament, bets and more: everyone plays from their phone.", "Disegni, missioni, la talpa, un torneo, scommesse e altro: si gioca dal telefono."),

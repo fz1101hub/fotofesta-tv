@@ -10,8 +10,8 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Server FTP minimo per le fotocamere con il Wi‑Fi (Canon, Nikon, Sony, Fujifilm sanno mandare
@@ -29,7 +29,7 @@ class FtpServer(
     private val allowLoopback: Boolean = false,
 ) {
     @Volatile private var server: ServerSocket? = null
-    private val sessions = AtomicInteger(0)
+    private val sessions: MutableSet<Session> = ConcurrentHashMap.newKeySet()
     private val pool = Executors.newCachedThreadPool { runnable -> Thread(runnable, "ftp").apply { isDaemon = true } }
 
     val localPort: Int get() = server?.localPort ?: -1
@@ -59,25 +59,42 @@ class FtpServer(
                 return
             }
             val address = client.inetAddress
-            if (!(LanHttp.isLanAddress(address) || (allowLoopback && address.isLoopbackAddress)) || sessions.get() >= MAX_SESSIONS) {
+            if (!(LanHttp.isLanAddress(address) || (allowLoopback && address.isLoopbackAddress)) || !makeRoom(address)) {
                 runCatching { client.close() }
                 continue
             }
-            sessions.incrementAndGet()
+            val session = runCatching { Session(client) }.getOrNull()
+            if (session == null) {
+                runCatching { client.close() }
+                continue
+            }
+            sessions += session
             pool.execute {
                 try {
-                    client.use { Session(it).run() }
+                    client.use { session.run() }
                 } catch (_: IOException) {
                 } catch (_: Throwable) {
                     // Anche la memoria esaurita durante un file enorme non deve chiudere l'app.
                 } finally {
-                    sessions.decrementAndGet()
+                    sessions -= session
                 }
             }
         }
     }
 
-    private inner class Session(private val control: Socket) {
+    /** Posti finiti: la stessa fotocamera che si ricollega prende quello della sua connessione persa. */
+    private fun makeRoom(address: InetAddress): Boolean {
+        if (sessions.size < MAX_SESSIONS) return true
+        val lost = sessions.filter { it.waiting && it.control.inetAddress == address }.minByOrNull { it.lastCommandAt } ?: return false
+        runCatching { lost.control.close() }
+        sessions -= lost
+        return true
+    }
+
+    private inner class Session(val control: Socket) {
+        /** Fermo ad aspettare un comando, non a metà di un trasferimento. */
+        @Volatile var waiting = true
+        @Volatile var lastCommandAt = System.nanoTime()
         private val input = BufferedInputStream(control.getInputStream())
         private val writer: OutputStream = control.getOutputStream()
         private var userOk = false
@@ -92,7 +109,10 @@ class FtpServer(
             reply(220, "FotoFesta")
             try {
                 while (true) {
+                    waiting = true
                     val line = readLine() ?: return
+                    waiting = false
+                    lastCommandAt = System.nanoTime()
                     val verb = line.substringBefore(' ').uppercase()
                     val argument = line.substringAfter(' ', "").trim()
                     if (!handle(verb, argument)) return
@@ -163,9 +183,11 @@ class FtpServer(
                     val data = dataConnection() ?: return reply(425, "No data connection")
                     reply(150, "Ready")
                     val bytes = data.use { receive(it) }
-                    if (bytes == null) return reply(552, "File too large")
                     // Una foto che la TV non sa leggere si rifiuta: la fotocamera (e chi la usa) lo viene a sapere.
-                    if (!runCatching { onFile(name, bytes) }.getOrDefault(false)) return reply(550, "Not a photo")
+                    // RAW e video mandati insieme ai JPEG invece si ignorano: un errore fermerebbe la coda.
+                    val photo = name.substringAfterLast('.').lowercase() in PHOTO_EXTENSIONS
+                    if (bytes == null) return if (photo) reply(552, "File too large") else reply(226, "Ignored")
+                    if (!runCatching { onFile(name, bytes) }.getOrDefault(false) && photo) return reply(550, "Not a photo")
                     return reply(226, "Received")
                 }
             }
@@ -272,7 +294,9 @@ class FtpServer(
         private const val MAX_FAILURES = 3
         private const val FAILURE_DELAY_MS = 1_000L
         private const val MAX_LINE = 1_024
-        private const val IDLE_TIMEOUT_MS = 5 * 60_000
+        /** Tra uno scatto e l'altro può passare parecchio, e non tutte le fotocamere si ricollegano da sole. */
+        private const val IDLE_TIMEOUT_MS = 30 * 60_000
+        private val PHOTO_EXTENSIONS = setOf("jpg", "jpeg")
         private const val DATA_TIMEOUT_MS = 30_000
     }
 }

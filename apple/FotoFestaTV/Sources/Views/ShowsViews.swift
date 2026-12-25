@@ -467,7 +467,10 @@ struct SkyView: View {
                     }
                     for (name, point) in zip(names, points) {
                         graphics.fill(Path(ellipseIn: CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)), with: .color(Color(red: 1, green: 0.96, blue: 0.76)))
-                        graphics.draw(Text(name).font(.callout).foregroundColor(Color(red: 0.87, green: 0.9, blue: 1)), at: CGPoint(x: point.x + 14, y: point.y - 12), anchor: .leading)
+                        // Accanto alla stella, dalla parte dove il nome sta tutto nello schermo.
+                        let label = graphics.resolve(Text(name).font(.callout).foregroundColor(Color(red: 0.87, green: 0.9, blue: 1)))
+                        let fits = point.x + 18 + label.measure(in: size).width < size.width * 0.97
+                        graphics.draw(label, at: CGPoint(x: point.x + (fits ? 18 : -18), y: point.y), anchor: fits ? .leading : .trailing)
                     }
                     let t = context.date.timeIntervalSince(shootingAt) / 1.4
                     if !reduceMotion, t >= 0, t < 1 {

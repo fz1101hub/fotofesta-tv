@@ -7,9 +7,10 @@ import java.util.TimeZone
 object NightlyReset {
     /**
      * Vero se dall'inizio della festa ([startedAtMillis]) è passata l'ora [hour]. Con la TV spenta o in
-     * standby a quell'ora, la festa del giorno prima si chiude alla riaccensione.
+     * standby a quell'ora, la festa del giorno prima si chiude alla riaccensione. Conta solo un'ora passata
+     * dopo che è stata scelta ([chosenAtMillis]): scegliere le 5 a mezzogiorno non chiude la festa in corso.
      */
-    fun due(nowMillis: Long, startedAtMillis: Long, hour: Int, zone: TimeZone = TimeZone.getDefault()): Boolean {
+    fun due(nowMillis: Long, startedAtMillis: Long, hour: Int, chosenAtMillis: Long = 0, zone: TimeZone = TimeZone.getDefault()): Boolean {
         if (hour !in 0..23) return false
         // Molte TV si accendono con l'orologio sbagliato finché non lo leggono dalla rete.
         if (nowMillis < MIN_CLOCK || startedAtMillis < MIN_CLOCK) return false
@@ -21,7 +22,7 @@ object NightlyReset {
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis > nowMillis) add(Calendar.DAY_OF_YEAR, -1)
         }
-        return startedAtMillis < last.timeInMillis
+        return maxOf(startedAtMillis, chosenAtMillis) < last.timeInMillis
     }
 
     /** 1° gennaio 2024: prima di allora l'app non esisteva. */

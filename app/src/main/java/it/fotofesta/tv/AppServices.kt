@@ -157,13 +157,16 @@ class AppServices(context: Context) {
             val internal = File(context.noBackupFilesDir, GUEST_PHOTOS)
             val external = removable?.let { File(it, GUEST_PHOTOS) }
             val chosen = external.takeIf { usb } ?: internal
-            party.edit().putBoolean(KEY_STORE_ON_USB, chosen === external).apply()
-            // Le foto rimaste nell'altra cartella non servono più a nessuno: si cancellano come a fine festa.
-            listOfNotNull(internal, external).filter { it != chosen && it.exists() }.forEach { old ->
-                thread(name = "old-guest-photos") { old.deleteRecursively() }
-            }
+            val active = party.getBoolean("active", false)
+            // Chiavetta non inserita, o non ancora pronta all'accensione: la festa torna lì al prossimo avvio.
+            party.edit().putBoolean(KEY_STORE_ON_USB, if (active) usb else chosen === external).apply()
+            val other = listOfNotNull(internal, external).firstOrNull { it != chosen && it.exists() }
+            // A festa finita le foto rimaste nell'altra cartella non servono più a nessuno. Con la festa in
+            // corso sono quelle arrivate mentre la chiavetta mancava: si riprendono con le altre.
+            if (!active) other?.let { thread(name = "old-guest-photos") { it.deleteRecursively() } }
             return GuestPhotoStore(
                 directory = chosen,
+                strayDirectory = other.takeIf { active },
                 memoryBudgetBytes = memory,
                 // Sulla chiavetta lo spazio è molto di più, ma sempre entro metà di quello libero.
                 maxDiskBytes = removable?.takeIf { usb }?.let { minOf(USB_DISK_BYTES, it.usableSpace / 2) }?.coerceAtLeast(disk) ?: disk,

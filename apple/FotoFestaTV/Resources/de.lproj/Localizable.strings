@@ -202,6 +202,7 @@
 "mystery.question" = "Welche Erinnerung ist versteckt?";
 "mystery.new_photo" = "Neues Foto";
 "mystery.correct" = "Richtige Antwort!";
+"mystery.need_names" = "Diese Fotos heißen alle gleich: Das Spiel beginnt, sobald andere ankommen.";
 "mystery.wrong" = "Leider nicht. Das Foto ist jetzt schärfer.";
 "collection.demo" = "Demofotos";
 "fit.blur" = "Unscharfer Hintergrund";
@@ -397,7 +398,7 @@
 "guests.develop.one" = "Film entwickeln (%ld Foto)";
 "guests.develop.other" = "Film entwickeln (%ld Fotos)";
 "settings.backup" = "Kopie in Bilder";
-"settings.backup_body" = "Jedes Gästefoto wird zusätzlich in Bilder/FotoFesta auf diesem Mac kopiert und bleibt nach der Party dort.";
+"settings.backup_body" = "Jedes freigegebene Gästefoto wird zusätzlich in Bilder/FotoFesta auf diesem Mac kopiert und bleibt nach der Party dort.";
 "games.party_title" = "Spiele mit dem Handy";
 "games.party_body" = "Zeichnungen, Missionen, der Maulwurf, ein Turnier, Wetten und mehr: Gespielt wird am Handy.";
 "play.title_draw_guess" = "Zeichnen und raten";

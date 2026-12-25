@@ -256,8 +256,8 @@ fun CameraScreen(
         }
     }
 
-    Row(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.width(388.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        Column(Modifier.width(388.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.camera_kicker), stringResource(R.string.camera_title), stringResource(R.string.camera_subtitle))
             TvTextField(
                 value = address,
@@ -303,7 +303,7 @@ fun CameraScreen(
             }
             // Le istruzioni servono finché non c'è l'immagine; poi lo spazio è per applausometro e record.
             if (frame == null || failed) {
-                HintText(stringResource(R.string.camera_help))
+                Text(stringResource(R.string.camera_help), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 PhoneKeyboardHint()
             }
         }

@@ -134,10 +134,12 @@ fun SmbLoginScreen(
             if (state.loading) {
                 CircularProgressIndicator(color = TextSecondary, modifier = Modifier.size(28.dp))
                 Text(stringResource(R.string.smb_connecting), style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
+            } else {
+                // Accanto al pulsante: sotto, spingerebbe la nota fuori dallo schermo.
+                state.errorRes?.let { error ->
+                    Text(stringResource(error), style = MaterialTheme.typography.bodyLarge, color = ErrorText, modifier = Modifier.widthIn(max = 600.dp))
+                }
             }
-        }
-        state.errorRes?.let { error ->
-            Text(stringResource(error), style = MaterialTheme.typography.bodyLarge, color = ErrorText, modifier = Modifier.widthIn(max = 760.dp))
         }
         Text(stringResource(R.string.smb_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.widthIn(max = 760.dp))
     }

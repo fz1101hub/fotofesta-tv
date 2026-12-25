@@ -12,7 +12,8 @@ class NightlyResetTest {
 
     private fun at(text: String) = LocalDateTime.parse(text).atZone(ZoneId.of("Europe/Rome")).toInstant().toEpochMilli()
 
-    private fun due(now: String, started: String, hour: Int = 5) = NightlyReset.due(at(now), at(started), hour, zone)
+    private fun due(now: String, started: String, hour: Int = 5) =
+        NightlyReset.due(at(now), at(started), hour, zone = zone)
 
     @Test
     fun `the party ends at the chosen hour`() {
@@ -30,6 +31,14 @@ class NightlyResetTest {
     fun `a party started after the reset goes on`() {
         assertFalse(due("2026-12-26T11:30:00", "2026-12-26T05:00:03"))
         assertFalse(due("2026-12-26T23:59:00", "2026-12-26T18:00:00"))
+    }
+
+    @Test
+    fun `choosing an hour that has already passed does not end the running party`() {
+        val started = at("2026-12-25T21:00:00")
+        val chosen = at("2026-12-26T12:00:00")
+        assertFalse(NightlyReset.due(at("2026-12-26T12:00:20"), started, 5, chosen, zone))
+        assertTrue(NightlyReset.due(at("2026-12-27T05:00:05"), started, 5, chosen, zone))
     }
 
     @Test

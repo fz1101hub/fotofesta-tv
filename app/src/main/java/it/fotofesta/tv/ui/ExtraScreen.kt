@@ -157,11 +157,12 @@ private fun ExtraScreenSetup(client: ExtraScreenClient, onConnected: (ExtraScree
         if (chosen == null) {
             // Il fuoco si sposta da solo una volta: sulla prima festa trovata, se non si sta già scrivendo.
             val searching = remember { found.isEmpty() }
+            val focusFound = remember(found.isEmpty()) { address.isBlank() }
             Kicker(stringResource(R.string.extra_found))
             if (found.isEmpty()) HintText(stringResource(R.string.extra_searching))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 found.take(4).forEachIndexed { index, party ->
-                    TvButton(party.name, { choose(party) }, modifier = if (index == 0 && address.isBlank()) Modifier.initialFocus() else Modifier, icon = Icons.Rounded.Tv, enabled = !busy)
+                    TvButton(party.name, { choose(party) }, modifier = if (index == 0 && focusFound) Modifier.initialFocus() else Modifier, icon = Icons.Rounded.Tv, enabled = !busy)
                 }
             }
             Row(Modifier.widthIn(max = 760.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

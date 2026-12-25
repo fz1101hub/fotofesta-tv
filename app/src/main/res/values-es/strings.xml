@@ -569,7 +569,7 @@
     <string name="settings_resume">Reanudar la fiesta tras una interrupción</string>
     <string name="settings_resume_body">Cada foto se guarda también al momento: si la app se cierra, al reiniciar vuelven las fotos, las dedicatorias y las puntuaciones.</string>
     <string name="settings_backup">Copia en la galería</string>
-    <string name="settings_backup_body">Cada foto de los invitados se copia también en Imágenes/FotoFesta de esta TV y se queda allí después de la fiesta.</string>
+    <string name="settings_backup_body">Cada foto aprobada de los invitados se copia también en Imágenes/FotoFesta de esta TV y se queda allí después de la fiesta.</string>
     <string name="message_developed">Carrete revelado: ¡aquí están las fotos!</string>
     <string name="games_quiet_title">Tres minutos sin móviles</string>
     <string name="games_quiet_body">Todos dejan el móvil: una sola foto en la pantalla y un poco de calma.</string>
@@ -844,9 +844,10 @@
     <string name="settings_dlna">TV como pantalla DLNA</string>
     <string name="settings_dlna_body">Durante la fiesta la TV aparece entre las pantallas de “Reproducir en” y de las apps DLNA, y las fotos enviadas así entran en la fiesta.</string>
     <string name="settings_usb_backup">Copia en un USB</string>
-    <string name="settings_usb_backup_body">Cada foto de los invitados se copia también en FotoFesta/&lt;fecha&gt; en el USB elegido, lista para llevar a casa. No con “Fiesta sin huellas”.</string>
+    <string name="settings_usb_backup_body">Cada foto aprobada de los invitados se copia también en FotoFesta/&lt;fecha&gt; en el USB elegido, lista para llevar a casa. No con “Fiesta sin huellas”.</string>
     <string name="settings_usb_backup_default">Memoria USB</string>
     <string name="settings_usb_backup_remove">Dejar de copiar en el USB</string>
+    <string name="message_party_closing">Terminando las copias de la fiesta anterior: la nueva empieza en un momento.</string>
     <string name="message_usb_backup_on">Las fotos de los invitados se copiarán también en %s</string>
     <string name="message_usb_backup_failed">No puedo escribir en el USB: ¿sigue conectado?</string>
     <string name="channel_description">Presentación, fiesta, juegos y espectáculos</string>
@@ -1262,7 +1263,7 @@
     <string name="devices_usb_camera_connected">%s conectada: las fotos nuevas entran en la fiesta.</string>
     <string name="settings_devices_body">Luces que siguen las fotos, impresoras de fotos y tickets, cámaras Wi‑Fi y USB.</string>
     <string name="settings_nas_copy">Copia en directo en la carpeta de red</string>
-    <string name="settings_nas_copy_body">Cada foto de los invitados se guarda también en el ordenador o NAS elegido como fuente, en FotoFesta-copie.</string>
+    <string name="settings_nas_copy_body">Cada foto aprobada de los invitados se guarda también en el ordenador o NAS elegido como fuente, en FotoFesta-copie.</string>
     <string name="settings_motion_photos">Fotos en movimiento</string>
     <string name="settings_motion_photos_body">Las fotos en movimiento de Pixel y Samsung muestran su breve vídeo antes de la foto (memoria USB y memoria de la TV).</string>
     <string name="settings_hdr">Fotos HDR</string>

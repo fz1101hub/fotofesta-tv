@@ -202,6 +202,7 @@
 "mystery.question" = "Quel souvenir se cache ici ?";
 "mystery.new_photo" = "Nouvelle photo";
 "mystery.correct" = "Bonne réponse !";
+"mystery.need_names" = "Ces photos portent toutes le même nom : le jeu commence dès que d’autres arrivent.";
 "mystery.wrong" = "Ce n’est pas celle-ci. La photo est maintenant plus nette.";
 "collection.demo" = "Photos de démo";
 "fit.blur" = "Fond flouté";
@@ -397,7 +398,7 @@
 "guests.develop.one" = "Développer la pellicule (%ld photo)";
 "guests.develop.other" = "Développer la pellicule (%ld photos)";
 "settings.backup" = "Copie dans Images";
-"settings.backup_body" = "Chaque photo d’invité est aussi copiée dans Images/FotoFesta sur ce Mac et y reste après la fête.";
+"settings.backup_body" = "Chaque photo d’invité approuvée est aussi copiée dans Images/FotoFesta sur ce Mac et y reste après la fête.";
 "games.party_title" = "Jeux avec les téléphones";
 "games.party_body" = "Dessins, missions, la taupe, un tournoi, des paris et plus : on joue depuis son téléphone.";
 "play.title_draw_guess" = "Dessine et devine";

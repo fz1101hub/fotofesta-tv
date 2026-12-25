@@ -92,7 +92,7 @@ public final class GuestUploadServer: @unchecked Sendable {
     /// modulo diventano fino a tre volte tanti (ogni virgola e punto e virgola è "%2C", "%3B").
     static let maxActionBytes = 64 * 1_024
     /// Dediche e canzoni al minuto dallo stesso indirizzo: cambiando nome non se ne mandano di più.
-    static let maxTextsPerMinute = 20
+    static let maxTextsPerMinute = 60
     /// Video in arrivo insieme: stanno in memoria finché non arrivano interi.
     static let maxVideoUploads = 2
     static let videoDeadline: TimeInterval = 240
@@ -871,6 +871,8 @@ final class GuestConnection {
     private static let drainLimit = 256 * 1024
     private static let drainTime: TimeInterval = 1
     private static let writeTime: TimeInterval = 10
+    /// Un album in partenza: l'iPhone lo tiene fermo finché non si risponde "Scarica" alla sua domanda.
+    private static let downloadTime: TimeInterval = 180
     private static let chunkSize = 256 * 1024
     /// Tempo per preparare l'album, prima di cominciare a mandarlo.
     private static let albumTime: TimeInterval = 300
@@ -1059,7 +1061,7 @@ final class GuestConnection {
             })
             return
         }
-        setDeadline(Self.writeTime)
+        setDeadline(streaming == nil ? Self.writeTime : Self.downloadTime)
         connection.send(content: chunk, completion: .contentProcessed { [weak self] error in
             guard let self, !self.finished else { return }
             if error != nil { self.finish() } else { self.sendNextChunk(early: early) }

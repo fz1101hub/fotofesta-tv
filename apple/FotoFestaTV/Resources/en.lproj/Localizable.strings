@@ -202,6 +202,7 @@
 "mystery.question" = "Which memory is hidden?";
 "mystery.new_photo" = "New photo";
 "mystery.correct" = "Correct answer!";
+"mystery.need_names" = "These photos all have the same name: the game starts as soon as others arrive.";
 "mystery.wrong" = "Not this one. The photo is now sharper.";
 "collection.demo" = "Demo photos";
 "fit.blur" = "Blurred background";
@@ -397,7 +398,7 @@
 "guests.develop.one" = "Develop the film (%ld shot)";
 "guests.develop.other" = "Develop the film (%ld shots)";
 "settings.backup" = "Copy to Pictures";
-"settings.backup_body" = "Each guest photo is also copied to Pictures/FotoFesta on this Mac, and stays there after the party.";
+"settings.backup_body" = "Each approved guest photo is also copied to Pictures/FotoFesta on this Mac, and stays there after the party.";
 "games.party_title" = "Games with phones";
 "games.party_body" = "Drawings, missions, the mole, a tournament, bets and more: everyone plays from their phone.";
 "play.title_draw_guess" = "Draw and guess";

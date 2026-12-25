@@ -714,7 +714,7 @@ class GuestUploadServerTest {
             assertEquals(503, send(request).status)
             assertEquals(200, post(jpeg).status)
             // Dopo un po' il server li scollega e l'album torna disponibile.
-            val deadline = System.nanoTime() + 5_000_000_000L
+            val deadline = System.nanoTime() + 12_000_000_000L
             var status = 503
             while (status != 200 && System.nanoTime() < deadline) {
                 Thread.sleep(100)

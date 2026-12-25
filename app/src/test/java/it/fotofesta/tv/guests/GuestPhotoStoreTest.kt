@@ -299,4 +299,18 @@ class GuestPhotoStoreTest {
         val photo = store.put(photo(10), "  Anna‮\n  Rossi  ")
         assertEquals("Anna Rossi", photo.sender)
     }
+
+    @Test
+    fun `photos received while the USB stick was missing come back with the others`() {
+        val stick = File(temp.root, "stick")
+        val internal = File(temp.root, "internal")
+        store(directory = stick, memory = 0).put(photo(100, 1), "Anna")
+        store(directory = internal, memory = 0).put(photo(100, 2), "Bruno")
+
+        val resumed = GuestPhotoStore(directory = stick, memoryBudgetBytes = 0, maxDiskBytes = 1_000, freeSpace = { free }, clock = { now }, strayDirectory = internal)
+        assertEquals(2, resumed.restore(60_000))
+        assertEquals(listOf("Anna", "Bruno"), resumed.photos.value.map { it.sender })
+        assertArrayEquals(photo(100, 2), resumed.read(resumed.photos.value.last().id))
+        assertTrue(internal.listFiles().orEmpty().isEmpty())
+    }
 }

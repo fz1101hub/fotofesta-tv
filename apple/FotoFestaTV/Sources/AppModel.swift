@@ -140,8 +140,10 @@ final class AppModel {
     @ObservationIgnored private var quietTask: Task<Void, Never>?
     @ObservationIgnored private var rehearsalTask: Task<Void, Never>?
     /// Foto degli invitati già passate a stampe e copie (nil finché la festa interrotta non è ripresa).
-    @ObservationIgnored private var handledGuestIDs: Set<String>?
-    @ObservationIgnored private var printing: Task<Void, Never>?
+    @ObservationIgnored private var printedGuestIDs: Set<String>?
+    /// Una fila per stampante: quella delle foto spenta non deve fermare gli scontrini.
+    @ObservationIgnored private let photoPrints = PrintLine()
+    @ObservationIgnored private let receiptPrints = PrintLine()
     /// Prova generale in corso, con telefoni simulati.
     private(set) var rehearsal = false
     /// Tastierino del chiosco aperto e per cosa.
@@ -1150,6 +1152,9 @@ final class AppModel {
         rehearsalTask?.cancel()
         rehearsal = false
         showCounts = [:]
+        // Le stampe in attesa sono di foto che stanno per sparire.
+        photoPrints.clear()
+        receiptPrints.clear()
         guests.end()
         freshPhotos.clear()
         knownGuestIDs = nil
@@ -1187,26 +1192,26 @@ final class AppModel {
         let all = guests.photos
         let approved = all.filter(\.approved)
         let clips = guests.videos
-        // Copie e stampe quando una foto si può vedere: approvata e, con il rullino, dopo lo sviluppo. Le foto
-        // già in mostra all'apertura dell'app sono state copiate prima dell'interruzione.
+        // Stampe quando una foto si può vedere: approvata e, con il rullino, dopo lo sviluppo. Quelle già in
+        // mostra all'apertura dell'app sono state stampate prima dell'interruzione.
         if guests.ready {
             let visible = guests.developed ? approved : []
-            if let handled = handledGuestIDs {
-                let fresh = visible.filter { !handled.contains($0.id) }
-                handledGuestIDs = handled.union(fresh.map(\.id))
-                if !rehearsal {
-                    autoPrint(fresh)
-                    #if os(macOS)
-                    guests.backUp(fresh)
-                    #endif
-                }
+            if let printed = printedGuestIDs {
+                let fresh = visible.filter { !printed.contains($0.id) }
+                printedGuestIDs = printed.union(fresh.map(\.id))
+                if !rehearsal { autoPrint(fresh) }
             } else {
-                handledGuestIDs = Set(visible.map(\.id))
+                printedGuestIDs = Set(visible.map(\.id))
             }
         }
         if guests.ready, let known = knownGuestIDs {
-            freshPhotos.add(approved.filter { !known.contains($0.id) }.map { "guest:\($0.id)" } +
+            let fresh = approved.filter { !known.contains($0.id) }
+            freshPhotos.add(fresh.map { "guest:\($0.id)" } +
                             clips.filter { !known.contains($0.id) }.map { "guestvideo:\($0.id)" })
+            #if os(macOS)
+            // Le copie non aspettano lo sviluppo del rullino: una festa chiusa prima le perderebbe.
+            if !rehearsal { guests.backUp(fresh) }
+            #endif
         }
         knownGuestIDs = guests.ready ? Set(approved.map(\.id) + clips.map(\.id)) : nil
         // Foto e video degli invitati insieme, nell'ordine di arrivo.
@@ -1228,16 +1233,16 @@ final class AppModel {
     private func autoPrint(_ fresh: [GuestPhoto]) {
         guard settings.autoPrint || settings.autoReceipt, !fresh.isEmpty, !guests.noTraces else { return }
         let title = guests.setup.brand.name.isEmpty ? partyTitle : guests.setup.brand.name
-        // Una stampa alla volta, nell'ordine di arrivo: molte stampanti rifiutano due lavori insieme.
-        let previous = printing
-        let photos = fresh.map(Self.photo(for:))
-        printing = Task { [weak self, devices, settings] in
-            await previous?.value
-            for photo in photos {
-                let left = devices.autoPrintsLeft
-                if settings.autoPrint { _ = await devices.print(photo, automatic: true) }
-                if settings.autoReceipt { _ = await devices.receipt(photo, title: title, automatic: true) }
-                if left > 0, devices.autoPrintsLeft == 0 { self?.showMessage(L("message.print_limit", PartyDevices.maxAutoPrints)) }
+        for photo in fresh.map(Self.photo(for:)) {
+            if settings.autoPrint {
+                photoPrints.add { [weak self, devices] in
+                    let left = devices.autoPrintsLeft
+                    _ = await devices.print(photo, automatic: true)
+                    if left > 0, devices.autoPrintsLeft == 0 { self?.showMessage(L("message.print_limit", PartyDevices.maxAutoPrints)) }
+                }
+            }
+            if settings.autoReceipt {
+                receiptPrints.add { [devices] in _ = await devices.receipt(photo, title: title, automatic: true) }
             }
         }
     }

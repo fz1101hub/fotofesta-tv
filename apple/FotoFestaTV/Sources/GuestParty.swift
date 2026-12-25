@@ -405,6 +405,7 @@ final class GuestParty {
     func setNoTraces(_ enabled: Bool) {
         defaults.set(enabled, forKey: Keys.noTraces)
         noTraces = enabled
+        forgetHubIfNeeded()
         syncPartyRules()
         syncPartyFeatures()
     }
@@ -412,7 +413,15 @@ final class GuestParty {
     func setResumeParty(_ enabled: Bool) {
         defaults.set(enabled, forKey: Keys.resumeParty)
         resumeParty = enabled
+        forgetHubIfNeeded()
         syncPartyRules()
+    }
+
+    /// Senza "Riprendi la festa", o con la festa senza tracce, nomi e dediche non si salvano man mano.
+    private func forgetHubIfNeeded() {
+        guard !resumeParty || noTraces else { return }
+        try? FileManager.default.removeItem(at: Self.hubFile)
+        savedState = nil
     }
 
     func setBackupCopy(_ enabled: Bool) {
@@ -582,11 +591,6 @@ final class GuestParty {
     private func syncPartyRules() {
         partyHub.setPhotoRules(PartyHub.PhotoRules(perGuest: photoLimit.perGuest, disposable: photoLimit == .disposable))
         store.setDurable(resumeParty && !noTraces)
-        // Senza "Riprendi la festa", o con la festa senza tracce, nomi e dediche non restano su disco.
-        if !resumeParty || noTraces {
-            try? FileManager.default.removeItem(at: Self.hubFile)
-            savedState = nil
-        }
         #if os(macOS)
         backupFlag.value = backupCopy && !noTraces
         #endif
@@ -629,7 +633,8 @@ final class GuestParty {
 
     /// Salva lo stato delle attività quando è cambiato, al massimo una volta al secondo.
     private func saveHubIfChanged() {
-        guard active, resumeParty, !noTraces else { return }
+        // Prima della ripresa il nucleo è ancora vuoto: salvarlo cancellerebbe la festa da riprendere.
+        guard active, ready, resumeParty, !noTraces else { return }
         let current = (revision: partyHub.currentRevision(), reactions: partyHub.lastReactionSerial())
         if let savedState, savedState == current { return }
         savedState = current
@@ -686,7 +691,12 @@ final class GuestParty {
         } else {
             stopServing()
             let store = self.store
-            Task.detached(priority: .utility) { store.spillAll() }
+            // Con le foto vanno su disco anche nomi, dediche e rullino sviluppato, o tornerebbero senza.
+            let hub = active && ready && !noTraces ? partyHub : nil
+            Task.detached(priority: .utility) {
+                store.spillAll()
+                if let hub { try? hub.snapshot().write(to: Self.hubFile, options: .atomic) }
+            }
         }
     }
 
@@ -705,6 +715,8 @@ final class GuestParty {
     private func markReady() {
         photos = store.photos
         videos = videoStore.videos
+        // Prima di dirsi pronti: il rullino già sviluppato non deve sembrare sviluppato in questo momento.
+        refreshMessages()
         ready = true
         onChange?()
         waitingReady.forEach { $0.resume() }
@@ -874,18 +886,18 @@ final class GuestParty {
     #if os(macOS)
     private nonisolated static let backups = DispatchQueue(label: "it.fotofesta.backup", qos: .utility)
 
-    /// Copia le foto diventate visibili (approvate e sviluppate), una alla volta, se l'impostazione lo chiede.
+    /// Copia le foto appena approvate, una alla volta, se l'impostazione lo chiede.
     func backUp(_ photos: [GuestPhoto]) {
         guard backupFlag.value else { return }
         let store = self.store
         for photo in photos {
-            Self.backups.async { if let data = store.read(photo.id) { Self.backup(data, sender: photo.sender) } }
+            Self.backups.async { if let data = store.read(photo.id) { Self.backup(data, of: photo) } }
         }
     }
     #endif
 
     /// Copia di una foto degli invitati in Immagini/FotoFesta/<data>, sul Mac.
-    private nonisolated static func backup(_ data: Data, sender: String?) {
+    private nonisolated static func backup(_ data: Data, of photo: GuestPhoto) {
         let manager = FileManager.default
         guard let pictures = manager.urls(for: .picturesDirectory, in: .userDomainMask).first else { return }
         let now = Date()
@@ -897,8 +909,9 @@ final class GuestParty {
         case .webp: suffix = "webp"
         default: suffix = "jpg"
         }
-        var name = "festa_\(Int(now.timeIntervalSince1970 * 1000))"
-        if let sender {
+        // Con l'identificativo: due foto dello stesso istante non si sovrascrivono.
+        var name = "festa_\(Int(photo.receivedAt.timeIntervalSince1970 * 1000))_\(photo.id.suffix(4))"
+        if let sender = photo.sender {
             let clean = String(sender.filter { $0.isLetter || $0.isNumber }.prefix(20))
             if !clean.isEmpty { name += "_" + clean }
         }

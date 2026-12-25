@@ -30,6 +30,8 @@ class GuestPhotoStore(
     private val maxPhotos: Int = 1_000,
     private val maxPending: Int = 100,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Altra cartella con foto della stessa festa, da riportare in [directory] alla ripresa. */
+    private val strayDirectory: File? = null,
 ) {
     data class Photo(
         val id: String,
@@ -154,6 +156,7 @@ class GuestPhotoStore(
         entries.clear()
         memoryUsed = 0
         diskUsed = 0
+        strayDirectory?.listFiles().orEmpty().filter { it.isFile && parse(it) != null }.forEach(::bringHome)
         val restored = directory.listFiles().orEmpty().mapNotNull { file ->
             val photo = if (file.isFile) parse(file) else null
             if (photo == null) file.delete()
@@ -172,6 +175,14 @@ class GuestPhotoStore(
         while (diskUsed > diskBudget() && entries.isNotEmpty()) drop(victim(entries.values))
         publish()
         return entries.size
+    }
+
+    /** Sposta un file in [directory], anche da un altro disco; una copia riuscita a metà non resta. */
+    private fun bringHome(file: File) {
+        directory.mkdirs()
+        val target = File(directory, file.name)
+        if (file.renameTo(target)) return
+        if (runCatching { file.copyTo(target, overwrite = true) }.isSuccess) file.delete() else target.delete()
     }
 
     @Synchronized

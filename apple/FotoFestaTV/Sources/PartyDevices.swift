@@ -291,6 +291,7 @@ final class PartyDevices {
 
     func startFTP(onFile: @escaping @Sendable (String, Data) -> Void, onFailure: @escaping @MainActor () -> Void) {
         guard ftp == nil, !ftpFailed else { return }
+        ftpRetry = nil
         let password = ftpPassword
         let relay = FtpRelay()
         let server = FtpServer(user: ftpUser, password: { password }, onFailure: { [weak self] in
@@ -299,12 +300,7 @@ final class PartyDevices {
                 guard let self, let failed = relay.server, self.ftp === failed else { return }
                 self.ftp = nil
                 self.ftpPort = nil
-                self.ftpRetry?.cancel()
-                self.ftpRetry = Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(5))
-                    guard !Task.isCancelled else { return }
-                    self?.startFTP(onFile: onFile, onFailure: onFailure)
-                }
+                self.retryFTP(onFile: onFile, onFailure: onFailure)
             }
         }, onFile: onFile)
         relay.server = server
@@ -319,13 +315,28 @@ final class PartyDevices {
                 guard ftp === server else { return }
                 ftp = nil
                 ftpPort = nil
-                ftpFailed = true
-                onFailure()
+                if case .posix(.EADDRINUSE)? = error as? NWError {
+                    ftpFailed = true
+                    onFailure()
+                } else {
+                    // Rete non ancora pronta (app appena aperta, router che riparte): si continua a provare.
+                    retryFTP(onFile: onFile, onFailure: onFailure)
+                }
             }
         }
     }
 
-    var ftpActive: Bool { ftp != nil }
+    private func retryFTP(onFile: @escaping @Sendable (String, Data) -> Void, onFailure: @escaping @MainActor () -> Void) {
+        ftpRetry?.cancel()
+        ftpRetry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.startFTP(onFile: onFile, onFailure: onFailure)
+        }
+    }
+
+    /// Acceso, o in attesa di riprovare perché manca la rete.
+    var ftpActive: Bool { ftp != nil || ftpRetry != nil }
 
     func stopFTP() {
         ftpRetry?.cancel()
@@ -335,6 +346,26 @@ final class PartyDevices {
         ftpPort = nil
         ftpFailed = false
     }
+}
+
+/// Lavori per una stampante, uno alla volta e in ordine di arrivo: molte ne rifiutano due insieme.
+@MainActor
+final class PrintLine {
+    private var waiting: [@MainActor () async -> Void] = []
+    private var working = false
+
+    func add(_ job: @escaping @MainActor () async -> Void) {
+        waiting.append(job)
+        guard !working else { return }
+        working = true
+        Task {
+            while !waiting.isEmpty { await waiting.removeFirst()() }
+            working = false
+        }
+    }
+
+    /// Lascia finire il lavoro in corso e dimentica gli altri.
+    func clear() { waiting = [] }
 }
 
 /// Server a cui si riferisce la notifica di errore, impostato subito dopo la creazione.

@@ -29,13 +29,18 @@ class UsbCamera(
     /** Fotocamera seguita adesso e il thread che la legge: solo quel thread la apre, la usa e la chiude. */
     private var current: String? = null
     @Volatile private var poller: Thread? = null
+    /** L'ultimo thread fermato, che potrebbe non aver ancora finito. */
+    private var closing: Thread? = null
+    /** Foto già viste sulla fotocamera collegata: quelle scattate con l'app in background arrivano al ritorno. */
+    private var seenOn: String? = null
+    private var seenHandles: MutableSet<Int> = HashSet()
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = intent.parcelableDevice() ?: return
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> if (isCamera(device)) ask(device)
-                UsbManager.ACTION_USB_DEVICE_DETACHED -> if (current == device.deviceName) close()
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> detached(device.deviceName)
                 ACTION_PERMISSION -> if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) open(device)
             }
         }
@@ -55,11 +60,19 @@ class UsbCamera(
         manager.deviceList.values.firstOrNull(::isCamera)?.let(::ask)
     }
 
+    /** [pause]: la festa continua, l'app è solo in background. */
     @Synchronized
-    fun stop() {
+    fun stop(pause: Boolean = false) {
         if (registered) runCatching { context.unregisterReceiver(receiver) }
         registered = false
         close()
+        if (!pause) seenOn = null
+    }
+
+    @Synchronized
+    private fun detached(name: String) {
+        if (seenOn == name) seenOn = null
+        if (current == name) close()
     }
 
     private fun ask(device: UsbDevice) {
@@ -79,7 +92,12 @@ class UsbCamera(
         current = device.deviceName
         // Aprire e leggere la fotocamera può richiedere secondi: mai sul thread dell'interfaccia. E la
         // chiude lo stesso thread che la legge, altrimenti si chiuderebbe a metà di un trasferimento.
-        poller = Thread({ follow(device) }, "usb-camera").apply {
+        val before = closing
+        poller = Thread({
+            // Il thread di prima potrebbe avere ancora la fotocamera aperta: due insieme non possono.
+            runCatching { before?.join(CLOSE_WAIT_MS) }
+            if (active()) follow(device)
+        }, "usb-camera").apply {
             isDaemon = true
             start()
         }
@@ -88,6 +106,7 @@ class UsbCamera(
     @Synchronized
     private fun close() {
         poller?.interrupt()
+        closing = poller ?: closing
         poller = null
         current = null
         onStatus(null)
@@ -104,7 +123,7 @@ class UsbCamera(
             val info = mtp.deviceInfo
             val name = listOfNotNull(info?.manufacturer, info?.model).joinToString(" ").ifBlank { device.productName ?: "USB" }
             synchronized(this) { if (active()) onStatus(name) }
-            poll(mtp)
+            poll(mtp, device)
         } catch (failure: Exception) {
             Log.w(TAG, "Fotocamera non disponibile", failure)
         } finally {
@@ -117,9 +136,16 @@ class UsbCamera(
     /** Questo thread è ancora quello che segue la fotocamera. */
     private fun active() = poller === Thread.currentThread()
 
-    private fun poll(mtp: MtpDevice) {
-        val seen = HashSet<Int>()
-        var first = true
+    private fun poll(mtp: MtpDevice, device: UsbDevice) {
+        var first = false
+        val seen = synchronized(this) {
+            if (seenOn != device.deviceName) {
+                first = true
+                seenOn = device.deviceName
+                seenHandles = HashSet()
+            }
+            seenHandles
+        }
         while (active() && !Thread.currentThread().isInterrupted) {
             val handles = runCatching {
                 mtp.storageIds?.flatMap { storage -> mtp.getObjectHandles(storage, MtpConstants.FORMAT_EXIF_JPEG, 0)?.toList().orEmpty() }.orEmpty()
@@ -147,6 +173,7 @@ class UsbCamera(
         private const val TAG = "UsbCamera"
         private const val ACTION_PERMISSION = "it.fotofesta.tv.USB_CAMERA_PERMISSION"
         private const val POLL_MS = 3_000L
+        private const val CLOSE_WAIT_MS = 10_000L
         private const val MAX_PHOTO_BYTES = 25L * 1024 * 1024
 
         /** Una fotocamera: classe "immagini fisse" (PTP) sul dispositivo o su una delle interfacce. */

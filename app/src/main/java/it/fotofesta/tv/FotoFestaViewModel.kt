@@ -434,6 +434,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val settings = _state.value.settings
         partyHub.setPhotoRules(PartyHub.PhotoRules(settings.photoLimit.perGuest, settings.photoLimit == PhotoLimit.DISPOSABLE))
         guests.store.durable = settings.resumeParty && !settings.noTraces
+        guests.noTraces = settings.noTraces
         guests.saveHubSoon()
         val gallery = settings.backupCopy && !settings.noTraces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         // "Festa senza tracce" vale anche per la chiavetta.
@@ -442,14 +443,20 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val nas = settingsRepository.loadSmbFolder()?.location?.takeIf { settings.nasCopy && !settings.noTraces }
         val printer = settingsRepository.loadPrinter()?.takeIf { settings.autoPrint && !settings.noTraces }
         val receipt = settingsRepository.loadReceiptPrinter()?.takeIf { settings.autoReceipt && !settings.noTraces }
-        guests.onPhotoSaved = if (gallery || usb != null || nas != null || printer != null || receipt != null) {
+        guests.onPhotoApproved = if (gallery || usb != null || nas != null) {
             // Sul thread delle copie della festa, una foto alla volta.
             { bytes, sender ->
                 if (gallery && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) backupPhoto(bytes, sender)
                 if (usb != null) usbBackupPhoto(usb, bytes, sender)
                 if (nas != null) nasCopyPhoto(nas, bytes, sender)
-                if (printer != null) autoPrintPhoto(printer, bytes, sender)
-                if (receipt != null) printReceipt(receipt.first, receipt.second, bytes, sender)
+            }
+        } else {
+            null
+        }
+        guests.onPhotoVisible = if (printer != null || receipt != null) {
+            { read, sender ->
+                if (printer != null) autoPrintPhoto(printer, read, sender)
+                if (receipt != null) printReceipt(receipt.first, receipt.second, read, sender)
             }
         } else {
             null
@@ -476,20 +483,20 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private fun autoPrintPhoto(printer: Ipp.Printer, bytes: ByteArray, sender: String?) {
+    private fun autoPrintPhoto(printer: Ipp.Printer, read: () -> ByteArray?, sender: String?) {
         if (autoPrinted >= MAX_AUTO_PRINTS) return
         autoPrinted++
         if (autoPrinted == MAX_AUTO_PRINTS) viewModelScope.launch { showMessage(context.getString(R.string.message_print_limit, MAX_AUTO_PRINTS)) }
-        hardware.print(printer, bytes, sender?.let { "FotoFesta · $it" } ?: "FotoFesta")
+        hardware.print(printer, read, sender?.let { "FotoFesta · $it" } ?: "FotoFesta")
     }
 
     private fun receiptTitle(): String =
         partySetup.state.value.brand.name.ifBlank { context.getString(_state.value.settings.template.titleRes) }
 
-    private fun printReceipt(host: String, wide: Boolean, bytes: ByteArray?, sender: String?, done: (Boolean) -> Unit = {}) {
+    private fun printReceipt(host: String, wide: Boolean, read: () -> ByteArray?, sender: String?, done: (Boolean) -> Unit = {}) {
         val now = java.text.SimpleDateFormat("HH:mm · dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date())
         val lines = listOfNotNull(sender?.let { context.getString(R.string.guest_photo_from, it) })
-        hardware.receipt(host, wide, bytes, receiptTitle(), lines, now, done)
+        hardware.receipt(host, wide, read, receiptTitle(), lines, now, done)
     }
 
     /** Luci, server FTP e fotocamera USB come chiedono le impostazioni e lo stato della festa. */
@@ -511,7 +518,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             ftp?.stop()
             ftp = null
         }
-        if (settings.usbCamera && listening) usbCamera.start() else usbCamera.stop()
+        if (settings.usbCamera && listening) usbCamera.start() else usbCamera.stop(pause = settings.usbCamera && active)
         if (!active) autoPrinted = 0
         val address = _state.value.guests.url?.let { Uri.parse(it).host }
         _state.update {
@@ -603,7 +610,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val printer = settingsRepository.loadPrinter() ?: return
         viewModelScope.launch {
             val bytes = withContext(Dispatchers.IO) { currentPhotoJpeg() } ?: return@launch
-            hardware.print(printer, bytes, "FotoFesta") { ok ->
+            hardware.print(printer, { bytes }, "FotoFesta") { ok ->
                 viewModelScope.launch { showMessage(context.getString(if (ok) R.string.message_print_sent else R.string.message_print_failed)) }
             }
         }
@@ -619,7 +626,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val (host, wide) = settingsRepository.loadReceiptPrinter() ?: return
         viewModelScope.launch {
             val bytes = withContext(Dispatchers.IO) { currentPhotoJpeg() }
-            printReceipt(host, wide, bytes, null) { ok ->
+            // Senza una foto sullo schermo la prova stampa comunque lo scontrino.
+            printReceipt(host, wide, { bytes ?: ByteArray(0) }, null) { ok ->
                 viewModelScope.launch { showMessage(context.getString(if (ok) R.string.message_print_sent else R.string.message_print_failed)) }
             }
         }
@@ -1548,7 +1556,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val day = calendar.get(java.util.Calendar.YEAR) * 1000 + calendar.get(java.util.Calendar.DAY_OF_YEAR)
         val reset = _state.value.settings.nightlyReset
         // Prima della ripresa della festa interrotta non si sa ancora se ce n'è una da chiudere.
-        if (reset >= 0 && guests.ready.value && _state.value.guests.active && NightlyReset.due(calendar.timeInMillis, guests.startedAtMillis(), reset)) {
+        if (reset >= 0 && guests.ready.value && _state.value.guests.active && NightlyReset.due(calendar.timeInMillis, guests.startedAtMillis(), reset, settingsRepository.nightlyResetChosenAt())) {
             endGuestParty()
             if (_state.value.settings.alwaysParty) viewModelScope.launch {
                 delay(3_000)
@@ -2663,7 +2671,11 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun showPickerUnavailable() = showMessage(context.getString(R.string.error_picker_unavailable))
 
-    fun startGuestParty() = guests.start()
+    fun startGuestParty() {
+        // Le copie della festa appena chiusa possono durare qualche secondo: la nuova parte subito dopo.
+        if (guests.closing) showMessage(context.getString(R.string.message_party_closing))
+        guests.start()
+    }
 
     /** Festa ovunque: proiettore e modalità leggera, poi la festa (la rete della TV la accende l'attività). */
     fun startPartyAnywhere() {

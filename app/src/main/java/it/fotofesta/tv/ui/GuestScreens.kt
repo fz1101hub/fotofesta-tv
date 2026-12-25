@@ -143,6 +143,7 @@ private fun PartyIntro(
                 Text(stringResource(R.string.guests_same_network), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                 // Senza la Wi‑Fi di casa (spiaggia, campeggio): rete della TV, proiettore e modalità leggera.
                 TvButton(stringResource(R.string.anywhere_button), onAnywhere, icon = Icons.Rounded.Luggage, ghost = true)
+                Text(stringResource(R.string.guests_intro), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             Column(Modifier.width(380.dp).padding(top = 34.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsItem(
@@ -167,12 +168,6 @@ private fun PartyIntro(
                     stringResource(R.string.guests_extra_screen),
                     onExtraScreen,
                     subtitle = stringResource(R.string.guests_extra_screen_body),
-                )
-                Text(
-                    stringResource(R.string.guests_intro),
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
                 )
             }
         }
@@ -607,8 +602,8 @@ fun DoorScreen(guestUrl: String?, arrivals: List<String>, onBack: () -> Unit) {
 
 @Composable
 private fun DoorCard(url: String, title: String, body: String) {
-    Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        QrCode(url, title, Modifier.clip(RoundedCornerShape(16.dp)), size = 220.dp, padding = 14.dp)
+    Column(Modifier.width(320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        QrCode(url, title, Modifier.clip(RoundedCornerShape(16.dp)), size = 190.dp, padding = 12.dp)
         Text(title, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         Text(body, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
     }

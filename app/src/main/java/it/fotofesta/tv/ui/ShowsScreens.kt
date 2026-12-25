@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -92,7 +93,7 @@ import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PartyShows
 import it.fotofesta.tv.model.PhotoItem
 import kotlinx.coroutines.delay
-import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -156,7 +157,7 @@ fun ShowsScreen(
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(tile.icon, contentDescription = null, tint = if (it) OnFocus else Accent, modifier = Modifier.size(30.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(stringResource(tile.body), style = MaterialTheme.typography.bodySmall, color = if (it) OnFocus else TextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -544,11 +545,15 @@ fun SkyScreen(names: List<String>, photos: Int, onBack: () -> Unit) {
         names.forEach { name ->
             Text(
                 name,
-                Modifier.graphicsLayer {
-                    val position = starPosition(name, size.width, size.height)
-                    translationX = position.x + 14f
-                    translationY = position.y - 12f
+                Modifier.layout { measurable, constraints ->
+                    val label = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    val star = starPosition(name, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                    // Accanto alla stella, dalla parte dove il nome sta tutto nello schermo.
+                    val right = star.x + STAR_GAP
+                    val x = if (right + label.width > constraints.maxWidth * .97f) star.x - STAR_GAP - label.width else right
+                    layout(constraints.maxWidth, constraints.maxHeight) { label.place(x.roundToInt().coerceAtLeast(0), (star.y - label.height / 2f).roundToInt()) }
                 },
+                maxLines = 1,
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color(0xFFDDE6FF),
             )
@@ -561,9 +566,11 @@ fun SkyScreen(names: List<String>, photos: Int, onBack: () -> Unit) {
     }
 }
 
+private const val STAR_GAP = 16f
+
 /** Posizione fissa della stella di un invitato, calcolata dal nome (resta uguale a ogni apertura). */
 private fun starPosition(name: String, width: Float, height: Float): Offset {
-    val hash = abs(name.lowercase().hashCode())
+    val hash = name.lowercase().hashCode() and Int.MAX_VALUE
     val x = .08f + (hash % 1000) / 1000f * .84f
     val y = .1f + ((hash / 1000) % 1000) / 1000f * .7f
     return Offset(x * width, y * height)

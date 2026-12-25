@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
     private var mediaSession: MediaSessionCompat? = null
     /** Falso mentre si mostra solo l'errore dell'avvio precedente: il ViewModel non va toccato. */
     private var started = false
+    private var recovering = false
 
     // Aggiornamenti dallo store (Play Store; sull'Amazon Appstore li gestisce Fire OS).
     private val storeUpdates = StoreUpdates(this)
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         StartupDiagnostics.takeLastCrash(this)?.let { report ->
+            recovering = true
             StartupDiagnostics.showRecovery(this, report) { recreate() }
             return
         }
@@ -681,10 +683,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         // Solo nelle build di debug: schermate automatiche nell'emulatore della CI (src/debug).
-        if (savedInstanceState == null) {
+        // Dopo la schermata di errore l'avvio vero è questo: l'avvio automatico va ancora eseguito.
+        if (savedInstanceState == null || savedInstanceState.getBoolean(KEY_RECOVERING)) {
             ScreenshotScenario.start(this, viewModel, intent)
             handleIntent(intent)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (recovering) outState.putBoolean(KEY_RECOVERING, true)
     }
 
     /** Avvio automatico all'accensione e scorciatoie del canale nella schermata Home. */
@@ -826,6 +834,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Intent dell'avvio automatico all'accensione della TV (BootReceiver). */
         const val EXTRA_AUTO_START = "it.fotofesta.tv.AUTO_START"
+        private const val KEY_RECOVERING = "recovering"
 
         private val LOW_LATENCY_DESTINATIONS = setOf(
             Destination.MEMORY, Destination.MYSTERY, Destination.PUZZLE, Destination.WHO_TOOK_IT, Destination.POLL,

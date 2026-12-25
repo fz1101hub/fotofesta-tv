@@ -176,13 +176,13 @@ fun PartyGamesScreen(
                 itemsIndexed(tiles) { index, tile ->
                     FocusSurface(
                         onClick = tile.onClick,
-                        modifier = Modifier.height(118.dp).then(if (index == 0) Modifier.initialFocus() else Modifier),
+                        modifier = Modifier.height(130.dp).then(if (index == 0) Modifier.initialFocus() else Modifier),
                         enabled = partyActive,
                     ) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(tile.icon, contentDescription = null, tint = if (it) OnFocus else Accent, modifier = Modifier.size(30.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     stringResource(tile.body),
                                     style = MaterialTheme.typography.bodySmall,

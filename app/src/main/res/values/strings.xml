@@ -538,7 +538,7 @@
     <string name="settings_resume">Resume the party after an interruption</string>
     <string name="settings_resume_body">Every photo is also saved straight away: if the app closes, photos, messages and scores are back when it restarts.</string>
     <string name="settings_backup">Copy to the gallery</string>
-    <string name="settings_backup_body">Each guest photo is also copied to Pictures/FotoFesta on this TV, and stays there after the party.</string>
+    <string name="settings_backup_body">Each approved guest photo is also copied to Pictures/FotoFesta on this TV, and stays there after the party.</string>
     <string name="message_developed">Film developed: here are the photos!</string>
     <string name="games_quiet_title">Three minutes without phones</string>
     <string name="games_quiet_body">Everyone puts their phone down: one photo on the screen and a little calm.</string>
@@ -803,9 +803,10 @@
     <string name="settings_dlna">TV as a DLNA screen</string>
     <string name="settings_dlna_body">During the party the TV appears among the screens of “Play on” and DLNA apps, and the photos sent that way join the party.</string>
     <string name="settings_usb_backup">Copy to a USB stick</string>
-    <string name="settings_usb_backup_body">Every guest photo is also copied to FotoFesta/&lt;date&gt; on the chosen USB stick, ready to take home. Not with “Party without traces”.</string>
+    <string name="settings_usb_backup_body">Every approved guest photo is also copied to FotoFesta/&lt;date&gt; on the chosen USB stick, ready to take home. Not with “Party without traces”.</string>
     <string name="settings_usb_backup_default">USB stick</string>
     <string name="settings_usb_backup_remove">Stop copying to the USB stick</string>
+    <string name="message_party_closing">Finishing the copies of the last party’s photos: the new one starts in a moment.</string>
     <string name="message_usb_backup_on">Guest photos will also be copied to %s</string>
     <string name="message_usb_backup_failed">Cannot write to the USB stick: is it still plugged in?</string>
     <string name="channel_description">Slideshow, party, games and shows</string>
@@ -1214,7 +1215,7 @@
     <string name="devices_usb_camera_connected">%s connected: new shots enter the party.</string>
     <string name="settings_devices_body">Lights that follow the photos, photo and receipt printers, Wi‑Fi and USB cameras.</string>
     <string name="settings_nas_copy">Live copy to the network folder</string>
-    <string name="settings_nas_copy_body">Every guest photo is also saved on the computer or NAS chosen as a source, in FotoFesta-copie.</string>
+    <string name="settings_nas_copy_body">Every approved guest photo is also saved on the computer or NAS chosen as a source, in FotoFesta-copie.</string>
     <string name="settings_motion_photos">Motion photos</string>
     <string name="settings_motion_photos_body">Pixel and Samsung motion photos play their short clip before the still photo (USB drive and TV memory).</string>
     <string name="settings_hdr">HDR photos</string>
