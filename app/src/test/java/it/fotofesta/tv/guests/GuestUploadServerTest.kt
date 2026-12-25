@@ -416,6 +416,17 @@ class GuestUploadServerTest {
         assertTrue(refused)
     }
 
+    @Test
+    fun `restarting right away keeps the same port`() {
+        val fixed = freeLowPort()
+        repeat(30) {
+            assertEquals(fixed, server.start(loopback, preferredPort = fixed))
+            port = fixed
+            assertEquals(403, get("/").status)
+            server.stop()
+        }
+    }
+
     /** Porta libera tra 20000 e 29999, fuori dall'intervallo delle porte effimere. */
     private fun freeLowPort(): Int {
         repeat(50) {
@@ -701,14 +712,7 @@ class GuestUploadServerTest {
         try {
             stalled.forEach { socket -> assertEquals('H'.code, socket.getInputStream().read()) }
             assertEquals(503, send(request).status)
-            // La connessione appena chiusa conta ancora per un attimo nel limite per telefono (429).
-            var photo = 429
-            for (attempt in 1..20) {
-                photo = post(jpeg).status
-                if (photo != 429) break
-                Thread.sleep(50)
-            }
-            assertEquals(200, photo)
+            assertEquals(200, post(jpeg).status)
             // Dopo un po' il server li scollega e l'album torna disponibile.
             val deadline = System.nanoTime() + 5_000_000_000L
             var status = 503

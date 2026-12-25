@@ -151,8 +151,11 @@ class GuestUploadServer(
      */
     fun stop() {
         val pool: ThreadPoolExecutor?
+        val accepting: Thread?
         synchronized(this) {
             stopping = true
+            accepting = acceptThread
+            acceptThread = null
             runCatching { serverSocket?.close() }
             serverSocket = null
             pool = executor
@@ -166,6 +169,9 @@ class GuestUploadServer(
                 openSockets.clear()
             }
         }
+        // Finché il thread di ascolto non esce da accept() la porta resta occupata: chi riavvia subito
+        // il server finirebbe su un'altra, e il QR già stampato non varrebbe più.
+        if (accepting !== Thread.currentThread()) accepting?.join(1_000)
         pool?.awaitTermination(2, TimeUnit.SECONDS)
     }
 
@@ -257,6 +263,7 @@ class GuestUploadServer(
     }
 
     private fun serve(client: Socket, clientAddress: InetAddress) {
+        var counted = true
         try {
             client.use { socket ->
                 socket.soTimeout = readTimeoutMillis
@@ -281,11 +288,17 @@ class GuestUploadServer(
                 }
                 // Chiudere con dati ancora da leggere farebbe arrivare un reset al posto della risposta
                 // (ad esempio dopo un rifiuto per dimensione): si chiude prima l'invio e si scarta il resto.
-                socket.shutdownOutput()
-                socket.soTimeout = DRAIN_TIMEOUT_MS
                 // Un video rifiutato (limite, momento senza telefoni, posto finito) è ancora quasi tutto in
                 // viaggio: lo si lascia arrivare, altrimenti il telefono vede solo una rete caduta e riprova.
                 val refused = upload && response.status >= 400 && response.status !in setOf(401, 413, 421)
+                if (!refused) {
+                    // Risposta consegnata: la prossima richiesta dello stesso telefono non deve trovare il
+                    // posto ancora occupato da questa, che sta solo aspettando la chiusura.
+                    releaseClient(clientAddress)
+                    counted = false
+                }
+                socket.shutdownOutput()
+                socket.soTimeout = DRAIN_TIMEOUT_MS
                 if (refused && drainSlots.tryAcquire()) {
                     try {
                         drain(input, MAX_VIDEO_BYTES, deadline = nowMillis() + LONG_DRAIN_MS, now = nowMillis)
@@ -302,7 +315,7 @@ class GuestUploadServer(
             // Anche un errore inatteso (ad esempio memoria esaurita) non deve chiudere l'app.
         } finally {
             openSockets -= client
-            releaseClient(clientAddress)
+            if (counted) releaseClient(clientAddress)
         }
     }
 
