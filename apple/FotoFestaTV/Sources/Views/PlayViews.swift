@@ -114,6 +114,10 @@ struct PartyGamesView: View {
                     Button(L("lights.off")) { model.setLights(nil) }
                         .disabled(!partyOn || model.guests.lights == nil)
                 }
+                .padding(.top, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Le schede che scorrono (senza ritaglio, per il fuoco) passano sotto questa riga.
+                .background { Theme.background.ignoresSafeArea() }
             }
             if let url = model.treasureURL {
                 TreasureOverlay(url: url, finders: model.guests.treasureFinders).padding(40)

@@ -153,6 +153,8 @@ extension AppModel {
         Dove si sono conosciuti Giulia e Marco? | A un concerto | Al mare | A scuola | In treno
         Chi dei due cucina meglio? | Marco | Giulia | Nessuno dei due
         """)
+        // Dopo il mosaico la festa ricomincia da zero: senza approvazione le foto si vedono subito.
+        if name == "event_frame" || name == "photo_booth" { guests.setApproval(false) }
         startGuestParty()
         Task {
             await waitUntil { self.guests.url != nil }
