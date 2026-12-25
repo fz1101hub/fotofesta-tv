@@ -28,13 +28,16 @@ final class PartyDevices {
     private(set) var pairing: PartyLights.Device?
     /// Porta del server FTP acceso, nil se spento.
     private(set) var ftpPort: UInt16?
-    /// Password delle fotocamere: nuova a ogni avvio dell'app.
     let ftpUser = "fotofesta"
-    let ftpPassword = String(format: "%06d", Int.random(in: 0...999_999))
+    /// Password delle fotocamere: resta la stessa, così non si riscrive nella fotocamera a ogni festa.
+    let ftpPassword: String
+    /// Il server FTP non è partito (di solito la porta è occupata): non si riprova da soli.
+    private(set) var ftpFailed = false
     private(set) var printed = 0
 
     static let maxAutoPrints = 100
     private static let key = "partyDevices"
+    private static let ftpPasswordKey = "partyDevices.ftpPassword"
 
     @ObservationIgnored private var browsers: [NWBrowser] = []
     @ObservationIgnored private var resolving: [NWConnection] = []
@@ -54,6 +57,12 @@ final class PartyDevices {
         // Le luci, con le chiavi di abbinamento, stanno nel Portachiavi.
         stored.lights = LightsKeychain.read().flatMap { try? JSONDecoder().decode([PartyLights.Device].self, from: $0) } ?? []
         config = stored
+        var password = UserDefaults.standard.string(forKey: Self.ftpPasswordKey) ?? ""
+        if password.count != 6 {
+            password = String(format: "%06d", Int.random(in: 0...999_999))
+            UserDefaults.standard.set(password, forKey: Self.ftpPasswordKey)
+        }
+        ftpPassword = password
     }
 
     private func save() {
@@ -215,6 +224,9 @@ final class PartyDevices {
         save()
     }
 
+    /// Stampe automatiche rimaste per questa festa, foto e scontrini insieme.
+    var autoPrintsLeft: Int { max(Self.maxAutoPrints - printed, 0) }
+
     /// Stampa la foto; `automatic` conta verso il limite della festa.
     func print(_ photo: Photo, automatic: Bool) async -> Bool {
         guard let printer = config.printer else { return false }
@@ -270,17 +282,23 @@ final class PartyDevices {
 
     // MARK: Fotocamere Wi‑Fi
 
-    func startFTP(onFile: @escaping @Sendable (String, Data) -> Void) {
-        guard ftp == nil else { return }
+    func startFTP(onFile: @escaping @Sendable (String, Data) -> Void, onFailure: @escaping () -> Void) {
+        guard ftp == nil, !ftpFailed else { return }
         let password = ftpPassword
         let server = FtpServer(user: ftpUser, password: { password }, onFile: onFile)
         ftp = server
         Task {
             do {
-                ftpPort = try await server.start()
+                let port = try await server.start()
+                // Spento mentre partiva: non deve restare in ascolto.
+                guard ftp === server else { return server.stop() }
+                ftpPort = port
             } catch {
+                guard ftp === server else { return }
                 ftp = nil
                 ftpPort = nil
+                ftpFailed = true
+                onFailure()
             }
         }
     }
@@ -291,6 +309,7 @@ final class PartyDevices {
         ftp?.stop()
         ftp = nil
         ftpPort = nil
+        ftpFailed = false
     }
 }
 

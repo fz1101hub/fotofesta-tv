@@ -92,7 +92,7 @@ struct RootView: View {
         // Il server per le foto degli invitati resta acceso solo con l'app in primo piano. "Inattiva"
         // (Centro di Controllo aperto sopra l'app) non conta come uscita.
         .onChange(of: scenePhase, initial: true) { _, phase in
-            model.guests.setForeground(phase != .background)
+            model.setForeground(phase != .background)
         }
         #if os(tvOS)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in

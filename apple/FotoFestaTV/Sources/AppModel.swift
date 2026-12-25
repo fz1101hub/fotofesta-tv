@@ -150,6 +150,7 @@ final class AppModel {
     @ObservationIgnored var announcedSlots: Set<String> = []
     @ObservationIgnored var lastResetDay = -1
     @ObservationIgnored let speaker = AnnouncementSpeaker()
+    @ObservationIgnored private var foreground = true
     /// Passaggi (meno due per ogni reazione) perché una foto sia del tutto ingiallita.
     static let agingSteps = 8
     static let rehearsalTime: TimeInterval = 120
@@ -1196,28 +1197,42 @@ final class AppModel {
     }
 
     /// Stampa e scontrino automatici per le foto nuove degli invitati (fino al limite della festa).
+    /// Con "Festa senza tracce" non si stampa niente: la foto deve sparire dopo un passaggio.
     private func autoPrint(_ fresh: [GuestPhoto]) {
-        guard settings.autoPrint || settings.autoReceipt, !fresh.isEmpty else { return }
+        guard settings.autoPrint || settings.autoReceipt, !fresh.isEmpty, !guests.noTraces else { return }
         let title = guests.setup.brand.name.isEmpty ? partyTitle : guests.setup.brand.name
         for guest in fresh {
             let photo = Self.photo(for: guest)
-            Task { [devices, settings] in
+            Task { [weak self, devices, settings] in
+                let left = devices.autoPrintsLeft
                 if settings.autoPrint { _ = await devices.print(photo, automatic: true) }
                 if settings.autoReceipt { _ = await devices.receipt(photo, title: title, automatic: true) }
+                if left > 0, devices.autoPrintsLeft == 0 { self?.showMessage(L("message.print_limit", PartyDevices.maxAutoPrints)) }
             }
         }
     }
 
+    /// App in primo piano o no: con l'app sospesa le connessioni in ascolto muoiono, quindi si
+    /// spengono qui e si riaccendono al ritorno.
+    func setForeground(_ isForeground: Bool) {
+        guard isForeground != foreground else { return }
+        foreground = isForeground
+        guests.setForeground(isForeground)
+        syncDevices()
+    }
+
     /// Server FTP per le fotocamere Wi‑Fi: acceso durante la festa, se scelto.
     func syncDevices() {
-        let wanted = guests.active && settings.ftpServer
+        let wanted = guests.active && settings.ftpServer && foreground
         if wanted, !devices.ftpActive {
             let party = guests
             devices.startFTP { _, data in
                 guard GuestImageFormat.sniff(data) == .jpeg else { return }
                 party.addCameraPhoto(data, sender: L("devices.camera_sender"))
+            } onFailure: { [weak self] in
+                self?.showMessage(L("message.ftp_failed"))
             }
-        } else if !wanted, devices.ftpActive {
+        } else if !wanted, devices.ftpActive || devices.ftpFailed {
             devices.stopFTP()
         }
         if !guests.active, devices.printed > 0 { devices.resetPrintCount() }

@@ -2,6 +2,15 @@ import XCTest
 @testable import FotoFestaCore
 
 final class PlaybackOrderTests: XCTestCase {
+    func testPreviousGoesBackAcrossAReshuffledCycle() {
+        let order = PlaybackOrder(shuffler: { Array($0.reversed()) })
+        order.reset(count: 4, shuffle: true, current: 0)
+        var shown = [0]
+        for _ in 0..<4 { shown.append(order.next(after: shown[shown.count - 1])) }
+        // Il quinto è la prima foto del giro nuovo: "Precedente" torna all'ultima del giro prima.
+        XCTAssertEqual(order.previous(before: shown[4]), shown[3])
+    }
+
     func testSequentialOrderWrapsAround() {
         let order = PlaybackOrder()
         order.reset(count: 3, shuffle: false)

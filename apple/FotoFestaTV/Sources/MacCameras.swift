@@ -111,13 +111,15 @@ extension USBCameras: ICCameraDeviceDelegate {
 }
 
 /// Cartella a caldo del Mac: le foto nuove che arrivano in una cartella (per esempio dal programma
-/// di scatto collegato alla fotocamera) entrano nella festa. Si controlla ogni 20 secondi.
+/// di scatto collegato alla fotocamera) entrano nella festa. Si controlla ogni 10 secondi.
 @MainActor
 @Observable
 final class HotFolder {
     private(set) var folderName: String?
     @ObservationIgnored private var url: URL?
     @ObservationIgnored private var known: Set<String> = []
+    /// Dimensione dei file nuovi all'ultimo giro: entrano solo quando smette di cambiare.
+    @ObservationIgnored private var growing: [String: Int] = [:]
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored var onPhoto: ((Data) -> Void)?
     private static let key = "hotFolderBookmark"
@@ -152,10 +154,11 @@ final class HotFolder {
     /// Le foto già nella cartella all'avvio non contano: entrano solo quelle nuove.
     func start() {
         guard task == nil, let url else { return }
-        known = Set(Self.images(in: url).map(\.lastPathComponent))
+        known = Set(Self.images(in: url).map(\.name))
+        growing = [:]
         task = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(20))
+            while true {
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
                 self?.scan()
             }
         }
@@ -168,20 +171,32 @@ final class HotFolder {
 
     private func scan() {
         guard let url else { return }
-        for file in Self.images(in: url) where !known.contains(file.lastPathComponent) {
-            known.insert(file.lastPathComponent)
+        for file in Self.images(in: url) where !known.contains(file.name) {
+            // Il programma di scatto sta ancora scrivendo: si aspetta che la dimensione sia ferma.
+            guard file.size > 0, growing[file.name] == file.size else {
+                growing[file.name] = file.size
+                continue
+            }
+            growing[file.name] = nil
+            known.insert(file.name)
+            guard file.size <= Self.maxBytes else { continue }
             let access = url.startAccessingSecurityScopedResource()
-            let data = try? Data(contentsOf: file)
+            let data = try? Data(contentsOf: file.url)
             if access { url.stopAccessingSecurityScopedResource() }
-            if let data, GuestImageFormat.isDisplayable(data) { onPhoto?(data) }
+            // Una fotocamera supera i limiti pensati per le foto dei telefoni: entrando nella festa si riduce.
+            if let data, GuestImageFormat.isDisplayable(data, maxSide: 30_000, maxPixels: 200_000_000) { onPhoto?(data) }
         }
     }
 
-    private static func images(in folder: URL) -> [URL] {
+    private static let maxBytes = 100 * 1024 * 1024
+
+    private static func images(in folder: URL) -> [(url: URL, name: String, size: Int)] {
         let access = folder.startAccessingSecurityScopedResource()
         defer { if access { folder.stopAccessingSecurityScopedResource() } }
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-        return files.filter { ["jpg", "jpeg", "png", "heic"].contains($0.pathExtension.lowercased()) }
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles])) ?? []
+        return files.filter { ["jpg", "jpeg", "png", "heic"].contains($0.pathExtension.lowercased()) }.map { file in
+            (url: file, name: file.lastPathComponent, size: (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        }
     }
 }
 
