@@ -99,9 +99,10 @@ jobs:
         run: scripts/screenshots.sh it
 
       - name: Carica le schermate
-        if: steps.shots.outputs.run == 'true'
+        if: ${{ !cancelled() && steps.shots.outputs.run == 'true' }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: FotoFestaTV-screenshots
           path: apple/build/screenshots/*.png
           retention-days: 14
+          if-no-files-found: ignore

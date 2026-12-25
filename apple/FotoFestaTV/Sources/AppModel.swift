@@ -153,7 +153,8 @@ final class AppModel {
     @ObservationIgnored var announcedSlots: Set<String> = []
     @ObservationIgnored var lastResetDay = -1
     @ObservationIgnored let speaker = AnnouncementSpeaker()
-    @ObservationIgnored private var foreground = true
+    /// Falso finché la finestra non lo dice (RootView): così il primo `setForeground(true)` accende il server.
+    @ObservationIgnored private var foreground = false
     /// Passaggi (meno due per ogni reazione) perché una foto sia del tutto ingiallita.
     static let agingSteps = 8
     static let rehearsalTime: TimeInterval = 120
