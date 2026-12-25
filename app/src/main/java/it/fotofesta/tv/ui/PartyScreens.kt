@@ -166,7 +166,7 @@ fun BoxScope.MessageBanner(messages: List<PartyHub.Message>, top: Dp) {
     ) {
         val message = current ?: return@AnimatedVisibility
         Column(
-            Modifier.widthIn(max = 900.dp)
+            Modifier.widthIn(max = 800.dp)
                 .background(SurfaceRaised.copy(alpha = .94f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 26.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

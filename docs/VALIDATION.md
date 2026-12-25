@@ -25,7 +25,7 @@ Nella 1.0.0 i test unitari verificavano il protocollo Cast, poi rimosso. I test 
 
 ## Emulatore Android TV (1.4.0)
 
-Con `[screenshots]` nel messaggio del commit, o con l'avvio a mano di `android.yml`, la CI accende l'emulatore Android TV 14 a 1080p e apre l'APK di debug in 32 schermate (`scripts/android_screenshots.sh`, scenari in `app/src/debug/.../ScreenshotScenario.kt`). Sul runner girano un Samba 4 e un server DLNA di prova con tre foto, una sottocartella e un video H.264 con audio (`scripts/android_test_servers.sh`), raggiunti dall'emulatore come un NAS della rete di casa. Il passo fallisce se l'app si chiude da sola o se una schermata non si apre.
+Con `[screenshots]` nel messaggio del commit, o con l'avvio a mano di `android.yml`, la CI accende l'emulatore Android TV 14 a 1080p e apre l'APK di debug in 32 schermate in italiano, più 55 di festa, giochi e spettacoli in italiano e tedesco (`scripts/android_screenshots.sh`, scenari in `app/src/debug/.../ScreenshotScenario.kt`). Sul runner girano un Samba 4 e un server DLNA di prova con tre foto, una sottocartella e un video H.264 con audio (`scripts/android_test_servers.sh`), raggiunti dall'emulatore come un NAS della rete di casa. Il passo fallisce se l'app si chiude da sola o se una schermata non si apre.
 
 | Flusso | Risultato nell'emulatore |
 | --- | --- |

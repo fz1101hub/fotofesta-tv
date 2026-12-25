@@ -422,8 +422,8 @@ fun SlideshowScreen(
         }
 
         if (state.guests.active) {
-            // Sotto il QR (alto 96 dp), che deve restare leggibile.
-            if (state.settings.phoneMessages) MessageBanner(state.party.messages, top = top + 108.dp)
+            // Sotto il QR (alto 106 dp), che deve restare leggibile.
+            if (state.settings.phoneMessages) MessageBanner(state.party.messages, top = top + 118.dp)
             if (state.settings.phoneReactions) ReactionsOverlay(reactions)
             if (state.party.undeveloped) DisposableBadge(state.party.shotsTaken)
             QuietOverlay(state.party.quietUntilMillis)
