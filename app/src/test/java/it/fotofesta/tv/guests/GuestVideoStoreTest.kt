@@ -67,4 +67,67 @@ class GuestVideoStoreTest {
         assertTrue(GuestVideoStore.looksLikeVideo(byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 0, 0)))
         assertFalse(GuestVideoStore.looksLikeVideo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 0, 0, 0)))
     }
+
+    @Test
+    fun `the first video finds room even if the folder does not exist yet`() {
+        // Con lo spazio libero vero: su una cartella mancante risulta zero, e ogni video veniva rifiutato.
+        val store = GuestVideoStore(java.io.File(folder.root, "mai/creata"), maxTotalBytes = 20_000)
+        assertTrue(store.add(mp4.inputStream(), mp4.size.toLong(), null, GuestVideoStore::looksLikeVideo) is GuestVideoStore.AddResult.Added)
+    }
+
+    @Test
+    fun `names that contain underscores once encoded survive a restart`() {
+        // In base64 "url" alcuni nomi contengono il trattino basso, lo stesso che separa i campi.
+        val names = listOf("Noè", "Ünal ✨", "🎉🎉", "Zoë ÿ", "???")
+        assertTrue(names.any { "_" in java.util.Base64.getUrlEncoder().encodeToString(it.toByteArray()) })
+        val directory = folder.newFolder()
+        val store = GuestVideoStore(directory, 100_000, freeSpace = { Long.MAX_VALUE }, clock = { 1_000 })
+        names.forEach { store.add(mp4.inputStream(), mp4.size.toLong(), it, GuestVideoStore::looksLikeVideo) }
+        val again = GuestVideoStore(directory, 100_000, freeSpace = { Long.MAX_VALUE }, clock = { 2_000 })
+        again.restore(maxAgeMillis = 10_000)
+        assertEquals(names.toSet(), again.videos.value.map { it.sender }.toSet())
+    }
+
+    private fun box(type: String, vararg content: ByteArray): ByteArray {
+        val size = 8 + content.sumOf { it.size }
+        return java.nio.ByteBuffer.allocate(size).putInt(size).put(type.toByteArray(Charsets.ISO_8859_1)).apply { content.forEach(::put) }.array()
+    }
+
+    @Test
+    fun `the location of a phone video is erased without moving anything`() {
+        val gps = "+45.4642+009.1900/".toByteArray()
+        val frames = ByteArray(300) { (it * 7).toByte() }
+        val movie = box("ftyp", "isom0000".toByteArray()) + box(
+            "moov",
+            box("mvhd", ByteArray(20) { 3 }),
+            box("trak", box("tkhd", ByteArray(12) { 5 }), box("udta", box("\u00A9xyz", gps)), box("mdia", ByteArray(16) { 9 })),
+            box("udta", box("\u00A9xyz", gps)),
+            box("meta", "com.apple.quicktime.location.ISO6709".toByteArray(), gps),
+        ) + box("mdat", frames)
+        val added = store().add(movie.inputStream(), movie.size.toLong(), null, GuestVideoStore::looksLikeVideo) as GuestVideoStore.AddResult.Added
+        val saved = added.video.file.readBytes()
+        assertEquals(movie.size, saved.size)
+        val text = saved.toString(Charsets.ISO_8859_1)
+        assertFalse(text.contains("45.4642"))
+        assertFalse(text.contains("quicktime"))
+        // Immagini, tracce e indirizzi restano dov'erano.
+        assertTrue(saved.copyOfRange(saved.size - 300, saved.size).contentEquals(frames))
+        assertTrue(text.contains("tkhd") && text.contains("mdia"))
+        assertEquals(movie.toString(Charsets.ISO_8859_1).indexOf("mdia"), text.indexOf("mdia"))
+    }
+
+    @Test
+    fun `a damaged video is left alone`() {
+        val broken = box("ftyp", "isom0000".toByteArray()) + byteArrayOf(0x7F, 0x7F, 0x7F, 0x7F) + "moovudta".toByteArray()
+        val added = store().add(broken.inputStream(), broken.size.toLong(), null, GuestVideoStore::looksLikeVideo) as GuestVideoStore.AddResult.Added
+        assertTrue(added.video.file.readBytes().contentEquals(broken))
+    }
+
+    @Test
+    fun `camera photos are reduced to the screen, never below it`() {
+        assertEquals(1, CameraPhoto.sampleFor(longSide = 2_000, maxSide = 2_112))
+        assertEquals(1, CameraPhoto.sampleFor(longSide = 4_000, maxSide = 2_112))
+        assertEquals(2, CameraPhoto.sampleFor(longSide = 6_000, maxSide = 2_112))
+        assertEquals(4, CameraPhoto.sampleFor(longSide = 9_504, maxSide = 2_112))
+    }
 }

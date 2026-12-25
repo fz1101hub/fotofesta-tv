@@ -93,4 +93,18 @@ class PartyRulesTest {
         restored.restore("{non è json")
         assertEquals(1, restored.messages().size)
     }
+
+    @Test
+    fun `a snapshot also brings back songs, chapters and reactions by kind`() {
+        val hub = hub()
+        hub.showing("foto-1")
+        hub.react(giulia, 1, "Giulia")
+        hub.songRequest(marco, "Felicità", "Marco")
+        hub.chapter("Taglio della torta")
+        val restored = hub()
+        restored.restore(hub.snapshot())
+        assertEquals(hub.songRequests(), restored.songRequests())
+        assertEquals(hub.chapters(), restored.chapters())
+        assertEquals(hub.reactionTotals(), restored.reactionTotals())
+    }
 }

@@ -17,6 +17,7 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
 
 /**
  * La TV come schermo DLNA (MediaRenderer): i telefoni con "Trasmetti" o "Riproduci su" DLNA la
@@ -33,6 +34,7 @@ class DlnaRenderer(
 ) {
     private val uuid = UUID.nameUUIDFromBytes((context.packageName + ":renderer").toByteArray()).toString()
     private val pool = Executors.newCachedThreadPool { runnable -> Thread(runnable, "fotofesta-dlna").apply { isDaemon = true } }
+    private val slots = Semaphore(MAX_CONNECTIONS)
     @Volatile private var running = false
     private var server: ServerSocket? = null
     private var ssdp: MulticastSocket? = null
@@ -117,7 +119,21 @@ class DlnaRenderer(
     private fun acceptLoop(socket: ServerSocket) {
         while (running) {
             val client = runCatching { socket.accept() }.getOrNull() ?: break
-            pool.execute { client.use(::serve) }
+            // Pochi telefoni alla volta: oltre, si chiude subito invece di aprire thread senza limite.
+            if (!slots.tryAcquire()) {
+                runCatching { client.close() }
+                continue
+            }
+            pool.execute {
+                try {
+                    client.use(::serve)
+                } catch (failure: Exception) {
+                    // Un telefono che si connette e tace, o cade a metà, non deve chiudere l'app.
+                    Log.d(TAG, "Connessione DLNA interrotta: ${failure.javaClass.simpleName}")
+                } finally {
+                    slots.release()
+                }
+            }
         }
     }
 
@@ -217,7 +233,8 @@ class DlnaRenderer(
         val out = ByteArrayOutputStream()
         var matched = 0
         val end = "\r\n\r\n"
-        while (out.size() < MAX_HEAD_BYTES) {
+        val deadline = System.nanoTime() + HEAD_DEADLINE_NS
+        while (out.size() < MAX_HEAD_BYTES && System.nanoTime() < deadline) {
             val value = input.read()
             if (value < 0) return null
             out.write(value)
@@ -236,6 +253,8 @@ class DlnaRenderer(
         private const val SSDP_PORT = 1900
         private const val NOTIFY_MS = 60_000L
         private const val MAX_HEAD_BYTES = 8 * 1024
+        private const val HEAD_DEADLINE_NS = 15_000_000_000L
+        private const val MAX_CONNECTIONS = 8
         private const val MAX_SOAP_BYTES = 64 * 1024
         const val MAX_PHOTO_BYTES = 20 * 1024 * 1024
         private const val XML = "text/xml; charset=\"utf-8\""

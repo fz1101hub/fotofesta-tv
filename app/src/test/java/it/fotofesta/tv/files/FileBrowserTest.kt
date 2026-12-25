@@ -146,4 +146,15 @@ class FileBrowserTest {
         assertEquals(SourceType.USB, item.source)
         assertEquals(false, item.video)
     }
+
+    @Test
+    fun scanLeavesOutTheCopiesOfPastParties() {
+        file("Vacanze/mare.jpg")
+        file("FotoFesta/2026-12-31/festa_1.jpg")
+        file("FotoFesta/Matrimonio/sposi.jpg")
+        assertEquals(listOf("mare.jpg", "sposi.jpg"), browser.scanPhotos(temp.root).map { it.name })
+        // Per rivedere una festa si sceglie la sua cartella.
+        assertEquals(listOf("festa_1.jpg", "sposi.jpg"), browser.scanPhotos(File(temp.root, "FotoFesta")).map { it.name })
+        assertEquals(listOf("festa_1.jpg"), browser.scanPhotos(File(temp.root, "FotoFesta/2026-12-31")).map { it.name })
+    }
 }

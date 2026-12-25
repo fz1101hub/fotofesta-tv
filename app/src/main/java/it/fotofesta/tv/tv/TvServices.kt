@@ -115,7 +115,8 @@ class TvHotspot(private val context: Context) {
     val active: Boolean get() = reservation != null
 
     @Suppress("DEPRECATION", "MissingPermission")
-    fun start(started: (Network) -> Unit, failed: () -> Unit) {
+    /** [stopped]: il sistema ha spento la rete da solo (ad esempio per collegarsi a un'altra Wi‑Fi). */
+    fun start(started: (Network) -> Unit, failed: () -> Unit, stopped: () -> Unit) {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return failed()
         val callback = object : WifiManager.LocalOnlyHotspotCallback() {
             override fun onStarted(value: WifiManager.LocalOnlyHotspotReservation) {
@@ -144,6 +145,7 @@ class TvHotspot(private val context: Context) {
 
             override fun onStopped() {
                 reservation = null
+                stopped()
             }
         }
         runCatching { wifi.startLocalOnlyHotspot(callback, Handler(Looper.getMainLooper())) }.onFailure {

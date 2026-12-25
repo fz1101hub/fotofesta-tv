@@ -1272,4 +1272,9 @@
 
     <!-- Ondata 12: canale TV -->
     <string name="tv_channel_description">Les photos de la fête comme chaîne de TV.</string>
+    <string name="startup_error_title">FotoFesta s\'est fermée à cause d\'une erreur</string>
+    <string name="startup_error_body">L\'application s\'est fermée pendant l\'ouverture. Prenez cet écran en photo et envoyez-la à l\'assistance : il indique ce qu\'il faut corriger. L\'application réessaie toute seule dans quelques secondes.</string>
+    <string name="startup_error_retry">Réessayer</string>
+    <string name="message_tts_unavailable">Ce téléviseur n\'a pas de voix installée : les annonces s\'affichent mais ne sont pas lues.</string>
+    <string name="message_hotspot_stopped">Le Wi‑Fi du téléviseur a été coupé par le système : les téléphones ont besoin du réseau de la maison.</string>
 </resources>

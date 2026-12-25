@@ -26,7 +26,8 @@ class UsbCamera(
 ) {
     private val usb: UsbManager? = context.getSystemService(UsbManager::class.java)
     private var registered = false
-    @Volatile private var current: MtpDevice? = null
+    /** Fotocamera seguita adesso e il thread che la legge: solo quel thread la apre, la usa e la chiude. */
+    private var current: String? = null
     @Volatile private var poller: Thread? = null
 
     private val receiver = object : BroadcastReceiver() {
@@ -34,7 +35,7 @@ class UsbCamera(
             val device = intent.parcelableDevice() ?: return
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> if (isCamera(device)) ask(device)
-                UsbManager.ACTION_USB_DEVICE_DETACHED -> if (current?.deviceName == device.deviceName) close()
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> if (current == device.deviceName) close()
                 ACTION_PERMISSION -> if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) open(device)
             }
         }
@@ -75,16 +76,10 @@ class UsbCamera(
     @Synchronized
     private fun open(device: UsbDevice) {
         if (current != null) return
-        val connection = usb?.openDevice(device) ?: return
-        val mtp = MtpDevice(device)
-        if (!mtp.open(connection)) {
-            connection.close()
-            return
-        }
-        current = mtp
-        val name = listOfNotNull(mtp.deviceInfo?.manufacturer, mtp.deviceInfo?.model).joinToString(" ").ifBlank { device.productName ?: "USB" }
-        onStatus(name)
-        poller = Thread({ poll(mtp) }, "usb-camera").apply {
+        current = device.deviceName
+        // Aprire e leggere la fotocamera può richiedere secondi: mai sul thread dell'interfaccia. E la
+        // chiude lo stesso thread che la legge, altrimenti si chiuderebbe a metà di un trasferimento.
+        poller = Thread({ follow(device) }, "usb-camera").apply {
             isDaemon = true
             start()
         }
@@ -94,15 +89,38 @@ class UsbCamera(
     private fun close() {
         poller?.interrupt()
         poller = null
-        current?.let { runCatching { it.close() } }
         current = null
         onStatus(null)
     }
 
+    private fun follow(device: UsbDevice) {
+        val mtp = MtpDevice(device)
+        try {
+            val connection = usb?.openDevice(device) ?: return
+            if (!mtp.open(connection)) {
+                connection.close()
+                return
+            }
+            val info = mtp.deviceInfo
+            val name = listOfNotNull(info?.manufacturer, info?.model).joinToString(" ").ifBlank { device.productName ?: "USB" }
+            synchronized(this) { if (active()) onStatus(name) }
+            poll(mtp)
+        } catch (failure: Exception) {
+            Log.w(TAG, "Fotocamera non disponibile", failure)
+        } finally {
+            runCatching { mtp.close() }
+            // Aperta male o staccata: si è pronti per la prossima.
+            synchronized(this) { if (active()) close() }
+        }
+    }
+
+    /** Questo thread è ancora quello che segue la fotocamera. */
+    private fun active() = poller === Thread.currentThread()
+
     private fun poll(mtp: MtpDevice) {
         val seen = HashSet<Int>()
         var first = true
-        while (current === mtp && !Thread.currentThread().isInterrupted) {
+        while (active() && !Thread.currentThread().isInterrupted) {
             val handles = runCatching {
                 mtp.storageIds?.flatMap { storage -> mtp.getObjectHandles(storage, MtpConstants.FORMAT_EXIF_JPEG, 0)?.toList().orEmpty() }.orEmpty()
             }.getOrElse {

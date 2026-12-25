@@ -42,11 +42,12 @@ class GuestVideoStore(
      * troppo lenta) o il contenuto non è un video, il file si cancella.
      */
     fun add(input: InputStream, length: Long, sender: String?, check: (ByteArray) -> Boolean): AddResult {
+        // Prima di guardare lo spazio: su una cartella che non esiste ancora risulta sempre zero.
+        directory.mkdirs()
         synchronized(this) {
             val used = _videos.value.sumOf { it.sizeBytes }
             if (_videos.value.size >= maxVideos || used + length > maxTotalBytes || length > freeSpace() * freeShare) return AddResult.Full
         }
-        directory.mkdirs()
         val id = newId()
         val cleanSender = GuestSender.clean(sender)
         val temp = File(directory, "$id.part")
@@ -66,6 +67,8 @@ class GuestVideoStore(
                     left -= read
                 }
             }
+            // Posizione GPS e altri dati del telefono non devono finire nell'album degli altri invitati.
+            VideoPrivacy.scrub(temp)
         } catch (failure: IOException) {
             temp.delete()
             throw failure
@@ -127,7 +130,8 @@ class GuestVideoStore(
 
     private fun parse(name: String): Video? {
         if (!name.startsWith("v_") || !name.endsWith(".mp4")) return null
-        val parts = name.removePrefix("v_").removeSuffix(".mp4").split('_')
+        val parts = name.removePrefix("v_").removeSuffix(".mp4").split('_', limit = 3)
+        // Il nome è in base64 "url", che può contenere altri trattini bassi: si divide solo sui primi due.
         if (parts.size != 3) return null
         val id = parts[0].takeIf { it.length == ID_LENGTH && it.all { char -> char.isDigit() || char in 'a'..'f' } } ?: return null
         val at = parts[1].toLongOrNull() ?: return null

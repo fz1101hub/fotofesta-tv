@@ -77,8 +77,8 @@ class GoogleConsentPageServer(
             "/start" -> LocalHttpServer.Response.json(200, """{"url":${GuestUploadServer.jsonString(googleUrl)}}""")
             "/status" -> LocalHttpServer.Response.json(200, pickerUrl?.let { """{"picker":${GuestUploadServer.jsonString(it)}}""" } ?: "{}")
             "/google" -> {
-                val code = request.query["code"]?.let(::decode)
-                val error = request.query["error"]?.let(::decode)
+                val code = request.query["code"]
+                val error = request.query["error"]
                 when {
                     !code.isNullOrBlank() -> {
                         // Un ritorno ripetuto (ricarica della pagina) non consegna due volte lo stesso codice.
@@ -102,9 +102,6 @@ class GoogleConsentPageServer(
 
     private fun keyMatches(candidate: String?): Boolean =
         candidate != null && MessageDigest.isEqual(candidate.toByteArray(), key.toByteArray())
-
-    private fun decode(value: String): String =
-        runCatching { java.net.URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
 
     companion object {
         private const val MAX_BODY_BYTES = 1_024

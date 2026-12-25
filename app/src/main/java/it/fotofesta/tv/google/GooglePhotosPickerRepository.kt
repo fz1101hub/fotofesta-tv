@@ -11,6 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -64,10 +65,19 @@ class GooglePhotosPickerRepository(
     suspend fun awaitSelection(token: TokenProvider, initial: PickingSession): PickingSession {
         var current = initial
         var deadline = deadlineFor(current, fallbackSeconds = DEFAULT_SESSION_TIMEOUT_SECONDS)
+        var failures = 0
         while (!current.mediaItemsSet) {
             if (clock() >= deadline) throw UserFacingException(R.string.error_google_selection_expired)
             delay(current.pollIntervalSeconds.coerceIn(2L, 30L) * 1_000L)
-            current = getSession(token, current.id)
+            current = try {
+                getSession(token, current.id).also { failures = 0 }
+            } catch (failure: HttpStatusException) {
+                throw failure
+            } catch (failure: IOException) {
+                // Un attimo senza Wi‑Fi mentre si scelgono le foto dal telefono non butta via tutto.
+                if (++failures >= MAX_POLL_FAILURES) throw failure
+                continue
+            }
             // timeoutIn è relativo alla risposta: la scadenza va ricalcolata a ogni polling.
             current.timeoutSeconds?.let { deadline = deadlineFor(current, fallbackSeconds = it) }
         }
@@ -142,6 +152,8 @@ class GooglePhotosPickerRepository(
         private const val LEGACY_DOWNLOAD_DIR = "google_photos"
         val DEFAULT_API_BASE = "https://photospicker.googleapis.com/v1".toHttpUrl()
         private const val DEFAULT_SESSION_TIMEOUT_SECONDS = 900L
+        /** Controlli di fila non riusciti prima di arrendersi (circa un minuto senza rete). */
+        private const val MAX_POLL_FAILURES = 10
 
         /** Elimina le copie delle foto Google lasciate dalle versioni precedenti, che le scaricavano. */
         fun deleteLegacyDownloads(vararg roots: File) {

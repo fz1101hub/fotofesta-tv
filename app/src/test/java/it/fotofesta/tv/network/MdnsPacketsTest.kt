@@ -1,5 +1,6 @@
 package it.fotofesta.tv.network
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -34,5 +35,19 @@ class MdnsPacketsTest {
         assertEquals(listOf(192, 168, 1, 20), tail)
         // Una risposta non è una domanda.
         assertNull(MdnsPackets.asksFor(answer, "festa.local"))
+    }
+
+    @Test
+    fun `simple resolvers get their id and question back`() {
+        val query = query("festa.local", 1).also { it[0] = 0x12; it[1] = 0x34 }
+        val answer = MdnsPackets.simpleAnswer("festa.local", byteArrayOf(192.toByte(), 168.toByte(), 1, 20), query)
+        assertEquals(0x12, answer[0].toInt())
+        assertEquals(0x34, answer[1].toInt())
+        assertEquals(1, answer[5].toInt()) // una domanda
+        assertEquals(1, answer[7].toInt()) // una risposta
+        // La domanda è quella ricevuta, senza il bit "cache flush" nella risposta.
+        assertArrayEquals(query.copyOfRange(12, query.size), answer.copyOfRange(12, query.size))
+        assertEquals(0, answer[query.size + 13 + 2].toInt() and 0x80)
+        assertArrayEquals(byteArrayOf(192.toByte(), 168.toByte(), 1, 20), answer.copyOfRange(answer.size - 4, answer.size))
     }
 }

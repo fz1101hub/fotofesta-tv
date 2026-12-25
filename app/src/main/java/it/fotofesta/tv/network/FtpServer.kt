@@ -1,9 +1,8 @@
 package it.fotofesta.tv.network
 
-import java.io.BufferedReader
+import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStreamReader
 import java.io.OutputStream
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -23,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class FtpServer(
     private val user: String,
     private val password: () -> String,
-    private val onFile: (name: String, bytes: ByteArray) -> Unit,
+    private val onFile: (name: String, bytes: ByteArray) -> Boolean,
     private val port: Int = DEFAULT_PORT,
     private val maxFileBytes: Int = MAX_FILE_BYTES,
     /** Solo per i test: accetta anche 127.0.0.1. */
@@ -69,6 +68,8 @@ class FtpServer(
                 try {
                     client.use { Session(it).run() }
                 } catch (_: IOException) {
+                } catch (_: Throwable) {
+                    // Anche la memoria esaurita durante un file enorme non deve chiudere l'app.
                 } finally {
                     sessions.decrementAndGet()
                 }
@@ -77,7 +78,7 @@ class FtpServer(
     }
 
     private inner class Session(private val control: Socket) {
-        private val reader = BufferedReader(InputStreamReader(control.getInputStream(), Charsets.UTF_8))
+        private val input = BufferedInputStream(control.getInputStream())
         private val writer: OutputStream = control.getOutputStream()
         private var userOk = false
         private var loggedIn = false
@@ -163,7 +164,8 @@ class FtpServer(
                     reply(150, "Ready")
                     val bytes = data.use { receive(it) }
                     if (bytes == null) return reply(552, "File too large")
-                    runCatching { onFile(name, bytes) }
+                    // Una foto che la TV non sa leggere si rifiuta: la fotocamera (e chi la usa) lo viene a sapere.
+                    if (!runCatching { onFile(name, bytes) }.getOrDefault(false)) return reply(550, "Not a photo")
                     return reply(226, "Received")
                 }
             }
@@ -240,9 +242,16 @@ class FtpServer(
             return if (tooLarge) null else out.toByteArray()
         }
 
+        /** Una riga di comando; oltre [MAX_LINE] byte la connessione si chiude: non è una fotocamera. */
         private fun readLine(): String? {
-            val line = reader.readLine() ?: return null
-            return line.take(MAX_LINE)
+            val out = ByteArrayOutputStream()
+            while (true) {
+                val byte = input.read()
+                if (byte < 0) return null
+                if (byte == '\n'.code) return out.toString(Charsets.UTF_8.name()).trimEnd('\r')
+                if (out.size() >= MAX_LINE) return null
+                out.write(byte)
+            }
         }
 
         private fun reply(code: Int, text: String): Boolean {

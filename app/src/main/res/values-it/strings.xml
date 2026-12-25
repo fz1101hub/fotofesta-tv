@@ -1272,4 +1272,9 @@
 
     <!-- Ondata 12: canale TV -->
     <string name="tv_channel_description">Le foto della festa come canale della TV.</string>
+    <string name="startup_error_title">FotoFesta si è chiusa per un errore</string>
+    <string name="startup_error_body">L\'app si è chiusa mentre si apriva. Fotografa questa schermata e mandala all\'assistenza: dice che cosa correggere. Tra qualche secondo l\'app riprova da sola.</string>
+    <string name="startup_error_retry">Riprova</string>
+    <string name="message_tts_unavailable">Questa TV non ha una voce installata: gli annunci si vedono ma non si leggono ad alta voce.</string>
+    <string name="message_hotspot_stopped">La rete Wi‑Fi della TV è stata spenta dal sistema: per i telefoni serve la rete di casa.</string>
 </resources>

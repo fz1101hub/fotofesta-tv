@@ -35,15 +35,20 @@ class HostRemoteTest {
         repeat(HostRemote.MAX_ATTEMPTS_PER_CLIENT) { assertEquals(HostRemote.Login.Wrong, host.login(wrong, phone)) }
         assertEquals(HostRemote.Login.RateLimited, host.login(host.pin(), phone))
         now += HostRemote.ATTEMPT_WINDOW_MS
-        // Da altri indirizzi i tentativi continuano, finché il totale degli errori blocca tutti.
+        // Da altri indirizzi i tentativi continuano, finché il totale degli errori blocca chi ha sbagliato.
         var client = 0
         repeat(HostRemote.MAX_FAILURES - HostRemote.MAX_ATTEMPTS_PER_CLIENT) {
             if (it % HostRemote.MAX_ATTEMPTS_PER_CLIENT == 0) client++
             host.login(wrong, "10.0.0.$client")
         }
-        assertEquals(HostRemote.Login.Locked, host.login(host.pin(), "10.0.0.99"))
-        now += HostRemote.LOCK_MS
+        assertEquals(HostRemote.Login.Locked, host.login(host.pin(), "10.0.0.1"))
+        // Chi organizza e non ha mai sbagliato entra: uno scherzo non gli toglie la regia.
         assertTrue(host.login(host.pin(), "10.0.0.99") is HostRemote.Login.Accepted)
+        // Un indirizzo nuovo ha un solo tentativo, poi aspetta come gli altri.
+        assertEquals(HostRemote.Login.Wrong, host.login(wrong, "10.0.0.98"))
+        assertEquals(HostRemote.Login.Locked, host.login(host.pin(), "10.0.0.98"))
+        now += HostRemote.LOCK_MS
+        assertTrue(host.login(host.pin(), "10.0.0.98") is HostRemote.Login.Accepted)
     }
 
     @Test

@@ -71,6 +71,8 @@ class HostRemote(
     private val attempts = HashMap<String, ArrayDeque<Long>>()
     private var failures = 0
     private var lockedUntil = 0L
+    /** Telefoni che hanno sbagliato: il blocco vale per loro, non per chi organizza e scrive il PIN giusto. */
+    private val offenders = HashSet<String>()
     private var status = Status()
 
     /** Chiamato con ogni comando accettato, da qualunque thread: la TV lo esegue sul thread principale. */
@@ -94,6 +96,7 @@ class HostRemote(
         attempts.clear()
         failures = 0
         lockedUntil = 0
+        offenders.clear()
     }
 
     @Synchronized
@@ -106,7 +109,7 @@ class HostRemote(
     fun login(candidate: String?, client: String): Login {
         val now = nowMillis()
         if (!enabled) return Login.Disabled
-        if (now < lockedUntil) return Login.Locked
+        if (now < lockedUntil && client in offenders) return Login.Locked
         val recent = attempts.getOrPut(client) { ArrayDeque() }
         while (recent.isNotEmpty() && now - recent.first() >= ATTEMPT_WINDOW_MS) recent.removeFirst()
         if (recent.size >= MAX_ATTEMPTS_PER_CLIENT) return Login.RateLimited
@@ -114,9 +117,10 @@ class HostRemote(
         if (attempts.size > MAX_TRACKED_CLIENTS) attempts.entries.removeAll { it.value.isEmpty() }
         val typed = candidate.orEmpty().filter(Char::isDigit)
         if (!MessageDigest.isEqual(typed.toByteArray(), pin.toByteArray())) {
+            if (offenders.size < MAX_TRACKED_CLIENTS) offenders += client
             if (++failures >= MAX_FAILURES) {
                 // Troppi errori in tutto: qualcuno prova tutti i PIN. Il PIN resta quello mostrato
-                // sulla TV, ma per qualche minuto non entra nessuno.
+                // sulla TV, ma per qualche minuto chi ha già sbagliato non può riprovare.
                 lockedUntil = now + LOCK_MS
                 failures = 0
             }
@@ -218,14 +222,14 @@ class HostRemote(
         /** Cinque tentativi al minuto per telefono. */
         const val MAX_ATTEMPTS_PER_CLIENT = 5
         const val ATTEMPT_WINDOW_MS = 60_000L
-        /** Dopo venti errori in tutto la regia si blocca per cinque minuti. */
+        /** Dopo venti errori in tutto, chi ha sbagliato aspetta cinque minuti. */
         const val MAX_FAILURES = 20
         const val LOCK_MS = 5 * 60_000L
         /** Telefoni che possono fare regia insieme. */
         const val MAX_TOKENS = 8
         const val MAX_LISTED = 40
         /** Scaletta e invitati attesi: qualche decina di righe. */
-        const val MAX_SETUP_TEXT = 4_000
+        const val MAX_SETUP_TEXT = 6_000
         private const val MAX_TRACKED_CLIENTS = 500
     }
 }

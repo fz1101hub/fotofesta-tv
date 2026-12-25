@@ -68,12 +68,18 @@ class FileBrowser(
                     // Esclude file nascosti, come i "._IMG.jpg" creati da macOS sui dischi esterni.
                     entry.name.startsWith(".") -> Unit
                     (matches(entry, BrowserKind.PHOTOS) || entry.extension.lowercase() in videoExtensions) && entry.isFile -> found += entry
+                    // Le copie delle feste passate non rientrano da sole nello slideshow (e nelle stampe):
+                    // per rivederle si sceglie proprio la loro cartella.
+                    entry.isDirectory && current != directory && isPartyCopy(entry) -> Unit
                     entry.isDirectory -> queue.addLast(entry)
                 }
             }
         }
         return found.sortedWith(compareBy(NaturalOrder) { it.name })
     }
+
+    /** Cartella di un giorno ("2026-12-31") dentro quella delle copie sulla chiavetta. */
+    private fun isPartyCopy(folder: File): Boolean = folder.parentFile?.name == PARTY_COPIES && DAY.matches(folder.name)
 
     private fun matches(file: File, kind: BrowserKind): Boolean {
         val extension = file.extension.lowercase()
@@ -84,6 +90,10 @@ class FileBrowser(
     }
 
     companion object {
+        /** Cartella creata sulla chiavetta per le copie delle foto della festa. */
+        const val PARTY_COPIES = "FotoFesta"
+        private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
+
         /** Formati audio che il lettore di Android riproduce su tutte le versioni supportate. */
         val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "mid", "midi", "amr", "3gp")
 

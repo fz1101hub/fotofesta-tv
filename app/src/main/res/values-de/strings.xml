@@ -1223,4 +1223,9 @@
 
     <!-- Ondata 12: canale TV -->
     <string name="tv_channel_description">Die Partyfotos als Fernsehkanal.</string>
+    <string name="startup_error_title">FotoFesta wurde durch einen Fehler beendet</string>
+    <string name="startup_error_body">Die App wurde beim Öffnen beendet. Fotografiere diesen Bildschirm und schick das Foto an den Support: Es zeigt, was behoben werden muss. Die App versucht es in ein paar Sekunden von selbst noch einmal.</string>
+    <string name="startup_error_retry">Erneut versuchen</string>
+    <string name="message_tts_unavailable">Auf diesem Fernseher ist keine Stimme installiert: Durchsagen werden angezeigt, aber nicht vorgelesen.</string>
+    <string name="message_hotspot_stopped">Das eigene WLAN des Fernsehers wurde vom System abgeschaltet: Telefone brauchen das Heimnetz.</string>
 </resources>

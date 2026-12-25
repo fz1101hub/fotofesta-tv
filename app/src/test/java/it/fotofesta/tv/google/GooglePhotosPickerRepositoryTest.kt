@@ -46,6 +46,19 @@ class GooglePhotosPickerRepositoryTest {
     }
 
     @Test
+    fun `a moment without network does not lose the selection`() = runTest {
+        server.enqueue("POST", "/v1/sessions", json("""{"id":"s1","pickerUri":"https://photos.google.com/picker/s1","pollingConfig":{"pollInterval":"1s","timeoutIn":"1800s"}}"""))
+        val down = okhttp3.mockwebserver.MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+        server.enqueue(
+            "GET", "/v1/sessions/s1",
+            down, down,
+            json("""{"id":"s1","pickerUri":"https://photos.google.com/picker/s1","mediaItemsSet":true}"""),
+        )
+        val picker = repository()
+        assertTrue(picker.awaitSelection({ "tok" }, picker.createSession("tok")).mediaItemsSet)
+    }
+
+    @Test
     fun `media list follows pages, encodes tokens and marks photos`() = runTest {
         server.enqueue(
             "GET", "/v1/mediaItems",

@@ -71,10 +71,13 @@ class MdnsName(private val context: Context, private val name: String) {
             }
             val query = buffer.copyOf(packet.length)
             val unicast = MdnsPackets.asksFor(query, name) ?: continue
-            val answer = MdnsPackets.answer(name, address.address)
+            // Chi domanda da una porta diversa da 5353 (come Android) non ascolta il gruppo: vuole la
+            // risposta diretta, con lo stesso numero e la domanda ripetuta (RFC 6762, 6.7).
+            val simple = packet.port != MDNS_PORT
+            val answer = if (simple) MdnsPackets.simpleAnswer(name, address.address, query) else MdnsPackets.answer(name, address.address)
             runCatching {
                 // Con la domanda "QU" si risponde direttamente a chi l'ha fatta.
-                val target = if (unicast) packet.socketAddress else InetSocketAddress(group, MDNS_PORT)
+                val target = if (unicast || simple) packet.socketAddress else InetSocketAddress(group, MDNS_PORT)
                 socket.send(DatagramPacket(answer, answer.size, target))
             }
         }
@@ -93,6 +96,7 @@ object MdnsPackets {
     private const val TYPE_ANY = 255
     private const val CLASS_IN = 1
     private const val TTL_SECONDS = 120
+    private const val SIMPLE_TTL_SECONDS = 10
 
     /**
      * Se il pacchetto è una domanda per [name] (A o ANY, classe IN), dice se chiede una risposta
@@ -131,6 +135,28 @@ object MdnsPackets {
         u16(TYPE_A)
         u16(0x8000 or CLASS_IN) // "cache flush": questo nome è solo nostro
         u16(TTL_SECONDS shr 16); u16(TTL_SECONDS and 0xFFFF)
+        u16(4)
+        out.write(ipv4, 0, 4)
+        return out.toByteArray()
+    }
+
+    /** Risposta per chi parla DNS semplice: numero e domanda di [query] ripetuti, niente "cache flush", durata breve. */
+    fun simpleAnswer(name: String, ipv4: ByteArray, query: ByteArray): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun u16(value: Int) { out.write(value shr 8 and 0xFF); out.write(value and 0xFF) }
+        fun name() {
+            name.split('.').forEach { label ->
+                val bytes = label.toByteArray(Charsets.UTF_8)
+                out.write(bytes.size)
+                out.write(bytes)
+            }
+            out.write(0)
+        }
+        out.write(query, 0, 2)
+        u16(0x8400); u16(1); u16(1); u16(0); u16(0)
+        name(); u16(TYPE_A); u16(CLASS_IN)
+        name(); u16(TYPE_A); u16(CLASS_IN)
+        u16(0); u16(SIMPLE_TTL_SECONDS)
         u16(4)
         out.write(ipv4, 0, 4)
         return out.toByteArray()

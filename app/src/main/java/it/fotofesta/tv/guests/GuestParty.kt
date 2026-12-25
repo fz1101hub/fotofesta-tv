@@ -15,6 +15,7 @@ import it.fotofesta.tv.data.SettingsRepository
 import it.fotofesta.tv.media.BackgroundMusicPlayer
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.GuestProblem
+import it.fotofesta.tv.model.PhotoLimit
 import it.fotofesta.tv.network.MdnsName
 import it.fotofesta.tv.network.PartyBeacon
 import it.fotofesta.tv.tv.DlnaRenderer
@@ -108,13 +109,22 @@ class GuestParty(
     /** "festa.local" nella rete locale, per chi scrive l'indirizzo a mano. */
     private val localName = MdnsName(context, GuestUploadServer.LOCAL_NAME)
 
+    /** Quando è iniziata la festa in corso (orologio della TV); 0 se non si sa. */
+    fun startedAtMillis(): Long = prefs.getLong(KEY_STARTED_AT, 0L)
+
     /** Ultima volta che un telefono ha letto lo stato della festa (orologio del server), per la prova della rete. */
     fun lastGuestContact(): Long = server?.lastGuestContact ?: 0L
 
     /** Annuncio della festa per gli schermi aggiuntivi delle altre stanze. */
     private val beacon = PartyBeacon(context)
-    /** Ogni foto salvata, dai thread del server: serve alla copia di sicurezza nella galleria. */
+    /**
+     * Copie e stampe di una foto, chiamato una volta sola per foto quando si può mostrare: approvata,
+     * e con il rullino usa e getta solo dopo lo sviluppo. Sempre dal thread delle copie, una alla volta.
+     */
     @Volatile var onPhotoSaved: ((bytes: ByteArray, sender: String?) -> Unit)? = null
+    private val copier = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "guest-copies").apply { isDaemon = true } }
+    /** Foto già passate a [onPhotoSaved] (o da non passare mai); usato solo dal thread `worker`. */
+    private val copied = HashSet<String>()
     /** Silent disco accesa: il brano che sta suonando la TV (a volume zero), letto dai thread del server. */
     @Volatile var discoSource: (() -> BackgroundMusicPlayer.NowPlaying?)? = null
     /** Nome, logo, scaletta e sponsor della festa, preparati dalla regia. */
@@ -128,6 +138,16 @@ class GuestParty(
 
     /** Indirizzo fisso: la stessa chiave a ogni festa, per QR stampati e adesivi NFC. */
     @Volatile var fixedAddress = false
+        set(value) {
+            field = value
+            // Acceso a festa iniziata: il QR già sullo schermo (e magari già stampato) è quello che resta.
+            if (value) worker.execute {
+                val current = prefs.getString(KEY_SECRET, null)
+                if (_state.value.active && current != null && !prefs.contains(KEY_FIXED_SECRET)) {
+                    prefs.edit().putString(KEY_FIXED_SECRET, current).apply()
+                }
+            }
+        }
 
     /** Gli invitati possono scaricare le foto approvate (impostazione della festa). */
     @Volatile var albumEnabled = true
@@ -137,6 +157,17 @@ class GuestParty(
     @Volatile var phoneWall: PhoneWall? = null
     private var hubSave: ScheduledFuture<*>? = null
     private val hubFile get() = java.io.File(context.noBackupFilesDir, HUB_FILE)
+
+    /**
+     * Foto degli invitati che si possono mostrare: approvate e, con il rullino usa e getta, solo dopo
+     * lo sviluppo. Vale per tutti gli schermi: TV, parete, album, salvaschermo, canale, muro di telefoni.
+     */
+    fun visiblePhotos(): List<GuestPhotoStore.Photo> =
+        if (hub?.isDeveloped() == false) emptyList() else store.photos.value.filter { it.approved }
+
+    /** Video degli invitati che si possono mostrare: anche loro aspettano lo sviluppo del rullino. */
+    fun visibleVideos(): List<GuestVideoStore.Video> =
+        if (hub?.isDeveloped() == false) emptyList() else videos.videos.value
 
     private val template by lazy {
         context.assets.open("guest/index.html").use { it.readBytes().toString(Charsets.UTF_8) }
@@ -152,7 +183,7 @@ class GuestParty(
         override fun wallPage(): String = wall
 
         override fun wallState(): String {
-            val approved = store.photos.value.filter { it.approved }.sortedByDescending { it.receivedAtMillis }
+            val approved = visiblePhotos().sortedByDescending { it.receivedAtMillis }
             val title = runCatching { context.getString(SettingsRepository(context).load().template.titleRes) }.getOrDefault("")
             return buildString {
                 append("""{"title":""").append(GuestUploadServer.jsonString(title))
@@ -175,7 +206,7 @@ class GuestParty(
         }
 
         override fun wallPhoto(id: String): ByteArray? =
-            id.takeIf { wanted -> store.photos.value.any { it.id == wanted && it.approved } }?.let(store::read)
+            id.takeIf { wanted -> visiblePhotos().any { it.id == wanted } }?.let(store::read)
 
         override fun discoJson(): String {
             val source = discoSource ?: return "null"
@@ -213,7 +244,7 @@ class GuestParty(
 
         override fun album(): List<ZipStream.Entry>? {
             if (!albumEnabled) return null
-            val approved = store.photos.value.filter { it.approved }.take(ZipStream.MAX_ENTRIES)
+            val approved = visiblePhotos().take(ZipStream.MAX_ENTRIES)
             var total = 0L
             return approved.mapIndexedNotNull { index, photo ->
                 if (total + photo.sizeBytes > ZipStream.MAX_BYTES) return@mapIndexedNotNull null
@@ -224,7 +255,7 @@ class GuestParty(
                 val name = String.format(java.util.Locale.ROOT, "FotoFesta-%03d", index + 1) +
                     (photo.sender?.let { "-" + it.filter { char -> char.isLetterOrDigit() }.take(20) } ?: "") + ".jpg"
                 ZipStream.Entry(name, photo.sizeBytes.toLong(), crc) { store.read(photo.id)?.inputStream() }
-            } + videos.videos.value.mapIndexedNotNull { index, video ->
+            } + visibleVideos().mapIndexedNotNull { index, video ->
                 if (total + video.sizeBytes > ZipStream.MAX_BYTES) return@mapIndexedNotNull null
                 val crc = crcs[video.id] ?: runCatching { video.file.inputStream().use(ZipStream::crcOf) }.getOrNull()
                     ?.also { crcs[video.id] = it } ?: return@mapIndexedNotNull null
@@ -265,6 +296,11 @@ class GuestParty(
 
     /** All'avvio del processo: riprende la festa interrotta da poco, altrimenti cancella le foto rimaste. */
     fun initialize() = worker.execute {
+        // Le regole servono prima di riprendere la festa, e anche quando l'interfaccia non si apre
+        // (salvaschermo, canale TV): senza, un rullino ancora da sviluppare risulterebbe già in mostra.
+        val settings = SettingsRepository(context).load()
+        hub?.setPhotoRules(PartyHub.PhotoRules(settings.photoLimit.perGuest, settings.photoLimit == PhotoLimit.DISPOSABLE))
+        store.durable = settings.resumeParty && !settings.noTraces
         val wifi = loadWifi()
         _state.update { it.copy(wifi = wifi) }
         if (!_state.value.active) {
@@ -280,6 +316,8 @@ class GuestParty(
             } else {
                 // Dediche, nomi, reazioni e scatti del rullino della festa interrotta.
                 runCatching { hubFile.readText() }.getOrNull()?.let { hub?.restore(it) }
+                // Le copie delle foto già in mostra sono state fatte prima dell'interruzione.
+                visiblePhotos().mapTo(copied) { it.id }
             }
         }
         _ready.value = true
@@ -307,6 +345,7 @@ class GuestParty(
         _state.update { it.copy(approval = enabled) }
         // Senza approvazione le foto in attesa non avrebbero più modo di comparire.
         if (!enabled) store.photos.value.filterNot { it.approved }.forEach { store.approve(it.id) }
+        copyVisible()
     }
 
     fun setQrInSlideshow(enabled: Boolean) = worker.execute {
@@ -331,24 +370,54 @@ class GuestParty(
     fun saveHubSoon() = worker.execute {
         val party = hub ?: return@execute
         if (!_state.value.active || hubSave?.isDone == false) return@execute
+        // Senza "Riprendi la festa", o con la festa senza tracce, su disco non resta niente.
+        if (!store.durable) {
+            hubFile.delete()
+            return@execute
+        }
         hubSave = worker.schedule(Runnable {
-            if (_state.value.active) runCatching { hubFile.writeText(party.snapshot()) }
+            if (_state.value.active && store.durable) runCatching { hubFile.writeText(party.snapshot()) }
         }, HUB_SAVE_DELAY_SECONDS, TimeUnit.SECONDS)
     }
 
     /** Foto di un telefono simulato durante la prova generale. */
     fun addRehearsalPhoto(bytes: ByteArray, sender: String) = worker.execute {
-        if (_state.value.active) store.add(bytes, sender, approved = !_state.value.approval)
+        if (!_state.value.active) return@execute
+        // Le foto della prova non si copiano e non si stampano.
+        val added = store.add(bytes, sender, approved = !_state.value.approval)
+        if (added is GuestPhotoStore.AddResult.Added) copied += added.photo.id
     }
 
     /**
      * Foto arrivata senza la pagina della festa: dallo schermo DLNA o dalla telecamera del vecchio
      * telefono. Vale come le altre (approvazione, copie di sicurezza) ma non conta nei limiti a testa.
+     * Il file originale si riduce e si ripulisce qui, sul thread di chi chiama (mai quello principale).
+     * Falso se la festa non è in corso o la foto non si legge.
      */
-    fun addPhoto(bytes: ByteArray, sender: String?) = worker.execute {
-        if (!_state.value.active || !isDisplayable(bytes)) return@execute
-        if (store.add(bytes, sender, approved = !_state.value.approval) is GuestPhotoStore.AddResult.Added) {
-            onPhotoSaved?.invoke(bytes, sender)
+    fun addPhoto(bytes: ByteArray, sender: String?): Boolean {
+        if (!_state.value.active) return false
+        val ready = CameraPhoto.prepare(bytes, screenSide()) ?: return false
+        worker.execute {
+            if (!_state.value.active) return@execute
+            store.add(ready, sender, approved = !_state.value.approval)
+            copyVisible()
+        }
+        return true
+    }
+
+    /** Il rullino è stato sviluppato (o la regola è cambiata): le foto tenute da parte ora si copiano. */
+    fun onDeveloped() = worker.execute { copyVisible() }
+
+    /** Passa a [onPhotoSaved] le foto diventate visibili e non ancora copiate. */
+    private fun copyVisible() {
+        visiblePhotos().filter { copied.add(it.id) }.forEach { photo ->
+            // Chi copia legge la foto solo al suo turno: allo sviluppo del rullino arrivano tutte insieme.
+            val save = onPhotoSaved ?: return@forEach
+            copier.execute {
+                store.read(photo.id)?.let { bytes ->
+                    runCatching { save(bytes, photo.sender) }.onFailure { Log.w(TAG, "Copia della foto non riuscita", it) }
+                }
+            }
         }
     }
 
@@ -365,9 +434,15 @@ class GuestParty(
         syncDlna()
     }
 
-    fun approve(id: String) = worker.execute { store.approve(id) }
+    fun approve(id: String) = worker.execute {
+        store.approve(id)
+        copyVisible()
+    }
 
-    fun approveAll() = worker.execute { store.photos.value.filterNot { it.approved }.forEach { store.approve(it.id) } }
+    fun approveAll() = worker.execute {
+        store.photos.value.filterNot { it.approved }.forEach { store.approve(it.id) }
+        copyVisible()
+    }
 
     fun reject(id: String) = worker.execute { store.remove(id) }
 
@@ -389,17 +464,23 @@ class GuestParty(
 
     private fun endParty() {
         stopServing()
+        _state.update { it.copy(active = false, url = null, problem = null) }
+        // Le copie ancora in coda (chiavetta, NAS, galleria) finiscono prima che le foto si cancellino.
+        runCatching { copier.submit {}.get(COPY_WAIT_SECONDS, TimeUnit.SECONDS) }
         store.clear()
         videos.clear()
         crcs.clear()
+        copied.clear()
         hub?.clear()
         play?.clear()
+        // Nomi e punti dei quiz sono di questa festa: la prossima riparte da zero.
+        phoneGame?.stop()
+        phoneGame?.resetScores()
         host?.reset()
         hubSave?.cancel(false)
         hubSave = null
         hubFile.delete()
         prefs.edit().putBoolean(KEY_ACTIVE, false).remove(KEY_SECRET).remove(KEY_STARTED_AT).remove(KEY_JOIN_CODE).apply()
-        _state.update { it.copy(active = false, url = null, problem = null) }
     }
 
     /** Avvia il server sull'indirizzo attuale della TV, o lo sposta se la rete è cambiata. */
@@ -575,8 +656,7 @@ class GuestParty(
             GuestPhotoStore.AddResult.Full -> GuestUploadServer.Upload(GuestUploadServer.UploadResult.FULL)
             GuestPhotoStore.AddResult.TooManyPending -> GuestUploadServer.Upload(GuestUploadServer.UploadResult.TOO_MANY_PENDING)
         }
-        if (upload.photoId == null) hub?.returnPhoto(player)
-        else onPhotoSaved?.invoke(bytes, sender)
+        if (upload.photoId == null) hub?.returnPhoto(player) else worker.execute { copyVisible() }
         return upload
     }
 
@@ -623,6 +703,12 @@ class GuestParty(
         val width = options.outWidth
         val height = options.outHeight
         return width in 1..MAX_IMAGE_SIDE && height in 1..MAX_IMAGE_SIDE && width.toLong() * height <= MAX_IMAGE_PIXELS
+    }
+
+    /** Lato lungo utile per lo schermo, con il margine per lo zoom lento. */
+    private fun screenSide(): Int {
+        val metrics = context.resources.displayMetrics
+        return (max(metrics.widthPixels, metrics.heightPixels).coerceIn(1280, 3840) * ZOOM_MARGIN).roundToInt()
     }
 
     /** Pagina per i telefoni con la misura dello schermo e le impostazioni attuali. */
@@ -701,6 +787,8 @@ class GuestParty(
         const val KEY_WIFI_PASSWORD = "wifi_password"
         const val HUB_FILE = "party_activities.json"
         const val HUB_SAVE_DELAY_SECONDS = 2L
+        /** A fine festa si aspettano le copie in coda, ma non all'infinito (NAS spento a metà). */
+        const val COPY_WAIT_SECONDS = 30L
         /** La parete mostra le ultime 40 foto e 6 dediche. */
         const val WALL_PHOTOS = 40
         const val WALL_MESSAGES = 6

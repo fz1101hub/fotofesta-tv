@@ -67,6 +67,7 @@ class GuestUploadServer(
     private val headerDeadlineMillis: Long = HEADER_DEADLINE_MS,
     private val bodyDeadlineMillis: Long = BODY_DEADLINE_MS,
     private val maxUploadsPerMinute: Int = MAX_UPLOADS_PER_MINUTE,
+    private val writeStallMillis: Long = WRITE_STALL_MS,
     private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     enum class UploadResult { SHOWN, PENDING, FULL, TOO_MANY_PENDING, UNSUPPORTED, LIMIT, QUIET }
@@ -83,6 +84,8 @@ class GuestUploadServer(
     @Volatile private var localName: String = ""
     private val joinAttempts = mutableMapOf<InetAddress, ArrayDeque<Long>>()
     private var joinFailures = 0
+    /** Indirizzi che hanno sbagliato codice: durante la pausa aspettano solo loro, non tutti gli invitati. */
+    private val joinOffenders = mutableSetOf<InetAddress>()
     private var joinLockedUntil = 0L
 
     /** Ultima volta (orologio di [nowMillis]) che un telefono ha letto lo stato della festa: per la prova della rete. */
@@ -93,6 +96,14 @@ class GuestUploadServer(
     private val recentActions = mutableMapOf<InetAddress, ArrayDeque<Long>>()
     private val inFlight = Semaphore(MAX_IN_FLIGHT_BYTES)
     private val videoSlots = Semaphore(MAX_VIDEO_UPLOADS)
+    /** Album scaricati insieme: un archivio dura minuti e non deve togliere il posto alle foto in arrivo. */
+    private val albumSlots = Semaphore(MAX_ALBUM_DOWNLOADS)
+    /** Invii rifiutati di cui si legge comunque il resto, perché il telefono riceva la spiegazione. */
+    private val drainSlots = Semaphore(MAX_LONG_DRAINS)
+    private val recentTexts = mutableMapOf<InetAddress, ArrayDeque<Long>>()
+    /** Risposte in corso e ultimo pezzo consegnato: un telefono sparito a metà non tiene il posto. */
+    private val writing = java.util.concurrent.ConcurrentHashMap<Socket, Long>()
+    private var watchdog: Thread? = null
     // Invii già ricevuti, per non salvare due volte una foto se il telefono ripete l'invio.
     private val handledUploads = object : LinkedHashMap<String, Response>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Response>?) = size > 200
@@ -127,6 +138,10 @@ class GuestUploadServer(
             isDaemon = true
             start()
         }
+        watchdog = Thread(::watchWrites, "guest-upload-watchdog").apply {
+            isDaemon = true
+            start()
+        }
         return port
     }
 
@@ -142,6 +157,8 @@ class GuestUploadServer(
             serverSocket = null
             pool = executor
             executor = null
+            watchdog?.interrupt()
+            watchdog = null
             pool?.shutdownNow()
             // Le letture dei socket non si interrompono con interrupt(): si chiudono direttamente.
             synchronized(openSockets) {
@@ -150,6 +167,37 @@ class GuestUploadServer(
             }
         }
         pool?.awaitTermination(2, TimeUnit.SECONDS)
+    }
+
+    /** Le scritture dei socket non hanno un limite di tempo: chi non riceve più nulla viene scollegato. */
+    private fun watchWrites() {
+        try {
+            while (true) {
+                Thread.sleep((writeStallMillis / 4).coerceIn(50L, 5_000L))
+                val now = nowMillis()
+                writing.forEach { (socket, progress) -> if (now - progress > writeStallMillis) runCatching { socket.close() } }
+            }
+        } catch (_: InterruptedException) {
+            // Server fermato.
+        }
+    }
+
+    /** Scrive a pezzi, segnando ogni pezzo consegnato per [watchWrites]. */
+    private inner class WatchedOutput(private val socket: Socket, private val target: OutputStream) : OutputStream() {
+        override fun write(value: Int) = write(byteArrayOf(value.toByte()), 0, 1)
+
+        override fun write(buffer: ByteArray, offset: Int, count: Int) {
+            var at = offset
+            val end = offset + count
+            while (at < end) {
+                val size = minOf(WRITE_CHUNK, end - at)
+                target.write(buffer, at, size)
+                at += size
+                writing[socket] = nowMillis()
+            }
+        }
+
+        override fun flush() = target.flush()
     }
 
     private fun bind(address: InetAddress, preferredPort: Int): ServerSocket {
@@ -214,20 +262,39 @@ class GuestUploadServer(
                 socket.soTimeout = readTimeoutMillis
                 val startedAt = nowMillis()
                 val input = BufferedInputStream(socket.getInputStream())
+                var upload = false
                 val response = try {
                     val request = readRequest(input, deadline = startedAt + headerDeadlineMillis, now = nowMillis) ?: return
+                    upload = request.method == "POST" && (request.path == "/videos" || request.path == "/photos")
                     route(request, input, clientAddress, startedAt)
                 } catch (error: HttpError) {
                     Response.json(error.status, """{"error":"${error.code}"}""", error.headers)
                 }
-                val output = BufferedOutputStream(socket.getOutputStream())
-                write(output, response)
-                output.flush()
+                try {
+                    writing[socket] = nowMillis()
+                    val output = BufferedOutputStream(WatchedOutput(socket, socket.getOutputStream()))
+                    write(output, response)
+                    output.flush()
+                } finally {
+                    writing.remove(socket)
+                    response.done()
+                }
                 // Chiudere con dati ancora da leggere farebbe arrivare un reset al posto della risposta
                 // (ad esempio dopo un rifiuto per dimensione): si chiude prima l'invio e si scarta il resto.
                 socket.shutdownOutput()
                 socket.soTimeout = DRAIN_TIMEOUT_MS
-                drain(input, deadline = nowMillis() + DRAIN_TIMEOUT_MS, now = nowMillis)
+                // Un video rifiutato (limite, momento senza telefoni, posto finito) è ancora quasi tutto in
+                // viaggio: lo si lascia arrivare, altrimenti il telefono vede solo una rete caduta e riprova.
+                val refused = upload && response.status >= 400 && response.status !in setOf(401, 413, 421)
+                if (refused && drainSlots.tryAcquire()) {
+                    try {
+                        drain(input, MAX_VIDEO_BYTES, deadline = nowMillis() + LONG_DRAIN_MS, now = nowMillis)
+                    } finally {
+                        drainSlots.release()
+                    }
+                } else {
+                    drain(input, MAX_DRAIN_BYTES, deadline = nowMillis() + DRAIN_TIMEOUT_MS, now = nowMillis)
+                }
             }
         } catch (_: IOException) {
             // Connessione caduta o troppo lenta: non c'è nessuno a cui rispondere.
@@ -264,6 +331,7 @@ class GuestUploadServer(
                 val given = form["code"]?.filter(Char::isDigit).orEmpty()
                 if (!java.security.MessageDigest.isEqual(code.toByteArray(), given.toByteArray())) {
                     synchronized(joinAttempts) {
+                        if (joinOffenders.size < MAX_TRACKED_ADDRESSES) joinOffenders += clientAddress
                         joinFailures++
                         if (joinFailures >= MAX_JOIN_FAILURES) {
                             joinLockedUntil = nowMillis() + JOIN_LOCK_MS
@@ -297,13 +365,21 @@ class GuestUploadServer(
             "/party/album.zip" -> {
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
                 if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
-                val entries = extras?.album() ?: throw HttpError(404, "not_found")
-                if (entries.isEmpty()) throw HttpError(404, "empty")
-                Response.stream(
-                    200, "application/zip", ZipStream.length(entries),
-                    listOf("Content-Disposition" to "attachment; filename=\"FotoFesta.zip\""),
-                    request.method == "HEAD",
-                ) { output -> ZipStream.write(entries, output) }
+                val pages = extras ?: throw HttpError(404, "not_found")
+                if (!albumSlots.tryAcquire()) throw HttpError(503, "busy", listOf("Retry-After" to "20"))
+                var handedOver = false
+                try {
+                    val entries = pages.album() ?: throw HttpError(404, "not_found")
+                    if (entries.isEmpty()) throw HttpError(404, "empty")
+                    Response.stream(
+                        200, "application/zip", ZipStream.length(entries),
+                        listOf("Content-Disposition" to "attachment; filename=\"FotoFesta.zip\""),
+                        request.method == "HEAD",
+                        done = albumSlots::release,
+                    ) { output -> ZipStream.write(entries, output) }.also { handedOver = true }
+                } finally {
+                    if (!handedOver) albumSlots.release()
+                }
             }
             "/game" -> {
                 if (request.method != "GET") throw HttpError(405, "method")
@@ -477,7 +553,7 @@ class GuestUploadServer(
     /** Al massimo [JOIN_PER_MINUTE] codici al minuto per telefono; dopo molti errori in tutto, una pausa. */
     private fun allowJoin(address: InetAddress): Boolean = synchronized(joinAttempts) {
         val now = nowMillis()
-        if (now < joinLockedUntil) return false
+        if (now < joinLockedUntil && address in joinOffenders) return false
         val times = joinAttempts.getOrPut(address) { ArrayDeque() }
         while (times.isNotEmpty() && now - times.first() > 60_000) times.removeFirst()
         if (times.size >= JOIN_PER_MINUTE) return false
@@ -626,6 +702,8 @@ class GuestUploadServer(
         // Il limite per telefono di PartyHub si aggira cambiando identificativo: qui conta l'indirizzo.
         if (!allowAction(clientAddress)) throw HttpError(429, "rate", listOf("Retry-After" to "5"))
         val form = readSmallForm(request, body, startedAt, MAX_ACTION_BYTES)
+        // Come sopra, per ciò che resta scritto: un telefono solo non deve riempire il libro degli ospiti.
+        if (form["type"] in TEXT_ACTIONS && !allowText(clientAddress)) throw HttpError(429, "rate", listOf("Retry-After" to "30"))
         val (status, json) = when {
             form["type"] == "wall" -> when {
                 hub.quietLeftMillis() > 0 -> 423 to """{"error":"quiet"}"""
@@ -680,6 +758,16 @@ class GuestUploadServer(
         true
     }
 
+    /** Al massimo [MAX_TEXTS_PER_MINUTE] dediche e canzoni al minuto dallo stesso indirizzo. */
+    private fun allowText(address: InetAddress): Boolean = synchronized(recentTexts) {
+        val now = nowMillis()
+        val times = recentTexts.getOrPut(address) { ArrayDeque() }
+        while (times.isNotEmpty() && now - times.peekFirst()!! > 60_000) times.pollFirst()
+        if (times.size >= MAX_TEXTS_PER_MINUTE) return false
+        times.addLast(now)
+        true
+    }
+
     private fun keyMatches(candidate: String?): Boolean =
         candidate != null && MessageDigest.isEqual(candidate.toByteArray(), key.toByteArray())
 
@@ -710,10 +798,19 @@ class GuestUploadServer(
         /** Corpo scritto a pezzi (brani della silent disco), al posto di [body]. */
         val stream: ((OutputStream) -> Unit)? = null,
         val length: Long = body.size.toLong(),
+        /** Chiamato quando la risposta è partita, o la connessione è caduta. */
+        val done: () -> Unit = {},
     ) {
         companion object {
-            fun stream(status: Int, type: String, length: Long, headers: List<Pair<String, String>>, head: Boolean, write: (OutputStream) -> Unit) =
-                Response(status, type, ByteArray(0), headers, head, write, length)
+            fun stream(
+                status: Int,
+                type: String,
+                length: Long,
+                headers: List<Pair<String, String>>,
+                head: Boolean,
+                done: () -> Unit = {},
+                write: (OutputStream) -> Unit,
+            ) = Response(status, type, ByteArray(0), headers, head, write, length, done)
 
             fun json(status: Int, body: String, headers: List<Pair<String, String>> = emptyList()) =
                 Response(status, "application/json; charset=utf-8", body.toByteArray(Charsets.UTF_8), headers)
@@ -758,19 +855,26 @@ class GuestUploadServer(
         private const val MAX_IN_FLIGHT_BYTES = 24 * 1024 * 1024
         private const val IN_FLIGHT_WAIT_SECONDS = 10L
         private const val MAX_HEADER_BYTES = 16 * 1024
-        private const val MAX_DRAIN_BYTES = 256 * 1024
+        private const val MAX_DRAIN_BYTES = 256L * 1024
+        private const val LONG_DRAIN_MS = 45_000L
+        private const val MAX_LONG_DRAINS = 2
+        private const val MAX_ALBUM_DOWNLOADS = 2
+        /** Mezzo minuto senza che il telefono riceva un solo pezzo: la connessione è persa. */
+        const val WRITE_STALL_MS = 30_000L
+        private const val WRITE_CHUNK = 16 * 1024
+        private const val MAX_TRACKED_ADDRESSES = 500
         private const val DRAIN_TIMEOUT_MS = 1_000
         private const val WORKERS = 6
         private const val QUEUE_SIZE = 16
         private const val BACKLOG = 32
 
         private const val PAGE_POLICY = "default-src 'none'; script-src 'unsafe-inline'; " +
-            "style-src 'unsafe-inline'; img-src blob: data:; media-src 'self'; connect-src 'self'; " +
+            "style-src 'unsafe-inline'; font-src data:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; " +
             "form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
         /** Parete e ingresso mostrano immagini e QR serviti dalla TV stessa. */
         private const val MEDIA_PAGE_POLICY = "default-src 'none'; script-src 'unsafe-inline'; " +
-            "style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; " +
+            "style-src 'unsafe-inline'; font-src data:; img-src 'self' blob: data:; connect-src 'self'; " +
             "form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
         private const val RECEIPT_LENGTH = 22
@@ -848,9 +952,7 @@ document.getElementById("go").onclick=go;document.getElementById("c").onkeydown=
                 headers[name] = value
             }
             val path = target.substringBefore('?')
-            val query = target.substringAfter('?', "").split('&').filter(String::isNotEmpty).associate { pair ->
-                pair.substringBefore('=') to pair.substringAfter('=', "")
-            }
+            val query = parseForm(target.substringAfter('?', ""))
             return Request(parts[0], path, query, headers)
         }
 
@@ -879,12 +981,12 @@ document.getElementById("go").onclick=go;document.getElementById("c").onkeydown=
             return buffer.toString(Charsets.ISO_8859_1.name()).trimEnd()
         }
 
-        /** Scarta al massimo [MAX_DRAIN_BYTES] ed entro [deadline]: un client che manda un byte alla volta non tiene occupato il worker. */
-        private fun drain(input: InputStream, deadline: Long, now: () -> Long) {
-            val buffer = ByteArray(8 * 1024)
-            var total = 0
+        /** Scarta al massimo [limit] byte ed entro [deadline]: un client che manda un byte alla volta non tiene occupato il worker. */
+        private fun drain(input: InputStream, limit: Long, deadline: Long, now: () -> Long) {
+            val buffer = ByteArray(32 * 1024)
+            var total = 0L
             try {
-                while (total < MAX_DRAIN_BYTES && now() < deadline) {
+                while (total < limit && now() < deadline) {
                     val read = input.read(buffer)
                     if (read == -1) break
                     total += read
@@ -908,10 +1010,15 @@ document.getElementById("go").onclick=go;document.getElementById("c").onkeydown=
         /** Risposte dei telefoni: poche decine di byte, con margine per nomi lunghi. */
         private const val MAX_ANSWER_BYTES = 1_024
 
-        /** Reazioni e dediche: una dedica di 160 caratteri codificata occupa al massimo circa 1,5 kB. */
-        /** Basta per un disegno dei giochi (al massimo [PartyPlay.MAX_DRAWING_LENGTH] caratteri). */
-        private const val MAX_ACTION_BYTES = 24_576
+        /**
+         * Basta per un disegno dei giochi: al massimo [PartyPlay.MAX_DRAWING_LENGTH] caratteri, che nel
+         * modulo ne occupano fino a tre ciascuno (virgole e punti e virgola codificati).
+         */
+        private const val MAX_ACTION_BYTES = 64 * 1024
         private const val MAX_ACTIONS_PER_MINUTE = 150
+        /** Dediche e canzoni: più di quante ne scriva una persona, anche di fretta. */
+        const val MAX_TEXTS_PER_MINUTE = 20
+        private val TEXT_ACTIONS = setOf("message", "song")
 
         /** Campi di un modulo "a=1&b=2"; i valori malformati fanno rifiutare la richiesta. */
         internal fun parseForm(body: String): Map<String, String> = try {

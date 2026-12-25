@@ -16,9 +16,11 @@ import java.util.concurrent.TimeUnit
 class FtpServerTest {
     private val received = CopyOnWriteArrayList<Pair<String, ByteArray>>()
     private val arrived = CountDownLatch(1)
+    @Volatile private var accepted = true
     private val server = FtpServer("fotofesta", { "123456" }, { name, bytes ->
         received += name to bytes
         arrived.countDown()
+        accepted
     }, port = 0, maxFileBytes = 1_000, allowLoopback = true).apply { start() }
 
     @After
@@ -104,5 +106,34 @@ class FtpServerTest {
         client.send("PASS 123456")
         assertTrue(client.send("PORT 10,0,0,9,20,20").startsWith("504"))
         assertTrue(client.send("PORT 127,0,0,1,20,20").startsWith("200"))
+    }
+
+    @Test
+    fun `an endless command line closes the connection`() {
+        val client = Client(server.localPort)
+        client.read()
+        val out = client.socket.getOutputStream()
+        val ended = runCatching {
+            // Senza un limite la riga crescerebbe fino a esaurire la memoria della TV.
+            repeat(200) { out.write(ByteArray(4_096) { 'A'.code.toByte() }) }
+            client.socket.getInputStream().read()
+        }
+        assertTrue(ended.isFailure || ended.getOrNull() == -1)
+        assertTrue(Client(server.localPort).read().startsWith("220"))
+    }
+
+    @Test
+    fun `the camera is told when the file is not a photo`() {
+        accepted = false
+        val client = Client(server.localPort)
+        client.read()
+        client.send("USER fotofesta")
+        client.send("PASS 123456")
+        val port = client.send("EPSV").substringAfter("|||").substringBefore('|').toInt()
+        val data = Socket(InetAddress.getLoopbackAddress(), port)
+        assertTrue(client.send("STOR NOTE.JPG").startsWith("150"))
+        data.getOutputStream().write("testo".toByteArray())
+        data.close()
+        assertTrue(client.read().startsWith("550"))
     }
 }

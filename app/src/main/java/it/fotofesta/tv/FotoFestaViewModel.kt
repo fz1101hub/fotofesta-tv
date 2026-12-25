@@ -26,6 +26,7 @@ import it.fotofesta.tv.google.HttpStatusException
 import it.fotofesta.tv.guests.GuestParty
 import it.fotofesta.tv.guests.GuestPhotoStore
 import it.fotofesta.tv.guests.GuestVideoStore
+import it.fotofesta.tv.guests.NightlyReset
 import it.fotofesta.tv.guests.HostRemote
 import it.fotofesta.tv.guests.PartyCommand
 import it.fotofesta.tv.guests.PartyHub
@@ -150,7 +151,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         onStatus = { name -> _state.update { it.copy(devices = it.devices.copy(usbCamera = name)) } },
     )
     /** Foto stampate da sole in questa festa: oltre [MAX_AUTO_PRINTS] ci si ferma (carta e inchiostro). */
-    private var autoPrinted = 0
+    @Volatile private var autoPrinted = 0
+    /** Interfaccia sullo schermo: fuori dall'app niente server FTP, fotocamera USB e cartella a caldo. */
+    private var foreground = true
     /** Nomi dei computer con cartelle condivise trovati in rete, per mostrarli al posto dell'indirizzo. */
     private val smbNames = java.util.concurrent.ConcurrentHashMap<String, String>()
     private var smbJob: Job? = null
@@ -187,7 +190,6 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     /** Il chiosco ha confermato l'uscita dall'app con il PIN. */
     val exitRequests = _exitRequests.asSharedFlow()
     private val announcedSlots = mutableSetOf<String>()
-    private var lastResetDay = -1
     private var autoPartyChecked = false
     private var lastSpokenSerial = -1L
     private var tts: android.speech.tts.TextToSpeech? = null
@@ -305,6 +307,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 GuestChange(party, photos, ready, videos)
             }.collect { change -> onGuestsChanged(change.party, change.photos, change.ready, change.videos) }
         }
+        services.screen = this
         partyHub.onChange = ::refreshParty
         viewModelScope.launch {
             while (true) {
@@ -348,7 +351,16 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             while (true) {
                 delay(HOT_FOLDER_MS)
-                if (_state.value.settings.hotFolder && usbJob?.isActive != true) runCatching { rescanHotFolder() }
+                if (foreground && _state.value.settings.hotFolder && usbJob?.isActive != true) {
+                    try {
+                        rescanHotFolder()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        // Chiavetta staccata o NAS spento: si riprova al giro dopo.
+                        Log.d(TAG, "Cartella a caldo non leggibile", failure)
+                    }
+                }
             }
         }
         // Le luci seguono la foto sullo schermo durante lo slideshow.
@@ -411,7 +423,10 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         party.announcement?.let { viewModelScope.launch { speakAnnouncement(it) } }
         guests.saveHubSoon()
         // Il rullino appena sviluppato (o la regola cambiata) cambia le foto in mostra.
-        if (wasUndeveloped != !developed) viewModelScope.launch { applyCollection(restart = false) }
+        if (wasUndeveloped != !developed) {
+            guests.onDeveloped()
+            viewModelScope.launch { applyCollection(restart = false) }
+        }
     }
 
     /** Regole delle foto degli invitati, ripresa della festa e copia nella galleria. */
@@ -419,6 +434,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val settings = _state.value.settings
         partyHub.setPhotoRules(PartyHub.PhotoRules(settings.photoLimit.perGuest, settings.photoLimit == PhotoLimit.DISPOSABLE))
         guests.store.durable = settings.resumeParty && !settings.noTraces
+        guests.saveHubSoon()
         val gallery = settings.backupCopy && !settings.noTraces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         // "Festa senza tracce" vale anche per la chiavetta.
         val usb = settingsRepository.loadUsbBackup()?.first?.takeIf { !settings.noTraces }?.let(Uri::parse)
@@ -427,14 +443,13 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val printer = settingsRepository.loadPrinter()?.takeIf { settings.autoPrint && !settings.noTraces }
         val receipt = settingsRepository.loadReceiptPrinter()?.takeIf { settings.autoReceipt && !settings.noTraces }
         guests.onPhotoSaved = if (gallery || usb != null || nas != null || printer != null || receipt != null) {
+            // Sul thread delle copie della festa, una foto alla volta.
             { bytes, sender ->
-                viewModelScope.launch(Dispatchers.IO) {
-                    if (gallery && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) backupPhoto(bytes, sender)
-                    if (usb != null) usbBackupPhoto(usb, bytes, sender)
-                    if (nas != null) nasCopyPhoto(nas, bytes, sender)
-                    if (printer != null) autoPrintPhoto(printer, bytes, sender)
-                    if (receipt != null) printReceipt(receipt.first, receipt.second, bytes, sender)
-                }
+                if (gallery && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) backupPhoto(bytes, sender)
+                if (usb != null) usbBackupPhoto(usb, bytes, sender)
+                if (nas != null) nasCopyPhoto(nas, bytes, sender)
+                if (printer != null) autoPrintPhoto(printer, bytes, sender)
+                if (receipt != null) printReceipt(receipt.first, receipt.second, bytes, sender)
             }
         } else {
             null
@@ -481,8 +496,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     private fun syncHardware() {
         val settings = _state.value.settings
         val active = _state.value.guests.active
+        val listening = active && foreground
         hardware.lights = if (settings.partyLights) settingsRepository.loadLights() else emptyList()
-        val wantFtp = settings.ftpServer && active
+        val wantFtp = settings.ftpServer && listening
         if (wantFtp && ftp == null) {
             val server = FtpServer(FTP_USER, settingsRepository::ftpPassword, { _, bytes ->
                 guests.addPhoto(bytes, context.getString(R.string.devices_camera_sender))
@@ -495,7 +511,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             ftp?.stop()
             ftp = null
         }
-        if (settings.usbCamera && active) usbCamera.start() else usbCamera.stop()
+        if (settings.usbCamera && listening) usbCamera.start() else usbCamera.stop()
         if (!active) autoPrinted = 0
         val address = _state.value.guests.url?.let { Uri.parse(it).host }
         _state.update {
@@ -511,6 +527,15 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 ),
             )
         }
+    }
+
+    /** L'app è passata in primo piano o ne è uscita. */
+    fun setForeground(value: Boolean) {
+        if (foreground == value) return
+        foreground = value
+        syncHardware()
+        // Al ritorno sullo schermo l'ora dell'azzeramento notturno può essere già passata.
+        if (value) tickClock()
     }
 
     fun openDevices() = navigate(Destination.DEVICES)
@@ -612,22 +637,35 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** Rilegge la cartella in uso: le foto nuove entrano nella raccolta e passano davanti. */
     private suspend fun rescanHotFolder() {
-        val scanned = when (settingsRepository.loadLastSource()) {
+        val source = settingsRepository.loadLastSource()
+        val usbFolder = settingsRepository.loadUsbFolder()
+        val smbFolder = settingsRepository.loadSmbFolder()
+        val scanned = when (source) {
             "USB" -> {
-                val path = settingsRepository.loadUsbFolder() ?: return
+                val path = usbFolder ?: return
                 withContext(Dispatchers.IO) {
                     val directory = File(path)
                     if (!directory.isDirectory) null else fileBrowser.scanPhotos(directory).map { it.toUsbPhotoItem() }
                 }
             }
             "SMB" -> {
-                val folder = settingsRepository.loadSmbFolder() ?: return
+                val folder = smbFolder ?: return
                 if (!knownSmbLogin(folder.location)) return
                 withContext(Dispatchers.IO) { smbShares.scanPhotos(folder.location) }
             }
             else -> null
         } ?: return
         if (scanned.isEmpty()) return
+        // La lettura può durare: se intanto è stata scelta un'altra raccolta, vale quella.
+        if (usbJob?.isActive == true || settingsRepository.loadLastSource() != source ||
+            settingsRepository.loadUsbFolder() != usbFolder || settingsRepository.loadSmbFolder() != smbFolder
+        ) return
+        // All'avvio la cartella era vuota o scollegata e si vedevano le foto demo: ora è lei la raccolta.
+        if (baseIsDemo) {
+            if (source == "USB") showPhotos(scanned, quantityString(R.plurals.source_usb, scanned.size), SourceType.USB, usbFolderTitle(usbFolder!!))
+            else showPhotos(scanned, quantityString(R.plurals.source_network, scanned.size), SourceType.NETWORK, smbFolder!!.title)
+            return
+        }
         val known = basePhotos.mapTo(HashSet()) { it.id }
         val added = scanned.filter { it.id !in known }
         if (added.isEmpty() && scanned.size == basePhotos.size) return
@@ -881,6 +919,11 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 showMessage(context.getString(R.string.message_hotspot_on, network.ssid))
             },
             failed = { showMessage(context.getString(R.string.message_hotspot_failed)) },
+            stopped = {
+                // Spenta dal sistema: il QR della Wi‑Fi non deve più mostrare una rete che non c'è.
+                guests.useHotspot(null, null)
+                showMessage(context.getString(R.string.message_hotspot_stopped))
+            },
         )
     }
 
@@ -900,8 +943,10 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     /** Foto scattata dalla telecamera del vecchio telefono: entra nella festa come le altre. */
     fun addCameraPhoto(bytes: ByteArray) {
         if (!_state.value.guests.active) return
-        guests.addPhoto(bytes, context.getString(R.string.camera_sender))
-        showMessage(context.getString(R.string.message_camera_photo))
+        viewModelScope.launch {
+            val added = withContext(Dispatchers.IO) { guests.addPhoto(bytes, context.getString(R.string.camera_sender)) }
+            showMessage(context.getString(if (added) R.string.message_camera_photo else R.string.error_generic))
+        }
     }
 
     /** Scorciatoie del canale nella Home della TV e avvio automatico all'accensione. */
@@ -999,6 +1044,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 step++
                 delay(kotlin.random.Random.nextLong(2_000, 4_500))
             }
+            // Da qui la prova è finita: chiuderla non deve annullare questo stesso lavoro.
+            rehearsalJob = null
             if (_state.value.guests.active) endGuestParty()
             showMessage(context.getString(R.string.message_rehearsal_done))
         }
@@ -1147,7 +1194,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** Manda ai telefoni in fila una foto degli invitati, diversa da quella di prima se ce n'è un'altra. */
     fun showPhoneWall() {
-        val ids = guestPhotos.filterNot { it.video }.mapNotNull { it.guestPhotoId }
+        val ids = guests.visiblePhotos().map { it.id }
         if (ids.isEmpty()) {
             showMessage(context.getString(R.string.message_phone_wall_no_photos))
             return
@@ -1499,20 +1546,19 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val hour = calendar.get(java.util.Calendar.HOUR_OF_DAY)
         val minute = hour * 60 + calendar.get(java.util.Calendar.MINUTE)
         val day = calendar.get(java.util.Calendar.YEAR) * 1000 + calendar.get(java.util.Calendar.DAY_OF_YEAR)
+        val reset = _state.value.settings.nightlyReset
+        // Prima della ripresa della festa interrotta non si sa ancora se ce n'è una da chiudere.
+        if (reset >= 0 && guests.ready.value && _state.value.guests.active && NightlyReset.due(calendar.timeInMillis, guests.startedAtMillis(), reset)) {
+            endGuestParty()
+            if (_state.value.settings.alwaysParty) viewModelScope.launch {
+                delay(3_000)
+                startGuestParty()
+            }
+            return
+        }
         if (_state.value.guests.active) {
             partySetup.state.value.schedule.filter { it.minuteOfDay == minute }.forEach { slot ->
                 if (announcedSlots.add("$day-$minute-${slot.title}")) partyHub.announce(slot.title)
-            }
-        }
-        val reset = _state.value.settings.nightlyReset
-        if (reset >= 0 && minute == reset * 60 && lastResetDay != day) {
-            lastResetDay = day
-            if (_state.value.guests.active) {
-                endGuestParty()
-                if (_state.value.settings.alwaysParty) viewModelScope.launch {
-                    delay(3_000)
-                    startGuestParty()
-                }
             }
         }
     }
@@ -1525,6 +1571,11 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val engine = tts ?: android.speech.tts.TextToSpeech(context) { status ->
             if (status == android.speech.tts.TextToSpeech.SUCCESS) {
                 tts?.speak(announcement.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
+            } else {
+                // Molte TV non hanno una voce installata: meglio dirlo che restare muti.
+                tts?.shutdown()
+                tts = null
+                showMessage(context.getString(R.string.message_tts_unavailable))
             }
         }.also { tts = it; return }
         engine.speak(announcement.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
@@ -2629,6 +2680,10 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             _reviewRequests.tryEmit(Unit)
         }
         quietJob?.cancel()
+        // Una prova generale chiusa a mano si ferma qui: altrimenti allo scadere dei due minuti
+        // chiuderebbe (e cancellerebbe) la festa vera iniziata nel frattempo.
+        rehearsalJob?.cancel()
+        rehearsalJob = null
         stopHotspot()
         usbBackupWarned = false
         showCounts.clear()
@@ -2732,6 +2787,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val items = (approved.map { it.toPhotoItem(context) } + videos.map { it.toPhotoItem(context) })
             .sortedBy { it.receivedAtMillis ?: 0L }
         val approvalChanged = _state.value.guests.approval != party.approval
+        val addressChanged = _state.value.guests.url != party.url
         _state.update {
             it.copy(
                 guests = GuestsUiState(
@@ -2758,7 +2814,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             stopSilentDisco()
             if (phoneWall.state() != null) phoneWall.stop()
         }
-        if (party.active != guestPartyActive) syncHardware()
+        // Anche l'indirizzo del server per le fotocamere segue quello della festa.
+        if (party.active != guestPartyActive || addressChanged) syncHardware()
         if (items != guestPhotos || party.active != guestPartyActive) {
             guestPhotos = items
             guestPartyActive = party.active
@@ -2978,7 +3035,6 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         smbJob?.cancel()
         usbJob?.cancel()
         sleepJob?.cancel()
-        guests.discoSource = null
         ftp?.stop()
         usbCamera.stop()
         hardware.close()
@@ -2986,23 +3042,29 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         snippetPlayer?.let { runCatching { it.stop() }; it.release() }
         snippetPlayer = null
         musicPlayer.release()
-        stopHotspot()
-        partyHub.onChange = null
-        partyPlay.onChange = null
-        phoneWall.onChange = null
-        partyHub.onReaction = null
-        partyHub.onArrival = null
-        partyHub.onSong = null
         tts?.shutdown()
-        partyHub.onDirectorCommand = null
-        hostRemote.onCommand = null
+        if (hotspot.active) stopHotspot()
+        // Festa, giochi e regia vivono quanto l'app: se nel frattempo si è aperta un'altra schermata,
+        // i collegamenti sono già suoi e non si toccano.
+        if (services.screen === this) {
+            services.screen = null
+            guests.discoSource = null
+            partyHub.onChange = null
+            partyPlay.onChange = null
+            phoneWall.onChange = null
+            partyHub.onReaction = null
+            partyHub.onArrival = null
+            partyHub.onSong = null
+            partyHub.onDirectorCommand = null
+            hostRemote.onCommand = null
+        }
         super.onCleared()
     }
 
     private companion object {
         const val TAG = "FotoFestaViewModel"
         /** Cartella creata sulla chiavetta per le copie delle foto della festa. */
-        const val USB_BACKUP_FOLDER = "FotoFesta"
+        const val USB_BACKUP_FOLDER = FileBrowser.PARTY_COPIES
         const val CONFIG_FILE = "fotofesta-config.json"
         /** Cartella delle foto dentro la capsula, citata dalla pagina con un percorso relativo. */
         const val CAPSULE_PHOTOS = "foto"

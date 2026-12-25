@@ -46,9 +46,8 @@ class ActiveCollection(private val context: Context) {
         // All'avvio a freddo del salvaschermo le foto di una festa interrotta si stanno ancora riprendendo.
         val party = context.appServices.guests
         withTimeoutOrNull(3_000) { party.ready.first { it } }
-        val guests = party.store.photos.value
-            .filter { it.approved }
-            .map { it.toPhotoItem(context) }
+        // Con il rullino usa e getta non ancora sviluppato le foto restano nascoste anche qui.
+        val guests = party.visiblePhotos().map { it.toPhotoItem(context) }
         // Il salvaschermo mostra solo le foto: un video acceso da solo nella notte non è un salvaschermo.
         val stills = photos.filterNot { it.video }
         combineWithGuests(

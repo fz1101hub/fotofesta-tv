@@ -29,12 +29,16 @@ import it.fotofesta.tv.tv.IpCamera
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * Oggetti condivisi da app, salvaschermo e caricamento delle immagini: una sola istanza per
  * processo, creata da [FotoFestaApplication].
  */
 class AppServices(context: Context) {
+    /** Schermata (ViewModel) che riceve ora gli avvisi di festa, giochi e regia: l'ultima aperta. */
+    @Volatile var screen: Any? = null
+
     /**
      * Unico client HTTP, mai chiuso: la revoca di "Disconnetti e cancella" deve poter terminare
      * anche dopo la chiusura dell'Activity, e app e salvaschermo riusano connessioni e thread.
@@ -120,6 +124,9 @@ class AppServices(context: Context) {
 
     private companion object {
         const val MB = 1024L * 1024
+        const val GUEST_PHOTOS = "guest_photos"
+        /** Dove stanno le foto della festa: serve per ritrovarle o cancellarle se l'impostazione cambia. */
+        const val KEY_STORE_ON_USB = "store_on_usb"
         /** Spazio massimo per le foto degli invitati sulla chiavetta. */
         const val USB_DISK_BYTES = 4L * 1024 * MB
 
@@ -141,13 +148,25 @@ class AppServices(context: Context) {
             // Feste grandi: con l'impostazione, le foto vanno sulla chiavetta (cartella privata dell'app
             // sul supporto rimovibile, che Android cancella se si disinstalla l'app). Si decide
             // all'avvio: cambiare cartella a festa in corso perderebbe le foto già arrivate.
-            val usb = context.getSharedPreferences("slideshow_settings", Context.MODE_PRIVATE).getBoolean("usb_storage", false)
-            val removable = if (usb) removableDirectory(context) else null
+            val party = context.getSharedPreferences("guest_party", Context.MODE_PRIVATE)
+            val wanted = context.getSharedPreferences("slideshow_settings", Context.MODE_PRIVATE).getBoolean("usb_storage", false)
+            val before = party.getBoolean(KEY_STORE_ON_USB, wanted)
+            // Una festa da riprendere resta dov'è, anche se intanto l'impostazione è cambiata.
+            val usb = if (party.getBoolean("active", false)) before else wanted
+            val removable = if (usb || before) removableDirectory(context) else null
+            val internal = File(context.noBackupFilesDir, GUEST_PHOTOS)
+            val external = removable?.let { File(it, GUEST_PHOTOS) }
+            val chosen = external.takeIf { usb } ?: internal
+            party.edit().putBoolean(KEY_STORE_ON_USB, chosen === external).apply()
+            // Le foto rimaste nell'altra cartella non servono più a nessuno: si cancellano come a fine festa.
+            listOfNotNull(internal, external).filter { it != chosen && it.exists() }.forEach { old ->
+                thread(name = "old-guest-photos") { old.deleteRecursively() }
+            }
             return GuestPhotoStore(
-                directory = removable?.let { File(it, "guest_photos") } ?: File(context.noBackupFilesDir, "guest_photos"),
+                directory = chosen,
                 memoryBudgetBytes = memory,
                 // Sulla chiavetta lo spazio è molto di più, ma sempre entro metà di quello libero.
-                maxDiskBytes = removable?.let { minOf(USB_DISK_BYTES, it.usableSpace / 2) }?.coerceAtLeast(disk) ?: disk,
+                maxDiskBytes = removable?.takeIf { usb }?.let { minOf(USB_DISK_BYTES, it.usableSpace / 2) }?.coerceAtLeast(disk) ?: disk,
             )
         }
 

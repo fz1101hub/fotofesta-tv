@@ -20,6 +20,7 @@ class FotoFestaApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        StartupDiagnostics.install(this)
         thread(name = "legacy-cleanup") {
             // Le versioni fino alla 1.2.0 scaricavano le foto Google sulla TV: ora si caricano da Google.
             GooglePhotosPickerRepository.deleteLegacyDownloads(noBackupFilesDir, cacheDir)

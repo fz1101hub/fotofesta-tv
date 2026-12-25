@@ -11,8 +11,8 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import it.fotofesta.tv.BuildConfig
 
 /**
- * Aggiornamenti dal Play Store: si scaricano in background e si installano solo a TV libera
- * (home, festa non in corso), mai durante uno slideshow o un gioco. Va creato prima di onCreate.
+ * Aggiornamenti dal Play Store: si scaricano in background a TV libera (home, festa non in corso)
+ * e si installano quando l'app esce dallo schermo, mai durante uno slideshow o un gioco. Va creato prima di onCreate.
  */
 class StoreUpdates(activity: ComponentActivity) {
     private val updates by lazy { AppUpdateManagerFactory.create(activity) }
@@ -21,22 +21,25 @@ class StoreUpdates(activity: ComponentActivity) {
     private var downloaded = false
     private var idle = false
     private val listener = InstallStateUpdatedListener { install ->
-        if (install.installStatus() == InstallStatus.DOWNLOADED) {
-            downloaded = true
-            installIfIdle()
-        }
+        if (install.installStatus() == InstallStatus.DOWNLOADED) downloaded = true
     }
 
     fun start() {
         runCatching { updates.registerListener(listener) }
     }
 
-    /** La TV è libera (home aperta, festa non in corso): si controlla una volta e si installa. */
+    /** La TV è libera (home aperta, festa non in corso): si controlla una volta e si scarica. */
     fun setIdle(free: Boolean) {
         idle = free
-        if (!free) return
-        check()
-        installIfIdle()
+        if (free) check()
+    }
+
+    /**
+     * L'app non è più sullo schermo: è il momento di installare. Farlo con la home aperta chiuderebbe
+     * e riaprirebbe l'app sotto gli occhi di chi l'ha appena avviata.
+     */
+    fun onLeave() {
+        if (downloaded && idle) runCatching { updates.completeUpdate() }
     }
 
     fun stop() {
@@ -50,18 +53,11 @@ class StoreUpdates(activity: ComponentActivity) {
         runCatching {
             updates.appUpdateInfo.addOnSuccessListener { info ->
                 when {
-                    info.installStatus() == InstallStatus.DOWNLOADED -> {
-                        downloaded = true
-                        installIfIdle()
-                    }
+                    info.installStatus() == InstallStatus.DOWNLOADED -> downloaded = true
                     info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) ->
                         runCatching { updates.startUpdateFlowForResult(info, flow, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()) }
                 }
             }
         }
-    }
-
-    private fun installIfIdle() {
-        if (downloaded && idle) runCatching { updates.completeUpdate() }
     }
 }

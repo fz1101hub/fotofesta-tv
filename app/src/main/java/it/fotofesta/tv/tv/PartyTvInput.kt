@@ -126,7 +126,7 @@ private class PartySession(private val context: Context) : TvInputService.Sessio
     private fun nextPhoto(index: Int): Bitmap? = runCatching {
         val services = context.applicationContext.appServices
         val store = services.guests.store
-        val guests = store.photos.value.filter { it.approved }
+        val guests = services.guests.visiblePhotos()
         if (guests.isNotEmpty()) {
             val bytes = store.read(guests[index % guests.size].id) ?: return@runCatching null
             decode(width, height) { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }

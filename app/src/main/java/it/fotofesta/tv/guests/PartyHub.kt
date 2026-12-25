@@ -397,6 +397,11 @@ class PartyHub(private val nowMillis: () -> Long = System::currentTimeMillis) {
         json.put("arrivals", JSONArray().apply {
             arrivals.values.forEach { put(JSONObject().put("player", it.player).put("name", it.name).put("at", it.atMillis)) }
         })
+        json.put("kinds", JSONArray().apply { reactionKinds.forEach(::put) })
+        json.put("songs", JSONArray().apply {
+            songs.forEach { put(JSONObject().put("id", it.id).put("text", it.text).put("name", it.name ?: JSONObject.NULL).put("at", it.atMillis)) }
+        })
+        json.put("chapters", JSONArray().apply { chapters.forEach { put(JSONObject().put("title", it.title).put("at", it.atMillis)) } })
         return json.toString()
     }
 
@@ -433,6 +438,25 @@ class PartyHub(private val nowMillis: () -> Long = System::currentTimeMillis) {
                         val player = item.optString("player").takeIf(PhoneGame::validPlayer) ?: continue
                         val name = GuestSender.clean(item.optString("name")) ?: continue
                         arrivals[player] = Arrival(player, name, item.optLong("at"), arrivals.size + 1)
+                    }
+                }
+                reactionKinds.fill(0)
+                json.optJSONArray("kinds")?.let { all -> reactionKinds.indices.forEach { reactionKinds[it] = all.optInt(it).coerceAtLeast(0) } }
+                songs.clear()
+                json.optJSONArray("songs")?.let { all ->
+                    for (index in 0 until minOf(all.length(), MAX_SONGS)) {
+                        val item = all.optJSONObject(index) ?: continue
+                        val text = GuestSender.clean(item.optString("text"), MAX_SONG_LENGTH) ?: continue
+                        val name = if (item.isNull("name")) null else GuestSender.clean(item.optString("name"))
+                        songs += SongRequest(item.optString("id").ifEmpty { UUID.randomUUID().toString() }, text, name, item.optLong("at"))
+                    }
+                }
+                chapters.clear()
+                json.optJSONArray("chapters")?.let { all ->
+                    for (index in 0 until minOf(all.length(), MAX_CHAPTERS)) {
+                        val item = all.optJSONObject(index) ?: continue
+                        val title = item.optString("title")
+                        if (title.isNotBlank()) chapters += ChapterMark(title, item.optLong("at"))
                     }
                 }
             }

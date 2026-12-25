@@ -11,7 +11,8 @@ import android.util.Log
  * nome e porta, mai la chiave della festa.
  */
 class PartyBeacon(context: Context) {
-    private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
+    // Solo quando serve: qualche TV non ha il servizio, e non deve impedire all'app di aprirsi.
+    private val nsd by lazy { runCatching { context.applicationContext.getSystemService(NsdManager::class.java) }.getOrNull() }
     private var listener: NsdManager.RegistrationListener? = null
 
     @Synchronized

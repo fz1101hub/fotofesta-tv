@@ -9,5 +9,7 @@ class StoreUpdates(activity: ComponentActivity) {
 
     fun setIdle(free: Boolean) = Unit
 
+    fun onLeave() = Unit
+
     fun stop() = Unit
 }

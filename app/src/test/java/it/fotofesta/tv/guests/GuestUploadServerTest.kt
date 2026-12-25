@@ -26,6 +26,8 @@ class GuestUploadServerTest {
     private var photoId: String? = null
     private val deleted = mutableListOf<String>()
     private var videoBytes: ByteArray? = null
+    private var videoResult = GuestUploadServer.UploadResult.SHOWN
+    private var albumEntries: List<ZipStream.Entry>? = null
     private var joinCode: String? = null
     private lateinit var server: GuestUploadServer
     private var port = 0
@@ -44,7 +46,7 @@ class GuestUploadServerTest {
         override fun wallState() = """{"photos":[{"id":"foto-1","sender":null}]}"""
         override fun wallPhoto(id: String) = if (id == "foto-1") jpeg else null
         override fun discoJson() = """{"on":true,"track":"brano-1","position":1500,"playing":true}"""
-        override fun album() = listOf(
+        override fun album() = albumEntries ?: listOf(
             ZipStream.Entry("FotoFesta-001.jpg", jpeg.size.toLong(), ZipStream.crcOf(jpeg)) { jpeg.inputStream() },
             ZipStream.Entry("FotoFesta-002.jpg", pendingBytes.size.toLong(), ZipStream.crcOf(pendingBytes)) { pendingBytes.inputStream() },
         )
@@ -62,6 +64,7 @@ class GuestUploadServerTest {
     private fun startServer(
         maxUploadsPerMinute: Int = 100,
         headerDeadlineMillis: Long = GuestUploadServer.HEADER_DEADLINE_MS,
+        writeStallMillis: Long = GuestUploadServer.WRITE_STALL_MS,
         nowMillis: () -> Long = { System.nanoTime() / 1_000_000 },
     ) {
         if (::server.isInitialized) server.stop()
@@ -75,8 +78,9 @@ class GuestUploadServerTest {
             onDeletePhoto = { id -> deleted.add(id) },
             joinCode = { joinCode },
             onVideo = { input, length, _, _ ->
-                videoBytes = input.readNBytes(length.toInt())
-                GuestUploadServer.Upload(GuestUploadServer.UploadResult.SHOWN, "b1b2c3d4e5f60718")
+                // Come l'archivio vero: un video rifiutato non si legge nemmeno.
+                if (videoResult == GuestUploadServer.UploadResult.SHOWN) videoBytes = input.readNBytes(length.toInt())
+                GuestUploadServer.Upload(videoResult, "b1b2c3d4e5f60718")
             },
             onFailure = { failures++ },
             game = game,
@@ -88,6 +92,7 @@ class GuestUploadServerTest {
             readTimeoutMillis = 2_000,
             headerDeadlineMillis = headerDeadlineMillis,
             maxUploadsPerMinute = maxUploadsPerMinute,
+            writeStallMillis = writeStallMillis,
             nowMillis = nowMillis,
         )
         port = server.start(loopback, preferredPort = 0)
@@ -225,7 +230,7 @@ class GuestUploadServerTest {
         assertEquals("Auguri a tutti", hub.messages().single().text)
         assertEquals(401, action("type=react&player=telefono-1&reaction=0", key = "sbagliata").status)
         assertEquals(400, action("type=react&player=telefono-1&reaction=9").status)
-        assertEquals(413, action("type=message&player=telefono-1&text=" + "x".repeat(30_000)).status)
+        assertEquals(413, action("type=message&player=telefono-1&text=" + "x".repeat(70_000)).status)
         assertEquals(405, get("/party/action").status)
     }
 
@@ -658,5 +663,79 @@ class GuestUploadServerTest {
         assertEquals("""{"key":"$KEY"}""", accepted.body)
         host.setEnabled(false)
         assertEquals(404, login(pin).status)
+    }
+
+    @Test
+    fun `the page may show its videos, logo and font`() {
+        val policy = get("/?k=$KEY").headers["content-security-policy"]!!.split("; ").associate { it.substringBefore(' ') to it.substringAfter(' ') }
+        // Il video scelto si apre come "blob:" prima di mandarlo, il logo arriva dalla TV, il carattere è nella pagina.
+        assertTrue("blob:" in policy["media-src"]!!.split(' '))
+        assertTrue("'self'" in policy["img-src"]!!.split(' '))
+        assertEquals("data:", policy["font-src"])
+        assertTrue("data:" in get("/wall?k=$KEY").headers["content-security-policy"]!!.substringAfter("font-src ").substringBefore(';'))
+    }
+
+    @Test
+    fun `a refused video still gets its answer`() {
+        videoResult = GuestUploadServer.UploadResult.LIMIT
+        // Ben oltre i buffer della rete: senza leggere il resto il telefono vedrebbe solo una connessione caduta.
+        val video = ByteArray(12_000_000)
+        val head = "POST /videos HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nContent-Length: ${video.size}\r\nX-FotoFesta-Key: $KEY\r\n\r\n"
+        assertEquals(403, send(head.toByteArray() + video).status)
+    }
+
+    @Test
+    fun `albums leave room for photos and stalled phones are dropped`() {
+        val big = ByteArray(1 shl 20)
+        albumEntries = List(40) { ZipStream.Entry("FotoFesta-$it.jpg", big.size.toLong(), ZipStream.crcOf(big)) { big.inputStream() } }
+        startServer(writeStallMillis = 600)
+        val request = "GET /party/album.zip?k=$KEY HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n\r\n".toByteArray()
+        // Due telefoni chiedono l'album e non leggono niente.
+        val stalled = List(2) {
+            Socket().apply {
+                receiveBufferSize = 4_096
+                connect(InetSocketAddress(loopback, this@GuestUploadServerTest.port), 2_000)
+                getOutputStream().write(request)
+            }
+        }
+        try {
+            stalled.forEach { socket -> assertEquals('H'.code, socket.getInputStream().read()) }
+            assertEquals(503, send(request).status)
+            assertEquals(200, post(jpeg).status)
+            // Dopo un po' il server li scollega e l'album torna disponibile.
+            val deadline = System.nanoTime() + 5_000_000_000L
+            var status = 503
+            while (status != 200 && System.nanoTime() < deadline) {
+                Thread.sleep(100)
+                status = send("HEAD /party/album.zip?k=$KEY HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n\r\n".toByteArray()).status
+            }
+            assertEquals(200, status)
+        } finally {
+            stalled.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun `query values are decoded`() {
+        val request = GuestUploadServer.readRequest("GET /party/host/kid?name=Nonna%20Zo%C3%A8&k=a%2Bb HTTP/1.1\r\n\r\n".byteInputStream())!!
+        assertEquals("Nonna Zoè", request.query["name"])
+        assertEquals("a+b", request.query["k"])
+        assertEquals(400, get("/party/qr.svg?k=%ZZ").status)
+    }
+
+    @Test
+    fun `a full drawing fits in one request`() {
+        val drawing = "0:" + "1,2;".repeat(PartyPlay.MAX_DRAWING_LENGTH / 4)
+        val form = "type=play&drawing=" + java.net.URLEncoder.encode(drawing.take(PartyPlay.MAX_DRAWING_LENGTH), "UTF-8")
+        assertTrue(form.length > 24_576)
+        // Qui non ci sono giochi: basta che la richiesta non sia rifiutata per la misura.
+        assertEquals(404, action(form).status)
+    }
+
+    @Test
+    fun `one phone cannot fill the guestbook by changing its name`() {
+        hub.setFeatures(PartyHub.Features(messages = true))
+        val statuses = (0..GuestUploadServer.MAX_TEXTS_PER_MINUTE).map { action("type=message&player=telefono-$it&text=Auguri").status }
+        assertEquals(List(GuestUploadServer.MAX_TEXTS_PER_MINUTE) { 200 } + 429, statuses)
     }
 }

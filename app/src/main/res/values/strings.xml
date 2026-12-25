@@ -535,7 +535,7 @@
     <string name="settings_no_traces">Party without traces</string>
     <string name="settings_no_traces_body">Each guest photo is shown once and then deleted for good.</string>
     <string name="settings_resume">Resume the party after an interruption</string>
-    <string name="settings_resume_body">Every %d photo is also saved straight away: if the app closes, photos, messages and scores are back when it restarts.</string>
+    <string name="settings_resume_body">Every photo is also saved straight away: if the app closes, photos, messages and scores are back when it restarts.</string>
     <string name="settings_backup">Copy to the gallery</string>
     <string name="settings_backup_body">Each guest photo is also copied to Pictures/FotoFesta on this TV, and stays there after the party.</string>
     <string name="message_developed">Film developed: here are the photos!</string>
@@ -1224,4 +1224,9 @@
 
     <!-- Ondata 12: canale TV -->
     <string name="tv_channel_description">The party photos as a TV channel.</string>
+    <string name="startup_error_title">FotoFesta closed unexpectedly</string>
+    <string name="startup_error_body">The app closed while it was opening. Take a photo of this screen and send it to support: it shows what to fix. The app tries again by itself in a few seconds.</string>
+    <string name="startup_error_retry">Try again</string>
+    <string name="message_tts_unavailable">This TV has no voice installed: announcements are shown but not read aloud.</string>
+    <string name="message_hotspot_stopped">The TV\'s own Wi‑Fi has been switched off by the system: phones need the home network.</string>
 </resources>

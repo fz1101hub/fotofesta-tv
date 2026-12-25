@@ -81,17 +81,21 @@ class SmbShares(
     /** Solo per i test: ammette anche un server sulla stessa macchina. */
     allowLoopback: Boolean = false,
 ) : Closeable {
-    private val client = SMBClient(
-        SmbConfig.builder()
-            // MD4 e AES-CMAC per NTLM e SMB 3 non ci sono in tutte le versioni di Android.
-            .withSecurityProvider(BCSecurityProvider())
-            // Solo indirizzi della rete di casa, come per i server DLNA: un nome si risolve una volta
-            // sola e ci si collega proprio all'indirizzo controllato.
-            .withSocketFactory(LanSocketFactory(connectTimeoutMs, allowLoopback))
-            .withTimeout(responseTimeoutMs, TimeUnit.MILLISECONDS)
-            .withDfsEnabled(false)
-            .build(),
-    )
+    // Creato al primo uso: le librerie di crittografia pesano sull'avvio e su qualche TV potrebbero mancare.
+    private val lazyClient = lazy {
+        SMBClient(
+            SmbConfig.builder()
+                // MD4 e AES-CMAC per NTLM e SMB 3 non ci sono in tutte le versioni di Android.
+                .withSecurityProvider(BCSecurityProvider())
+                // Solo indirizzi della rete di casa, come per i server DLNA: un nome si risolve una volta
+                // sola e ci si collega proprio all'indirizzo controllato.
+                .withSocketFactory(LanSocketFactory(connectTimeoutMs, allowLoopback))
+                .withTimeout(responseTimeoutMs, TimeUnit.MILLISECONDS)
+                .withDfsEnabled(false)
+                .build(),
+        )
+    }
+    private val client by lazyClient
     private val logins = ConcurrentHashMap<String, SmbLogin>()
 
     // Usati sotto il lock di questo oggetto.
@@ -240,7 +244,13 @@ class SmbShares(
         var path = folder.smbPath.trim('\\')
         for (part in listOf(COPY_FOLDER, day)) {
             path = if (path.isEmpty()) part else "$path\\$part"
-            if (!disk.folderExists(path)) disk.mkdir(path)
+            if (disk.folderExists(path)) continue
+            try {
+                disk.mkdir(path)
+            } catch (failure: Exception) {
+                // Un'altra TV (o un'altra copia) può averla creata in questo momento.
+                if (!disk.folderExists(path)) throw failure
+            }
         }
         disk.openFile(
             "$path\\$name",
@@ -261,7 +271,7 @@ class SmbShares(
 
     override fun close() {
         disconnectAll()
-        runCatching { client.close() }
+        if (lazyClient.isInitialized()) runCatching { client.close() }
     }
 
     private fun <T> withSession(server: SmbLocation, block: (Session) -> T): T = retrying(server) { block(session(server)) }

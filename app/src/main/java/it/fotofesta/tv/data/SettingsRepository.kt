@@ -73,19 +73,28 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    /** Il contrario di [exportSettings]; i valori di tipo sconosciuto si saltano. */
+    /**
+     * Il contrario di [exportSettings]. Il file può venire da un'altra versione o essere stato scritto
+     * a mano: si accettano solo impostazioni conosciute e del tipo giusto, altrimenti l'app non
+     * riuscirebbe più a leggerle all'avvio.
+     */
     fun importSettings(json: org.json.JSONObject) {
+        // Salvando i valori attuali ogni impostazione conosciuta è presente, con il suo tipo.
+        save(load())
+        val known = prefs.all
         val editor = prefs.edit()
         json.keys().forEach { key ->
             val entry = json.optJSONObject(key) ?: return@forEach
-            when {
-                entry.has("b") -> editor.putBoolean(key, entry.optBoolean("b"))
-                entry.has("i") -> editor.putInt(key, entry.optInt("i"))
-                entry.has("l") -> editor.putLong(key, entry.optLong("l"))
-                entry.has("f") -> editor.putFloat(key, entry.optDouble("f").toFloat())
-                entry.has("s") -> editor.putString(key, entry.optString("s"))
+            when (known[key]) {
+                is Boolean -> (entry.opt("b") as? Boolean)?.let { editor.putBoolean(key, it) }
+                is Int -> (entry.opt("i") as? Number)?.let { editor.putInt(key, it.toInt()) }
+                is Long -> (entry.opt("l") as? Number)?.let { editor.putLong(key, it.toLong()) }
+                is Float -> (entry.opt("f") as? Number)?.toFloat()?.takeIf { it.isFinite() }?.let { editor.putFloat(key, it) }
+                is String -> (entry.opt("s") as? String)?.let { editor.putString(key, it) }
             }
         }
+        // Il PIN non viaggia con il file: senza PIN su questa TV il chiosco sembrerebbe acceso a vuoto.
+        if (!hasPin()) editor.putBoolean("kiosk", false)
         editor.apply()
     }
 
@@ -97,7 +106,7 @@ class SettingsRepository(context: Context) {
     }
 
     fun load(): SlideshowSettings = SlideshowSettings(
-        intervalSeconds = prefs.getInt("interval", 8),
+        intervalSeconds = prefs.getInt("interval", 8).coerceIn(2, 600),
         transition = enumValueOrDefault(prefs.getString("transition", null), TransitionType.FADE),
         // Chiave nuova dalla 1.3.0: "Foto intera" era il valore predefinito e lo sfondo sfocato lo
         // sostituisce; resta solo la scelta esplicita di riempire lo schermo.
@@ -107,7 +116,7 @@ class SettingsRepository(context: Context) {
         shuffle = prefs.getBoolean("shuffle", false),
         reducedMotion = prefs.getBoolean("reduced_motion", false),
         showClock = prefs.getBoolean("clock", true),
-        musicVolume = prefs.getFloat("volume", 0.35f),
+        musicVolume = prefs.getFloat("volume", 0.35f).coerceIn(0f, 1f),
         beatSync = prefs.getBoolean("beat_sync", false),
         songRequests = prefs.getBoolean("song_requests", true),
         guestAlbum = prefs.getBoolean("guest_album", true),
@@ -136,7 +145,7 @@ class SettingsRepository(context: Context) {
         motionPhotos = prefs.getBoolean("motion_photos", true),
         hdrPhotos = prefs.getBoolean("hdr_photos", false),
         kenBurns = prefs.getBoolean("ken_burns", false),
-        sleepTimerMinutes = prefs.getInt("sleep_timer", 0),
+        sleepTimerMinutes = prefs.getInt("sleep_timer", 0).coerceAtLeast(0),
         countdown = prefs.getBoolean("countdown", false),
         countdownMinutes = prefs.getInt("countdown_minutes", 0).takeIf { it in Countdown.TIME_OPTIONS } ?: 0,
         countdownEvent = enumValueOrDefault(prefs.getString("countdown_event", null), CountdownEvent.MIDNIGHT),

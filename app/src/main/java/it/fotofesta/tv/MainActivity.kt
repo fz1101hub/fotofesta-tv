@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -137,15 +138,26 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: FotoFestaViewModel by viewModels()
-    private lateinit var mediaSession: MediaSessionCompat
+    /** Tasti multimediali e comandi vocali; null se il firmware della TV non lo permette. */
+    private var mediaSession: MediaSessionCompat? = null
+    /** Falso mentre si mostra solo l'errore dell'avvio precedente: il ViewModel non va toccato. */
+    private var started = false
 
     // Aggiornamenti dallo store (Play Store; sull'Amazon Appstore li gestisce Fire OS).
     private val storeUpdates = StoreUpdates(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        StartupDiagnostics.takeLastCrash(this)?.let { report ->
+            StartupDiagnostics.showRecovery(this, report) { recreate() }
+            return
+        }
+        started = true
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setupMediaSession()
+        // Accessoria: su alcune TV (Xiaomi) il servizio dei tasti multimediali rifiuta la sessione, e
+        // non deve impedire all'app di aprirsi.
+        mediaSession = runCatching(::createMediaSession)
+            .onFailure { Log.w("MainActivity", "MediaSession non disponibile", it) }.getOrNull()
         // Lo stato della MediaSession segue il ViewModel anche quando la UI non si ricompone.
         lifecycleScope.launch {
             viewModel.state
@@ -742,23 +754,31 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        if (started) handleIntent(intent)
     }
 
     override fun onStart() {
         super.onStart()
-        mediaSession.isActive = true
+        if (!started) return
+        runCatching { mediaSession?.isActive = true }
+        viewModel.setForeground(true)
     }
 
     override fun onStop() {
-        // Con l'app in background i tasti multimediali non devono avviare musica senza interfaccia.
-        mediaSession.isActive = false
-        if (!isChangingConfigurations) viewModel.pause()
+        if (started) {
+            // Con l'app in background i tasti multimediali non devono avviare musica senza interfaccia.
+            runCatching { mediaSession?.isActive = false }
+            if (!isChangingConfigurations) {
+                viewModel.pause()
+                viewModel.setForeground(false)
+                storeUpdates.onLeave()
+            }
+        }
         super.onStop()
     }
 
-    private fun setupMediaSession() {
-        mediaSession = MediaSessionCompat(this, "FotoFestaTV").apply {
+    private fun createMediaSession(): MediaSessionCompat =
+        MediaSessionCompat(this, "FotoFestaTV").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = viewModel.playCurrent()
                 override fun onPause() = viewModel.pause()
@@ -778,9 +798,9 @@ class MainActivity : ComponentActivity() {
                 )
             )
         }
-    }
 
-    private fun updateMediaSession(playing: Boolean, title: String?) {
+    private fun updateMediaSession(playing: Boolean, title: String?) = runCatching {
+        val mediaSession = mediaSession ?: return@runCatching
         val actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
             PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
             PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or PlaybackStateCompat.ACTION_STOP or
@@ -821,7 +841,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         storeUpdates.stop()
-        mediaSession.release()
+        runCatching { mediaSession?.release() }
         super.onDestroy()
     }
 }
