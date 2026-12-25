@@ -325,6 +325,8 @@ Altri due revisori hanno poi cercato regressioni nelle correzioni stesse, uno pe
 
 Le schermate di Android in italiano e in tedesco hanno mostrato difetti che i test non vedono: nomi ammucchiati in un angolo nel "Cielo della festa", indirizzo della parete tagliato in "Ingresso e parete", titoli delle schede troncati, un carattere diverso dal resto in alcuni titoli. Corretti.
 
+Il simulatore Apple TV ne ha mostrati altri, fra cui uno funzionale: il logo dell'evento nello slideshow e le foto del quiz "Chi è da piccolo?" non comparivano mai, su Apple TV e Mac, perché il caricamento era legato a un contenitore vuoto. Corretti insieme a "Scarta" illeggibile nel libro degli ospiti, alle cornici di museo, opera d'arte e QR vivente allungate fino al bordo dello schermo, ai titoli di coda in un riquadro e ai titoli delle schede troncati.
+
 Restano da decidere o fare a mano: il client secret di Google dentro l'app (vedi [CONFIGURATION.md](CONFIGURATION.md)), i dati del titolare nell'informativa, le prove su dispositivi veri.
 
 ## Raccomandazioni aperte
