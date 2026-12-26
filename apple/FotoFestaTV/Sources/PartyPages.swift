@@ -14,6 +14,8 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
     private let wall: String
     private let recap: String
     private let film: LockedURL
+    private let souvenir: String
+    private let keepsake: LockedData
     let albumEnabled = LockedFlag()
     let videosEnabled = LockedFlag()
     /// Con l'approvazione delle foto i video non si accettano: non c'è un modo per approvarli.
@@ -22,7 +24,7 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
     static let wallPhotos = 30
     static let wallMessages = 20
 
-    init(store: GuestPhotoStore, videos: GuestVideoStore, hub: PartyHub, phoneWall: PhoneWall, setup: PartySetup, film: LockedURL) {
+    init(store: GuestPhotoStore, videos: GuestVideoStore, hub: PartyHub, phoneWall: PhoneWall, setup: PartySetup, film: LockedURL, keepsake: LockedData) {
         self.store = store
         self.videos = videos
         self.hub = hub
@@ -32,6 +34,8 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
         wall = Self.resource("wall")
         recap = Self.resource("recap")
         self.film = film
+        souvenir = Self.resource("souvenir")
+        self.keepsake = keepsake
     }
 
     func doorPage() -> String { door }
@@ -41,6 +45,10 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
     func recapPage() -> String { recap }
 
     func recapVideo() -> URL? { film.value }
+
+    func souvenirPage() -> String { souvenir }
+
+    func souvenirImage() -> Data? { keepsake.value }
 
     /// Foto che gli altri possono vedere: approvate e, con il rullino usa e getta, solo dopo lo sviluppo.
     private var visiblePhotos: [GuestPhoto] { hub.isDeveloped() ? store.photos.filter(\.approved) : [] }

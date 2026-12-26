@@ -211,6 +211,8 @@ final class GuestParty {
     let partySetup = GuestStorage.setup
     /// Video ricordo della festa, montato da questo dispositivo.
     let recap = PartyRecap()
+    /// Fumetto o copertina di rivista fatti con le foto della festa.
+    let souvenir = PartySouvenir()
     /// Pagine e funzioni in più del server (ingresso, parete, album, video, muro di telefoni).
     let pages: PartyPages
     private(set) var songsEnabled: Bool
@@ -245,7 +247,7 @@ final class GuestParty {
         partyPlay = PartyPlay(hub: sharedHub)
         let wall = PhoneWall()
         phoneWall = wall
-        pages = PartyPages(store: GuestStorage.store, videos: GuestStorage.videos, hub: sharedHub, phoneWall: wall, setup: GuestStorage.setup, film: recap.file)
+        pages = PartyPages(store: GuestStorage.store, videos: GuestStorage.videos, hub: sharedHub, phoneWall: wall, setup: GuestStorage.setup, film: recap.file, keepsake: souvenir.image)
         let defaults = UserDefaults.standard
         songsEnabled = defaults.object(forKey: Keys.songs) as? Bool ?? true
         albumEnabled = defaults.object(forKey: Keys.album) as? Bool ?? true
@@ -421,6 +423,7 @@ final class GuestParty {
         Self.backups.sync {}
         #endif
         recap.clear()
+        souvenir.clear()
         if keepsHistory { moveToHistory(endedAt: endedAt) }
         // Subito, non in background: una festa ricominciata un attimo dopo non deve perdere le foto nuove.
         store.clear()
@@ -523,7 +526,10 @@ final class GuestParty {
         noTraces = enabled
         curate()
         // Niente tracce: anche un video già fatto sparisce.
-        if enabled { recap.clear() }
+        if enabled {
+            recap.clear()
+            souvenir.clear()
+        }
         forgetHubIfNeeded()
         syncPartyRules()
         syncPartyFeatures()
@@ -837,6 +843,7 @@ final class GuestParty {
     private func photosChanged() {
         photos = store.photos
         recap.keepOnly(photos: photos, messages: partyHub.approvedMessages())
+        souvenir.keepOnly(photos: photos)
         onChange?()
     }
 

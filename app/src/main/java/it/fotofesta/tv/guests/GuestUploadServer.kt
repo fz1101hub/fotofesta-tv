@@ -423,7 +423,7 @@ class GuestUploadServer(
                 val disco = extras?.discoJson() ?: "null"
                 val wall = extras?.phoneWallJson(player) ?: "null"
                 val setup = extras?.setupJson() ?: "null"
-                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"recap":${extras?.recapVideo() != null}}""")
+                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"recap":${extras?.recapVideo() != null},"souvenir":${extras?.souvenirImage() != null}}""")
             }
             "/party/logo" -> {
                 if (request.method != "GET") throw HttpError(405, "method")
@@ -523,6 +523,23 @@ class GuestUploadServer(
                 if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
                 val file = extras?.recapVideo() ?: throw HttpError(404, "not_found")
                 sendVideo(file, request, download = request.query["dl"] == "1")
+            }
+            "/souvenir" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                val pages = extras ?: throw HttpError(404, "not_found")
+                if (!keyMatches(request.query["k"])) Response.html(403, EXPIRED_PAGE)
+                else Response.html(200, pages.souvenirPage(), request.method == "HEAD")
+            }
+            // Il fumetto o la copertina che c'è adesso sulla TV: ogni versione nuova prende il posto di quella di prima.
+            "/party/souvenir.jpg" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
+                val bytes = extras?.souvenirImage() ?: throw HttpError(404, "not_found")
+                val headers = listOfNotNull(
+                    "Cache-Control" to "no-store",
+                    ("Content-Disposition" to "attachment; filename=\"FotoFesta.jpg\"").takeIf { request.query["dl"] == "1" },
+                )
+                Response(200, "image/jpeg", bytes, headers, request.method == "HEAD")
             }
             "/door", "/wall" -> {
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")

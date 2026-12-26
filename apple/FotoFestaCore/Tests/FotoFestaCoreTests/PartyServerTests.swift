@@ -18,6 +18,9 @@ final class PartyServerTests: XCTestCase {
         var film: URL?
         func recapPage() -> String { "video ricordo" }
         func recapVideo() -> URL? { film }
+        var souvenir: Data?
+        func souvenirPage() -> String { "ricordo in carta" }
+        func souvenirImage() -> Data? { souvenir }
         func album() -> [ZipStream.Entry]? {
             photos.enumerated().map { index, data in ZipStream.Entry(name: "foto-\(index).jpg") { data } }
         }
@@ -91,6 +94,31 @@ final class PartyServerTests: XCTestCase {
         XCTAssertTrue(head.isEmpty)
         // Il file è della TV: mandarlo non lo cancella.
         XCTAssertTrue(FileManager.default.fileExists(atPath: film.path))
+    }
+
+    func testPhonesSaveTheComicOrTheCover() async throws {
+        let extras = Extras(photos: 0)
+        let (server, base) = try await start(extras)
+        defer { server.stop() }
+        let page = try await get(base + "/souvenir?k=chiave")
+        XCTAssertEqual(String(decoding: page.0, as: UTF8.self), "ricordo in carta")
+        let expired = try await get(base + "/souvenir?k=sbagliata")
+        XCTAssertEqual(expired.1.statusCode, 403)
+        let missing = try await get(base + "/party/souvenir.jpg?k=chiave")
+        XCTAssertEqual(missing.1.statusCode, 404)
+        extras.souvenir = Data("immagine".utf8)
+        let refused = try await get(base + "/party/souvenir.jpg")
+        XCTAssertEqual(refused.1.statusCode, 401)
+        let shown = try await get(base + "/party/souvenir.jpg?k=chiave")
+        XCTAssertEqual(shown.0, extras.souvenir)
+        XCTAssertEqual(shown.1.value(forHTTPHeaderField: "Content-Type"), "image/jpeg")
+        XCTAssertEqual(shown.1.value(forHTTPHeaderField: "Cache-Control"), "no-store")
+        XCTAssertNil(shown.1.value(forHTTPHeaderField: "Content-Disposition"))
+        let saved = try await get(base + "/party/souvenir.jpg?dl=1&k=chiave")
+        XCTAssertTrue(saved.1.value(forHTTPHeaderField: "Content-Disposition")?.contains("FotoFesta.jpg") ?? false)
+        let (head, headResponse) = try await get(base + "/party/souvenir.jpg?k=chiave", method: "HEAD")
+        XCTAssertEqual(headResponse.statusCode, 200)
+        XCTAssertTrue(head.isEmpty)
     }
 
     func testABigPhotoArrivesWholeAndIsCachedOnce() async throws {

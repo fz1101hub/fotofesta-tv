@@ -1443,4 +1443,27 @@
         <item quantity="many">%d cose viste su 9</item>
         <item quantity="other">%d cose viste su 9</item>
     </plurals>
+    <string name="show_souvenir">Fumetto e copertina</string>
+    <string name="show_souvenir_body">Le foto di stasera diventano un fumetto o la copertina di una rivista, da portare a casa</string>
+    <string name="souvenir_intro">Scegli che cosa fare: lo schermo impagina le foto degli invitati con fumetti e titoli buffi. Ogni versione è diversa, e ogni invitato può salvarla sul telefono.</string>
+    <string name="souvenir_comic">Fumetto</string>
+    <string name="souvenir_cover">Copertina</string>
+    <string name="souvenir_again">Un’altra versione</string>
+    <string name="souvenir_qr">Inquadra per salvarlo sul telefono</string>
+    <string name="souvenir_working">Sto impaginando…</string>
+    <string name="souvenir_failed">Stavolta non è riuscito: riprova.</string>
+    <string name="souvenir_removed">Una delle foto è stata tolta: fai una versione nuova.</string>
+    <string name="souvenir_need_party">Prima accendi la festa: si fa con le foto degli invitati.</string>
+    <string name="souvenir_need_photo">Serve almeno una foto degli invitati.</string>
+    <string name="souvenir_no_traces">Con «Festa senza tracce» ogni foto si vede una volta e poi si cancella: non si può fare.</string>
+    <string name="souvenir_issue">Numero unico · %s</string>
+    <string name="souvenir_masthead">CHE SERATA</string>
+    <string name="souvenir_price">Prezzo: un abbraccio</string>
+    <string name="souvenir_credit">Foto di %s</string>
+    <string name="souvenir_headlines">La festa di cui parleranno tutti|Esclusivo: le foto che volevano tenere segrete|Nessuno era pronto per questa foto|Il look dell’anno|Nati per i riflettori|La sera in cui nessuno voleva andare a casa|Stile, risate e il bis di tutto|Venuti per la torta, rimasti per ballare</string>
+    <string name="souvenir_named">{name}: «Quel ballo lo rifarei subito»|{name} si racconta: la vita dopo il buffet|Il segreto del sorriso di {name}|{name} e l’ultima fetta: tutta la verità|24 ore con {name}: ridiamo ancora|{name}: «E pensare che non volevo venire»|Tutti vogliono sedersi vicino a {name}|Il brindisi perfetto secondo {name}</string>
+    <string name="souvenir_plain">Dieci modi per finire il buffet|Scarpe da ballo: chi le ha tolte per primo?|Oroscopo: stasera ballano tutti i segni|Inchiesta: chi ha mangiato l’ultima fetta?|Speciale abbracci che durano troppo|Test: sei da brindisi o da pista?|Come sopravvivere a domattina|La ricetta della serata perfetta: voi</string>
+    <string name="souvenir_narrations">Tutto cominciò così…|Intanto, al buffet…|Poco dopo…|In quel preciso istante…|Dall’altra parte della sala…|Continua!</string>
+    <string name="souvenir_balloons">Fate finta di niente!|Chi ha finito le patatine?|È questo il mio profilo migliore?|Fermi tutti: sento odore di torta!|Questa la attacco al frigo|Io sono qui per il buffet|Aspetta, ho chiuso gli occhi!|Un’altra foto e chiedo il cachet|La serata più bella di sempre!|Qualcuno ha detto dolce?|Io non ballo. Va bene, una sola|Shh… loro non lo sanno ancora|Ne rideremo per anni|I miei piedi chiedono pietà|Rimetti questa canzone!|La dieta la comincio domani|Tocca a me fare il discorso?|Ma chi è tutta questa bella gente?|Non mi taggate!|Lo rifacciamo ogni settimana?|Questa posa l’ho provata tutto il giorno|E la notte è ancora giovane!</string>
+
 </resources>

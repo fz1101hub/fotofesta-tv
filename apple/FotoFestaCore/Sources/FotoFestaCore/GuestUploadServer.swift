@@ -395,6 +395,19 @@ public final class GuestUploadServer: @unchecked Sendable {
                 if request.query["dl"] == "1" { headers.append(("Content-Disposition", #"attachment; filename="FotoFesta.mp4""#)) }
                 return GuestHTTPResponse(status: part ? 206 : 200, contentType: "video/mp4", body: Data(), extraHeaders: headers,
                                          head: request.method == "HEAD", file: AlbumFile(url: url, size: size, temporary: false), range: range)
+            case "/souvenir":
+                guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
+                guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
+                guard keyMatches(request.query["k"]) else { return .html(403, Self.expiredPage) }
+                return .html(200, extras.souvenirPage(), head: request.method == "HEAD")
+            case "/party/souvenir.jpg":
+                // Il fumetto o la copertina che c'è adesso sullo schermo: ogni versione nuova prende il posto di quella di prima.
+                guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
+                guard keyMatches(request.query["k"]) else { throw GuestHTTPError(status: 401, code: "key") }
+                guard let image = extras?.souvenirImage() else { throw GuestHTTPError(status: 404, code: "not_found") }
+                var headers = [("Cache-Control", "no-store")]
+                if request.query["dl"] == "1" { headers.append(("Content-Disposition", #"attachment; filename="FotoFesta.jpg""#)) }
+                return GuestHTTPResponse(status: 200, contentType: "image/jpeg", body: image, extraHeaders: headers, head: request.method == "HEAD")
             case "/door", "/wall":
                 guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
                 guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
@@ -463,7 +476,7 @@ public final class GuestUploadServer: @unchecked Sendable {
                 let playJSON = play?.phoneJSON(player: player) ?? "null"
                 let wall = extras?.phoneWallJSON(player: player) ?? "null"
                 let setup = extras?.setupJSON() ?? "null"
-                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"recap":\#(extras?.recapVideo() != nil)}"#)
+                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"recap":\#(extras?.recapVideo() != nil),"souvenir":\#(extras?.souvenirImage() != nil)}"#)
             case "/party/host/login":
                 guard keyMatches(request.headers["x-fotofesta-key"]) else { throw GuestHTTPError(status: 401, code: "key") }
                 guard let host else { throw GuestHTTPError(status: 404, code: "not_found") }

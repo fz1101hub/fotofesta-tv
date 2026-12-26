@@ -180,6 +180,9 @@ class GuestParty(
     /** Video ricordo: i telefoni lo scaricano dal server; si cancella con le foto. */
     @Volatile var recap: it.fotofesta.tv.media.PartyRecap? = null
 
+    /** Fumetto o copertina della festa: come il video, si salva dai telefoni e si cancella con le foto. */
+    @Volatile var souvenir: it.fotofesta.tv.media.PartySouvenir? = null
+
     /** Storico delle feste: ci va la festa che finisce, se l'impostazione è accesa. */
     @Volatile var history: PartyHistory? = null
     private var hubSave: ScheduledFuture<*>? = null
@@ -298,6 +301,12 @@ class GuestParty(
         override fun recapPage(): String = recapHtml
 
         override fun recapVideo(): java.io.File? = recap?.file()
+
+        private val souvenirHtml by lazy { asset("guest/souvenir.html") }
+
+        override fun souvenirPage(): String = souvenirHtml
+
+        override fun souvenirImage(): ByteArray? = souvenir?.image()
 
         override fun setupJson(): String = setup?.publicJson() ?: "null"
 
@@ -550,6 +559,7 @@ class GuestParty(
         runCatching { copier.submit {}.get(COPY_WAIT_SECONDS, TimeUnit.SECONDS) }
         val kept = keepHistory(startedAt, endedAtMillis)
         recap?.clear()
+        souvenir?.clear()
         store.clear()
         videos.clear()
         crcs.clear()

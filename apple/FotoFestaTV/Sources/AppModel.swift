@@ -9,7 +9,7 @@ private let slideshowSettingsKey = "slideshowSettings"
 enum Route: Hashable {
     case slideshow, settings, games, memory, mystery, puzzle, whoTookIt, poll, lottery, googleConnect, guests, guestReview, guestWifi, awards, guestbook, announce, library, network
     case partyGames, play, tournament, bets, toast, coins, bingo, teams
-    case shows, recap, rewind, barcode, photoMosaic, credits, teletext, sky, stats
+    case shows, recap, souvenir, rewind, barcode, photoMosaic, credits, teletext, sky, stats
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
     case devices, photoBooth
@@ -1325,6 +1325,61 @@ final class AppModel {
             still: still,
             read: { store.read($0) }
         ))
+    }
+
+    /// Perché adesso non si può fare né il fumetto né la copertina; nil se si può.
+    var souvenirObstacle: String? {
+        if !guests.active { return L("souvenir.need_party") }
+        if guests.noTraces { return L("souvenir.no_traces") }
+        if !guests.developed { return L("recap.undeveloped") }
+        if !guests.photos.contains(where: \.approved) { return L("souvenir.need_photo") }
+        return nil
+    }
+
+    /// Una versione nuova del fumetto o della copertina, con altre foto e altre battute.
+    func createSouvenir(_ kind: SouvenirPlan.Kind) {
+        guard souvenirObstacle == nil else { return }
+        let shots = guests.photos.filter(\.approved)
+        guard shots.count >= SouvenirPlan.minimum(kind) else {
+            showMessage(L("recap.need_photos", SouvenirPlan.minimum(kind)))
+            return
+        }
+        let reactions = guests.partyHub.allReactionCounts()
+        let photos = shots.map { shot -> SouvenirPlan.Photo in
+            let id = Self.photo(for: shot).id
+            return SouvenirPlan.Photo(id: shot.id, sender: shot.sender, receivedAt: shot.receivedAt, reactions: reactions[id] ?? 0,
+                                      caption: guests.partyPlay.caption(id)?.text)
+        }
+        func pool(_ key: String) -> [String] { L(key).components(separatedBy: "|") }
+        var random = SystemRandomNumberGenerator()
+        let name = guests.setup.brand.name
+        let title = name.isEmpty ? Self.partyTitle(for: settings.template) : name
+        let date = Date().formatted(date: .long, time: .omitted)
+        let page: SouvenirPage
+        switch kind {
+        case .comic:
+            let panels = SouvenirPlan.comic(photos: photos, lines: pool("souvenir.balloons"), narrations: pool("souvenir.narrations"),
+                                            skipped: guests.skippedPhotos, using: &random)
+            page = .comic(SouvenirPage.Comic(title: title, issue: L("souvenir.issue", date), panels: panels))
+        case .cover:
+            guard let photo = SouvenirPlan.cover(photos: photos, previous: guests.souvenir.coverPhoto, skipped: guests.skippedPhotos, using: &random) else { return }
+            let sender = (photo.sender ?? "").trimmingCharacters(in: .whitespaces)
+            // La didascalia votata da tutti è il titolo migliore.
+            let headline = photo.caption ?? pool("souvenir.headlines").randomElement() ?? title
+            page = .cover(SouvenirPage.Cover(
+                title: title,
+                issue: L("souvenir.issue", date),
+                masthead: L("souvenir.masthead"),
+                headline: headline,
+                lines: SouvenirPlan.coverLines(named: pool("souvenir.named"), plain: pool("souvenir.plain"), names: lotteryCandidates(), using: &random),
+                price: L("souvenir.price"),
+                credit: sender.isEmpty ? nil : L("souvenir.credit", sender),
+                photoID: photo.id,
+                ink: SouvenirPage.inks.randomElement() ?? 0xFFFFFF
+            ))
+        }
+        let store = guests.store
+        guests.souvenir.start(page) { store.read($0) }
     }
 
     func lotteryCandidates() -> [String] {

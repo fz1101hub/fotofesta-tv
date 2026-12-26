@@ -109,6 +109,8 @@ elif [ "$SET" = waves ]; then
   shoot history 3
   shoot history_party 3
   shoot recap_setup 2
+  shoot souvenir_comic 3
+  shoot souvenir_cover 3
   shoot recap_ready 3 200
   # Il video fatto dall'emulatore, da guardare insieme alle schermate.
   adb exec-out run-as it.fotofesta.tv cat cache/recap/video.mp4 > "$OUT/recap.mp4" || true

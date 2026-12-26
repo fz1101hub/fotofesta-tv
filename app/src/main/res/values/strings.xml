@@ -1388,4 +1388,27 @@
         <item quantity="one">%d thing spotted out of 9</item>
         <item quantity="other">%d things spotted out of 9</item>
     </plurals>
+    <string name="show_souvenir">Comic and magazine cover</string>
+    <string name="show_souvenir_body">Tonight’s photos become a comic or a magazine cover, to take home</string>
+    <string name="souvenir_intro">Choose what to make: the screen lays out the guests’ photos with balloons and funny titles. Every version is different, and each guest can save it on their phone.</string>
+    <string name="souvenir_comic">Comic</string>
+    <string name="souvenir_cover">Magazine cover</string>
+    <string name="souvenir_again">Another version</string>
+    <string name="souvenir_qr">Scan to save it on your phone</string>
+    <string name="souvenir_working">Laying out the page…</string>
+    <string name="souvenir_failed">It didn’t work this time: try again.</string>
+    <string name="souvenir_removed">One of the photos was removed: make a new version.</string>
+    <string name="souvenir_need_party">Start the party first: it’s made with the guests’ photos.</string>
+    <string name="souvenir_need_photo">At least one guest photo is needed.</string>
+    <string name="souvenir_no_traces">With “Party without traces” each photo is shown once and then deleted, so it can’t be made.</string>
+    <string name="souvenir_issue">One and only issue · %s</string>
+    <string name="souvenir_masthead">WHAT A NIGHT</string>
+    <string name="souvenir_price">Price: one hug</string>
+    <string name="souvenir_credit">Photo by %s</string>
+    <string name="souvenir_headlines">The party everyone will be talking about|Exclusive: the photos they wanted to keep secret|Nobody was ready for this photo|The look of the year|Born for the spotlight|The night no one wanted to go home|Style, laughter and second helpings|They came for the cake and stayed for the dancing</string>
+    <string name="souvenir_named">{name}: “I’d do that dance all over again”|{name} tells all: life after the buffet|The secret of {name}’s smile|{name} and the last slice: the truth|24 hours with {name}: we’re still laughing|{name}: “I didn’t even want to come”|Everyone wants to sit next to {name}|{name}’s guide to the perfect toast</string>
+    <string name="souvenir_plain">Ten ways to finish the buffet|Dance shoes: who took them off first?|Horoscope: tonight, every sign dances|Investigation: who ate the last slice?|Special feature: hugs that last too long|Test: are you a toaster or a dancer?|How to survive the morning after|The recipe for a perfect evening: you</string>
+    <string name="souvenir_narrations">It all began like this…|Meanwhile, at the buffet…|A little later…|At that very moment…|On the other side of the room…|To be continued!</string>
+    <string name="souvenir_balloons">Act natural!|Who finished the crisps?|Is this my good side?|Nobody move: I smell cake!|This one is going on the fridge|I came for the food|Wait, I blinked!|One more photo and I’ll ask for a fee|Best. Night. Ever.|Did someone say dessert?|I’m not dancing. Well, maybe one song|Shh… they still don’t know|We’ll laugh about this for years|My feet are asking for mercy|Play that one again!|I’ll start the diet tomorrow|Is it my turn to give a speech?|Who are all these lovely people?|Don’t tag me!|Can we do this every week?|I’ve practised this pose all day|And the night is still young!</string>
+
 </resources>

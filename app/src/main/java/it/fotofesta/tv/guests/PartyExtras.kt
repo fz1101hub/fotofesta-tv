@@ -51,6 +51,12 @@ interface PartyExtras {
     /** Video ricordo pronto; null se non c'è. */
     fun recapVideo(): java.io.File? = null
 
+    /** Pagina per guardare e salvare il fumetto o la copertina. */
+    fun souvenirPage(): String = ""
+
+    /** Fumetto o copertina di adesso, in JPEG; null se non c'è. */
+    fun souvenirImage(): ByteArray? = null
+
     /** Muro di telefoni per il telefono [player], in JSON; "null" se è spento. */
     fun phoneWallJson(player: String?): String = "null"
 

@@ -45,6 +45,7 @@ import it.fotofesta.tv.media.BeatAnalyzer
 import it.fotofesta.tv.media.BeatMath
 import it.fotofesta.tv.media.Fanfare
 import it.fotofesta.tv.media.PartyRecap
+import it.fotofesta.tv.media.SouvenirArtist
 import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserEntry
 import it.fotofesta.tv.model.BrowserKind
@@ -71,6 +72,7 @@ import it.fotofesta.tv.model.NetworkCheck
 import it.fotofesta.tv.model.PlaybackOrder
 import it.fotofesta.tv.model.PrizeDraw
 import it.fotofesta.tv.model.RecapPlan
+import it.fotofesta.tv.model.SouvenirPlan
 import it.fotofesta.tv.model.SettingsCategory
 import it.fotofesta.tv.model.SlideshowSettings
 import it.fotofesta.tv.model.SmbLoginState
@@ -328,6 +330,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
         }
+        viewModelScope.launch {
+            services.souvenir.state.collect { souvenir -> _state.update { it.copy(souvenir = souvenir) } }
+        }
         services.screen = this
         partyHub.onChange = ::refreshParty
         viewModelScope.launch {
@@ -471,6 +476,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         guests.noTraces = settings.noTraces
         // Niente tracce: anche un video già fatto sparisce.
         if (settings.noTraces && services.recap.state.value != PartyRecap.State.None) services.recap.clear()
+        if (settings.noTraces) services.souvenir.clear()
         guests.saveHubSoon()
         val gallery = settings.backupCopy && !settings.noTraces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         // "Festa senza tracce" vale anche per la chiavetta.
@@ -1592,11 +1598,62 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     /** Ferma il montaggio, o cancella il video per rifarlo. */
     fun discardRecap() = services.recap.clear()
 
-    /** Foto o dediche tolte (anche da chi le ha mandate): spariscono anche dal video. */
-    private fun keepRecapCurrent() = services.recap.keepOnly(
-        guests.store.photos.value.filter { it.approved }.mapTo(HashSet()) { it.id },
-        partyHub.messages().mapTo(HashSet()) { it.id },
-    )
+    /** Foto o dediche tolte (anche da chi le ha mandate): spariscono anche dal video e dal fumetto. */
+    private fun keepRecapCurrent() {
+        val photos = guests.store.photos.value.filter { it.approved }.mapTo(HashSet()) { it.id }
+        services.recap.keepOnly(photos, partyHub.messages().mapTo(HashSet()) { it.id })
+        services.souvenir.keepOnly(photos)
+    }
+
+    /** Perché adesso non si può fare né il fumetto né la copertina; null se si può. */
+    fun souvenirObstacle(): String? {
+        val current = _state.value
+        return when {
+            !current.guests.active -> context.getString(R.string.souvenir_need_party)
+            current.settings.noTraces -> context.getString(R.string.souvenir_no_traces)
+            current.party.undeveloped -> context.getString(R.string.recap_undeveloped)
+            guests.visiblePhotos().isEmpty() -> context.getString(R.string.souvenir_need_photo)
+            else -> null
+        }
+    }
+
+    /** Una versione nuova del fumetto o della copertina, con altre foto e altre battute. */
+    fun createSouvenir(kind: SouvenirPlan.Kind) {
+        if (souvenirObstacle() != null) return
+        val shots = guests.visiblePhotos()
+        if (shots.size < SouvenirPlan.minimum(kind)) return showMessage(context.getString(R.string.recap_need_photos, SouvenirPlan.minimum(kind)))
+        val reactions = partyHub.reactionCounts()
+        val photos = shots.map {
+            val item = it.toPhotoItem(context).id
+            SouvenirPlan.Photo(it.id, it.sender, it.receivedAtMillis, reactions[item] ?: 0, partyPlay.caption(item)?.text)
+        }
+        fun pool(id: Int) = context.getString(id).split('|')
+        val skipped = services.curator.skipped.value
+        val issue = context.getString(R.string.souvenir_issue, java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date()))
+        val page = when (kind) {
+            SouvenirPlan.Kind.COMIC -> SouvenirArtist.Page.Comic(
+                title = receiptTitle(),
+                issue = issue,
+                panels = SouvenirPlan.comic(photos, pool(R.string.souvenir_balloons), pool(R.string.souvenir_narrations), skipped),
+            )
+            SouvenirPlan.Kind.COVER -> {
+                val photo = SouvenirPlan.cover(photos, services.souvenir.coverPhoto(), skipped) ?: return
+                SouvenirArtist.Page.Cover(
+                    title = receiptTitle(),
+                    issue = issue,
+                    masthead = context.getString(R.string.souvenir_masthead),
+                    // La didascalia votata da tutti è il titolo migliore.
+                    headline = photo.caption?.takeIf(String::isNotBlank) ?: pool(R.string.souvenir_headlines).random(),
+                    lines = SouvenirPlan.coverLines(pool(R.string.souvenir_named), pool(R.string.souvenir_plain), lotteryCandidates()),
+                    price = context.getString(R.string.souvenir_price),
+                    credit = photo.sender?.trim()?.takeIf(String::isNotEmpty)?.let { context.getString(R.string.souvenir_credit, it) },
+                    photoId = photo.id,
+                    ink = SouvenirArtist.INKS.random(),
+                )
+            }
+        }
+        services.souvenir.start(kind, page, guests.store::read)
+    }
 
     /** Modello di festa: applica titolo, transizione, disposizione, filtro ed effetti. */
     fun applyTemplate(template: it.fotofesta.tv.model.PartyTemplate) {
@@ -1818,7 +1875,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             }
             Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> navigate(Destination.PARTY_GAMES)
             Destination.SHOWS, Destination.BUZZER, Destination.CAMERA -> navigate(Destination.GAMES)
-            Destination.RECAP, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
+            Destination.RECAP, Destination.SOUVENIR, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
             Destination.TELETEXT, Destination.SKY, Destination.STATS,
             Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR,
             Destination.DREAM, Destination.MUSEUM, Destination.CHAPTERS, Destination.ON_THIS_DAY -> navigate(Destination.SHOWS)

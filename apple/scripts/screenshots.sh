@@ -190,10 +190,10 @@ launch library_slideshow
 capture library_slideshow 14
 # Funzioni per la festa, con una festa piena preparata dallo scenario stesso.
 for screen in guests settings games guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins teams \
-  shows recap rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
+  shows recap souvenir rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
   dream museum chapters on_this_day differences quiz_hosts quiz_kids devices \
   play_draw_guess play_wall play_story play_whisper play_compliments play_missions play_paparazzi play_moment \
-  play_recreate play_mole play_capsule play_caption play_truths play_potato caption_slideshow; do
+  play_recreate play_mole play_capsule play_caption play_truths play_potato caption_slideshow souvenir_comic souvenir_cover; do
   launch "wave_$screen"
   capture "wave_$screen" 9
 done

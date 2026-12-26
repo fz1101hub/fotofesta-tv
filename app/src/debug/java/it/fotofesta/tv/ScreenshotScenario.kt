@@ -13,6 +13,7 @@ import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.model.RecapPlan
+import it.fotofesta.tv.model.SouvenirPlan
 import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.CountdownEvent
@@ -135,6 +136,16 @@ object ScreenshotScenario {
                     until("video ricordo", 170_000) {
                         check(it.recap !is PartyRecap.State.Failed) { "video ricordo: ${it.recap}" }
                         it.recap is PartyRecap.State.Ready
+                    }
+                }
+                // Fumetto e copertina disegnati davvero, con le foto della festa di prova.
+                "souvenir_comic", "souvenir_cover" -> {
+                    party(listOf("Giulia", "Marco", "Sara"))
+                    vm.navigate(Destination.SOUVENIR)
+                    vm.createSouvenir(if (scenario == "souvenir_comic") SouvenirPlan.Kind.COMIC else SouvenirPlan.Kind.COVER)
+                    until("fumetto o copertina", 30_000) {
+                        check(it.souvenir.problem == null) { "ricordo: ${it.souvenir.problem}" }
+                        it.souvenir.ready != null
                     }
                 }
                 "essential_settings" -> {

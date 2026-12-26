@@ -52,12 +52,15 @@ class GuestUploadServerTest {
         )
         override fun recapPage() = "<html>video ricordo</html>"
         override fun recapVideo() = film
+        override fun souvenirPage() = "<html>ricordo in carta</html>"
+        override fun souvenirImage() = souvenir
         override fun phoneWallJson(player: String?) = phoneWall.phoneJson(player)
         override fun phoneWallAction(form: Map<String, String>) = phoneWall.handle(form)
         override fun discoTrack(id: String) =
             if (id == "brano-1") DiscoTrack(song.size.toLong(), "audio/mpeg") { offset -> song.inputStream().apply { skip(offset) } } else null
     }
     private var film: java.io.File? = null
+    private var souvenir: ByteArray? = null
     private val phoneWall = PhoneWall()
     private val song = ByteArray(3_000) { (it % 251).toByte() }
 
@@ -612,6 +615,24 @@ class GuestUploadServerTest {
         } finally {
             file.delete()
         }
+    }
+
+    @Test
+    fun `guests save the comic or the cover`() {
+        assertEquals(403, get("/souvenir?k=sbagliata").status)
+        assertTrue(get("/souvenir?k=$KEY").body.contains("ricordo in carta"))
+        fun offered() = JSONObject(send("GET /party HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nX-FotoFesta-Key: $KEY\r\n\r\n".toByteArray()).body).getBoolean("souvenir")
+        assertFalse(offered())
+        assertEquals(404, get("/party/souvenir.jpg?k=$KEY").status)
+        souvenir = "immagine".toByteArray()
+        assertTrue(offered())
+        assertEquals(401, get("/party/souvenir.jpg").status)
+        val shown = get("/party/souvenir.jpg?k=$KEY")
+        assertEquals("immagine", shown.body)
+        assertEquals("image/jpeg", shown.headers["content-type"])
+        assertEquals("no-store", shown.headers["cache-control"])
+        assertFalse(shown.headers.containsKey("content-disposition"))
+        assertTrue(get("/party/souvenir.jpg?dl=1&k=$KEY").headers.getValue("content-disposition").contains("FotoFesta.jpg"))
     }
 
     @Test

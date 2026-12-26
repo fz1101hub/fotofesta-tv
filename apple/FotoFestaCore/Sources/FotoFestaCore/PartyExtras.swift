@@ -23,6 +23,10 @@ public protocol PartyExtras: AnyObject, Sendable {
     func recapPage() -> String
     /// Video ricordo pronto; nil se non c'è.
     func recapVideo() -> URL?
+    /// Pagina per guardare e salvare il fumetto o la copertina.
+    func souvenirPage() -> String
+    /// Fumetto o copertina di adesso, in JPEG; nil se non c'è.
+    func souvenirImage() -> Data?
     /// Muro di telefoni per il telefono `player`, in JSON; "null" se è spento.
     func phoneWallJSON(player: String?) -> String
     /// Iscrizione al muro di telefoni: stato HTTP e risposta; nil se il dispositivo non lo offre.
@@ -45,6 +49,8 @@ public extension PartyExtras {
     func album() -> [ZipStream.Entry]? { nil }
     func recapPage() -> String { "" }
     func recapVideo() -> URL? { nil }
+    func souvenirPage() -> String { "" }
+    func souvenirImage() -> Data? { nil }
     func phoneWallJSON(player: String?) -> String { "null" }
     func phoneWallAction(_ form: [String: String]) -> (status: Int, json: String)? { nil }
     func deleteByGuest(_ id: String) -> Bool { false }

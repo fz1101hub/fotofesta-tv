@@ -181,7 +181,7 @@ extension AppModel {
             "guestbook": .guestbook, "announce": .announce, "guest_wifi": .guestWifi, "poll": .poll, "lottery": .lottery,
             "party_games": .partyGames, "tournament": .tournament, "bets": .bets, "toast": .toast, "coins": .coins,
             "bingo": .bingo, "teams": .teams,
-            "shows": .shows, "recap": .recap, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
+            "shows": .shows, "recap": .recap, "souvenir": .souvenir, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
             "teletext": .teletext, "sky": .sky, "stats": .stats, "door": .door, "phone_wall": .phoneWall,
             "absent": .absent, "artwork": .artwork, "sound_show": .soundShow, "living_qr": .livingQR, "dream": .dream,
             "museum": .museum, "chapters": .chapters, "on_this_day": .onThisDay, "differences": .differences,
@@ -235,6 +235,10 @@ extension AppModel {
                 // Fa davvero un video: prova il montaggio sul simulatore.
                 path = [.recap]
                 createRecap(length: .short, music: true, still: false)
+            } else if name == "souvenir_comic" || name == "souvenir_cover" {
+                // Fumetto e copertina disegnati davvero, con le foto della festa di prova.
+                path = [.souvenir]
+                createSouvenir(name == "souvenir_comic" ? .comic : .cover)
             } else if name == "event_frame" {
                 // Slideshow con nome e logo dell'evento in alto.
                 if let logo = pictures.first { _ = setup.setLogo(logo) }
