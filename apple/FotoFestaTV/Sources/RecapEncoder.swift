@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreGraphics
+import CoreImage
 import CoreText
 import FotoFestaCore
 import ImageIO
@@ -268,6 +269,7 @@ struct RecapArtist {
     }
 
     static let colors = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+    private static let blur = CIContext()
 
     let width: CGFloat
     let height: CGFloat
@@ -361,22 +363,19 @@ struct RecapArtist {
         return context.makeImage().map { Layers(base: $0) }
     }
 
-    /// La foto ingrandita a tutto fotogramma e molto sfocata (rimpicciolita e riallargata), scurita di `dim`.
+    /// La foto ingrandita a tutto fotogramma e molto sfocata, scurita di `dim`. La sfocatura è gaussiana:
+    /// riallargando una foto minuscola Core Graphics lascia vedere i quadretti.
     private func backdrop(_ photo: CGImage?, dim: CGFloat, in context: CGContext) {
-        let small = CGSize(width: 48, height: (48 * height / width).rounded())
+        let small = CGSize(width: 480, height: (480 * height / width).rounded())
         guard let photo, let tiny = Self.context(small) else { return gradient(in: context) }
         let scale = max(small.width / CGFloat(photo.width), small.height / CGFloat(photo.height))
         let size = CGSize(width: CGFloat(photo.width) * scale, height: CGFloat(photo.height) * scale)
         tiny.interpolationQuality = .high
         tiny.draw(photo, in: CGRect(x: (small.width - size.width) / 2, y: (small.height - size.height) / 2, width: size.width, height: size.height))
-        guard var blurred = tiny.makeImage() else { return gradient(in: context) }
-        // Un raddoppio alla volta: in un colpo solo si vedrebbero i quadretti dell'immagine piccola.
-        for step in [2, 4, 8] {
-            let larger = CGSize(width: small.width * CGFloat(step), height: small.height * CGFloat(step))
-            guard let canvas = Self.context(larger) else { break }
-            canvas.interpolationQuality = .medium
-            canvas.draw(blurred, in: CGRect(origin: .zero, size: larger))
-            blurred = canvas.makeImage() ?? blurred
+        guard let sharp = tiny.makeImage() else { return gradient(in: context) }
+        let soft = CIImage(cgImage: sharp).clampedToExtent().applyingGaussianBlur(sigma: 9)
+        guard let blurred = Self.blur.createCGImage(soft, from: CGRect(origin: .zero, size: small), format: .RGBA8, colorSpace: Self.colors) else {
+            return gradient(in: context)
         }
         let full = CGRect(x: 0, y: 0, width: width, height: height)
         context.interpolationQuality = .high

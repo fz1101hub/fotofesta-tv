@@ -26,7 +26,7 @@ struct HistoryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 40) {
                     ScreenTitle(title: L("history.title"), subtitle: L(parties.isEmpty ? "history.empty" : "history.body"))
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 420, maximum: 520), spacing: 48)], alignment: .leading, spacing: 48) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 420, maximum: 420), spacing: 48)], alignment: .leading, spacing: 48) {
                         ForEach(parties) { party in
                             Button { model.path.append(.pastParty(party.id)) } label: { card(party) }
                                 .cardButtonStyle()
