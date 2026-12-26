@@ -198,6 +198,9 @@ final class GuestParty {
     private(set) var treasureFinders: [String] = []
     private(set) var lights: PartyPlay.Lights?
     private(set) var coins: [PartyPlay.Coins] = []
+    /// Bingo e sfida a squadre: durano tutta la sera, sotto agli altri giochi.
+    private(set) var bingo: PartyBingo.State?
+    private(set) var teams: PartyTeams.State?
     @ObservationIgnored private var playRevision = -1
     /// Regia dal telefono: PIN nuovo a ogni festa.
     let hostRemote = HostRemote()
@@ -220,6 +223,8 @@ final class GuestParty {
     private(set) var setup = PartySetup.State()
     /// Un invitato appena arrivato dal QR dell'ingresso: la TV gli dà il benvenuto.
     @ObservationIgnored var onArrival: ((PartyHub.Arrival) -> Void)?
+    /// Qualcuno ha appena fatto bingo o tombola.
+    @ObservationIgnored var onBingo: ((PartyBingo.News) -> Void)?
     /// Una canzone appena chiesta: chi fa la musica la vede anche sulla TV.
     @ObservationIgnored var onSong: ((PartyHub.SongRequest) -> Void)?
     /// Un annuncio nuovo della regia o della scaletta: si può leggere ad alta voce.
@@ -275,6 +280,9 @@ final class GuestParty {
         }
         syncPartyFeatures()
         syncPartyRules()
+        // Anche i punti dei quiz valgono per la squadra.
+        let sharedTeams = partyPlay.teams
+        phoneGame.onPoint { sharedTeams.add($0, 1) }
         sharedHub.setOnArrival { [weak self] arrival in
             Task { @MainActor [weak self] in
                 self?.refreshMessages()
@@ -714,6 +722,12 @@ final class GuestParty {
         // La caccia al QR scade da sola: senza cambi si ricontrolla comunque il codice.
         let currentTreasure = partyPlay.currentTreasure()
         if currentTreasure != treasure { treasure = currentTreasure }
+        // Cambiano anche senza un gioco in corso: una casella segnata, una squadra scelta, un punto del quiz.
+        let currentBingo = partyPlay.bingo.state()
+        if currentBingo != bingo { bingo = currentBingo }
+        let currentTeams = partyPlay.teams.state()
+        if currentTeams != teams { teams = currentTeams }
+        for news in partyPlay.bingo.takeNews() { onBingo?(news) }
         guard revision != playRevision else { return }
         playRevision = revision
         play = partyPlay.current()

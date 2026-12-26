@@ -255,7 +255,7 @@ struct SlideshowView: View {
             }
             if settings.confetti { ConfettiOverlay(trigger: confetti) }
             if settings.newsMode, let photo = model.currentPhoto {
-                NewsOverlay(title: model.partyTitle, headline: model.photoTag(photo) ?? photo.sender.map { L("guest.photo_from", $0) }, ticker: newsTicker)
+                NewsOverlay(title: model.partyTitle, headline: model.photoCaption(photo)?.text ?? model.photoTag(photo) ?? photo.sender.map { L("guest.photo_from", $0) }, ticker: newsTicker)
             }
             if settings.openingTitles {
                 OpeningTitles(title: model.partyTitle, subtitle: openedAt.formatted(date: .complete, time: .omitted))
@@ -337,6 +337,9 @@ struct SlideshowView: View {
                     .padding(.vertical, 12)
                     .background(.regularMaterial, in: Capsule())
                     .transition(.opacity)
+            }
+            if !settings.newsMode, let photo = model.currentPhoto, let caption = model.photoCaption(photo) {
+                WinningCaption(text: caption.text, name: caption.name).frame(maxWidth: .infinity)
             }
             HStack(alignment: .bottom, spacing: 40) {
                 VStack(alignment: .leading, spacing: 4) {

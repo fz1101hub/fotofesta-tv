@@ -978,8 +978,6 @@
 "teams.nobody" = "Noch keine Punkte";
 "play.captions.one" = "Bisher %ld Satz: Gelesen wird bei der Abstimmung";
 "play.captions.other" = "Bisher %ld Sätze: Gelesen wird bei der Abstimmung";
-"teams.points.one" = "%ld Punkt";
-"teams.points.other" = "%ld Punkte";
 "teams.members.one" = "%ld Gast";
 "teams.members.other" = "%ld Gäste";
 "bingo.spotted.one" = "%ld von 9 entdeckt";

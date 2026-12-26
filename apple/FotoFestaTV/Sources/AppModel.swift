@@ -8,7 +8,7 @@ private let slideshowSettingsKey = "slideshowSettings"
 
 enum Route: Hashable {
     case slideshow, settings, games, memory, mystery, puzzle, whoTookIt, poll, lottery, googleConnect, guests, guestReview, guestWifi, awards, guestbook, announce, library, network
-    case partyGames, play, tournament, bets, toast, coins
+    case partyGames, play, tournament, bets, toast, coins, bingo, teams
     case shows, recap, rewind, barcode, photoMosaic, credits, teletext, sky, stats
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
@@ -241,6 +241,9 @@ final class AppModel {
         guests.onArrival = { [weak self] arrival in
             self?.showMessage(L("arrival.message", arrival.name, arrival.order))
             if self?.settings.partyLights == true { self?.devices.flash() }
+        }
+        guests.onBingo = { [weak self] news in
+            self?.celebrate(L(news.full ? "bingo.news_full" : "bingo.news_line", news.name))
         }
         guests.onSong = { [weak self] song in
             self?.showMessage(song.name.map { L("song.message_named", $0, song.text) } ?? L("song.message", song.text))
@@ -925,6 +928,9 @@ final class AppModel {
         case let .setAccent(color): guests.partySetup.setAccent(color)
         case let .setSchedule(text): guests.partySetup.setSchedule(text)
         case let .setGuestList(text): guests.partySetup.setGuestList(text)
+        case let .startTeams(names):
+            startTeams(names)
+            if guests.teams != nil { showMessage(L("play.title_teams")) }
         case .removeLogo: guests.partySetup.setLogo(nil)
         case let .removeSponsor(id): guests.partySetup.removeSponsor(id)
         case let .setQuiz(text): guests.partySetup.setQuiz(text)
@@ -1080,8 +1086,8 @@ final class AppModel {
 
     // MARK: - Giochi con i telefoni
 
-    /// Foto da rifare in "Ricrea la foto".
-    private(set) var recreateOriginal: Photo?
+    /// Foto del gioco in corso: da rifare in "Ricrea la foto", da commentare in "Didascalia vincente".
+    private(set) var playPhoto: Photo?
     /// Monete per chi vince una scommessa.
     static let betCoins = 3
 
@@ -1107,15 +1113,29 @@ final class AppModel {
                 showMessage(L("games.need_photos", 1))
                 return false
             }
-            recreateOriginal = original
+            playPhoto = original
             prompt = L("play.prompt_recreate")
             pool = [original.id]
         case .mole: prompt = L("play.prompt_mole"); pool = texts(L("play.mole_missions"))
         case .capsule: prompt = L("play.prompt_capsule")
+        case .caption:
+            guard let photo = captionCandidate() else {
+                showMessage(L("games.need_photos", 1))
+                return false
+            }
+            playPhoto = photo
+            prompt = L("play.prompt_caption")
+            pool = [photo.id]
+        case .truths: prompt = L("play.prompt_truths")
+        case .potato: prompt = L("play.prompt_potato"); pool = texts(L("play.forfeits"))
         }
         guard guests.partyPlay.start(kind, prompt: prompt, pool: pool) != nil else {
             let people = guests.partyHub.participants()
-            showMessage(kind == .compliments && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
+            if kind == .potato {
+                showMessage(L("play.need_open"))
+            } else {
+                showMessage(kind == .compliments && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
+            }
             return false
         }
         guests.refreshPlay()
@@ -1123,9 +1143,72 @@ final class AppModel {
         return true
     }
 
+    /// Una foto degli invitati ancora senza didascalia, se c'è; altrimenti una qualunque.
+    private func captionCandidate() -> Photo? {
+        let fresh = stillPhotos.filter { guests.partyPlay.caption($0.id) == nil && $0.id != playPhoto?.id }
+        let sent = fresh.filter { if case .guest = $0.source { return true } else { return false } }
+        return sent.randomElement() ?? fresh.randomElement() ?? stillPhotos.randomElement()
+    }
+
     func playReveal() {
         guests.partyPlay.reveal()
         guests.refreshPlay()
+        if guests.play?.best != nil { PartySynth.playFanfare() }
+    }
+
+    /// Patata bollente: la TV controlla più volte al secondo se è ora che scoppi.
+    func playTick() {
+        guests.partyPlay.tick()
+        guests.refreshPlay()
+    }
+
+    /// Didascalia vincente della foto, da mostrare sotto la foto finché dura la festa.
+    func photoCaption(_ photo: Photo) -> PartyPlay.Caption? {
+        guests.active ? guests.partyPlay.caption(photo.id) : nil
+    }
+
+    // MARK: - Bingo e sfida a squadre
+
+    func startBingo() {
+        guard guests.active else { return }
+        _ = guests.partyPlay.bingo.start(L("bingo.things").components(separatedBy: "|"))
+        guests.refreshPlay()
+    }
+
+    func finishBingo() {
+        guests.partyPlay.bingo.finish()
+        guests.refreshPlay()
+    }
+
+    /// Nuova sfida tra le squadre `names`, scelte sulla TV o scritte nella regia.
+    func startTeams(_ names: [String]) {
+        guard guests.active, guests.partyPlay.teams.start(names) else { return }
+        guests.refreshPlay()
+    }
+
+    func addTeamPoint(_ index: Int) {
+        guests.partyPlay.teams.addToTeam(index, 1)
+        guests.refreshPlay()
+    }
+
+    func finishTeams() {
+        guests.partyPlay.teams.finish()
+        guests.refreshPlay()
+        guard let leaders = guests.teams?.leaders, leaders.count == 1 else { return }
+        celebrate(L("teams.winner", leaders[0].name))
+    }
+
+    func stopTeams() {
+        guests.partyPlay.teams.stop()
+        guests.refreshPlay()
+    }
+
+    /// Fanfara e annuncio, sullo slideshow e sui telefoni; nelle altre schermate un messaggio in basso.
+    private func celebrate(_ text: String) {
+        PartySynth.playFanfare()
+        if settings.partyLights { devices.flash() }
+        guests.announce(text)
+        if path.last != .slideshow { showMessage(text) }
     }
 
     func playVoting() {

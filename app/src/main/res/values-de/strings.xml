@@ -1379,10 +1379,6 @@
         <item quantity="one">Bisher %d Satz: Gelesen wird bei der Abstimmung</item>
         <item quantity="other">Bisher %d Sätze: Gelesen wird bei der Abstimmung</item>
     </plurals>
-    <plurals name="teams_points">
-        <item quantity="one">%d Punkt</item>
-        <item quantity="other">%d Punkte</item>
-    </plurals>
     <plurals name="teams_members">
         <item quantity="one">%d Gast</item>
         <item quantity="other">%d Gäste</item>

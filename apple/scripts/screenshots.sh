@@ -189,14 +189,17 @@ capture library 8
 launch library_slideshow
 capture library_slideshow 14
 # Funzioni per la festa, con una festa piena preparata dallo scenario stesso.
-for screen in guests settings games guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
+for screen in guests settings games guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins teams \
   shows recap rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
   dream museum chapters on_this_day differences quiz_hosts quiz_kids devices \
   play_draw_guess play_wall play_story play_whisper play_compliments play_missions play_paparazzi play_moment \
-  play_recreate play_mole play_capsule; do
+  play_recreate play_mole play_capsule play_caption play_truths play_potato caption_slideshow; do
   launch "wave_$screen"
   capture "wave_$screen" 9
 done
+# Tra una casella e l'altra ogni telefono aspetta: tre giri prendono una quindicina di secondi.
+launch wave_bingo
+capture wave_bingo 24
 # Video ricordo: il simulatore lo monta davvero; il file va con le schermate, per guardarlo.
 launch wave_recap_ready
 capture wave_recap_ready 60

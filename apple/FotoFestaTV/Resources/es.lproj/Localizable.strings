@@ -978,8 +978,6 @@
 "teams.nobody" = "Todavía sin puntos";
 "play.captions.one" = "%ld frase por ahora: se lee al votar";
 "play.captions.other" = "%ld frases por ahora: se leen al votar";
-"teams.points.one" = "%ld punto";
-"teams.points.other" = "%ld puntos";
 "teams.members.one" = "%ld invitado";
 "teams.members.other" = "%ld invitados";
 "bingo.spotted.one" = "%ld cosa vista de 9";

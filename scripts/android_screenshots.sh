@@ -91,14 +91,15 @@ if [ "$SET" = store ]; then
   shoot mosaic 3
 elif [ "$SET" = waves ]; then
   for screen in guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
-    shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \
+    bingo teams shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \
     phone_wall network_check absent artwork sound_show living_qr dream museum chapters on_this_day \
     differences quiz_hosts quiz_kids quiz_songs devices; do
     shoot "wave_$screen" 4
   done
-  for game in draw_guess drawing_wall story whisper compliments missions paparazzi same_moment recreate mole capsule; do
+  for game in draw_guess drawing_wall story whisper compliments missions paparazzi same_moment recreate mole capsule caption truths potato; do
     shoot "play_$game" 2
   done
+  shoot caption_slideshow 2 150
   for section in music tv screensaver privacy; do
     shoot "settings_$section" 2
   done

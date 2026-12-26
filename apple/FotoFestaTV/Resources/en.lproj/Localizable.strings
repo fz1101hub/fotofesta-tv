@@ -978,8 +978,6 @@
 "teams.nobody" = "No points yet";
 "play.captions.one" = "%ld line so far: you’ll read it when it’s time to vote";
 "play.captions.other" = "%ld lines so far: you’ll read them when it’s time to vote";
-"teams.points.one" = "%ld point";
-"teams.points.other" = "%ld points";
 "teams.members.one" = "%ld guest";
 "teams.members.other" = "%ld guests";
 "bingo.spotted.one" = "%ld thing spotted out of 9";

@@ -94,8 +94,10 @@ class HostRemoteTest {
         assertEquals(400, host.handle(token, mapOf("command" to "chapter", "text" to " ")).first)
         assertEquals(200, host.handle(token, mapOf("command" to "kid_remove", "id" to "a1b2c3")).first)
         assertEquals(400, host.handle(token, mapOf("command" to "kid_remove", "id" to "../logo")).first)
+        assertEquals("una squadra sola non basta", 400, host.handle(token, mapOf("command" to "teams", "text" to "Sposa\n \nsposa")).first)
+        assertEquals(200, host.handle(token, mapOf("command" to "teams", "text" to "Sposa\nSposo")).first)
         assertEquals(
-            listOf(PartyCommand.SetQuiz("Dove? | Roma | Parigi"), PartyCommand.Chapter("La torta"), PartyCommand.RemoveKid("a1b2c3")),
+            listOf(PartyCommand.SetQuiz("Dove? | Roma | Parigi"), PartyCommand.Chapter("La torta"), PartyCommand.RemoveKid("a1b2c3"), PartyCommand.StartTeams("Sposa\nSposo")),
             received,
         )
     }

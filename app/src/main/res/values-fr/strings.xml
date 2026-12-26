@@ -1433,11 +1433,6 @@
         <item quantity="many">%d phrases pour l’instant : on les lit au moment du vote</item>
         <item quantity="other">%d phrases pour l’instant : on les lit au moment du vote</item>
     </plurals>
-    <plurals name="teams_points">
-        <item quantity="one">%d point</item>
-        <item quantity="many">%d points</item>
-        <item quantity="other">%d points</item>
-    </plurals>
     <plurals name="teams_members">
         <item quantity="one">%d invité</item>
         <item quantity="many">%d invités</item>

@@ -978,8 +978,6 @@
 "teams.nobody" = "Aucun point pour l’instant";
 "play.captions.one" = "%ld phrase pour l’instant : on la lit au moment du vote";
 "play.captions.other" = "%ld phrases pour l’instant : on les lit au moment du vote";
-"teams.points.one" = "%ld point";
-"teams.points.other" = "%ld points";
 "teams.members.one" = "%ld invité";
 "teams.members.other" = "%ld invités";
 "bingo.spotted.one" = "%ld chose repérée sur 9";

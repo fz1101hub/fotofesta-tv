@@ -41,6 +41,8 @@ struct RootView: View {
                     case .bets: BetsView()
                     case .toast: ToastView()
                     case .coins: CoinsView()
+                    case .bingo: BingoView()
+                    case .teams: TeamsView()
                     case .shows: ShowsView()
                     case .recap: RecapView()
                     case .rewind: RewindView()
@@ -123,7 +125,7 @@ struct RootView: View {
         case .slideshow: return model.isPlaying
         case .guests: return model.guests.active
         case .guestReview, .memory, .mystery, .puzzle, .whoTookIt, .awards, .poll, .lottery, .guestbook, .announce: return true
-        case .partyGames, .play, .tournament, .bets, .toast, .coins: return true
+        case .partyGames, .play, .tournament, .bets, .toast, .coins, .bingo, .teams: return true
         case .shows, .recap, .rewind, .barcode, .photoMosaic, .credits, .teletext, .sky, .stats: return true
         case .door, .phoneWall: return true
         case .absent, .artwork, .soundShow, .livingQR, .dream, .museum, .chapters, .onThisDay, .differences, .quizHosts, .quizKids: return true

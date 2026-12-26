@@ -1024,8 +1024,6 @@ STRINGS = {
     "teams.nobody": ("No points yet", "Ancora nessun punto"),
     "play.captions.one": ("%ld line so far: you’ll read it when it’s time to vote", "%ld battuta finora: si legge al momento del voto"),
     "play.captions.other": ("%ld lines so far: you’ll read them when it’s time to vote", "%ld battute finora: si leggono al momento del voto"),
-    "teams.points.one": ("%ld point", "%ld punto"),
-    "teams.points.other": ("%ld points", "%ld punti"),
     "teams.members.one": ("%ld guest", "%ld invitato"),
     "teams.members.other": ("%ld guests", "%ld invitati"),
     "bingo.spotted.one": ("%ld thing spotted out of 9", "%ld cosa vista su 9"),

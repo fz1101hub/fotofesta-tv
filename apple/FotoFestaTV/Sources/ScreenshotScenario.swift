@@ -180,6 +180,7 @@ extension AppModel {
         let screens: [String: Route] = [
             "guestbook": .guestbook, "announce": .announce, "guest_wifi": .guestWifi, "poll": .poll, "lottery": .lottery,
             "party_games": .partyGames, "tournament": .tournament, "bets": .bets, "toast": .toast, "coins": .coins,
+            "bingo": .bingo, "teams": .teams,
             "shows": .shows, "recap": .recap, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
             "teletext": .teletext, "sky": .sky, "stats": .stats, "door": .door, "phone_wall": .phoneWall,
             "absent": .absent, "artwork": .artwork, "sound_show": .soundShow, "living_qr": .livingQR, "dream": .dream,
@@ -221,6 +222,14 @@ extension AppModel {
             }
             if let route = screens[name] {
                 if route == .phoneWall { guests.startPhoneWall() }
+                if route == .bingo { await fillBingo(people.count) }
+                if route == .teams {
+                    startTeams(L("teams.set_couple").components(separatedBy: "|"))
+                    for (index, coins) in [7, 9, 5, 2].enumerated() {
+                        phone(index, ["command": "team", "target": "\(index % 2)"])
+                        guests.partyPlay.award("telefono-prova-\(index)", amount: coins)
+                    }
+                }
                 path = [route]
             } else if name == "recap_ready" {
                 // Fa davvero un video: prova il montaggio sul simulatore.
@@ -234,11 +243,60 @@ extension AppModel {
                     $0.frameStyle = .band
                 }
                 play()
+            } else if name == "caption_slideshow" {
+                path = [.partyGames]
+                _ = startPlay(.caption)
+                await fillGame(.caption, people: people)
+                let captioned = playPhoto?.id
+                play()
+                for _ in photos.indices where currentPhoto?.id != captioned { next() }
             } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")) {
                 path = [.partyGames]
+                // La patata gira solo tra i telefoni con la pagina aperta.
+                for index in people.indices { _ = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)") }
                 _ = startPlay(kind)
+                await fillGame(kind, people: people)
             }
         }
+    }
+
+    /// Un comando dei giochi, come dalla pagina del telefono di prova numero `index`.
+    private func phone(_ index: Int, _ fields: [String: String]) {
+        var form = ["player": "telefono-prova-\(index)", "round": guests.partyPlay.current()?.round ?? ""]
+        form.merge(fields) { _, new in new }
+        _ = guests.partyPlay.handle(form)
+    }
+
+    /// Battute e voti, o le tre frasi, perché la schermata non sia vuota.
+    private func fillGame(_ kind: PartyPlay.Kind, people: [String]) async {
+        if kind == .caption {
+            for (index, line) in ["Chi ha preso l'ultima fetta?", "Il momento esatto in cui è finito il vino", "Io dopo il terzo bis"].enumerated() {
+                phone(index, ["text": line])
+            }
+            playVoting()
+            // Lo stesso telefono aspetta un attimo tra un invio e l'altro.
+            try? await Task.sleep(for: .seconds(PartyPlay.entryGap + 0.2))
+            guard let best = guests.partyPlay.current()?.entries.first(where: { $0.name == people[1] })?.id else { return }
+            for index in [0, 2, 3] { phone(index, ["command": "vote", "target": best]) }
+            playReveal()
+        } else if kind == .truths, let name = guests.partyPlay.current()?.special?.name, let teller = people.firstIndex(of: name) {
+            phone(teller, [
+                "command": "truths", "s1": "Ho nuotato con i delfini in Messico", "s2": "Parlo sei lingue, più il dialetto della nonna",
+                "s3": "Sono nata in treno tra Bologna e Firenze", "lie": "2",
+            ])
+            for (turn, index) in people.indices.filter({ $0 != teller }).enumerated() { phone(index, ["command": "vote", "target": "\(turn % 2)"]) }
+            playReveal()
+        }
+    }
+
+    /// Tre giri di caselle: chi ne segna tre in fila, chi meno; tra una e l'altra serve una pausa.
+    private func fillBingo(_ people: Int) async {
+        startBingo()
+        for (round, cells) in [[0, 3, 1, 8], [4, 5, 2, 1], [8, 7, 6, 3]].enumerated() {
+            for index in 0..<people where round <= 3 - index { phone(index, ["command": "bingo", "target": "\(cells[index])"]) }
+            try? await Task.sleep(for: .seconds(PartyBingo.markGap + 0.2))
+        }
+        guests.refreshPlay()
     }
 
     /// Scrive l'indirizzo per gli invitati in Caches, dove lo script lo legge per mandare le foto.

@@ -1433,11 +1433,6 @@
         <item quantity="many">%d battute finora: si leggono al momento del voto</item>
         <item quantity="other">%d battute finora: si leggono al momento del voto</item>
     </plurals>
-    <plurals name="teams_points">
-        <item quantity="one">%d punto</item>
-        <item quantity="many">%d punti</item>
-        <item quantity="other">%d punti</item>
-    </plurals>
     <plurals name="teams_members">
         <item quantity="one">%d invitato</item>
         <item quantity="many">%d invitati</item>

@@ -6,6 +6,8 @@ import FotoFestaCore
 @MainActor
 final class PartySynth {
     static let shared = PartySynth()
+    private static let fanfare = PartySynth()
+    private var ending: Task<Void, Never>?
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private var connected = false
@@ -38,6 +40,19 @@ final class PartySynth {
         do { try engine.start() } catch { return }
         player.scheduleBuffer(buffer, completionHandler: nil)
         player.play()
+    }
+
+    /// Fanfara di chi vince, sopra la musica che c'è: non la ferma e non ferma "La festa suona".
+    static func playFanfare() {
+        #if !os(macOS)
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: .mixWithOthers)
+        #endif
+        fanfare.ending?.cancel()
+        fanfare.play(PartyGames.fanfare)
+        fanfare.ending = Task {
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { fanfare.stop() }
+        }
     }
 
     func stop() {

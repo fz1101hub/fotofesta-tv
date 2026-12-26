@@ -24,6 +24,9 @@ extension PartyPlay.Kind {
         case .recreate: L("play.title_recreate")
         case .mole: L("play.title_mole")
         case .capsule: L("play.title_capsule")
+        case .caption: L("play.title_caption")
+        case .truths: L("play.title_truths")
+        case .potato: L("play.title_potato")
         }
     }
 
@@ -40,6 +43,9 @@ extension PartyPlay.Kind {
         case .recreate: L("play.body_recreate")
         case .mole: L("play.body_mole")
         case .capsule: L("play.body_capsule")
+        case .caption: L("play.body_caption")
+        case .truths: L("play.body_truths")
+        case .potato: L("play.body_potato")
         }
     }
 
@@ -56,6 +62,9 @@ extension PartyPlay.Kind {
         case .recreate: "arrow.counterclockwise"
         case .mole: "magnifyingglass"
         case .capsule: "hourglass"
+        case .caption: "text.bubble.fill"
+        case .truths: "theatermasks.fill"
+        case .potato: "flame.fill"
         }
     }
 }
@@ -91,6 +100,8 @@ struct PartyGamesView: View {
             return tiles
         }
         tiles += PartyPlay.Kind.allCases.filter { !Self.mainKinds.contains($0) }.map { tile($0) }
+        tiles.append(PlayTile(id: "bingo", title: L("play.title_bingo"), body: L("play.body_bingo"), systemImage: "square.grid.3x3.fill") { model.path.append(.bingo) })
+        tiles.append(PlayTile(id: "teams", title: L("play.title_teams"), body: L("play.body_teams"), systemImage: "person.3.fill") { model.path.append(.teams) })
         tiles.append(PlayTile(id: "bets", title: L("play.title_bets"), body: L("play.body_bets"), systemImage: "banknote.fill") { model.path.append(.bets) })
         tiles.append(PlayTile(id: "coins", title: L("play.title_coins"), body: L("play.body_coins"), systemImage: "dollarsign.circle.fill") { model.path.append(.coins) })
         return tiles
@@ -161,7 +172,7 @@ struct PlayView: View {
                     HStack(alignment: .top, spacing: 48) {
                         PlayContent(game: game)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        PlaySidePanel(url: model.guests.url, game: game, coins: model.guests.coins)
+                        PlaySidePanel(url: model.guests.url, game: game, coins: model.guests.coins, teams: model.guests.teams)
                             .frame(width: 460)
                     }
                     actions(game)
@@ -169,17 +180,37 @@ struct PlayView: View {
                 Spacer(minLength: 0)
             }
         }
+        // È la TV a far scoppiare la patata, anche se nessun telefono risponde.
+        .task(id: game?.round) {
+            while !Task.isCancelled, let current = model.guests.play, current.kind == .potato, current.open {
+                model.playTick()
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
         .onDisappear { model.stopPlay() }
     }
 
-    @ViewBuilder
+    /// Il pulsante che porta avanti il gioco.
+    private enum Step { case vote, reveal, none }
+
+    private func step(_ game: PartyPlay.State) -> Step {
+        if game.revealed { return .none }
+        switch game.kind {
+        case .compliments, .drawingWall, .potato: return .none
+        case .mole: return game.voting ? .reveal : .vote
+        // Senza battute o senza le tre frasi non c'è niente da votare.
+        case .caption: return game.entries.isEmpty ? .none : (game.voting ? .reveal : .vote)
+        case .truths: return game.statements.isEmpty ? .none : .reveal
+        default: return .reveal
+        }
+    }
+
     private func actions(_ game: PartyPlay.State) -> some View {
-        let endsWithReveal = game.kind != .compliments && game.kind != .drawingWall
         HStack(spacing: 24) {
-            if game.kind == .mole, !game.voting, !game.revealed {
-                Button(L("play.vote")) { model.playVoting() }
-            } else if endsWithReveal, !game.revealed {
-                Button(L("play.reveal")) { model.playReveal() }
+            switch step(game) {
+            case .vote: Button(L("play.vote")) { model.playVoting() }
+            case .reveal: Button(L("play.reveal")) { model.playReveal() }
+            case .none: EmptyView()
             }
             Button(L("play.new_round")) { model.playAgain() }
         }
@@ -271,7 +302,7 @@ private struct PlayContent: View {
             }
         case .recreate:
             HStack(alignment: .top, spacing: 32) {
-                if let original = model.recreateOriginal {
+                if let original = model.playPhoto {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(L("play.original").uppercased()).font(.headline).foregroundStyle(Theme.secondaryText)
                         PhotoImage(photo: original, fitMode: .contain, maxPixelSize: 1600)
@@ -297,7 +328,171 @@ private struct PlayContent: View {
                     Waiting(text: L("play.mole_playing"))
                 }
             }
+        case .caption:
+            CaptionContent(game: game, photo: model.playPhoto)
+        case .truths:
+            TruthsContent(game: game)
+        case .potato:
+            PotatoContent(game: game)
         }
+    }
+}
+
+/// La foto e, accanto, quante battute sono arrivate, poi le battute da votare e alla fine la vincente.
+private struct CaptionContent: View {
+    let game: PartyPlay.State
+    let photo: Photo?
+
+    private var shown: [PartyPlay.Entry] {
+        guard game.revealed else { return game.entries }
+        return game.entries.sorted { game.entryVotes[$0.id, default: 0] > game.entryVotes[$1.id, default: 0] }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 36) {
+            if let photo {
+                PhotoImage(photo: photo, fitMode: .contain, maxPixelSize: 1600)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay(alignment: .bottom) {
+                        if let best = game.best { WinningCaption(text: best.text ?? "", name: best.name).padding(24) }
+                    }
+            }
+            VStack(alignment: .leading, spacing: 20) {
+                if !game.voting, !game.revealed {
+                    Waiting(text: game.entries.isEmpty ? L("play.waiting") : LP("play.captions", game.entries.count))
+                } else {
+                    if let best = game.best {
+                        BigText(L("play.caption_winner", best.name ?? "?"))
+                    } else if game.revealed {
+                        BigText(L("play.caption_none"))
+                    } else {
+                        Text(L("play.caption_vote")).font(.title3.bold())
+                    }
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            ForEach(shown) { entry in
+                                CaptionLine(entry: entry, votes: game.revealed ? game.entryVotes[entry.id, default: 0] : nil, won: entry.id == game.best?.id)
+                            }
+                        }
+                        .padding(.vertical, 12)
+                    }
+                    .scrollClipDisabled()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+private struct CaptionLine: View {
+    let entry: PartyPlay.Entry
+    /// I voti e chi l'ha scritta si scoprono solo alla fine: si vota la battuta, non la persona.
+    let votes: Int?
+    let won: Bool
+
+    var body: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.text ?? "").font(.headline)
+                if votes != nil { Text(entry.name ?? "?").font(.callout).opacity(0.8) }
+            }
+            Spacer(minLength: 0)
+            if let votes { Text(LP("poll.votes", votes)).font(.callout.bold()) }
+        }
+        .foregroundStyle(won ? Theme.onHighlight : Color.primary)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        .background(won ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .focusable()
+    }
+}
+
+/// Didascalia vincente sopra la foto, come una vignetta: anche nello slideshow.
+struct WinningCaption: View {
+    let text: String
+    let name: String?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("«\(text)»").font(.title2.bold()).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.7)
+            if let name { Text("💬 \(name)").font(.callout).foregroundStyle(Theme.highlight).lineLimit(1) }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 36)
+        .padding(.vertical, 18)
+        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+}
+
+/// Le tre frasi; alla fine i voti e la bugia che si accende.
+private struct TruthsContent: View {
+    let game: PartyPlay.State
+
+    var body: some View {
+        let teller = game.special?.name ?? "?"
+        if game.statements.isEmpty {
+            Waiting(text: L("play.truths_writing", teller))
+        } else {
+            VStack(alignment: .leading, spacing: 24) {
+                BigText(L("play.truths_question", teller))
+                ForEach(Array(game.statements.enumerated()), id: \.offset) { index, statement in
+                    row(index, statement)
+                }
+                // Quanti hanno votato, senza dire che cosa: prima farebbe cambiare idea.
+                if !game.revealed { Text(LP("poll.votes", game.statementVotes.reduce(0, +))).font(.headline).foregroundStyle(Theme.secondaryText) }
+            }
+        }
+    }
+
+    private func row(_ index: Int, _ statement: String) -> some View {
+        let lie = game.lie == index
+        let votes = game.statementVotes.indices.contains(index) ? game.statementVotes[index] : 0
+        return HStack(spacing: 28) {
+            Text("\(index + 1)").font(.title.bold()).foregroundStyle(lie ? Theme.onHighlight : Theme.highlight)
+            Text(statement).font(.title2).lineLimit(3).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if game.revealed {
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(L(lie ? "play.truths_false" : "play.truths_true")).font(.headline)
+                    Text(LP("poll.votes", votes)).font(.callout)
+                }
+            }
+        }
+        .foregroundStyle(lie ? Theme.onHighlight : Color.primary)
+        .padding(.horizontal, 36)
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
+        .background(lie ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+}
+
+/// Chi ha in mano la patata, che trema; quando scoppia, la penitenza.
+private struct PotatoContent: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let game: PartyPlay.State
+
+    var body: some View {
+        let name = game.special?.name ?? "?"
+        VStack(spacing: 24) {
+            if game.revealed {
+                Text(verbatim: "💥").font(.system(size: 170))
+                Text(L("play.potato_burst", name)).font(.system(size: 76, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+                if let forfeit = game.secret { Text(L("play.potato_forfeit", forfeit)).font(.title2.bold()) }
+            } else {
+                TimelineView(.animation(paused: reduceMotion)) { context in
+                    Text(verbatim: "🥔").font(.system(size: 170))
+                        .rotationEffect(.degrees(reduceMotion ? 0 : sin(context.date.timeIntervalSinceReferenceDate * 22) * 7))
+                }
+                Text(L("play.potato_holder")).font(.title2).foregroundStyle(Theme.secondaryText)
+                Text(name).font(.system(size: 96, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(game.revealed ? Theme.onHighlight : Color.primary)
+        .padding(40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(game.revealed ? Theme.highlight : Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
     }
 }
 
@@ -419,6 +614,7 @@ private struct PlaySidePanel: View {
     let url: String?
     let game: PartyPlay.State
     let coins: [PartyPlay.Coins]
+    let teams: PartyTeams.State?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -427,6 +623,18 @@ private struct PlaySidePanel: View {
                     QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: 170)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     Text(L("phone.scan")).font(.caption).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let teams {
+                Text(L("play.title_teams")).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                ForEach(Array(teams.teams.enumerated()), id: \.offset) { index, team in
+                    HStack(spacing: 14) {
+                        Circle().fill(teamColor(index)).frame(width: 20, height: 20)
+                        Text(team.name).lineLimit(1)
+                        Spacer(minLength: 12)
+                        Text("\(team.points)").font(.callout.bold())
+                    }
+                    .font(.callout)
                 }
             }
             if !game.entries.isEmpty { Text(LP("play.contributions", game.entries.count)).font(.headline) }
@@ -802,5 +1010,238 @@ struct CoinsView: View {
                 Spacer(minLength: 0)
             }
         }
+    }
+}
+
+// MARK: - Bingo della festa
+
+/// Il QR della festa, per chi arriva a gioco iniziato.
+private struct PartyQRPanel: View {
+    let url: String
+
+    var body: some View {
+        VStack(spacing: 18) {
+            QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: 260)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Text(L("phone.scan")).font(.callout).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+        }
+        .padding(28)
+        .frame(width: 380)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+}
+
+/// Bingo che dura tutta la sera: le cartelle degli invitati, dalla più vicina alla tombola.
+struct BingoView: View {
+    @Environment(AppModel.self) private var model
+
+    private var partyOn: Bool { model.guests.active && model.guests.url != nil }
+
+    private var subtitle: String {
+        if !partyOn { return L("games.poll_unavailable") }
+        return model.guests.bingo?.finished == true ? L("bingo.over") : L("play.body_bingo")
+    }
+
+    var body: some View {
+        let bingo = model.guests.bingo
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 32) {
+                ScreenTitle(title: L("play.title_bingo"), subtitle: subtitle)
+                if partyOn {
+                    HStack(alignment: .top, spacing: 48) {
+                        cards(bingo).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        if let url = model.guests.url { PartyQRPanel(url: url) }
+                    }
+                    if let bingo, !bingo.finished {
+                        Button(L("bingo.finish")) { model.finishBingo() }
+                    } else {
+                        Button(bingo == nil ? L("bingo.start") : L("bingo.again")) { model.startBingo() }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cards(_ bingo: PartyBingo.State?) -> some View {
+        if let bingo {
+            if bingo.cards.isEmpty {
+                Waiting(text: L("bingo.empty"))
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: 3), spacing: 24) {
+                        ForEach(Array(bingo.cards.enumerated()), id: \.offset) { index, card in BingoCard(index: index, card: card) }
+                    }
+                    .padding(.vertical, 16)
+                }
+                .scrollClipDisabled()
+            }
+        } else {
+            Waiting(text: L("bingo.intro"))
+        }
+    }
+}
+
+private struct BingoCard: View {
+    let index: Int
+    let card: PartyBingo.Card
+
+    private var status: String {
+        if card.full { return L("bingo.full") }
+        return card.line ? L("bingo.line") : LP("bingo.spotted", card.marks.filter { $0 }.count)
+    }
+
+    var body: some View {
+        HStack(spacing: 22) {
+            // La cartella in piccolo: quali caselle ha già visto.
+            VStack(spacing: 6) {
+                ForEach(0..<PartyBingo.side, id: \.self) { row in
+                    HStack(spacing: 6) {
+                        ForEach(0..<PartyBingo.side, id: \.self) { column in
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(color(card.marks[row * PartyBingo.side + column]))
+                                .frame(width: 24, height: 24)
+                        }
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(index + 1). \(card.name)").font(.headline).lineLimit(1)
+                Text(status).font(.callout).foregroundStyle(card.full ? Theme.onHighlight : (card.line ? Theme.highlight : Theme.secondaryText)).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(card.full ? Theme.onHighlight : Color.primary)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(card.full ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .focusable()
+    }
+
+    private func color(_ marked: Bool) -> Color {
+        if marked { return card.full ? Theme.onHighlight : Theme.highlight }
+        return Color(white: 0.28)
+    }
+}
+
+// MARK: - Sfida a squadre
+
+/// Colori delle squadre, nello stesso ordine della pagina dei telefoni.
+private func teamColor(_ index: Int) -> Color {
+    let colors: [UInt32] = [0xFF5A5F, 0x3DA9FC, 0x4CD787, 0xFFC145]
+    return Color(hex: colors[index % colors.count])
+}
+
+/// Tabellone della sfida: si scelgono le squadre, poi i punti di ogni gioco si sommano qui.
+struct TeamsView: View {
+    @Environment(AppModel.self) private var model
+
+    private static let presets = ["teams.set_couple", "teams.set_family", "teams.set_ages", "teams.set_colors", "teams.set_tables"]
+
+    private var partyOn: Bool { model.guests.active && model.guests.url != nil }
+
+    private var subtitle: String? {
+        guard partyOn else { return L("games.poll_unavailable") }
+        guard let teams = model.guests.teams else { return L("teams.choose") }
+        return teams.finished ? nil : L("teams.how")
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 32) {
+                ScreenTitle(title: L("play.title_teams"), subtitle: subtitle)
+                if partyOn {
+                    if let teams = model.guests.teams { board(teams) } else { choice }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private var choice: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            ForEach(Self.presets, id: \.self) { key in
+                let names = Self.names(key)
+                Button(names.joined(separator: "  ·  ")) { model.startTeams(names) }
+            }
+            Text(L("teams.custom")).font(.callout).foregroundStyle(Theme.secondaryText)
+        }
+    }
+
+    /// Nomi delle squadre già pronte, separati da "|" nei testi.
+    private static func names(_ key: String) -> [String] {
+        let text: String
+        switch key {
+        case "teams.set_couple": text = L("teams.set_couple")
+        case "teams.set_family": text = L("teams.set_family")
+        case "teams.set_ages": text = L("teams.set_ages")
+        case "teams.set_colors": text = L("teams.set_colors")
+        default: text = L("teams.set_tables")
+        }
+        return text.components(separatedBy: "|")
+    }
+
+    @ViewBuilder
+    private func board(_ teams: PartyTeams.State) -> some View {
+        if teams.finished { BigText(result(teams)) }
+        HStack(alignment: .top, spacing: 32) {
+            let most = max(teams.teams.map(\.points).max() ?? 0, 1)
+            ForEach(Array(teams.teams.enumerated()), id: \.offset) { index, team in
+                let column = TeamColumn(team: team, color: teamColor(index), fraction: CGFloat(team.points) / CGFloat(most))
+                if teams.finished {
+                    column.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                } else {
+                    Button { model.addTeamPoint(index) } label: { column }.cardButtonStyle()
+                }
+            }
+            if let url = model.guests.url, !teams.finished { PartyQRPanel(url: url) }
+        }
+        .frame(maxHeight: .infinity)
+        HStack(spacing: 24) {
+            if teams.finished {
+                Button(L("teams.rematch")) { model.startTeams(teams.teams.map(\.name)) }
+                Button(L("teams.other")) { model.stopTeams() }
+            } else {
+                Button(L("teams.finish")) { model.finishTeams() }
+            }
+        }
+    }
+
+    private func result(_ teams: PartyTeams.State) -> String {
+        let names = teams.leaders.map(\.name).joined(separator: " · ")
+        if teams.leaders.isEmpty { return L("teams.nobody") }
+        return teams.leaders.count == 1 ? L("teams.winner", names) : L("teams.tie", names)
+    }
+}
+
+/// Una squadra: la colonna sale con i punti, come un termometro.
+private struct TeamColumn: View {
+    let team: PartyTeams.Team
+    let color: Color
+    let fraction: CGFloat
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(team.name).font(.title3.bold()).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text(LP("teams.members", team.members)).font(.callout).foregroundStyle(Theme.secondaryText)
+            Text("\(team.points)").font(.system(size: 92, weight: .bold).monospacedDigit())
+            Spacer(minLength: 0)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(alignment: .bottom) {
+            GeometryReader { geometry in
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    color.opacity(0.8).frame(height: geometry.size.height * max(fraction * 0.62, 0.02))
+                }
+            }
+        }
+        .background(Color(white: 0.12))
+        .animation(.easeOut(duration: 0.5), value: fraction)
+        .accessibilityElement(children: .combine)
     }
 }

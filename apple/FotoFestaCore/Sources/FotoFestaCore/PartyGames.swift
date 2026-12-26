@@ -132,6 +132,12 @@ public enum PartyGames {
         public let milliseconds: Int
     }
 
+    /// Fanfara di chi vince: do, mi, sol e do acuto, l'ultima nota più lunga.
+    public static let fanfare = [
+        Note(frequency: 523.25, milliseconds: 140), Note(frequency: 659.25, milliseconds: 140),
+        Note(frequency: 783.99, milliseconds: 140), Note(frequency: 1_046.5, milliseconds: 700),
+    ]
+
     private static let pentatonic = [0, 2, 4, 7, 9]
 
     /// Scala pentatonica (suona sempre bene): la luminosità sceglie l'altezza, la saturazione la

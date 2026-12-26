@@ -978,8 +978,6 @@
 "teams.nobody" = "Ancora nessun punto";
 "play.captions.one" = "%ld battuta finora: si legge al momento del voto";
 "play.captions.other" = "%ld battute finora: si leggono al momento del voto";
-"teams.points.one" = "%ld punto";
-"teams.points.other" = "%ld punti";
 "teams.members.one" = "%ld invitato";
 "teams.members.other" = "%ld invitati";
 "bingo.spotted.one" = "%ld cosa vista su 9";

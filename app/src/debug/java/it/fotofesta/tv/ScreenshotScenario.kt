@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
+import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyHistory
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PastParty
@@ -289,6 +290,14 @@ object ScreenshotScenario {
                 }
                 else -> when {
                     scenario.startsWith("wave_") -> wave(Destination.valueOf(scenario.removePrefix("wave_").uppercase()))
+                    scenario == "caption_slideshow" -> {
+                        playGame(PartyPlay.Kind.CAPTION)
+                        val captioned = vm.playPhoto?.id
+                        vm.startPartyAndPlay()
+                        fun current() = vm.state.value.let { it.photos.getOrNull(it.currentIndex)?.id }
+                        repeat(vm.state.value.photos.size * 2) { if (current() != captioned) vm.next() }
+                        check(current() == captioned) { "La foto con la didascalia non è nello slideshow" }
+                    }
                     scenario.startsWith("play_") -> playGame(PartyPlay.Kind.valueOf(scenario.removePrefix("play_").uppercase()))
                     scenario.startsWith("settings_") -> {
                         fresh()
@@ -361,6 +370,21 @@ object ScreenshotScenario {
                 Destination.PHONE_WALL -> vm.startPhoneWall()
                 Destination.NETWORK_CHECK -> vm.openNetworkCheck()
                 Destination.GUEST_WIFI -> vm.openGuestWifi()
+                Destination.BINGO -> {
+                    vm.startBingo()
+                    // Tre giri: chi ne segna tre in fila, chi meno; tra una casella e l'altra serve una pausa.
+                    listOf(listOf(0, 3, 1, 8), listOf(4, 5, 2, 1), listOf(8, 7, 6, 3)).forEachIndexed { round, cells ->
+                        cells.forEachIndexed { index, cell -> if (round <= 3 - index) phone(index, "command" to "bingo", "target" to "$cell") }
+                        delay(PartyBingo.MARK_GAP_MS + 200)
+                    }
+                    vm.navigate(destination)
+                }
+                Destination.TEAMS -> {
+                    vm.startTeams(activity.getString(R.string.teams_set_couple).split('|'))
+                    PEOPLE.indices.forEach { phone(it, "command" to "team", "target" to "${it % 2}") }
+                    listOf(7, 9, 5, 2).forEachIndexed { index, coins -> services.partyPlay.award("telefono-prova-$index", coins) }
+                    vm.navigate(destination)
+                }
                 else -> vm.navigate(destination)
             }
             until("schermata $destination") { it.destination == destination }
@@ -368,8 +392,35 @@ object ScreenshotScenario {
 
         private suspend fun playGame(kind: PartyPlay.Kind) {
             fullParty()
+            // La patata gira solo tra i telefoni con la pagina aperta.
+            PEOPLE.indices.forEach { services.partyPlay.phoneJson("telefono-prova-$it") }
             check(vm.startPlay(kind)) { "Il gioco $kind non parte" }
             until("gioco $kind") { it.destination == Destination.PLAY }
+            when (kind) {
+                PartyPlay.Kind.CAPTION -> {
+                    listOf("Chi ha preso l'ultima fetta?", "Il momento esatto in cui è finito il vino", "Io dopo il terzo bis").forEachIndexed { index, line -> phone(index, "text" to line) }
+                    vm.playVoting()
+                    // Lo stesso telefono aspetta un attimo tra un invio e l'altro.
+                    delay(PartyPlay.ENTRY_GAP_MS + 200)
+                    val best = services.partyPlay.current()!!.entries.first { it.name == PEOPLE[1] }.id
+                    listOf(0, 2, 3).forEach { phone(it, "command" to "vote", "target" to best) }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.TRUTHS -> {
+                    val teller = PEOPLE.indexOf(services.partyPlay.current()!!.special!!.name)
+                    phone(teller, "command" to "truths", "s1" to "Ho nuotato con i delfini in Messico", "s2" to "Parlo sei lingue, più il dialetto della nonna", "s3" to "Sono nata in treno tra Bologna e Firenze", "lie" to "2")
+                    PEOPLE.indices.filter { it != teller }.forEachIndexed { turn, index -> phone(index, "command" to "vote", "target" to "${turn % 2}") }
+                    vm.playReveal()
+                }
+                else -> Unit
+            }
+        }
+
+        /** Un comando dei giochi, come dalla pagina del telefono di prova numero [index]. */
+        private fun phone(index: Int, vararg fields: Pair<String, String>) {
+            val round = services.partyPlay.current()?.round.orEmpty()
+            val status = services.partyPlay.handle(mapOf("player" to "telefono-prova-$index", "round" to round, *fields)).first
+            check(status == 200) { "Il telefono $index ha ricevuto $status per ${fields.toList()}" }
         }
 
         /** Festa con le foto demo come raccolta e le foto mandate da [senders], una a testa. */

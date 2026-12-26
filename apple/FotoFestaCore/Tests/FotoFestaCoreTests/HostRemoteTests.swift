@@ -82,7 +82,9 @@ final class HostRemoteTests: XCTestCase {
         XCTAssertEqual(host.handle(token: token, form: ["command": "announce", "text": "  Il buffet\nè aperto!  "]).status, 200)
         XCTAssertEqual(host.handle(token: token, form: ["command": "announce", "text": "  "]).status, 400)
         XCTAssertEqual(host.handle(token: token, form: ["command": "boh"]).status, 400)
-        XCTAssertEqual(received.all, [.next, .approvePhoto("abc-123"), .announce("Il buffet è aperto!")])
+        XCTAssertEqual(host.handle(token: token, form: ["command": "teams", "text": "Sposa\n \nsposa"]).status, 400, "una squadra sola non basta")
+        XCTAssertEqual(host.handle(token: token, form: ["command": "teams", "text": "Sposa\r\n Sposo "]).status, 200)
+        XCTAssertEqual(received.all, [.next, .approvePhoto("abc-123"), .announce("Il buffet è aperto!"), .startTeams(["Sposa", "Sposo"])])
     }
 
     func testStatusListsWhatWaitsForApproval() throws {

@@ -1380,10 +1380,6 @@
         <item quantity="one">%d line so far: you’ll read it when it’s time to vote</item>
         <item quantity="other">%d lines so far: you’ll read them when it’s time to vote</item>
     </plurals>
-    <plurals name="teams_points">
-        <item quantity="one">%d point</item>
-        <item quantity="other">%d points</item>
-    </plurals>
     <plurals name="teams_members">
         <item quantity="one">%d guest</item>
         <item quantity="other">%d guests</item>
