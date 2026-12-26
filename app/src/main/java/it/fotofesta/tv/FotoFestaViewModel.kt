@@ -1556,6 +1556,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 songs = settings.songRequests,
                 videos = settings.guestVideos && !_state.value.guests.approval && !settings.noTraces,
                 album = settings.guestAlbum && !settings.noTraces,
+                history = settings.partyHistory && !settings.noTraces,
             ),
         )
         guests.albumEnabled = settings.guestAlbum && !settings.noTraces
@@ -1844,7 +1845,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         if (previous.videos != value.videos) applyCollection(restart = false)
         if (previous.phoneReactions != value.phoneReactions || previous.phoneMessages != value.phoneMessages ||
             previous.songRequests != value.songRequests || previous.guestAlbum != value.guestAlbum || previous.noTraces != value.noTraces ||
-            previous.fixedAddress != value.fixedAddress || previous.guestVideos != value.guestVideos
+            previous.fixedAddress != value.fixedAddress || previous.guestVideos != value.guestVideos || previous.partyHistory != value.partyHistory
         ) syncPartyFeatures()
         if (previous.bestPhotos != value.bestPhotos || previous.noTraces != value.noTraces) curatePhotos()
         if (previous.photoLimit != value.photoLimit || previous.resumeParty != value.resumeParty ||

@@ -23,6 +23,10 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Sorgenti | Google Photos Picker API con consenso dal telefono (QR, pagina della TV, ritorno dal sito) | Pronta nel codice; richiede un client OAuth del proprietario e il sito pubblicato |
 | Festa | Foto nuove mostrate subito, nome del mittente, approvazione facoltativa, QR nell’angolo dello slideshow, QR della Wi‑Fi | Pronta |
 | Festa | Premi di fine festa: obiettivo d’oro a chi ha mandato più foto, prima foto, gran finale | Pronta |
+| Festa | Guida al primo avvio in tre passi e modalità “Essenziale” (solo le voci più usate, il resto a un tocco) | Pronta su Android TV, Fire TV, Apple TV e Mac |
+| Festa | Foto migliori: lo slideshow salta quelle sfocate o quasi uguali, senza cancellarle; una reazione dai telefoni le salva | Pronta ovunque; tutto sul dispositivo, senza riconoscere volti |
+| Festa | Video ricordo: filmato MP4 con foto, dediche e musica generata dall’app, da guardare sullo schermo e scaricare dai telefoni con un QR | Pronta ovunque; provata nell’emulatore e nel simulatore, il codificatore dipende dalla TV |
+| Festa | Storico delle feste: foto approvate, dediche e classifiche delle ultime dieci feste da rivedere o eliminare | Pronta ovunque, spenta di default; mai con “Festa senza tracce” |
 | Slideshow | Durata 3, 5, 8, 12 o 20 secondi | Pronta |
 | Slideshow | Dissolvenza, scorrimento e zoom dolce | Pronta |
 | Slideshow | Foto verticali con sfondo sfocato della stessa foto, bande nere o riempimento schermo; shuffle, orologio | Pronta |
@@ -32,7 +36,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Slideshow | Conto alla rovescia verso un’ora scelta (mezzanotte, torta, brindisi, sorpresa), con gli ultimi secondi a tutto schermo | Pronta |
 | Interfaccia | Android TV: stile ad alto contrasto (testi almeno 6:1), fuoco del telecomando in bianco pieno, carattere Figtree, impostazioni a sezioni. Apple TV: componenti nativi di tvOS (schede che si sollevano, pulsanti e impostazioni di sistema). Su entrambe la home mostra le foto della raccolta in uso | Pronta |
 | Accessibilità | Focus visibile, D-pad, tasti media, riduzione movimento, contrasto elevato | Pronta |
-| Audio | Brano locale o cartella intera come playlist, volume; si ferma mentre un video suona | Pronta su Android TV |
+| Audio | Brano locale o cartella intera come playlist, volume; si ferma mentre un video suona | Pronta su Android TV, Fire TV e Mac (tvOS non dà alle app accesso ai file dell’utente) |
 | Salvaschermo | Foto dell’ultima raccolta quando la TV è inattiva, con dissolvenza, movimento lento e orologio che cambia angolo | Pronta |
 | Giochi | Trova la coppia | Pronta |
 | Giochi | Foto misteriosa | Pronta |
@@ -59,7 +63,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Android TV | Canale “FotoFesta” nella guida della TV (TvInputService) con le foto approvate della festa | Pronta nel codice (versione Google Play); da provare su una TV con Live Channels |
 | Fire TV | Versione per l’Amazon Appstore (Fire OS 7 e 8): senza la libreria degli aggiornamenti di Google Play; sul Fire TV niente salvaschermo e canale Home (non disponibili), comandi vocali di Alexa, tasto Menu nello slideshow, aiuto per il disco USB con adattatore OTG | Pronta nel codice; da provare su un Fire TV |
 | Privacy | Nessuna pubblicità, analisi o SDK che inviano dati; token AES-GCM in Android Keystore ([DATA_SAFETY.md](docs/DATA_SAFETY.md)) | Pronta |
-| Lingue | Italiano, inglese, francese, spagnolo e tedesco, anche nella pagina per i telefoni degli invitati, che segue la lingua del telefono; inglese per le altre lingue | Pronta |
+| Lingue | Italiano, inglese, francese, spagnolo e tedesco, anche nella pagina per i telefoni degli invitati, che segue la lingua del telefono e parla anche portoghese, romeno, polacco, ucraino e cinese (da far rileggere a madrelingua); inglese per le altre lingue | Pronta |
 | Google Play | Banner Leanback 320×180 nell’app; per la scheda icona 512×512, grafica 1024×500 e banner TV 1280×720; AAB firmato | Pronta |
 | Apple TV | App tvOS 17+ con icona a livelli, Top Shelf, nelle stesse cinque lingue | Compilata e testata nella CI; da provare su una Apple TV ([apple/README.md](apple/README.md)) |
 | Mac | App macOS 14+ con gli stessi sorgenti SwiftUI, mouse e tastiera, sandbox, stesso bundle ID per l’acquisto universale | Compilata nella CI con firma ad hoc (artifact `FotoFesta-TV-mac`); da provare su un Mac ([apple/README.md](apple/README.md#app-per-mac)) |

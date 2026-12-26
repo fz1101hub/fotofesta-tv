@@ -18,15 +18,19 @@ public final class PartyHub: @unchecked Sendable {
         public var album: Bool
         /// Video brevi dagli invitati.
         public var videos: Bool
+        /// A fine festa foto approvate, dediche e classifiche restano sul dispositivo: la pagina lo dice a chi
+        /// le manda.
+        public var history: Bool
 
         public init(reactions: Bool = true, messages: Bool = true, moderateMessages: Bool = false,
-                    songs: Bool = true, album: Bool = true, videos: Bool = true) {
+                    songs: Bool = true, album: Bool = true, videos: Bool = true, history: Bool = false) {
             self.reactions = reactions
             self.messages = messages
             self.moderateMessages = moderateMessages
             self.songs = songs
             self.album = album
             self.videos = videos
+            self.history = history
         }
     }
 
@@ -658,7 +662,7 @@ public final class PartyHub: @unchecked Sendable {
     public func featuresJSON() -> String {
         lock.withLock {
             #"{"reactions":\#(features.reactions),"messages":\#(features.messages),"moderated":\#(features.moderateMessages),"# +
-                #""arrivals":true,"wall":true,"songs":\#(features.songs),"album":\#(features.album),"video":\#(features.videos),"delete":true}"#
+                #""arrivals":true,"wall":true,"songs":\#(features.songs),"album":\#(features.album),"video":\#(features.videos),"history":\#(features.history),"delete":true}"#
         }
     }
 

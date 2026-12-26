@@ -49,7 +49,9 @@ class PartyHubTest {
         hub.setFeatures(PartyHub.Features(reactions = false, messages = false))
         assertEquals(PartyHub.Result.DISABLED, hub.react(giulia, 0, null))
         assertEquals(PartyHub.Result.DISABLED, hub.message(giulia, "Auguri!", null))
-        assertEquals("""{"reactions":false,"messages":false,"moderated":false,"arrivals":true,"wall":true,"songs":true,"album":true,"video":false,"delete":true}""", hub.featuresJson())
+        assertEquals("""{"reactions":false,"messages":false,"moderated":false,"arrivals":true,"wall":true,"songs":true,"album":true,"video":false,"history":false,"delete":true}""", hub.featuresJson())
+        hub.setFeatures(PartyHub.Features(history = true))
+        assertTrue(hub.featuresJson().contains(""""history":true"""))
     }
 
     @Test

@@ -362,6 +362,7 @@ final class GuestParty {
     func setKeepHistory(_ enabled: Bool) {
         defaults.set(enabled, forKey: Keys.keepHistory)
         keepHistory = enabled
+        syncPartyFeatures()
     }
 
     func refreshHistory() { pastParties = GuestStorage.history.parties }
@@ -672,7 +673,8 @@ final class GuestParty {
     private func syncPartyFeatures() {
         // Con la festa senza tracce niente album da portare a casa e niente video.
         partyHub.setFeatures(PartyHub.Features(reactions: reactionsEnabled, messages: messagesEnabled, moderateMessages: approval,
-                                               songs: songsEnabled, album: albumEnabled && !noTraces, videos: videosEnabled && !approval && !noTraces))
+                                               songs: songsEnabled, album: albumEnabled && !noTraces, videos: videosEnabled && !approval && !noTraces,
+                                               history: keepHistory && !noTraces))
         pages.albumEnabled.value = albumEnabled && !noTraces
         pages.videosEnabled.value = videosEnabled && !noTraces
         pages.approval.value = approval

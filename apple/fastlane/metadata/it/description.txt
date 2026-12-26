@@ -28,6 +28,6 @@ PER LA FESTA
 • Premi della festa: alla fine arrivano l'Obiettivo d'oro per chi ha mandato più foto, la prima foto della festa e il Gran finale, l'ultima.
 
 PRIVACY
-Nessuna pubblicità, nessun sistema di analisi e nessun server dello sviluppatore. Le foto scelte si vedono direttamente da Google Foto senza essere copiate sulla tua Apple TV, e “Disconnetti e cancella” revoca l'accesso. Le foto degli invitati vanno dal telefono alla Apple TV senza passare da internet e si cancellano alla fine della festa. Le Foto di iCloud e le cartelle di rete si leggono al momento, senza copie.
+Nessuna pubblicità, nessun sistema di analisi e nessun server dello sviluppatore. Le foto scelte si vedono direttamente da Google Foto senza essere copiate sulla tua Apple TV, e “Disconnetti e cancella” revoca l'accesso. Le foto degli invitati vanno dal telefono alla Apple TV senza passare da internet e si cancellano alla fine della festa, salvo che tu scelga di tenerle. Le Foto di iCloud e le cartelle di rete si leggono al momento, senza copie.
 
 Google Foto non consente alle app di leggere tutta la libreria: le foto vanno scelte di volta in volta dal telefono.

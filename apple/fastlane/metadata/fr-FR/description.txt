@@ -28,6 +28,6 @@ POUR LA FÊTE
 • Prix de la fête : à la fin, l’Objectif d’or pour qui a envoyé le plus de photos, la première photo de la fête et le Grand final, la dernière.
 
 CONFIDENTIALITÉ
-Aucune publicité, aucun outil d’analyse et aucun serveur du développeur. Les photos sélectionnées s’affichent directement depuis Google Photos et ne sont jamais copiées sur votre Apple TV, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités vont du téléphone à l’Apple TV sans passer par Internet et sont supprimées à la fin de la fête. Photos iCloud et dossiers réseau sont lus à la volée, sans copie.
+Aucune publicité, aucun outil d’analyse et aucun serveur du développeur. Les photos sélectionnées s’affichent directement depuis Google Photos et ne sont jamais copiées sur votre Apple TV, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités vont du téléphone à l’Apple TV sans passer par Internet et sont supprimées à la fin de la fête, sauf si vous choisissez de les garder. Photos iCloud et dossiers réseau sont lus à la volée, sans copie.
 
 Google Photos ne permet pas aux apps de lire toute votre bibliothèque : vous choisissez les photos depuis votre téléphone à chaque fois.

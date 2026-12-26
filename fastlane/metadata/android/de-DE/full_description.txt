@@ -39,6 +39,6 @@ FotoFesta TV verwandelt deinen Fernseher in einen digitalen Bilderrahmen für Pa
 Alles funktioniert mit den Pfeiltasten der Fernbedienung, mit gut sichtbarem Fokus, Texten, die vom Sofa aus lesbar sind, und einer Option zum Reduzieren von Bewegungen.
 
 <b>Datenschutz</b>
-Keine Werbung, kein Tracking und kein Server des Entwicklers. Fotos von Google werden direkt aus Google Fotos angezeigt und nie auf den Fernseher kopiert, belegen also keinen Speicherplatz. Gästefotos gelangen vom Smartphone zum Fernseher, ohne über das Internet zu gehen, bleiben während der Party im Arbeitsspeicher und werden am Ende gelöscht.
+Keine Werbung, kein Tracking und kein Server des Entwicklers. Fotos von Google werden direkt aus Google Fotos angezeigt und nie auf den Fernseher kopiert, belegen also keinen Speicherplatz. Gästefotos gelangen vom Smartphone zum Fernseher, ohne über das Internet zu gehen, und werden am Ende gelöscht, außer du behältst sie.
 
 Google Fotos erlaubt Apps nicht, deine gesamte Fotosammlung zu lesen: Du wählst die Fotos jedes Mal auf deinem Smartphone aus.

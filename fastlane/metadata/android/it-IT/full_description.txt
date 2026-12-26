@@ -39,6 +39,6 @@ FotoFesta TV trasforma il televisore in una cornice digitale per feste, cene in 
 Tutto si usa con le frecce del telecomando, con focus ben visibile, testi leggibili da lontano e un'opzione per ridurre le animazioni.
 
 <b>Privacy</b>
-Nessuna pubblicità, nessun tracciamento e nessun server dello sviluppatore. Le foto Google si vedono direttamente da Google Foto e non vengono mai copiate sulla TV, quindi non occupano memoria. Le foto degli invitati vanno dal telefono alla TV senza passare da internet, restano in memoria durante la festa e si cancellano alla fine.
+Nessuna pubblicità, nessun tracciamento e nessun server dello sviluppatore. Le foto Google si vedono direttamente da Google Foto e non vengono mai copiate sulla TV, quindi non occupano memoria. Le foto degli invitati vanno dal telefono alla TV senza passare da internet e si cancellano alla fine, salvo che tu voglia tenerle.
 
 Google Foto non consente alle app di leggere tutta la libreria: le foto vanno scelte di volta in volta dal telefono.

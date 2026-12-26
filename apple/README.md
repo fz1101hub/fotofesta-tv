@@ -17,7 +17,9 @@ Versione tvOS dell'app, scritta in Swift e SwiftUI, pensata per l'App Store, con
 | Slideshow: durata, transizioni, adattamento, ordine casuale, orologio | Sì | |
 | Mosaico e conto alla rovescia | Sì | |
 | Movimento lento (Ken Burns) e pausa automatica | Sì | |
-| Musica di sottofondo | No | tvOS non permette di scegliere file audio locali |
+| Musica di sottofondo | Solo Mac | Una cartella o dei brani scelti dall'utente (`MacMusic.swift`), in ordine o mescolati; si ferma durante i video con l'audio e si abbassa durante gli annunci. tvOS non permette di scegliere file audio locali |
+| Guida al primo avvio, modalità Essenziale, foto migliori, video ricordo | Sì | Come su Android |
+| Storico delle feste (facoltativo) | Sì | Su Apple TV sta nella cache, che il sistema può svuotare; sul Mac in Application Support |
 | Salvaschermo di sistema | No | tvOS non accetta salvaschermi di terze parti |
 | Trova la coppia, Foto misteriosa, Puzzle (3 livelli) e Chi l'ha scattata? | Sì | |
 | Risposte dai telefoni degli invitati e premi di fine festa | Sì | Stessi indirizzi `/game` e `/game/answer` del server della festa |

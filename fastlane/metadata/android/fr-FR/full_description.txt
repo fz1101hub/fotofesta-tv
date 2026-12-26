@@ -39,6 +39,6 @@ FotoFesta TV transforme votre téléviseur en cadre photo numérique pour les f�
 Tout fonctionne avec les flèches de la télécommande, avec une sélection bien visible, des textes lisibles depuis le canapé et une option pour réduire les animations.
 
 <b>Confidentialité</b>
-Aucune publicité, aucun pistage et aucun serveur du développeur. Les photos Google s’affichent directement depuis Google Photos et ne sont jamais copiées sur le téléviseur : elles n’occupent donc aucun espace de stockage. Les photos des invités vont du téléphone au téléviseur sans passer par Internet, restent en mémoire pendant la fête et sont supprimées à la fin.
+Aucune publicité, aucun pistage et aucun serveur du développeur. Les photos Google s’affichent directement depuis Google Photos et ne sont jamais copiées sur le téléviseur : elles n’occupent donc aucun espace de stockage. Les photos des invités vont du téléphone au téléviseur sans passer par Internet et sont supprimées à la fin, sauf si vous les gardez.
 
 Google Photos ne permet pas aux applications de lire toute votre bibliothèque : vous choisissez les photos depuis votre téléphone à chaque fois.

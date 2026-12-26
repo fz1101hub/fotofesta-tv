@@ -39,6 +39,6 @@ FotoFesta TV convierte tu televisor en un marco digital de fotos para fiestas, c
 Todo funciona con las flechas del mando, con un foco bien visible, textos legibles desde el sofá y una opción para reducir el movimiento.
 
 <b>Privacidad</b>
-Sin anuncios, sin seguimiento y sin servidor del desarrollador. Las fotos de Google se muestran directamente desde Google Fotos y nunca se copian en la TV, así que no ocupan espacio. Las fotos de los invitados van del teléfono a la TV sin pasar por internet, se quedan en memoria durante la fiesta y se borran al final.
+Sin anuncios, sin seguimiento y sin servidor del desarrollador. Las fotos de Google se muestran directamente desde Google Fotos y nunca se copian en la TV, así que no ocupan espacio. Las fotos de los invitados van del teléfono a la TV sin pasar por internet y se borran al final, salvo que quieras guardarlas.
 
 Google Fotos no permite que las apps lean toda tu biblioteca: eliges las fotos desde el teléfono cada vez.

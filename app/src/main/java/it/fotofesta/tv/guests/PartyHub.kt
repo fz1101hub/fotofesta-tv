@@ -24,6 +24,8 @@ class PartyHub(private val nowMillis: () -> Long = System::currentTimeMillis) {
         val album: Boolean = true,
         /** Video brevi dagli invitati. */
         val videos: Boolean = false,
+        /** A fine festa foto approvate, dediche e classifiche restano sulla TV: la pagina lo dice a chi le manda. */
+        val history: Boolean = false,
     )
 
     /** Inizio di un capitolo della festa ("Il taglio della torta"): le foto dopo [atMillis] gli appartengono. */
@@ -491,7 +493,7 @@ class PartyHub(private val nowMillis: () -> Long = System::currentTimeMillis) {
     /** Cosa può fare la pagina dei telefoni, in JSON. */
     @Synchronized
     fun featuresJson(): String =
-        """{"reactions":${features.reactions},"messages":${features.messages},"moderated":${features.moderateMessages},"arrivals":true,"wall":true,"songs":${features.songs},"album":${features.album},"video":${features.videos},"delete":true}"""
+        """{"reactions":${features.reactions},"messages":${features.messages},"moderated":${features.moderateMessages},"arrivals":true,"wall":true,"songs":${features.songs},"album":${features.album},"video":${features.videos},"history":${features.history},"delete":true}"""
 
     /** Annuncio e regista di turno per la pagina del telefono [player], in JSON. */
     fun partyJson(player: String?): String {

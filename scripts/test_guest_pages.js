@@ -168,6 +168,14 @@ test("regia: una miniatura persa si richiede da sola", async (page, tv) => {
   await until(() => page.evaluate(() => !!document.querySelector("#hostPending img[src]")), "miniatura", 12000);
 });
 
+test("storico: la pagina dice che le foto restano solo quando è acceso", async (page, tv) => {
+  await until(async () => (await text(page, "privacy")).includes("cancellate a fine festa"), "testo di base");
+  tv.party.features.history = true;
+  await until(async () => (await text(page, "privacy")).includes("conserva su quel dispositivo"), "avviso");
+  tv.party.features.history = false;
+  await until(async () => (await text(page, "privacy")).includes("cancellate a fine festa"), "testo di base di nuovo");
+});
+
 test("album: se la TV è occupata lo dice, altrimenti scarica", async (page, tv) => {
   tv.party.features.album = true;
   tv.albumBusy = true;

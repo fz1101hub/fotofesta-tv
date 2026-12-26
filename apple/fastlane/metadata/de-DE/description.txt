@@ -28,6 +28,6 @@ FÜR DIE PARTY
 • Party-Preise: Am Ende gibt es die Goldene Linse für den Gast, der die meisten Fotos geschickt hat, das erste Foto der Party und das Große Finale mit dem letzten Foto.
 
 DATENSCHUTZ
-Keine Werbung, keine Analysetools und kein Server des Entwicklers. Ausgewählte Fotos werden direkt aus Google Fotos angezeigt und nie auf dein Apple TV kopiert, und „Trennen und löschen“ widerruft den Zugriff. Gästefotos gelangen vom Smartphone zum Apple TV, ohne über das Internet zu gehen, und werden am Ende der Party gelöscht. iCloud-Fotos und Netzwerkordner werden direkt gelesen, ohne Kopien.
+Keine Werbung, keine Analysetools und kein Server des Entwicklers. Ausgewählte Fotos werden direkt aus Google Fotos angezeigt und nie auf dein Apple TV kopiert, und „Trennen und löschen“ widerruft den Zugriff. Gästefotos gelangen vom Smartphone zum Apple TV, ohne über das Internet zu gehen, und werden am Ende der Party gelöscht, außer du möchtest sie behalten. iCloud-Fotos und Netzwerkordner werden direkt gelesen, ohne Kopien.
 
 Google Fotos erlaubt Apps nicht, deine gesamte Fotosammlung zu lesen: Du wählst die Fotos jedes Mal auf deinem Smartphone aus.
