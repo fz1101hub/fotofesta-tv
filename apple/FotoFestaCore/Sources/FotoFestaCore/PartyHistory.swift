@@ -133,7 +133,11 @@ public final class PartyHistory: @unchecked Sendable {
     /// All'avvio: rilegge le feste e toglie ciò che resta di un salvataggio interrotto.
     public func load() {
         lock.withLock {
-            for item in contents() where item.lastPathComponent.hasPrefix(Self.partial) { try? FileManager.default.removeItem(at: item) }
+            // Lo stesso vale per una festa senza un indice valido: non si vedrebbe, e le sue foto non si
+            // potrebbero più cancellare.
+            for item in contents() where item.lastPathComponent.hasPrefix(Self.partial) || Self.isBroken(item) {
+                try? FileManager.default.removeItem(at: item)
+            }
             reload()
         }
     }
@@ -223,6 +227,16 @@ public final class PartyHistory: @unchecked Sendable {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+    }
+
+    /// Un errore di lettura non basta: si butta solo un indice che manca o che non è una festa.
+    private static func isBroken(_ directory: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue else { return false }
+        let file = directory.appendingPathComponent(info)
+        guard FileManager.default.fileExists(atPath: file.path) else { return true }
+        guard let data = try? Data(contentsOf: file) else { return false }
+        return (try? JSONDecoder().decode(Info.self, from: data)) == nil
     }
 
     private static func read(_ directory: URL) -> PastParty? {

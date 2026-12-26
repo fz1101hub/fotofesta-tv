@@ -51,7 +51,9 @@ class PartyHistory(
     @Synchronized
     fun load() {
         // Un salvataggio interrotto (TV spenta) lascia una cartella a metà.
-        root.listFiles().orEmpty().filter { it.name.startsWith(PARTIAL) }.forEach { it.deleteRecursively() }
+        // Lo stesso vale per una festa senza un indice valido: non si vedrebbe, e le sue foto non si
+        // potrebbero più cancellare.
+        root.listFiles().orEmpty().filter { it.isDirectory && (it.name.startsWith(PARTIAL) || isBroken(it)) }.forEach { it.deleteRecursively() }
         _parties.value = root.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull(::read).sortedByDescending { it.endedAtMillis }
     }
 
@@ -125,6 +127,14 @@ class PartyHistory(
         if (old.isEmpty()) return
         old.forEach { File(root, it.id).deleteRecursively() }
         load()
+    }
+
+    /** Un errore di lettura non basta: si butta solo un indice che manca o che non è una festa. */
+    private fun isBroken(directory: File): Boolean {
+        val info = File(directory, INFO)
+        if (!info.exists()) return true
+        val text = runCatching { info.readText() }.getOrNull() ?: return false
+        return runCatching { JSONObject(text).getLong("ended") }.isFailure
     }
 
     private fun read(directory: File): PastParty? = runCatching {

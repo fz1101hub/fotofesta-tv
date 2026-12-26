@@ -68,8 +68,12 @@ class PartyHistoryTest {
         val root = File(folder.root, "history")
         File(root, "tmp-p5").mkdirs()
         File(root, "rotta").mkdirs()
+        // Corrente mancata durante la scrittura: le foto ci sono, l'indice è vuoto.
+        File(root, "p7").mkdirs()
+        File(root, "p7/0001.jpg").writeText("foto")
+        File(root, "p7/party.json").writeText("")
         history.load()
-        assertFalse(File(root, "tmp-p5").exists())
+        assertEquals(listOf("p1000"), root.list().orEmpty().toList())
         history.delete("p1000")
         assertTrue(history.parties.value.isEmpty())
         assertFalse(File(root, "p1000").exists())
