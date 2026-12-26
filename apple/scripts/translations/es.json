@@ -896,7 +896,11 @@
     "recap.guests.one": "%ld invitado",
     "recap.guests.other": "%ld invitados",
     "recap.on": "Sí",
-    "recap.off": "No"
+    "recap.off": "No",
+    "settings.best_photos": "Solo las mejores fotos",
+    "settings.best_photos_body": "Cada foto de los invitados se ve cuando llega; después la presentación se salta las borrosas y las casi iguales, salvo que alguien haya reaccionado. No se borra nada.",
+    "settings.best_photos_skipped.one": "%ld saltada ahora",
+    "settings.best_photos_skipped.other": "%ld saltadas ahora"
   },
   "infoPlist": {
     "NSLocalNetworkUsageDescription": "FotoFesta TV recibe las fotos que tus invitados envían desde el móvil y muestra las fotos de los servidores multimedia (NAS, PC) de tu red de casa.",

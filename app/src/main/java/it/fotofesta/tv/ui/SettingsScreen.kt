@@ -608,6 +608,15 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_photo_limit_body),
                                 value = stringResource(state.settings.photoLimit.labelRes),
                             )
+                            if (advanced(R.string.settings_best_photos, !settings.bestPhotos)) SettingsItem(
+                                stringResource(R.string.settings_best_photos),
+                                { onChange(state.settings.copy(bestPhotos = !state.settings.bestPhotos)) },
+                                toCategory,
+                                subtitle = stringResource(R.string.settings_best_photos_body) +
+                                    state.skippedPhotos.size.takeIf { it > 0 }
+                                        ?.let { " (" + quantityStringResource(R.plurals.settings_best_photos_skipped, it) + ")" }.orEmpty(),
+                                checked = state.settings.bestPhotos,
+                            )
                             if (advanced(R.string.settings_aging, settings.agingPhotos)) SettingsItem(
                                 stringResource(R.string.settings_aging),
                                 { onChange(state.settings.copy(agingPhotos = !state.settings.agingPhotos)) },

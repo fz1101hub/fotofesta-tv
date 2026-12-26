@@ -41,10 +41,11 @@ object RecapPlan {
     /** Nomi nei ringraziamenti: di più non si leggerebbero. */
     private const val MAX_NAMES = 40
 
-    fun scenes(photos: List<Photo>, quotes: List<Quote>, names: List<String>, length: Length): List<Scene> {
+    /** [skipped]: foto sfocate o doppie, usate solo per chi non ne ha mandate altre. */
+    fun scenes(photos: List<Photo>, quotes: List<Quote>, names: List<String>, length: Length, skipped: Set<String> = emptySet()): List<Scene> {
         val shownQuotes = spread(quotes, length.quotes)
         val room = length.seconds * 1000 - TITLE_MS - THANKS_MS - shownQuotes.size * QUOTE_MS
-        val shownPhotos = choose(photos, (room / PICTURE_MS).coerceAtLeast(1))
+        val shownPhotos = choose(withoutSkipped(photos, skipped), (room / PICTURE_MS).coerceAtLeast(1))
         val scenes = mutableListOf<Scene>(Title)
         // Le dediche stanno fra le foto, a distanze uguali: mai due di fila, mai all'inizio.
         val every = shownPhotos.size.toFloat() / (shownQuotes.size + 1)
@@ -60,6 +61,13 @@ object RecapPlan {
     }
 
     fun millis(scenes: List<Scene>): Int = scenes.sumOf { it.millis }
+
+    internal fun withoutSkipped(photos: List<Photo>, skipped: Set<String>): List<Photo> {
+        val good = photos.filterNot { it.id in skipped }
+        val present = good.mapNotNullTo(HashSet()) { person(it) }
+        val only = photos.filter { photo -> photo.id in skipped && person(photo)?.let(present::add) == true }
+        return (good + only).takeIf { it.size >= MIN_PHOTOS } ?: photos
+    }
 
     /**
      * Le foto del video, in ordine di arrivo: prima le più votate (al massimo due terzi dei posti),

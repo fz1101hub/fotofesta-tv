@@ -1348,4 +1348,11 @@
     </plurals>
 
 
+    <string name="settings_best_photos">Solo le foto migliori</string>
+    <string name="settings_best_photos_body">Ogni foto degli invitati si vede quando arriva; poi lo slideshow salta quelle sfocate e gli scatti quasi uguali, se nessuno ha messo una reazione. Non si cancella niente.</string>
+    <plurals name="settings_best_photos_skipped">
+        <item quantity="one">%1$d saltata</item>
+        <item quantity="many">%1$d saltate</item>
+        <item quantity="other">%1$d saltate</item>
+    </plurals>
 </resources>

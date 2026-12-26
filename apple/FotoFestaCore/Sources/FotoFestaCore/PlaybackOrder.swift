@@ -15,6 +15,8 @@ public final class PlaybackOrder {
     private var shuffle = false
     /// Ultima foto del giro precedente: "Precedente" dalla prima foto di un nuovo giro torna lì.
     private var lastOfPreviousCycle: Int?
+    /// Posizioni da saltare nel giro (foto sfocate o doppie): se lo fossero tutte, non se ne salta nessuna.
+    public var skip: (Int) -> Bool = { _ in false }
 
     public init(shuffler: @escaping Shuffler = { $0.shuffled() }, randomIndex: @escaping RandomIndex = { Int.random(in: $0) }) {
         self.shuffler = shuffler
@@ -64,7 +66,21 @@ public final class PlaybackOrder {
         lastOfPreviousCycle = lastOfPreviousCycle.flatMap(oldToNew).flatMap { (0..<newCount).contains($0) ? $0 : nil }
     }
 
-    public func next(after current: Int) -> Int {
+    public func next(after current: Int) -> Int { firstWanted(from: current, step: stepForward) }
+
+    public func previous(before current: Int) -> Int { firstWanted(from: current, step: stepBack) }
+
+    private func firstWanted(from current: Int, step: (Int) -> Int) -> Int {
+        var index = step(current)
+        // Due giri bastano: a fine giro l'ordine casuale cambia.
+        for _ in 0..<(order.count * 2) {
+            if !skip(index) { return index }
+            index = step(index)
+        }
+        return index
+    }
+
+    private func stepForward(_ current: Int) -> Int {
         guard order.count > 1 else { return order.first ?? 0 }
         let position = position(of: current)
         if position == order.count - 1 && shuffle {
@@ -72,11 +88,12 @@ public final class PlaybackOrder {
             lastOfPreviousCycle = current
             return order[0]
         }
-        lastOfPreviousCycle = nil
+        // Passando oltre una foto saltata si è ancora all'inizio del giro.
+        if !skip(current) { lastOfPreviousCycle = nil }
         return order[(position + 1) % order.count]
     }
 
-    public func previous(before current: Int) -> Int {
+    private func stepBack(_ current: Int) -> Int {
         guard order.count > 1 else { return order.first ?? 0 }
         let position = position(of: current)
         if position == 0, let last = lastOfPreviousCycle {
@@ -88,9 +105,14 @@ public final class PlaybackOrder {
 
     /// Foto successiva prevista, senza modificare l'ordine (per il precaricamento).
     public func peekNext(after current: Int) -> Int? {
-        guard order.count > 1, let position = order.firstIndex(of: current) else { return nil }
-        if position == order.count - 1 && shuffle { return nil }
-        return order[(position + 1) % order.count]
+        guard order.count > 1, var position = order.firstIndex(of: current) else { return nil }
+        for _ in order {
+            // Oltre la fine il giro casuale si rimescola: la prossima non si sa ancora.
+            if position == order.count - 1 && shuffle { return nil }
+            position = (position + 1) % order.count
+            if !skip(order[position]) { return order[position] }
+        }
+        return nil
     }
 
     private func position(of current: Int) -> Int {

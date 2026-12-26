@@ -896,7 +896,11 @@
     "recap.guests.one": "%ld Gast",
     "recap.guests.other": "%ld Gäste",
     "recap.on": "An",
-    "recap.off": "Aus"
+    "recap.off": "Aus",
+    "settings.best_photos": "Nur die besten Fotos",
+    "settings.best_photos_body": "Jedes Gästefoto ist beim Eintreffen zu sehen; danach überspringt die Diashow unscharfe und fast gleiche Fotos, außer jemand hat darauf reagiert. Gelöscht wird nichts.",
+    "settings.best_photos_skipped.one": "%ld derzeit übersprungen",
+    "settings.best_photos_skipped.other": "%ld derzeit übersprungen"
   },
   "infoPlist": {
     "NSLocalNetworkUsageDescription": "FotoFesta TV empfängt die Fotos, die deine Gäste vom Handy senden, und zeigt die Fotos der Medienserver (NAS, PC) in deinem Heimnetz.",

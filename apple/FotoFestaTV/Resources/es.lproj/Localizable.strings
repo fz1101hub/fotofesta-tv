@@ -897,3 +897,7 @@
 "recap.guests.other" = "%ld invitados";
 "recap.on" = "Sí";
 "recap.off" = "No";
+"settings.best_photos" = "Solo las mejores fotos";
+"settings.best_photos_body" = "Cada foto de los invitados se ve cuando llega; después la presentación se salta las borrosas y las casi iguales, salvo que alguien haya reaccionado. No se borra nada.";
+"settings.best_photos_skipped.one" = "%ld saltada ahora";
+"settings.best_photos_skipped.other" = "%ld saltadas ahora";

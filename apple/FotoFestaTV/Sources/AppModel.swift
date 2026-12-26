@@ -227,6 +227,10 @@ final class AppModel {
             self?.reconcileLostSelection()
         }
         guests.onChange = { [weak self] in self?.guestsChanged() }
+        order.skip = { [weak self] index in
+            guard let self, self.photos.indices.contains(index), case let .guest(id) = self.photos[index].source else { return false }
+            return self.guests.skippedPhotos.contains(id)
+        }
         guests.onArrival = { [weak self] arrival in
             self?.showMessage(L("arrival.message", arrival.name, arrival.order))
             if self?.settings.partyLights == true { self?.devices.flash() }
@@ -1209,7 +1213,8 @@ final class AppModel {
             photos: shots.map { RecapPlan.Photo(id: $0.id, sender: $0.sender, receivedAt: $0.receivedAt, reactions: reactions[Self.photo(for: $0).id] ?? 0) },
             quotes: guests.partyHub.approvedMessages().map { RecapPlan.Quote(id: $0.id, text: $0.text, name: $0.name) },
             names: names,
-            length: length
+            length: length,
+            skipped: guests.skippedPhotos
         )
         let name = guests.setup.brand.name
         let store = guests.store
@@ -1276,6 +1281,7 @@ final class AppModel {
     /// della festa) passano davanti nello slideshow; quelle riprese da una festa interrotta no. Non si
     /// usa l'orologio del dispositivo, che può cambiare all'improvviso.
     private func guestsChanged() {
+        guests.curate()
         let all = guests.photos
         let approved = all.filter(\.approved)
         let clips = guests.videos

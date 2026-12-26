@@ -266,6 +266,17 @@ struct SettingsView: View {
                         }
                     }
                 }
+                if advancedParty("best") {
+                    Toggle(isOn: Binding(get: { guests.bestPhotos }, set: { guests.setBestPhotos($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.best_photos"))
+                            Text(L("settings.best_photos_body")).font(.caption).foregroundStyle(.secondary)
+                            if !guests.skippedPhotos.isEmpty {
+                                Text(LP("settings.best_photos_skipped", guests.skippedPhotos.count)).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
                 if advancedParty("aging") {
                     Toggle(isOn: Binding(get: { guests.agingPhotos }, set: { guests.setAgingPhotos($0) })) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -475,6 +486,7 @@ struct SettingsView: View {
         if !guests.messagesEnabled { changes.insert("messages") }
         if !guests.songsEnabled { changes.insert("songs") }
         if !guests.videosEnabled { changes.insert("videos") }
+        if !guests.bestPhotos { changes.insert("best") }
         if guests.agingPhotos { changes.insert("aging") }
         if !guests.resumeParty { changes.insert("resume") }
         if guests.backupCopy { changes.insert("backup") }

@@ -180,6 +180,8 @@ data class SlideshowSettings(
     val phoneHost: Boolean = true,
     /** Limite di foto per invitato; con il rullino le foto si vedono dopo lo sviluppo. */
     val photoLimit: PhotoLimit = PhotoLimit.NONE,
+    /** Lo slideshow salta le foto degli invitati sfocate o quasi uguali, dopo averle mostrate una volta. */
+    val bestPhotos: Boolean = true,
     /** Le foto ingialliscono a ogni passaggio; le reazioni le ringiovaniscono. */
     val agingPhotos: Boolean = false,
     /** Ogni foto degli invitati si mostra una volta sola e poi si cancella. */
@@ -450,6 +452,8 @@ data class AppState(
     val silentDisco: Boolean = false,
     /** Muro di telefoni in corso: telefoni in fila e foto mandata. */
     val phoneWall: it.fotofesta.tv.guests.PhoneWall.State? = null,
+    /** Foto degli invitati che lo slideshow salta perché sfocate o quasi uguali. */
+    val skippedPhotos: Set<String> = emptySet(),
     /** Video ricordo della festa: in preparazione o pronto da scaricare. */
     val recap: it.fotofesta.tv.media.PartyRecap.State = it.fotofesta.tv.media.PartyRecap.State.None,
     /** PIN del chiosco da scrivere, con il motivo; null se non serve. */

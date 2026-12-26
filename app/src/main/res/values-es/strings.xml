@@ -1348,4 +1348,11 @@
     </plurals>
 
 
+    <string name="settings_best_photos">Solo las mejores fotos</string>
+    <string name="settings_best_photos_body">Cada foto de los invitados se ve cuando llega; después la presentación se salta las borrosas y las casi iguales, salvo que alguien haya reaccionado. No se borra nada.</string>
+    <plurals name="settings_best_photos_skipped">
+        <item quantity="one">%1$d saltada</item>
+        <item quantity="many">%1$d saltadas</item>
+        <item quantity="other">%1$d saltadas</item>
+    </plurals>
 </resources>

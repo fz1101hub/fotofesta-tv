@@ -169,6 +169,7 @@ class SettingsRepository(context: Context) {
         phoneMessages = prefs.getBoolean("phone_messages", true),
         phoneHost = prefs.getBoolean("phone_host", true),
         photoLimit = enumValueOrDefault(prefs.getString("photo_limit", null), PhotoLimit.NONE),
+        bestPhotos = prefs.getBoolean("best_photos", true),
         agingPhotos = prefs.getBoolean("aging_photos", false),
         noTraces = prefs.getBoolean("no_traces", false),
         resumeParty = prefs.getBoolean("resume_party", true),
@@ -240,6 +241,7 @@ class SettingsRepository(context: Context) {
             .putBoolean("phone_messages", value.phoneMessages)
             .putBoolean("phone_host", value.phoneHost)
             .putString("photo_limit", value.photoLimit.name)
+            .putBoolean("best_photos", value.bestPhotos)
             .putBoolean("aging_photos", value.agingPhotos)
             .putBoolean("no_traces", value.noTraces)
             .putBoolean("resume_party", value.resumeParty)

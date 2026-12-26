@@ -1348,4 +1348,11 @@
     </plurals>
 
 
+    <string name="settings_best_photos">Seulement les meilleures photos</string>
+    <string name="settings_best_photos_body">Chaque photo des invités s’affiche à son arrivée ; ensuite le diaporama saute les photos floues et les clichés presque identiques, sauf si quelqu’un a réagi. Rien n’est effacé.</string>
+    <plurals name="settings_best_photos_skipped">
+        <item quantity="one">%1$d sautée</item>
+        <item quantity="many">%1$d sautées</item>
+        <item quantity="other">%1$d sautées</item>
+    </plurals>
 </resources>

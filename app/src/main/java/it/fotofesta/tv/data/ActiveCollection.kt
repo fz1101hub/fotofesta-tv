@@ -47,7 +47,8 @@ class ActiveCollection(private val context: Context) {
         val party = context.appServices.guests
         withTimeoutOrNull(3_000) { party.ready.first { it } }
         // Con il rullino usa e getta non ancora sviluppato le foto restano nascoste anche qui.
-        val guests = party.visiblePhotos().map { it.toPhotoItem(context) }
+        val skipped = context.appServices.curator.skipped.value
+        val guests = party.visiblePhotos().filterNot { it.id in skipped }.map { it.toPhotoItem(context) }
         // Il salvaschermo mostra solo le foto: un video acceso da solo nella notte non è un salvaschermo.
         val stills = photos.filterNot { it.video }
         combineWithGuests(

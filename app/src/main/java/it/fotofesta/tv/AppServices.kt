@@ -16,6 +16,7 @@ import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PhoneGame
 import it.fotofesta.tv.guests.PartySetup
 import it.fotofesta.tv.guests.PhoneWall
+import it.fotofesta.tv.guests.PhotoCurator
 import it.fotofesta.tv.icloud.ICloudAlbumClient
 import it.fotofesta.tv.icloud.ICloudAlbumStream
 import it.fotofesta.tv.guests.GuestPhotoStore
@@ -123,6 +124,9 @@ class AppServices(context: Context) {
             }
         }
     }
+
+    /** Foto degli invitati sfocate o quasi uguali, che slideshow e salvaschermo saltano. */
+    val curator = PhotoCurator { guests.store.read(it) }
 
     /** Vecchio telefono come telecamera e microfono (app "IP Webcam"), nella rete di casa. */
     val ipCamera = IpCamera(lanHttp)

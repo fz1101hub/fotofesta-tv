@@ -943,6 +943,10 @@ STRINGS = {
     "recap.guests.other": ("%ld guests", "%ld invitati"),
     "recap.on": ("On", "Sì"),
     "recap.off": ("Off", "No"),
+    "settings.best_photos": ("Best photos only", "Solo le foto migliori"),
+    "settings.best_photos_body": ("Each guest photo is shown when it arrives; after that the slideshow skips blurry ones and near-identical shots, unless someone reacted to them. Nothing is deleted.", "Ogni foto degli invitati si vede quando arriva; poi lo slideshow salta quelle sfocate e gli scatti quasi uguali, se nessuno ha messo una reazione. Non si cancella niente."),
+    "settings.best_photos_skipped.one": ("%ld skipped now", "%ld saltata adesso"),
+    "settings.best_photos_skipped.other": ("%ld skipped now", "%ld saltate adesso"),
 }
 
 PLACEHOLDER = re.compile(r"%(?:ld|@|d|lld)")

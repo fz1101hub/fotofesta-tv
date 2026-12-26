@@ -353,9 +353,18 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             }
         }
+        playbackOrder.skip = { index ->
+            val current = _state.value
+            (current.photos.getOrNull(index)?.ref as? PhotoRef.GuestPhoto)?.id in current.skippedPhotos
+        }
+        viewModelScope.launch {
+            services.curator.skipped.collect { skipped -> _state.update { it.copy(skippedPhotos = skipped) } }
+        }
         partyHub.onReaction = {
             _reactions.tryEmit(it)
             guests.saveHubSoon()
+            // Una reazione salva la foto sullo schermo, anche se sfocata.
+            curatePhotos()
         }
         val runOnMain: (PartyCommand) -> Unit = { command -> viewModelScope.launch { execute(command) } }
         hostRemote.onCommand = runOnMain
@@ -1445,6 +1454,16 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         participants = lotteryCandidates(),
     )
 
+    /**
+     * Cerca le foto da saltare. Mai con la festa senza tracce: lì ogni foto deve passare, perché dopo si
+     * cancella.
+     */
+    private fun curatePhotos() {
+        val settings = _state.value.settings
+        val photos = if (settings.bestPhotos && !settings.noTraces) guests.store.photos.value.filter { it.approved } else emptyList()
+        services.curator.update(photos) { partyHub.reactionCount("guest:$it") }
+    }
+
     /** Perché il video ricordo adesso non si può fare; null se si può. */
     fun recapObstacle(): String? {
         val current = _state.value
@@ -1468,6 +1487,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             quotes = partyHub.messages().map { RecapPlan.Quote(it.id, it.text, it.name) },
             names = names,
             length = length,
+            skipped = services.curator.skipped.value,
         )
         val resources = context.resources
         services.recap.start(
@@ -1819,6 +1839,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             previous.songRequests != value.songRequests || previous.guestAlbum != value.guestAlbum || previous.noTraces != value.noTraces ||
             previous.fixedAddress != value.fixedAddress || previous.guestVideos != value.guestVideos
         ) syncPartyFeatures()
+        if (previous.bestPhotos != value.bestPhotos || previous.noTraces != value.noTraces) curatePhotos()
         if (previous.photoLimit != value.photoLimit || previous.resumeParty != value.resumeParty ||
             previous.noTraces != value.noTraces || previous.backupCopy != value.backupCopy
         ) {
@@ -2931,6 +2952,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         if (party.active && ready) keepRecapCurrent()
+        curatePhotos()
         if (approvalChanged) syncPartyFeatures()
         // Il PIN della regia cambia a ogni festa.
         if (_state.value.party.hostPin != hostRemote.pin()) refreshParty()

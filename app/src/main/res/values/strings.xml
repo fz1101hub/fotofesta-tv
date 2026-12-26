@@ -1298,4 +1298,10 @@
     </plurals>
 
 
+    <string name="settings_best_photos">Best photos only</string>
+    <string name="settings_best_photos_body">Each guest photo is shown when it arrives; after that the slideshow skips blurry ones and near-identical shots, unless someone reacted to them. Nothing is deleted.</string>
+    <plurals name="settings_best_photos_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
 </resources>

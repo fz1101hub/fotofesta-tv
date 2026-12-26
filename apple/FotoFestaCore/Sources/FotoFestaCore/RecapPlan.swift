@@ -62,10 +62,11 @@ public enum RecapPlan {
     /// Nomi nei ringraziamenti: di più non si leggerebbero.
     private static let maxNames = 40
 
-    public static func scenes(photos: [Photo], quotes: [Quote], names: [String], length: Length) -> [Scene] {
+    /// `skipped`: foto sfocate o doppie, usate solo per chi non ne ha mandate altre.
+    public static func scenes(photos: [Photo], quotes: [Quote], names: [String], length: Length, skipped: Set<String> = []) -> [Scene] {
         let shownQuotes = spread(quotes, length.quotes)
         let fixed = Scene.title.milliseconds + Scene.thanks([]).milliseconds + shownQuotes.reduce(0) { $0 + Scene.dedication($1).milliseconds }
-        let shownPhotos = choose(photos, room: max(1, (length.seconds * 1000 - fixed) / 2_900))
+        let shownPhotos = choose(withoutSkipped(photos, skipped), room: max(1, (length.seconds * 1000 - fixed) / 2_900))
         var scenes: [Scene] = [.title]
         // Le dediche stanno fra le foto, a distanze uguali: mai due di fila, mai all'inizio.
         let every = Double(shownPhotos.count) / Double(shownQuotes.count + 1)
@@ -85,6 +86,15 @@ public enum RecapPlan {
     }
 
     public static func milliseconds(_ scenes: [Scene]) -> Int { scenes.reduce(0) { $0 + $1.milliseconds } }
+
+    static func withoutSkipped(_ photos: [Photo], _ skipped: Set<String>) -> [Photo] {
+        let good = photos.filter { !skipped.contains($0.id) }
+        var present = Set(good.compactMap(\.person))
+        let only = photos.filter { photo in
+            skipped.contains(photo.id) && photo.person.map { present.insert($0).inserted } ?? false
+        }
+        return good.count + only.count >= minPhotos ? good + only : photos
+    }
 
     /// Le foto del video, in ordine di arrivo: prima le più votate (al massimo due terzi dei posti), poi
     /// almeno una per ogni invitato che ancora non c'è, poi le altre a distanze uguali.

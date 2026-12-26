@@ -15,6 +15,9 @@ class PlaybackOrder(private val random: Random = Random.Default) {
     /** Ultima foto del giro precedente: "Precedente" dalla prima foto di un nuovo giro torna lì. */
     private var lastOfPreviousCycle: Int? = null
 
+    /** Posizioni da saltare nel giro (foto sfocate o doppie): se lo fossero tutte, non se ne salta nessuna. */
+    var skip: (Int) -> Boolean = { false }
+
     fun reset(size: Int, shuffle: Boolean, current: Int = 0) {
         this.shuffle = shuffle
         lastOfPreviousCycle = null
@@ -54,7 +57,21 @@ class PlaybackOrder(private val random: Random = Random.Default) {
         lastOfPreviousCycle = lastOfPreviousCycle?.let(oldToNew)
     }
 
-    fun next(current: Int): Int {
+    fun next(current: Int): Int = firstWanted(current, ::stepForward)
+
+    fun previous(current: Int): Int = firstWanted(current, ::stepBack)
+
+    private fun firstWanted(current: Int, step: (Int) -> Int): Int {
+        var index = step(current)
+        // Due giri bastano: a fine giro l'ordine casuale cambia.
+        repeat(order.size * 2) {
+            if (!skip(index)) return index
+            index = step(index)
+        }
+        return index
+    }
+
+    private fun stepForward(current: Int): Int {
         if (order.size <= 1) return order.firstOrNull() ?: 0
         val position = positionOf(current)
         if (position == order.lastIndex && shuffle) {
@@ -62,11 +79,12 @@ class PlaybackOrder(private val random: Random = Random.Default) {
             lastOfPreviousCycle = current
             return order.first()
         }
-        lastOfPreviousCycle = null
+        // Passando oltre una foto saltata si è ancora all'inizio del giro.
+        if (!skip(current)) lastOfPreviousCycle = null
         return order[(position + 1) % order.size]
     }
 
-    fun previous(current: Int): Int {
+    private fun stepBack(current: Int): Int {
         if (order.size <= 1) return order.firstOrNull() ?: 0
         val position = positionOf(current)
         lastOfPreviousCycle?.let { previousCycle ->
@@ -81,9 +99,15 @@ class PlaybackOrder(private val random: Random = Random.Default) {
     /** Foto che verrà mostrata dopo [current] senza modificare l'ordine (usata per il prefetch). */
     fun peekNext(current: Int): Int? {
         if (order.size <= 1) return null
-        val position = order.indexOf(current)
-        if (position < 0 || (position == order.lastIndex && shuffle)) return null
-        return order[(position + 1) % order.size]
+        var position = order.indexOf(current)
+        if (position < 0) return null
+        repeat(order.size) {
+            // Oltre la fine il giro casuale si rimescola: la prossima non si sa ancora.
+            if (position == order.lastIndex && shuffle) return null
+            position = (position + 1) % order.size
+            if (!skip(order[position])) return order[position]
+        }
+        return null
     }
 
     private fun positionOf(current: Int): Int {

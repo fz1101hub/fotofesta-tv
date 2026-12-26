@@ -897,3 +897,7 @@
 "recap.guests.other" = "%ld guests";
 "recap.on" = "On";
 "recap.off" = "Off";
+"settings.best_photos" = "Best photos only";
+"settings.best_photos_body" = "Each guest photo is shown when it arrives; after that the slideshow skips blurry ones and near-identical shots, unless someone reacted to them. Nothing is deleted.";
+"settings.best_photos_skipped.one" = "%ld skipped now";
+"settings.best_photos_skipped.other" = "%ld skipped now";

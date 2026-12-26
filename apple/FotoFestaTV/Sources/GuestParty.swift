@@ -101,6 +101,10 @@ final class GuestParty {
     private(set) var hostPIN: String?
     /// Limite di foto per invitato; con il rullino le foto si vedono dopo lo sviluppo.
     private(set) var photoLimit: PhotoLimit
+    /// Lo slideshow salta le foto degli invitati sfocate o quasi uguali, dopo averle mostrate una volta.
+    private(set) var bestPhotos: Bool
+    /// Foto degli invitati che adesso lo slideshow salta.
+    private(set) var skippedPhotos: Set<String> = []
     /// Le foto ingialliscono a ogni passaggio; le reazioni le ringiovaniscono.
     private(set) var agingPhotos: Bool
     /// Ogni foto degli invitati si mostra una volta sola e poi si cancella.
@@ -150,6 +154,7 @@ final class GuestParty {
         static let messages = "guests.messages"
         static let host = "guests.host"
         static let photoLimit = "guests.photoLimit"
+        static let bestPhotos = "guests.bestPhotos"
         static let agingPhotos = "guests.agingPhotos"
         static let noTraces = "guests.noTraces"
         static let resumeParty = "guests.resumeParty"
@@ -206,6 +211,9 @@ final class GuestParty {
     @ObservationIgnored private var messageRevision = -1
     @ObservationIgnored private var messagePolling: Task<Void, Never>?
     @ObservationIgnored private var savedState: (revision: Int, reactions: Int)?
+    @ObservationIgnored private let curator = PhotoCurator()
+    @ObservationIgnored private var curating: Task<Void, Never>?
+    @ObservationIgnored private var curatedReactions = 0
     @ObservationIgnored private let backupFlag = LockedFlag()
 
     init() {
@@ -226,6 +234,7 @@ final class GuestParty {
         messagesEnabled = defaults.object(forKey: Keys.messages) as? Bool ?? true
         hostEnabled = defaults.object(forKey: Keys.host) as? Bool ?? true
         photoLimit = defaults.string(forKey: Keys.photoLimit).flatMap(PhotoLimit.init(rawValue:)) ?? .unlimited
+        bestPhotos = defaults.object(forKey: Keys.bestPhotos) as? Bool ?? true
         agingPhotos = defaults.bool(forKey: Keys.agingPhotos)
         noTraces = defaults.bool(forKey: Keys.noTraces)
         resumeParty = defaults.object(forKey: Keys.resumeParty) as? Bool ?? true
@@ -273,6 +282,8 @@ final class GuestParty {
                 self.refreshPlay()
                 self.refreshWallAndSetup()
                 self.saveHubIfChanged()
+                // Una reazione salva la foto sullo schermo, anche se sfocata.
+                if self.curatedReactions != self.partyHub.lastReactionSerial() { self.curate() }
                 if let status = self.hostStatus?() { self.hostRemote.updateStatus(status) }
                 // Mezzo secondo: il disegno di "Disegna e indovina" deve crescere quasi dal vivo.
                 try? await Task.sleep(for: .milliseconds(500))
@@ -400,6 +411,26 @@ final class GuestParty {
         refreshMessages()
     }
 
+    func setBestPhotos(_ enabled: Bool) {
+        defaults.set(enabled, forKey: Keys.bestPhotos)
+        bestPhotos = enabled
+        curate()
+    }
+
+    /// Cerca le foto da saltare. Mai con la festa senza tracce: lì ogni foto deve passare, perché dopo si
+    /// cancella.
+    func curate() {
+        curatedReactions = partyHub.lastReactionSerial()
+        curating?.cancel()
+        let wanted = bestPhotos && !noTraces ? photos.filter(\.approved) : []
+        let reactions = partyHub.allReactionCounts()
+        curating = Task(priority: .utility) { [weak self, curator, store] in
+            guard let skipped = await curator.skipped(wanted, reactions: reactions, store: store), !Task.isCancelled,
+                  let self, self.skippedPhotos != skipped else { return }
+            self.skippedPhotos = skipped
+        }
+    }
+
     func setAgingPhotos(_ enabled: Bool) {
         defaults.set(enabled, forKey: Keys.agingPhotos)
         agingPhotos = enabled
@@ -408,6 +439,7 @@ final class GuestParty {
     func setNoTraces(_ enabled: Bool) {
         defaults.set(enabled, forKey: Keys.noTraces)
         noTraces = enabled
+        curate()
         // Niente tracce: anche un video già fatto sparisce.
         if enabled { recap.clear() }
         forgetHubIfNeeded()
