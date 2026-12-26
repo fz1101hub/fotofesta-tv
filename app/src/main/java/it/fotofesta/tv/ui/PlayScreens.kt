@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -86,6 +85,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
@@ -436,9 +436,9 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
 private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         if (original != null) {
-            Box(Modifier.weight(1.2f).fillMaxHeight().background(SurfaceDark, RoundedCornerShape(16.dp))) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, RoundedCornerShape(16.dp))) {
                 PhotoContent(original, FitMode.CONTAIN, Modifier.fillMaxSize())
-                game.best?.let { WinningCaption(it.text.orEmpty(), it.name, Modifier.align(Alignment.BottomCenter).padding(16.dp)) }
+                game.best?.let { WinningCaption(it.text.orEmpty(), it.name, Modifier.align(Alignment.BottomCenter).padding(12.dp), small = true) }
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -448,26 +448,32 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
             }
             val best = game.best
             when {
-                best != null -> BigText(stringResource(R.string.play_caption_winner, best.name ?: "?"))
+                best != null -> Text(
+                    stringResource(R.string.play_caption_winner, best.name ?: "?"),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Accent,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 game.revealed -> BigText(stringResource(R.string.play_caption_none))
                 else -> Text(stringResource(R.string.play_caption_vote), style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
             }
             val shown = if (game.revealed) game.entries.sortedByDescending { game.entryVotes[it.id] ?: 0 } else game.entries
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(shown, key = { it.id }) { entry ->
-                    val won = entry.id == best?.id
-                    Row(
-                        Modifier.fillMaxWidth().readable().background(if (won) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(entry.text.orEmpty(), style = MaterialTheme.typography.titleMedium, color = if (won) OnAccent else TextPrimary)
+            // Alla fine l'ordine cambia: la lista riparte dall'alto, dalla vincente.
+            key(game.revealed) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(shown, key = { it.id }) { entry ->
+                        val won = entry.id == best?.id
+                        Column(Modifier.fillMaxWidth().readable().background(if (won) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            Text(entry.text.orEmpty(), style = MaterialTheme.typography.titleMedium, color = if (won) OnAccent else TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             // Chi l'ha scritta si scopre solo alla fine: si vota la battuta, non la persona.
-                            if (game.revealed) Text(entry.name ?: "?", style = MaterialTheme.typography.bodyMedium, color = if (won) OnAccent else TextSecondary)
-                        }
-                        if (game.revealed) {
-                            Spacer(Modifier.width(12.dp))
-                            Text(quantityStringResource(R.plurals.poll_votes, game.entryVotes[entry.id] ?: 0), style = MaterialTheme.typography.titleSmall, color = if (won) OnAccent else TextSecondary)
+                            if (game.revealed) {
+                                val votes = quantityStringResource(R.plurals.poll_votes, game.entryVotes[entry.id] ?: 0)
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(entry.name ?: "?", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (won) OnAccent else TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(votes, style = MaterialTheme.typography.titleSmall, color = if (won) OnAccent else TextSecondary)
+                                }
+                            }
                         }
                     }
                 }
@@ -478,12 +484,13 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
 
 /** Didascalia vincente sopra la foto, come una vignetta: anche nello slideshow. */
 @Composable
-fun WinningCaption(text: String, name: String?, modifier: Modifier = Modifier) {
+fun WinningCaption(text: String, name: String?, modifier: Modifier = Modifier, small: Boolean = false) {
     Column(
-        modifier.background(Color.Black.copy(alpha = .72f), RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 12.dp),
+        modifier.background(Color.Black.copy(alpha = .72f), RoundedCornerShape(16.dp)).padding(horizontal = if (small) 14.dp else 24.dp, vertical = if (small) 8.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("«$text»", style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        val style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall
+        Text("«$text»", style = style, color = Color.White, textAlign = TextAlign.Center, maxLines = if (small) 5 else 3, overflow = TextOverflow.Ellipsis)
         if (name != null) Text("💬 $name", style = MaterialTheme.typography.bodyMedium, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -496,19 +503,31 @@ private fun TruthsContent(game: PartyPlay.State) {
         Waiting(stringResource(R.string.play_truths_writing, teller))
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        BigText(stringResource(R.string.play_truths_question, teller))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text(
+                stringResource(R.string.play_truths_question, teller),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Accent,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!game.revealed) Text(quantityStringResource(R.plurals.poll_votes, game.statementVotes.sum()), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+        }
         val total = game.statementVotes.sum().coerceAtLeast(1)
         game.statements.forEachIndexed { index, statement ->
             val votes = game.statementVotes.getOrElse(index) { 0 }
             val lie = game.lie == index
-            Box(Modifier.fillMaxWidth().heightIn(min = 84.dp).height(IntrinsicSize.Min).background(if (lie) Accent else SurfaceDark, RoundedCornerShape(16.dp))) {
+            // Tre righe alte uguali: con frasi lunghe l'ultima non deve restare schiacciata.
+            Box(Modifier.fillMaxWidth().weight(1f).background(if (lie) Accent else SurfaceDark, RoundedCornerShape(16.dp))) {
                 // Chi ha votato cosa si vede solo alla fine: prima farebbe cambiare idea.
                 if (game.revealed && !lie) Box(Modifier.fillMaxHeight().fillMaxWidth(votes.toFloat() / total).background(SurfaceRaised, RoundedCornerShape(16.dp)))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     val color = if (lie) OnAccent else TextPrimary
                     Text("${index + 1}", style = MaterialTheme.typography.headlineMedium, color = if (lie) OnAccent else Accent)
-                    Text(statement, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    val style = if (statement.length > LONG_STATEMENT) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
+                    Text(statement, Modifier.weight(1f), style = style, color = color, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (game.revealed) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(stringResource(if (lie) R.string.play_truths_false else R.string.play_truths_true), style = MaterialTheme.typography.titleMedium, color = color)
@@ -518,7 +537,6 @@ private fun TruthsContent(game: PartyPlay.State) {
                 }
             }
         }
-        if (!game.revealed) Text(quantityStringResource(R.plurals.poll_votes, game.statementVotes.sum()), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
     }
 }
 
@@ -1068,9 +1086,9 @@ private fun BingoCard(index: Int, card: PartyBingo.Card) {
 
 /** Il QR della festa, per chi arriva a gioco iniziato. */
 @Composable
-private fun QrPanel(url: String, modifier: Modifier) {
+private fun QrPanel(url: String, modifier: Modifier, size: Dp = 180.dp) {
     Column(modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QrCode(url, stringResource(R.string.phone_scan), size = 180.dp)
+        QrCode(url, stringResource(R.string.phone_scan), size = size)
         Text(stringResource(R.string.phone_scan), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center)
     }
 }
@@ -1141,23 +1159,21 @@ fun TeamsScreen(
                     modifier = Modifier.weight(1f).fillMaxHeight().then(if (index == 0 && !teams.finished) Modifier.initialFocus("squadre") else Modifier),
                     enabled = !teams.finished,
                 ) { focused ->
-                    Box(Modifier.fillMaxSize()) {
-                        // La colonna sale con i punti, come un termometro.
-                        Box(
-                            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                                .fillMaxHeight((team.points.toFloat() / most * .62f).coerceAtLeast(.02f))
-                                .background(color.copy(alpha = if (focused) .55f else .8f)),
-                        )
-                        Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            val text = if (focused) OnFocus else TextPrimary
-                            Text(team.name, style = MaterialTheme.typography.titleLarge, color = text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(quantityStringResource(R.plurals.teams_members, team.members), style = MaterialTheme.typography.bodyMedium, color = if (focused) OnFocus else TextSecondary)
-                            Text("${team.points}", style = MaterialTheme.typography.displayLarge, color = text)
+                    Column(Modifier.fillMaxSize().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val text = if (focused) OnFocus else TextPrimary
+                        Text(team.name, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.titleLarge, color = text, textAlign = TextAlign.Center,
+                            // Stesso spazio per tutti i nomi: le colonne partono tutte alla stessa altezza.
+                            minLines = if (teams.teams.size > 2) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(quantityStringResource(R.plurals.teams_members, team.members), style = MaterialTheme.typography.bodyMedium, color = if (focused) OnFocus else TextSecondary)
+                        Text("${team.points}", style = MaterialTheme.typography.displayMedium, color = text)
+                        // La colonna sale con i punti, come un termometro, sotto ai numeri per non coprirli.
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.fillMaxWidth().fillMaxHeight((team.points.toFloat() / most).coerceAtLeast(.04f)).background(color))
                         }
                     }
                 }
             }
-            if (url != null && !teams.finished) QrPanel(url, Modifier.width(240.dp))
+            if (url != null && !teams.finished) QrPanel(url, Modifier.width(220.dp), size = 140.dp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (teams.finished) {
@@ -1171,6 +1187,7 @@ fun TeamsScreen(
 }
 
 private const val GUESSES_SHOWN = 6
+private const val LONG_STATEMENT = 50
 private const val MAX_WALL = 20
 private const val MAX_GRID_PHOTOS = 24
 private const val TOAST_SPIN_NANOS = 3_000_000_000L
