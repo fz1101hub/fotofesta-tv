@@ -87,13 +87,19 @@
 <button id="full" type="button"></button>
 <script>
 "use strict";
+// "before": lingue in cui il plurale cambia con il numero ("Zdjęcia: 5").
 // Scritto per browser anche di molti anni fa: la parete si apre su vecchi tablet e sul browser di altre TV.
 var TEXTS = {
   it: { emptyTitle: "La parete delle foto", emptyHint: "Le foto degli invitati compaiono qui appena arrivano.", send: "Manda le tue foto", full: "Schermo intero", by: "📸 ", one: "1 foto", many: " foto", ended: "La festa è finita: grazie!", endedHint: "Per una nuova festa, apri di nuovo la parete dalla regia.", offline: "La TV non risponde", offlineHint: "La parete riparte da sola appena la TV torna raggiungibile." },
   en: { emptyTitle: "The photo wall", emptyHint: "Guest photos appear here as soon as they arrive.", send: "Send your photos", full: "Full screen", by: "📸 ", one: "1 photo", many: " photos", ended: "The party is over: thank you!", endedHint: "For a new party, open the wall again from the host controls.", offline: "The TV is not responding", offlineHint: "The wall starts again by itself as soon as the TV can be reached." },
   fr: { emptyTitle: "Le mur de photos", emptyHint: "Les photos des invités apparaissent ici dès leur arrivée.", send: "Envoyez vos photos", full: "Plein écran", by: "📸 ", one: "1 photo", many: " photos", ended: "La fête est finie : merci !", endedHint: "Pour une nouvelle fête, rouvrez le mur depuis la régie.", offline: "Le téléviseur ne répond pas", offlineHint: "Le mur reprend tout seul dès que le téléviseur est de nouveau joignable." },
   es: { emptyTitle: "El muro de fotos", emptyHint: "Las fotos de los invitados aparecen aquí en cuanto llegan.", send: "Envía tus fotos", full: "Pantalla completa", by: "📸 ", one: "1 foto", many: " fotos", ended: "La fiesta ha terminado: ¡gracias!", endedHint: "Para una nueva fiesta, abre otra vez el muro desde el control.", offline: "La TV no responde", offlineHint: "El muro vuelve a empezar solo en cuanto la TV responda." },
-  de: { emptyTitle: "Die Fotowand", emptyHint: "Die Fotos der Gäste erscheinen hier, sobald sie ankommen.", send: "Schick deine Fotos", full: "Vollbild", by: "📸 ", one: "1 Foto", many: " Fotos", ended: "Die Party ist vorbei: danke!", endedHint: "Öffne die Wand für eine neue Party wieder über die Regie.", offline: "Der Fernseher antwortet nicht", offlineHint: "Die Wand startet von selbst wieder, sobald der Fernseher erreichbar ist." }
+  de: { emptyTitle: "Die Fotowand", emptyHint: "Die Fotos der Gäste erscheinen hier, sobald sie ankommen.", send: "Schick deine Fotos", full: "Vollbild", by: "📸 ", one: "1 Foto", many: " Fotos", ended: "Die Party ist vorbei: danke!", endedHint: "Öffne die Wand für eine neue Party wieder über die Regie.", offline: "Der Fernseher antwortet nicht", offlineHint: "Die Wand startet von selbst wieder, sobald der Fernseher erreichbar ist." },
+  pt: { emptyTitle: "O mural de fotos", emptyHint: "As fotos dos convidados aparecem aqui assim que chegam.", send: "Envie as suas fotos", full: "Tela cheia", by: "📸 ", one: "1 foto", many: " fotos", ended: "A festa acabou: obrigado!", endedHint: "Para uma nova festa, abra o mural de novo pelo controle.", offline: "A TV não responde", offlineHint: "O mural recomeça sozinho assim que a TV voltar a responder." },
+  ro: { emptyTitle: "Peretele cu poze", emptyHint: "Pozele invitaților apar aici imediat ce ajung.", send: "Trimite-ți pozele", full: "Ecran complet", by: "📸 ", before: "Poze: ", ended: "Petrecerea s-a terminat: mulțumim!", endedHint: "Pentru o petrecere nouă, deschide din nou peretele din regie.", offline: "TV-ul nu răspunde", offlineHint: "Peretele repornește singur imediat ce TV-ul răspunde din nou." },
+  pl: { emptyTitle: "Ściana zdjęć", emptyHint: "Zdjęcia gości pojawiają się tutaj, gdy tylko dotrą.", send: "Wyślij swoje zdjęcia", full: "Pełny ekran", by: "📸 ", before: "Zdjęcia: ", ended: "Impreza się skończyła: dziękujemy!", endedHint: "Przy nowej imprezie otwórz ścianę ponownie z panelu sterowania.", offline: "Telewizor nie odpowiada", offlineHint: "Ściana ruszy sama, gdy tylko telewizor znów będzie dostępny." },
+  uk: { emptyTitle: "Стіна фотографій", emptyHint: "Фото гостей з’являються тут, щойно надходять.", send: "Надішли свої фото", full: "На весь екран", by: "📸 ", one: "1 фото", many: " фото", ended: "Свято завершилося: дякуємо!", endedHint: "Для нового свята знову відкрий стіну з панелі керування.", offline: "Телевізор не відповідає", offlineHint: "Стіна запуститься сама, щойно телевізор знову відповість." },
+  zh: { emptyTitle: "照片墙", emptyHint: "客人的照片一到就会显示在这里。", send: "发送你的照片", full: "全屏", by: "📸 ", one: "1 张照片", many: " 张照片", ended: "聚会结束了：谢谢大家！", endedHint: "举办新聚会时，请从控制台重新打开照片墙。", offline: "电视没有响应", offlineHint: "电视恢复连接后，照片墙会自动继续。" }
 };
 var LANG = "en";
 (function () {
@@ -147,7 +153,7 @@ function clearWall(title, hint, qr) {
 
 function showState(state) {
   var count = state.count | 0;
-  setText("title", (state.title ? state.title + " · " : "") + (count === 1 ? T.one : count + T.many));
+  setText("title", (state.title ? state.title + " · " : "") + (T.before ? T.before + count : count === 1 ? T.one : count + T.many));
   if (!$("qr").getAttribute("src")) $("qr").src = "/party/qr.svg?k=" + encodeURIComponent(KEY);
   var list = Array.isArray(state.photos) ? state.photos : [];
   // Al primo giro si parte dalla più recente; dopo, quelle mai viste passano davanti.

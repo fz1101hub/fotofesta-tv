@@ -277,11 +277,65 @@ test("parete: script leggibile dai browser di molti anni fa", async () => {
   if (modern) throw new Error("sintassi moderna: " + modern[0]);
 }, { path: "/wall?k=chiave" });
 
+/** Lingue diverse: stesse voci, stessi segnaposto (%s, %n…), e i plurali non lasciano buchi. */
+async function sameTexts(page, name) {
+  const problems = await page.evaluate(`(() => {
+    const texts = ${name}, found = [];
+    const marks = (value) => (String(value).match(/%[a-z0-9]/g) || []).sort().join(" ");
+    for (const [code, own] of Object.entries(texts)) {
+      for (const [key, model] of Object.entries(texts.it)) {
+        const value = own[key];
+        if (key === "one" || key === "many") { if (value === undefined && !own.before) found.push(code + "." + key + " manca"); continue; }
+        if (typeof value !== typeof model || Array.isArray(value) !== Array.isArray(model)) { found.push(code + "." + key + " manca"); continue; }
+        if (Array.isArray(model)) { if (value.length !== model.length) found.push(code + "." + key + " elenco diverso"); }
+        else if (typeof model === "function") {
+          for (const n of [0, 1, 2, 5, 12, 21, 22, 25]) {
+            const text = value(n, 30);
+            if (/%|undefined|NaN/.test(text) || !text.includes(String(n)) || (model.length > 1 && !text.includes("30"))) found.push(code + "." + key + "(" + n + "): " + text);
+          }
+        } else if (!value.trim() || marks(value) !== marks(model)) found.push(code + "." + key + ": " + value);
+      }
+      for (const key of Object.keys(own)) if (!(key in texts.it) && key !== "before") found.push(code + "." + key + " in più");
+    }
+    return found;
+  })()`);
+  if (problems.length) throw new Error(name + ": " + problems.join("; "));
+}
+
+test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) => {
+  await sameTexts(page, "TEXTS");
+  equal(await page.evaluate("[1, 3, 5, 12, 22].map((n) => TEXTS.pl.votes(n)).join()"), "1 głos,3 głosy,5 głosów,12 głosów,22 głosy", "polacco");
+  equal(await page.evaluate("[1, 3, 11, 21, 25].map((n) => TEXTS.uk.votes(n)).join()"), "1 голос,3 голоси,11 голосів,21 голос,25 голосів", "ucraino");
+  equal(await page.evaluate("[1, 2, 19, 20, 101].map((n) => TEXTS.ro.votes(n)).join()"), "1 vot,2 voturi,19 voturi,20 de voturi,101 voturi", "romeno");
+  const root = page.url().split("/?")[0];
+  await page.goto(root + "/door?k=chiave");
+  await sameTexts(page, "TEXTS");
+  await sameTexts(page, "CARD_TEXTS");
+  for (const path of ["/recap?k=chiave", "/wall?k=chiave"]) { await page.goto(root + path); await sameTexts(page, "TEXTS"); }
+});
+
+// Ogni lingua sul suo telefono: la pagina la riconosce e nessun testo esce dallo schermo più stretto.
+for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"], ["pl-PL", "pl"], ["uk-UA", "uk"], ["zh-CN", "zh"], ["ja-JP", "en"]]) {
+  test("lingua " + locale, async (page, tv) => {
+    tv.party.features.arrivals = true;
+    tv.party.recap = true;
+    const root = page.url().split("/?")[0];
+    for (const path of ["/?k=chiave", "/door?k=chiave", "/door?k=chiave&cartoncini=1", "/recap?k=chiave", "/wall?k=chiave"]) {
+      await page.goto(root + path);
+      equal(await page.evaluate("document.documentElement.lang"), code, path);
+      await page.waitForTimeout(700);
+      const wide = await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth");
+      if (wide > 0) throw new Error(path + ": esce di " + wide + " punti");
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-" + path.replace(/\W+/g, "_") + ".png", fullPage: true });
+    }
+  }, { locale, viewport: { width: 340, height: 700 } });
+}
+
 async function check(browser, { name, run, options }) {
   const tv = Object.assign(freshTv(), options.tv || {});
   const server = tvServer(tv);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const context = await browser.newContext({ locale: "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
+  const context = await browser.newContext({ locale: options.locale || "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
