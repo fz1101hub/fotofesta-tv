@@ -1,0 +1,381 @@
+// Prova le pagine dei telefoni (shared/assets/guest) in Chromium con una TV finta.
+// Uso: node scripts/test_guest_pages.js   (serve Playwright)
+"use strict";
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const DIR = path.join(__dirname, "..", "shared", "assets", "guest");
+const CONFIG = { maxWidth: 1920, maxHeight: 1080, fit: "contain", quality: 0.88, maxBytes: 8e6, maxPixels: 16e6, maxSide: 4096, approval: false, videoSeconds: 30, maxVideoBytes: 6e7 };
+const JPEG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
+const POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src data:; connect-src 'self'";
+
+/** Stato della TV finta, cambiato dalle prove. */
+function freshTv() {
+  return {
+    down: false, status: 200, uploads: [], uploadStatus: 200, uploadBody: { status: "shown", id: "f1", receipt: "r1" },
+    actions: [], commands: [], commandStatus: 200, requests: {}, photoRequests: 0, parallel: 0, maxParallel: 0,
+    party: { features: { reactions: true, messages: true, songs: true, wall: true }, game: { round: null }, party: {}, play: null, setup: null, disco: null, phoneWall: null, host: true },
+    host: { slideshow: true, playing: true, title: "Festa", pendingPhotos: [], pendingMessages: [], songs: [], setup: { name: "", schedule: [], guests: [], kids: [], sponsors: [] } },
+    wall: { count: 0, photos: [], messages: [], title: "Festa" }, wallStatus: 200, actionStatus: 200, recapStatus: 200,
+  };
+}
+
+/** Ogni prova ha la sua TV: così vanno insieme senza disturbarsi. */
+const tvServer = (tv) => http.createServer((request, response) => {
+  if (tv.down) { request.socket.destroy(); return; }
+  const url = new URL(request.url, "http://tv");
+  tv.requests[url.pathname] = (tv.requests[url.pathname] || 0) + 1;
+  const chunks = [];
+  request.on("data", (chunk) => chunks.push(chunk));
+  request.on("end", () => {
+    const body = Buffer.concat(chunks);
+    const json = (status, value) => { response.writeHead(status, { "Content-Type": "application/json" }); response.end(JSON.stringify(value)); };
+    const page = (file) => {
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": POLICY });
+      response.end(fs.readFileSync(path.join(DIR, file), "utf8").replace("__FOTOFESTA_CONFIG__", JSON.stringify(CONFIG)));
+    };
+    const jpeg = () => { response.writeHead(200, { "Content-Type": "image/jpeg" }); response.end(JPEG); };
+    switch (url.pathname) {
+      case "/": return page("index.html");
+      case "/wall": return page("wall.html");
+      case "/door": return page("door.html");
+      case "/party": return json(tv.status, tv.status === 200 ? tv.party : { error: "key" });
+      case "/photos":
+        tv.uploads.push({ player: request.headers["x-fotofesta-player"], sender: request.headers["x-fotofesta-sender"] });
+        return json(tv.uploadStatus, tv.uploadBody);
+      case "/party/action": tv.actions.push(Object.fromEntries(new URLSearchParams(body.toString()))); return json(tv.actionStatus, { status: "ok" });
+      case "/game/answer": return json(200, { status: "ok" });
+      case "/party/host/login": return json(200, { token: "gettone" });
+      case "/party/host":
+        if (request.method === "GET") return json(200, tv.host);
+        tv.commands.push(Object.fromEntries(new URLSearchParams(body.toString())));
+        return json(tv.commandStatus, { status: "ok" });
+      case "/party/host/photo":
+        if (tv.photosDown) { tv.photoRequests++; return request.socket.destroy(); }
+        tv.parallel++; tv.photoRequests++; tv.maxParallel = Math.max(tv.maxParallel, tv.parallel);
+        return setTimeout(() => { tv.parallel--; jpeg(); }, 60);
+      case "/party/album.zip":
+        if (tv.albumBusy) return json(503, { error: "busy" });
+        response.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="FotoFesta.zip"' });
+        if (request.method === "GET") tv.albums = (tv.albums || 0) + 1;
+        return response.end(request.method === "HEAD" ? undefined : "zip");
+      case "/recap": return page("recap.html");
+      case "/party/recap.mp4":
+        if (tv.recapStatus !== 200) return json(tv.recapStatus, { error: "x" });
+        response.writeHead(200, { "Content-Type": "video/mp4", "Content-Disposition": 'attachment; filename="FotoFesta.mp4"' });
+        if (request.method === "GET" && url.searchParams.get("dl") === "1") tv.films = (tv.films || 0) + 1;
+        return response.end(request.method === "HEAD" ? undefined : "mp4");
+      case "/wall/state": return json(tv.wallStatus, tv.wall);
+      case "/wall/photo": return jpeg();
+      case "/party/qr.svg": response.writeHead(200, { "Content-Type": "image/svg+xml" }); return response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9H0z"/></svg>');
+      default: return json(404, { error: "not_found" });
+    }
+  });
+});
+
+const tests = [];
+const test = (name, run, options = {}) => tests.push({ name, run, options });
+function equal(actual, expected, what) {
+  const a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error((what || "valore") + ": atteso " + b + ", trovato " + a);
+}
+const until = async (check, what, timeout = 9000) => {
+  const end = Date.now() + timeout;
+  for (;;) {
+    let value = null;
+    try { value = await check(); } catch (e) {}
+    if (value) return value;
+    if (Date.now() > end) throw new Error("tempo scaduto: " + what);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+};
+const text = (page, id) => page.evaluate((id) => document.getElementById(id).textContent, id);
+const visible = (page, id) => page.evaluate((id) => { const e = document.getElementById(id); return !!e && !!(e.offsetWidth || e.offsetHeight) && getComputedStyle(e).visibility !== "hidden"; }, id);
+const pick = (page) => page.setInputFiles("#files", { name: "foto.jpg", mimeType: "image/jpeg", buffer: JPEG });
+const login = async (page) => { await until(() => visible(page, "hostOpen"), "regia"); await page.click("#hostOpen"); await page.fill("#hostPin", "123456"); await page.click("#hostEnter"); await until(() => visible(page, "hostPanel"), "pannello"); };
+
+test("festa finita: avviso, niente giochi, niente altre richieste", async (page, tv) => {
+  await until(() => visible(page, "react"), "reazioni");
+  tv.status = 401;
+  await until(async () => (await text(page, "bannerText")).includes("non è più valido"), "avviso");
+  equal(await visible(page, "react"), false, "reazioni");
+  const before = tv.requests["/party"];
+  await page.waitForTimeout(2500);
+  equal(tv.requests["/party"], before, "richieste dopo la fine");
+});
+
+test("TV spenta: avviso, richieste più rare, poi riprende da sola", async (page, tv) => {
+  await until(() => visible(page, "react"), "reazioni");
+  tv.down = true;
+  await until(async () => (await text(page, "bannerText")).includes("non risponde") && await visible(page, "banner"), "avviso", 12000);
+  tv.down = false;
+  await until(async () => !(await visible(page, "banner")), "avviso tolto", 9000);
+});
+
+test("tre minuti senza telefoni: la coda riparte da sola", async (page, tv) => {
+  await until(() => visible(page, "pick"), "pulsante");
+  tv.uploadStatus = 423;
+  await pick(page);
+  await until(() => tv.uploads.length === 1, "primo invio");
+  await until(() => visible(page, "banner"), "avviso");
+  tv.uploadStatus = 200;
+  await until(() => tv.uploads.length === 2, "secondo invio senza toccare nulla", 12000);
+  await until(async () => !(await visible(page, "banner")), "avviso tolto");
+});
+
+test("regia: Salvato solo se la TV ha salvato, il testo non si perde", async (page, tv) => {
+  await login(page);
+  await page.evaluate(() => { document.getElementById("setupBox").open = true; });
+  tv.commandStatus = 400;
+  await page.fill("#setupChapter", "La torta");
+  await page.click("#setupChapterSave");
+  await until(async () => (await text(page, "setupStatus")) === "Invio non riuscito", "errore");
+  equal(await page.inputValue("#setupChapter"), "La torta", "campo");
+  await page.fill("#hostAnnounce", "Si taglia la torta");
+  await page.click("#hostAnnounceSend");
+  await until(() => visible(page, "hostStatus"), "errore dell'annuncio");
+  equal(await page.inputValue("#hostAnnounce"), "Si taglia la torta", "annuncio");
+  tv.commandStatus = 200;
+  await page.click("#setupChapterSave");
+  await until(async () => (await text(page, "setupStatus")).startsWith("Salvato"), "salvato");
+  equal(await page.inputValue("#setupChapter"), "", "campo svuotato");
+});
+
+test("regia: le righe da approvare restano ferme e le miniature arrivano una alla volta", async (page, tv) => {
+  tv.host.pendingPhotos = Array.from({ length: 6 }, (_, i) => ({ id: "f" + i, sender: "Nonna $& Zoè dal nome lunghissimo" }));
+  await login(page);
+  await until(() => page.evaluate(() => document.querySelectorAll("#hostPending img[src^='blob:']").length === 6), "miniature");
+  equal(tv.maxParallel, 1, "miniature insieme");
+  equal(await page.evaluate(() => document.querySelector("#hostPending .text").textContent), "Foto di Nonna $& Zoè dal nome lunghissimo", "nome");
+  await page.evaluate(() => { window.first = document.querySelector("#hostPending .item"); });
+  await page.waitForTimeout(4500);
+  equal(await page.evaluate(() => window.first === document.querySelector("#hostPending .item")), true, "riga ricreata");
+  equal(tv.photoRequests, 6, "miniature riscaricate");
+  const width = await page.evaluate(() => document.querySelector("#hostPending .text").getBoundingClientRect().width);
+  if (width < 120) throw new Error("nome illeggibile: " + width + " px");
+  await page.click("#hostPending .yes");
+  await until(() => tv.commands.some((c) => c.command === "approve_photo" && c.id === "f0"), "approvazione");
+}, { viewport: { width: 360, height: 740 } });
+
+test("regia: una miniatura persa si richiede da sola", async (page, tv) => {
+  tv.photosDown = true;
+  tv.host.pendingPhotos = [{ id: "f1", sender: "Anna" }];
+  await login(page);
+  await until(() => tv.photoRequests > 0, "prima richiesta");
+  tv.photosDown = false;
+  await until(() => page.evaluate(() => !!document.querySelector("#hostPending img[src]")), "miniatura", 12000);
+});
+
+test("storico: la pagina dice che le foto restano solo quando è acceso", async (page, tv) => {
+  await until(async () => (await text(page, "privacy")).includes("cancellate a fine festa"), "testo di base");
+  tv.party.features.history = true;
+  await until(async () => (await text(page, "privacy")).includes("conserva su quel dispositivo"), "avviso");
+  tv.party.features.history = false;
+  await until(async () => (await text(page, "privacy")).includes("cancellate a fine festa"), "testo di base di nuovo");
+});
+
+test("album: se la TV è occupata lo dice, altrimenti scarica", async (page, tv) => {
+  tv.party.features.album = true;
+  tv.albumBusy = true;
+  await until(() => visible(page, "albumLink"), "pulsante");
+  await page.click("#albumLink");
+  await until(async () => (await text(page, "takeStatus")).includes("riprova tra un minuto"), "avviso");
+  equal(tv.albums || 0, 0, "scaricamenti");
+  tv.albumBusy = false;
+  const download = page.waitForEvent("download");
+  await page.click("#albumLink");
+  equal((await download).suggestedFilename(), "FotoFesta.zip", "file");
+  equal(await text(page, "takeStatus"), "", "avviso tolto");
+});
+
+test("video ricordo: il pulsante c'è solo quando il video è pronto", async (page, tv) => {
+  tv.party.features.album = false;
+  await until(() => visible(page, "react"), "reazioni");
+  equal(await visible(page, "recapLink"), false, "prima");
+  tv.party.recap = true;
+  await until(() => visible(page, "recapLink"), "pulsante");
+  await page.click("#recapLink");
+  await until(() => visible(page, "film"), "pagina del video");
+});
+
+test("video ricordo: si scarica, avvisa se la TV è occupata e quando non c'è più", async (page, tv) => {
+  equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "larghezza");
+  tv.recapStatus = 503;
+  await page.click("#save");
+  await until(async () => (await text(page, "status")).includes("riprova tra un minuto"), "occupata");
+  tv.recapStatus = 200;
+  const download = page.waitForEvent("download");
+  await page.click("#save");
+  equal((await download).suggestedFilename(), "FotoFesta.mp4", "file");
+  equal(tv.films, 1, "scaricamenti");
+  tv.recapStatus = 404;
+  await page.click("#save");
+  await until(async () => (await text(page, "status")).includes("non c’è più"), "tolto");
+  equal(await visible(page, "save"), false, "pulsante");
+}, { path: "/recap?k=chiave" });
+
+test("cabina: nessun nome, un ospite nuovo a ogni foto, errori visibili, regia chiusa", async (page, tv) => {
+  tv.uploadBody = { status: "shown" };
+  tv.party.party = { shots: { left: 0, limit: 1, disposable: false } };
+  equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("fotofesta.host."))), false, "gettone della regia");
+  await page.waitForTimeout(1800);
+  await pick(page); await until(() => tv.uploads.length === 1, "prima foto");
+  await pick(page); await until(() => tv.uploads.length === 2, "seconda foto");
+  equal(tv.uploads.map((u) => u.sender || null), [null, null], "nomi");
+  equal(tv.uploads[0].player !== tv.uploads[1].player, true, "ospiti diversi");
+  tv.uploadStatus = 507;
+  await pick(page);
+  await until(async () => (await text(page, "boothStatus")).includes("spazio"), "errore in cabina");
+}, { path: "/?k=chiave&cabina=1", storage: { "fotofesta.sender": "Chi organizza", "fotofesta.host.chiave": "gettone" } });
+
+test("quiz: la risposta data resta dopo aver ricaricato", async (page, tv) => {
+  tv.party.game = { round: "r1", question: "Chi è?", choices: ["A", "B"], open: true, answer: null, poll: false, tally: null, points: 0 };
+  await until(() => visible(page, "game"), "domanda");
+  await page.click("#gameChoices button:nth-child(2)");
+  await until(async () => (await text(page, "gameStatus")).includes("inviata"), "inviata");
+  await page.reload();
+  await until(() => page.evaluate(() => { const b = document.querySelectorAll("#gameChoices button")[1]; return b && b.classList.contains("mine") && b.disabled; }), "risposta ricordata");
+});
+
+test("disegni: Cancella arriva alla TV", async (page, tv) => {
+  tv.party.play = { now: Date.now(), coins: 0, game: { round: "d1", kind: "draw_guess", you: true, input: "draw", secret: "gatto" } };
+  await until(() => visible(page, "playDraw"), "foglio");
+  await page.click("#drawClear");
+  await until(() => tv.actions.some((a) => a.drawing === "7,0,0"), "foglio bianco");
+});
+
+test("caccia al QR: la TV occupata non fa perdere il codice", async (page, tv) => {
+  await until(() => tv.actions.length >= 1, "primo tentativo");
+  tv.actionStatus = 200;
+  await until(async () => (await text(page, "treasureStatus")).includes("trovato"), "trovato");
+}, { path: "/?k=chiave&t=codice", tv: { actionStatus: 503 } });
+
+test("scaletta: dopo mezzanotte non è passata", async (page, tv) => {
+  tv.party.setup = { name: "Festa", schedule: [{ time: "20:00", title: "Aperitivo" }, { time: "23:30", title: "Torta" }, { time: "01:00", title: "Balli" }] };
+  await until(() => visible(page, "schedule"), "scaletta");
+  equal(await page.evaluate(() => Array.from(document.querySelectorAll("#scheduleList li")).map((li) => li.className)), ["past", "", ""], "passati");
+}, { clock: "2026-12-31T22:00:00" });
+
+test("silent disco: se il telefono blocca l'audio lo dice", async (page, tv) => {
+  await page.evaluate(() => { HTMLMediaElement.prototype.play = () => Promise.reject(Object.assign(new Error("x"), { name: "NotAllowedError" })); });
+  tv.party.disco = { on: true, track: null, position: 0, playing: false };
+  await until(() => visible(page, "discoToggle"), "disco");
+  await page.click("#discoToggle");
+  await until(async () => (await text(page, "discoStatus")).includes("attesa"), "attesa");
+  tv.party.disco = { on: true, track: "t1", position: 0, playing: true };
+  await until(async () => (await text(page, "discoStatus")).includes("Ascolta"), "tocca di nuovo");
+});
+
+test("parete: foto tolte, festa finita e ripresa", async (page, tv) => {
+  tv.wall = { count: 1, title: "Festa", photos: [{ id: "p1", sender: "Anna" }], messages: [] };
+  await until(() => page.evaluate(() => document.querySelectorAll(".photo.on").length === 1), "foto in mostra");
+  tv.wall = { count: 0, title: "Festa", photos: [], messages: [] };
+  await until(() => page.evaluate(() => document.querySelectorAll(".photo.on").length === 0 && !document.querySelector(".photo[src]")), "foto tolta");
+  tv.wallStatus = 401;
+  await until(async () => (await text(page, "emptyTitle")).includes("finita"), "festa finita");
+  equal(await visible(page, "send"), false, "QR ancora visibile");
+}, { path: "/wall?k=chiave" });
+
+test("parete: script leggibile dai browser di molti anni fa", async () => {
+  const html = fs.readFileSync(path.join(DIR, "wall.html"), "utf8");
+  const script = html.slice(html.indexOf("<script>") + 8, html.lastIndexOf("</script>"));
+  const modern = script.match(/=>|\bconst\b|\blet\b|\basync\b|\bfetch\(|`|\?\.|\bnew (Set|Map|URLSearchParams)\b/);
+  if (modern) throw new Error("sintassi moderna: " + modern[0]);
+}, { path: "/wall?k=chiave" });
+
+/** Lingue diverse: stesse voci, stessi segnaposto (%s, %n…), e i plurali non lasciano buchi. */
+async function sameTexts(page, name) {
+  const problems = await page.evaluate(`(() => {
+    const texts = ${name}, found = [];
+    const marks = (value) => (String(value).match(/%[a-z0-9]/g) || []).sort().join(" ");
+    for (const [code, own] of Object.entries(texts)) {
+      for (const [key, model] of Object.entries(texts.it)) {
+        const value = own[key];
+        if (key === "one" || key === "many") { if (value === undefined && !own.before) found.push(code + "." + key + " manca"); continue; }
+        if (typeof value !== typeof model || Array.isArray(value) !== Array.isArray(model)) { found.push(code + "." + key + " manca"); continue; }
+        if (Array.isArray(model)) { if (value.length !== model.length) found.push(code + "." + key + " elenco diverso"); }
+        else if (typeof model === "function") {
+          for (const n of [0, 1, 2, 5, 12, 21, 22, 25]) {
+            const text = value(n, 30);
+            if (/%|undefined|NaN/.test(text) || !text.includes(String(n)) || (model.length > 1 && !text.includes("30"))) found.push(code + "." + key + "(" + n + "): " + text);
+          }
+        } else if (!value.trim() || marks(value) !== marks(model)) found.push(code + "." + key + ": " + value);
+      }
+      for (const key of Object.keys(own)) if (!(key in texts.it) && key !== "before") found.push(code + "." + key + " in più");
+    }
+    return found;
+  })()`);
+  if (problems.length) throw new Error(name + ": " + problems.join("; "));
+}
+
+test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) => {
+  await sameTexts(page, "TEXTS");
+  equal(await page.evaluate("[1, 3, 5, 12, 22].map((n) => TEXTS.pl.votes(n)).join()"), "1 głos,3 głosy,5 głosów,12 głosów,22 głosy", "polacco");
+  equal(await page.evaluate("[1, 3, 11, 21, 25].map((n) => TEXTS.uk.votes(n)).join()"), "1 голос,3 голоси,11 голосів,21 голос,25 голосів", "ucraino");
+  equal(await page.evaluate("[1, 2, 19, 20, 101].map((n) => TEXTS.ro.votes(n)).join()"), "1 vot,2 voturi,19 voturi,20 de voturi,101 voturi", "romeno");
+  const root = page.url().split("/?")[0];
+  await page.goto(root + "/door?k=chiave");
+  await sameTexts(page, "TEXTS");
+  await sameTexts(page, "CARD_TEXTS");
+  for (const path of ["/recap?k=chiave", "/wall?k=chiave"]) { await page.goto(root + path); await sameTexts(page, "TEXTS"); }
+});
+
+// Ogni lingua sul suo telefono: la pagina la riconosce e nessun testo esce dallo schermo più stretto.
+for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"], ["pl-PL", "pl"], ["uk-UA", "uk"], ["zh-CN", "zh"], ["ja-JP", "en"]]) {
+  test("lingua " + locale, async (page, tv) => {
+    tv.party.features.arrivals = true;
+    tv.party.recap = true;
+    const root = page.url().split("/?")[0];
+    for (const path of ["/?k=chiave", "/door?k=chiave", "/door?k=chiave&cartoncini=1", "/recap?k=chiave", "/wall?k=chiave"]) {
+      await page.goto(root + path);
+      equal(await page.evaluate("document.documentElement.lang"), code, path);
+      await page.waitForTimeout(700);
+      const wide = await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth");
+      if (wide > 0) throw new Error(path + ": esce di " + wide + " punti");
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-" + path.replace(/\W+/g, "_") + ".png", fullPage: true });
+    }
+  }, { locale, viewport: { width: 340, height: 700 } });
+}
+
+async function check(browser, { name, run, options }) {
+  const tv = Object.assign(freshTv(), options.tv || {});
+  const server = tvServer(tv);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const context = await browser.newContext({ locale: options.locale || "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => { if (message.type() === "error" && /Content Security Policy/.test(message.text())) errors.push(message.text()); });
+  if (options.clock) await page.clock.install({ time: new Date(options.clock + "+01:00") });
+  if (options.storage) await page.addInitScript((storage) => { if (!sessionStorage.getItem("pronto")) { sessionStorage.setItem("pronto", "1"); for (const key of Object.keys(storage)) localStorage.setItem(key, storage[key]); } }, options.storage);
+  let passed = true;
+  try {
+    await page.goto("http://127.0.0.1:" + server.address().port + (options.path || "/?k=chiave"));
+    if (options.clock) await page.clock.resume();
+    await run(page, tv);
+    if (errors.length) throw new Error("errori nella pagina: " + errors.join(" | "));
+    console.log("ok      " + name);
+  } catch (error) {
+    passed = false;
+    console.log("FALLITA " + name + "\n        " + error.message + (errors.length ? "\n        " + errors.join("\n        ") : ""));
+  }
+  await context.close();
+  server.closeAllConnections();
+  server.close();
+  return passed;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const waiting = tests.filter(({ name }) => !process.argv[2] || name.includes(process.argv[2]));
+  let failed = 0;
+  // Quattro alla volta: quasi tutto il tempo è attesa dei giri della pagina.
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (waiting.length) if (!await check(browser, waiting.shift())) failed++;
+  }));
+  await browser.close();
+  console.log(failed ? failed + " prove fallite" : "Tutte le prove superate");
+  process.exit(failed ? 1 : 0);
+})();
