@@ -141,6 +141,9 @@ struct HomeView: View {
         case .library, .network:
             parts.append(L(model.collectionSource == .library ? "home.library_title" : "home.network_title"))
             if model.approvedGuestCount > 0 { parts.append(LP("home.collection_guests", model.approvedGuestCount)) }
+        case .past:
+            parts.append(L("history.title"))
+            if model.approvedGuestCount > 0 { parts.append(LP("home.collection_guests", model.approvedGuestCount)) }
         case .demo: parts.append(L("home.tile_demo_body"))
         case .guests: parts.append(L("home.tile_guests_body"))
         }

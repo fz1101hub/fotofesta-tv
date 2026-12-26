@@ -5,7 +5,7 @@
 "error.network" = "Rete non disponibile. Controlla la connessione internet del Mac.";
 "slideshow.hint_playing" = "← → cambia foto  ·  Spazio o clic per la pausa  ·  Esc per uscire";
 "slideshow.hint_paused" = "In pausa  ·  Spazio o clic per riprendere";
-"settings.privacy" = "FotoFesta TV non contiene pubblicità né analytics. Le foto scelte in Google Foto non vengono copiate su questo Mac: si caricano da Google durante lo slideshow, e “Disconnetti e cancella” revoca l'accesso. Le foto degli invitati passano solo dalla rete di casa e vengono cancellate a fine festa.";
+"settings.privacy" = "FotoFesta TV non contiene pubblicità né analytics. Le foto scelte in Google Foto non vengono copiate su questo Mac: si caricano da Google durante lo slideshow, e “Disconnetti e cancella” revoca l'accesso. Le foto degli invitati passano solo dalla rete di casa e vengono cancellate a fine festa. Con «Storico delle feste» acceso, quelle approvate restano su questo dispositivo finché non le elimini.";
 "google.subtitle" = "Usa il telefono: non dovrai scrivere la password di Google sul Mac.";
 "google.same_network" = "Il telefono deve essere nella stessa Wi‑Fi del Mac. La pagina resta aperta dieci minuti.";
 "google.pick_hint" = "Il Mac rileverà automaticamente quando hai finito.";
@@ -30,3 +30,4 @@
 "library.none" = "Nessuna foto trovata. Apri l’app Foto del Mac e, se usi Foto di iCloud, attivalo in Foto › Impostazioni › iCloud.";
 "network.unreachable" = "Server non raggiungibile: controlla che sia acceso e nella stessa rete del Mac.";
 "games.poll_body" = "Fai una domanda alla sala: gli invitati votano dal telefono e lo schermo mostra i risultati.";
+"settings.history_body" = "A fine festa le foto approvate, le dediche e le classifiche restano su questo dispositivo, per rivederle. Spento: si cancella tutto, come sempre. Mai con «Festa senza tracce».";

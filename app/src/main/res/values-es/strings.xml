@@ -66,7 +66,7 @@
     <string name="settings_volume_value">%1$d %%</string>
     <string name="settings_google_data_body">Elimina de la TV el acceso a Google Fotos y la lista de fotos elegidas.</string>
     <string name="settings_google_disconnect">Desconectar y borrar</string>
-    <string name="settings_privacy">Privacidad: FotoFesta TV no tiene anuncios y no envía nada al desarrollador. Las fotos del USB nunca se copian. Las fotos elegidas de Google no se copian en la TV: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta.</string>
+    <string name="settings_privacy">Privacidad: FotoFesta TV no tiene anuncios y no envía nada al desarrollador. Las fotos del USB nunca se copian. Las fotos elegidas de Google no se copian en la TV: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta. Con «Historial de fiestas» activado, las aprobadas se quedan en este dispositivo hasta que las elimines.</string>
     <string name="settings_privacy_link">Política de privacidad completa: escanea el código con el móvil o abre %1$s</string>
     <string name="settings_ken_burns">Movimiento lento</string>
     <string name="settings_ken_burns_body">Acerca y desplaza suavemente cada foto mientras está en pantalla.</string>
@@ -1356,4 +1356,26 @@
         <item quantity="other">%1$d saltadas</item>
     </plurals>
 
+    <string name="settings_history">Historial de fiestas</string>
+    <string name="settings_history_body">Al terminar una fiesta, las fotos aprobadas, las dedicatorias y las clasificaciones se quedan en esta TV para volver a verlas. Desactivado: se borra todo, como siempre. Nunca con «Fiesta sin huellas».</string>
+    <string name="history_kicker">Recuerdos</string>
+    <string name="history_title">Fiestas pasadas</string>
+    <string name="history_body">Se quedan solo en esta TV: diez como máximo; después, la más antigua deja su sitio.</string>
+    <string name="history_empty">Todavía no hay fiestas: la próxima que termines aparecerá aquí.</string>
+    <string name="history_off">Activa «Historial de fiestas» en los ajustes para conservar las próximas.</string>
+    <string name="history_untitled">Fiesta del %1$s</string>
+    <string name="history_play">Iniciar la presentación</string>
+    <string name="history_delete">Eliminar esta fiesta</string>
+    <string name="history_delete_confirm">Pulsa otra vez para eliminar</string>
+    <string name="history_photographers">Más fotos</string>
+    <string name="history_quiz">Quiz</string>
+    <string name="history_coins">Monedas de la fiesta</string>
+    <string name="message_history_saved">Fiesta terminada: las fotos y dedicatorias están en «Fiestas pasadas».</string>
+    <string name="message_history_deleted">Fiesta eliminada de esta TV.</string>
+    <plurals name="settings_history_count">
+        <item quantity="one">%d fiesta</item>
+        <item quantity="many">%d fiestas</item>
+        <item quantity="other">%d fiestas</item>
+    </plurals>
+    <string name="guests_history_note">El historial está activado: al final, las fotos aprobadas y las dedicatorias se quedan en «Fiestas pasadas» y el resto se borra.</string>
 </resources>

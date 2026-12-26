@@ -67,7 +67,7 @@
     <string name="settings_volume_value">%1$d%%</string>
     <string name="settings_google_data_body">Removes Google Photos access and the list of chosen photos from the TV.</string>
     <string name="settings_google_disconnect">Disconnect and delete</string>
-    <string name="settings_privacy">Privacy: FotoFesta TV has no ads and sends nothing to the developer. USB photos are never copied. Photos chosen from Google are not copied to the TV: they load from Google during the slideshow, and “Disconnect and delete” revokes access. Guest photos travel only over your home network and are deleted when the party ends.</string>
+    <string name="settings_privacy">Privacy: FotoFesta TV has no ads and sends nothing to the developer. USB photos are never copied. Photos chosen from Google are not copied to the TV: they load from Google during the slideshow, and “Disconnect and delete” revokes access. Guest photos travel only over your home network and are deleted when the party ends. With “Party history” on, approved ones stay on this device until you delete them.</string>
     <string name="settings_privacy_link">Full privacy policy: scan the code with your phone or open %1$s</string>
     <string name="settings_ken_burns">Slow pan and zoom</string>
     <string name="settings_ken_burns_body">Gently zooms and pans each photo while it is on screen.</string>
@@ -1305,4 +1305,25 @@
         <item quantity="other">%1$d skipped</item>
     </plurals>
 
+    <string name="settings_history">Party history</string>
+    <string name="settings_history_body">When a party ends, its approved photos, messages and rankings stay on this TV so you can see them again. Off: everything is deleted, as always. Never with “Party without traces”.</string>
+    <string name="history_kicker">Memories</string>
+    <string name="history_title">Past parties</string>
+    <string name="history_body">They stay only on this TV: at most ten, then the oldest makes room.</string>
+    <string name="history_empty">No parties yet: the next one you end will appear here.</string>
+    <string name="history_off">Turn on “Party history” in Settings to keep the next parties.</string>
+    <string name="history_untitled">Party of %1$s</string>
+    <string name="history_play">Start the slideshow</string>
+    <string name="history_delete">Delete this party</string>
+    <string name="history_delete_confirm">Press again to delete</string>
+    <string name="history_photographers">Most photos</string>
+    <string name="history_quiz">Quiz</string>
+    <string name="history_coins">Party coins</string>
+    <string name="message_history_saved">Party over: its photos and messages are in “Past parties”.</string>
+    <string name="message_history_deleted">Party deleted from this TV.</string>
+    <plurals name="settings_history_count">
+        <item quantity="one">%d party</item>
+        <item quantity="other">%d parties</item>
+    </plurals>
+    <string name="guests_history_note">Party history is on: at the end, approved photos and messages stay in “Past parties”, the rest is deleted.</string>
 </resources>

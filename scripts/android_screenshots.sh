@@ -105,6 +105,8 @@ elif [ "$SET" = waves ]; then
   for screen in guide_photos guide_party guide_qr essential_games essential_shows essential_settings; do
     shoot "$screen" 2
   done
+  shoot history 3
+  shoot history_party 3
   shoot recap_setup 2
   shoot recap_ready 3 200
   # Il video fatto dall'emulatore, da guardare insieme alle schermate.

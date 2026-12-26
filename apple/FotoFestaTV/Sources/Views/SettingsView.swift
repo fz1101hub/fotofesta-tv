@@ -295,6 +295,17 @@ struct SettingsView: View {
                         Text(L("settings.no_traces_body")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                if advancedParty("history") {
+                    Toggle(isOn: Binding(get: { guests.keepHistory }, set: { guests.setKeepHistory($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.history"))
+                            Text(L("settings.history_body")).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if guests.keepHistory || !guests.pastParties.isEmpty {
+                    Button(L("settings.history_open", guests.pastParties.count)) { model.path.append(.history) }
+                }
                 if advancedParty("resume") {
                     Toggle(isOn: Binding(get: { guests.resumeParty }, set: { guests.setResumeParty($0) })) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -492,6 +503,7 @@ struct SettingsView: View {
         if !guests.videosEnabled { changes.insert("videos") }
         if !guests.bestPhotos { changes.insert("best") }
         if guests.agingPhotos { changes.insert("aging") }
+        if guests.keepHistory { changes.insert("history") }
         if !guests.resumeParty { changes.insert("resume") }
         if guests.backupCopy { changes.insert("backup") }
         if guests.photoLimit != .unlimited { changes.insert("limit") }

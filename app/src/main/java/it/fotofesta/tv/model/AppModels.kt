@@ -10,7 +10,8 @@ enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZ
     SHOWS, RECAP, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
     BUZZER, CAMERA, DOOR, EXTRA_SCREEN, ANYWHERE, PHONE_WALL, NETWORK_CHECK,
     ABSENT, ARTWORK, SOUND_SHOW, LIVING_QR, DREAM, MUSEUM, CHAPTERS, ON_THIS_DAY,
-    DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES, GUIDE }
+    DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES, GUIDE,
+    HISTORY, PAST_PARTY }
 
 enum class TransitionType(@StringRes val labelRes: Int) {
     FADE(R.string.transition_fade),
@@ -61,7 +62,9 @@ data class CollectionInfo(
 /** Errore da mostrare all'utente con un testo localizzato. */
 class UserFacingException(@StringRes val messageRes: Int) : Exception()
 
-enum class SourceType { DEMO, USB, NETWORK, ICLOUD, GOOGLE_PHOTOS, GUESTS }
+enum class SourceType { DEMO, USB, NETWORK, ICLOUD, GOOGLE_PHOTOS, GUESTS,
+    /** Foto di una festa passata, dallo storico sulla TV. */
+    PAST_PARTY }
 
 sealed interface PhotoRef {
     data class Resource(@DrawableRes val drawable: Int) : PhotoRef
@@ -182,6 +185,8 @@ data class SlideshowSettings(
     val photoLimit: PhotoLimit = PhotoLimit.NONE,
     /** Lo slideshow salta le foto degli invitati sfocate o quasi uguali, dopo averle mostrate una volta. */
     val bestPhotos: Boolean = true,
+    /** Storico: a fine festa foto approvate, dediche e classifiche restano sulla TV. */
+    val partyHistory: Boolean = false,
     /** Le foto ingialliscono a ogni passaggio; le reazioni le ringiovaniscono. */
     val agingPhotos: Boolean = false,
     /** Ogni foto degli invitati si mostra una volta sola e poi si cancella. */
@@ -454,6 +459,9 @@ data class AppState(
     val phoneWall: it.fotofesta.tv.guests.PhoneWall.State? = null,
     /** Foto degli invitati che lo slideshow salta perché sfocate o quasi uguali. */
     val skippedPhotos: Set<String> = emptySet(),
+    /** Feste passate rimaste sulla TV, e quella aperta. */
+    val pastParties: List<it.fotofesta.tv.guests.PastParty> = emptyList(),
+    val openPastParty: String? = null,
     /** Video ricordo della festa: in preparazione o pronto da scaricare. */
     val recap: it.fotofesta.tv.media.PartyRecap.State = it.fotofesta.tv.media.PartyRecap.State.None,
     /** PIN del chiosco da scrivere, con il motivo; null se non serve. */

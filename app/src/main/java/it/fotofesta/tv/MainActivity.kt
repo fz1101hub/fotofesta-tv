@@ -95,6 +95,9 @@ import it.fotofesta.tv.ui.ICloudLinkScreen
 import it.fotofesta.tv.ui.LocalReducedMotion
 import it.fotofesta.tv.ui.GuestsScreen
 import it.fotofesta.tv.ui.HomeScreen
+import it.fotofesta.tv.ui.HistoryScreen
+import it.fotofesta.tv.ui.PastPartyScreen
+import it.fotofesta.tv.ui.partyTitle
 import it.fotofesta.tv.ui.MemoryGameScreen
 import it.fotofesta.tv.ui.MysteryGameScreen
 import it.fotofesta.tv.ui.Outline
@@ -339,6 +342,7 @@ class MainActivity : ComponentActivity() {
                             Destination.SETTINGS -> SettingsScreen(
                                 state = state,
                                 onGuide = viewModel::startGuide,
+                                onHistory = { viewModel.navigate(Destination.HISTORY) },
                                 onCategory = viewModel::setSettingsCategory,
                                 onChange = viewModel::updateSettings,
                                 onPickMusic = { openBrowser(BrowserKind.MUSIC) },
@@ -606,6 +610,7 @@ class MainActivity : ComponentActivity() {
                                 onAnywhere = { viewModel.navigate(Destination.ANYWHERE) },
                                 showAll = showAll,
                                 onShowAll = viewModel::showAllHubs,
+                                keepsHistory = state.settings.partyHistory && !state.settings.noTraces,
                             )
                             Destination.ANYWHERE -> AnywhereScreen(
                                 hotspot = state.guests.hotspot,
@@ -630,6 +635,21 @@ class MainActivity : ComponentActivity() {
                                 onCapsule = viewModel::sealCapsule.takeIf { state.usbBackupName != null && !state.settings.noTraces },
                                 arrivals = remember(state.party.arrivals) { viewModel.partyArrivals() },
                             )
+                            Destination.HISTORY -> HistoryScreen(
+                                parties = state.pastParties,
+                                enabled = state.settings.partyHistory,
+                                onOpen = { viewModel.openPastParty(it.id) },
+                                onBack = viewModel::back,
+                            )
+                            Destination.PAST_PARTY -> state.pastParties.firstOrNull { it.id == state.openPastParty }?.let { party ->
+                                val title = partyTitle(party)
+                                PastPartyScreen(
+                                    party = party,
+                                    onPlay = { viewModel.playPastParty(party, title) },
+                                    onDelete = { viewModel.deletePastParty(party) },
+                                    onBack = viewModel::back,
+                                )
+                            }
                             Destination.ANNOUNCE -> AnnounceScreen(
                                 onAnnounce = { viewModel.announce(it) },
                                 onBack = { viewModel.navigate(Destination.GUESTS) },

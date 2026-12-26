@@ -105,11 +105,13 @@ fun GuestsScreen(
     /** In Essenziale rete della TV, secondo schermo e festa ovunque stanno dietro una voce. */
     showAll: Boolean = true,
     onShowAll: () -> Unit = {},
+    /** Lo storico è acceso: a fine festa non si cancella tutto. */
+    keepsHistory: Boolean = false,
 ) {
     if (guests.active) {
         PartyInProgress(guests, recent, onEnd, onPlay, onReview, onAwards, messageCount, pendingMessageCount, onGuestbook, hostPin, onAnnounce, undevelopedShots, onDevelop, onHotspot, onDoor)
     } else {
-        PartyIntro(guests, onStart, onApproval, onWifi, onRehearsal, onHotspot, onExtraScreen, onAnywhere, showAll, onShowAll)
+        PartyIntro(guests, onStart, onApproval, onWifi, onRehearsal, onHotspot, onExtraScreen, onAnywhere, showAll, onShowAll, keepsHistory)
     }
 }
 
@@ -125,6 +127,7 @@ private fun PartyIntro(
     onAnywhere: () -> Unit,
     showAll: Boolean,
     onShowAll: () -> Unit,
+    keepsHistory: Boolean,
 ) {
     val expandFocus = rememberExpandFocus(showAll)
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp)) {
@@ -150,7 +153,7 @@ private fun PartyIntro(
                 Text(stringResource(R.string.guests_same_network), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                 // Senza la Wi‑Fi di casa (spiaggia, campeggio): rete della TV, proiettore e modalità leggera.
                 if (showAll) TvButton(stringResource(R.string.anywhere_button), onAnywhere, icon = Icons.Rounded.Luggage, ghost = true)
-                Text(stringResource(R.string.guests_intro), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(if (keepsHistory) R.string.guests_history_note else R.string.guests_intro), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             Column(Modifier.width(380.dp).padding(top = 34.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsItem(

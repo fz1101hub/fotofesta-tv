@@ -200,6 +200,7 @@ private fun collectionDetail(state: AppState): String {
         SourceType.GOOGLE_PHOTOS -> stringResource(R.string.home_google_title)
         SourceType.DEMO -> stringResource(R.string.home_tile_demo_body)
         SourceType.GUESTS -> stringResource(R.string.home_tile_guests_body)
+        SourceType.PAST_PARTY -> stringResource(R.string.history_title)
     }
     if (collection.source != SourceType.GUESTS && collection.source != SourceType.DEMO && state.guests.shown > 0) {
         parts += quantityStringResource(R.plurals.home_collection_guests, state.guests.shown)

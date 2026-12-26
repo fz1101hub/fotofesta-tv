@@ -42,6 +42,9 @@ actor ImageLoader {
             guard let url = Bundle.main.url(forResource: name, withExtension: ext),
                   let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
             decoded = Self.thumbnail(source, maxPixelSize: maxPixelSize)
+        case let .past(file):
+            guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+            decoded = Self.thumbnail(source, maxPixelSize: maxPixelSize)
         case let .google(mediaID):
             guard let data = await googleData(mediaID: mediaID, maxPixelSize: maxPixelSize),
                   let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }

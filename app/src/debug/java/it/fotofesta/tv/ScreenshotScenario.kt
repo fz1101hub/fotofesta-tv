@@ -6,7 +6,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
+import it.fotofesta.tv.guests.PartyHistory
 import it.fotofesta.tv.guests.PartyPlay
+import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.model.RecapPlan
@@ -113,6 +115,16 @@ object ScreenshotScenario {
                 "recap_setup" -> {
                     party(listOf("Giulia", "Marco", "Sara"))
                     vm.navigate(Destination.RECAP)
+                }
+                // Feste passate vere, salvate e rilette come a fine festa.
+                "history", "history_party" -> {
+                    demo()
+                    pastParties()
+                    if (scenario == "history") vm.navigate(Destination.HISTORY)
+                    else {
+                        until("feste passate") { it.pastParties.isNotEmpty() }
+                        vm.openPastParty(vm.state.value.pastParties.first().id)
+                    }
                 }
                 // Fa davvero un video: prova il codificatore dell'emulatore.
                 "recap_ready" -> {
@@ -375,6 +387,32 @@ object ScreenshotScenario {
          * in HTTP in chiaro sulla rete di casa, che la configurazione di rete dell'app permette solo
          * a LanHttp.
          */
+        /** Quattro feste passate, dalla più vecchia; l'ultima ha dediche e classifiche. */
+        private suspend fun pastParties() = withContext(Dispatchers.IO) {
+            val names = listOf("Giulia", "Marco", "Sara", "Giulia", "Alessandra Bartolomei")
+            services.history.parties.value.forEach { services.history.delete(it.id) }
+            listOf("Capodanno in terrazza", "", "Laurea di Sara", "I 40 anni di Marco").forEachIndexed { index, name ->
+                val end = System.currentTimeMillis() - (4 - index) * 20L * 24 * 60 * 60 * 1000
+                val last = index == 3
+                services.history.save(
+                    name = name,
+                    startedAtMillis = end - 5 * 60 * 60 * 1000,
+                    endedAtMillis = end,
+                    shots = names.mapIndexed { shot, sender ->
+                        val bytes = guestPhoto(portrait = (shot + index) % 2 == 0)
+                        PartyHistory.Shot(sender, end - (5 - shot) * 60_000L, if (shot == index) 6 else 0, bytes.size.toLong()) { bytes }
+                    },
+                    messages = if (!last) emptyList() else listOf(
+                        PastParty.Message("Auguri Marco, altri cento di questi giorni!", "Giulia"),
+                        PastParty.Message("La torta era buonissima. Grazie per la serata, ci voleva proprio: alla prossima!", "Alessandra Bartolomei"),
+                        PastParty.Message("Evviva!", null),
+                    ),
+                    quiz = if (last) listOf(PastParty.Rank("Sara", 420), PastParty.Rank("Giulia", 310)) else emptyList(),
+                    coins = if (last) listOf(PastParty.Rank("Marco", 85), PastParty.Rank("Sara", 60)) else emptyList(),
+                )
+            }
+        }
+
         private suspend fun upload(sender: String, portrait: Boolean) {
             val url = vm.state.value.guests.url ?: error("La festa non ha un indirizzo")
             val bytes = guestPhoto(portrait)

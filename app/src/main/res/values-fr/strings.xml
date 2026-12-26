@@ -66,7 +66,7 @@
     <string name="settings_volume_value">%1$d %%</string>
     <string name="settings_google_data_body">Supprime du téléviseur l’accès à Google Photos et la liste des photos choisies.</string>
     <string name="settings_google_disconnect">Déconnecter et supprimer</string>
-    <string name="settings_privacy">Confidentialité : FotoFesta TV ne contient aucune publicité et n’envoie rien au développeur. Les photos USB ne sont jamais copiées. Les photos choisies dans Google ne sont pas copiées sur le téléviseur : elles se chargent depuis Google pendant le diaporama, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités transitent uniquement par votre réseau domestique et sont supprimées à la fin de la fête.</string>
+    <string name="settings_privacy">Confidentialité : FotoFesta TV ne contient aucune publicité et n’envoie rien au développeur. Les photos USB ne sont jamais copiées. Les photos choisies dans Google ne sont pas copiées sur le téléviseur : elles se chargent depuis Google pendant le diaporama, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités transitent uniquement par votre réseau domestique et sont supprimées à la fin de la fête. Avec « Historique des fêtes » activé, celles qui sont approuvées restent sur cet appareil jusqu’à ce que vous les supprimiez.</string>
     <string name="settings_privacy_link">Politique de confidentialité complète : scannez le code avec votre téléphone ou ouvrez %1$s</string>
     <string name="settings_ken_burns">Panoramique et zoom lents</string>
     <string name="settings_ken_burns_body">Zoome et déplace doucement chaque photo pendant son affichage.</string>
@@ -1356,4 +1356,26 @@
         <item quantity="other">%1$d sautées</item>
     </plurals>
 
+    <string name="settings_history">Historique des fêtes</string>
+    <string name="settings_history_body">À la fin d’une fête, les photos approuvées, les messages et les classements restent sur cette TV pour les revoir. Désactivé : tout est effacé, comme toujours. Jamais avec « Fête sans traces ».</string>
+    <string name="history_kicker">Souvenirs</string>
+    <string name="history_title">Fêtes passées</string>
+    <string name="history_body">Elles restent uniquement sur cette TV : dix au maximum, puis la plus ancienne laisse sa place.</string>
+    <string name="history_empty">Aucune fête pour l’instant : la prochaine que vous terminerez apparaîtra ici.</string>
+    <string name="history_off">Activez « Historique des fêtes » dans les réglages pour garder les prochaines.</string>
+    <string name="history_untitled">Fête du %1$s</string>
+    <string name="history_play">Lancer le diaporama</string>
+    <string name="history_delete">Supprimer cette fête</string>
+    <string name="history_delete_confirm">Appuyez encore pour supprimer</string>
+    <string name="history_photographers">Le plus de photos</string>
+    <string name="history_quiz">Quiz</string>
+    <string name="history_coins">Pièces de la fête</string>
+    <string name="message_history_saved">Fête terminée : photos et messages sont dans « Fêtes passées ».</string>
+    <string name="message_history_deleted">Fête supprimée de cette TV.</string>
+    <plurals name="settings_history_count">
+        <item quantity="one">%d fête</item>
+        <item quantity="many">%d fêtes</item>
+        <item quantity="other">%d fêtes</item>
+    </plurals>
+    <string name="guests_history_note">L’historique est activé : à la fin, les photos approuvées et les messages restent dans « Fêtes passées », le reste est supprimé.</string>
 </resources>

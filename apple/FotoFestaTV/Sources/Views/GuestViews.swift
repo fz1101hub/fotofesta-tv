@@ -33,7 +33,7 @@ struct GuestsView: View {
             Button(L("guests.end"), role: .destructive) { model.requestEndParty() }
             Button(L("action.cancel"), role: .cancel) {}
         } message: {
-            Text(L("guests.end_confirm_body", model.guests.photos.count))
+            Text(model.guests.keepsHistory ? L("guests.history_note") : L("guests.end_confirm_body", model.guests.photos.count))
         }
     }
 
@@ -68,7 +68,7 @@ struct GuestsView: View {
                         Label(L("guests.rehearsal"), systemImage: "theatermasks.fill")
                     }
                 }
-                Text(L("guests.intro")).font(.callout).foregroundStyle(Theme.secondaryText)
+                Text(L(guests.keepHistory && !guests.noTraces ? "guests.history_note" : "guests.intro")).font(.callout).foregroundStyle(Theme.secondaryText)
                 // AirPlay lo gestisce tvOS sopra l'app: le foto trasmesse non entrano nella festa.
                 Label(L("guests.airplay_tip"), systemImage: "airplayvideo")
                     .font(.callout)

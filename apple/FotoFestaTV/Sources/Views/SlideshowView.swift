@@ -394,6 +394,7 @@ struct SlideshowView: View {
         guard let photo = model.currentPhoto else { return nil }
         switch photo.source {
         case .guest, .guestVideo, .bundled: return photo.title
+        case .past: return photo.sender.map { L("guest.photo_from", $0) } ?? L("guest.photo")
         case .google, .network: return PhotoCaption.title(photo.title)
         // La libreria Foto non dà un nome utile da mostrare.
         case .library: return nil

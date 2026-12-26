@@ -203,7 +203,7 @@ capture wave_recap_ready 60
 film=$(ls "$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)"/tmp/fotofesta-recap/*.mp4 2>/dev/null | head -1 || true)
 if [ -n "$film" ]; then cp "$film" "$OUT/recap.mp4"; else echo "::error::Il video ricordo non è pronto"; FILM_MISSING=1; fi
 # Guida iniziale e modalità Essenziale (l'ultimo passo accende la festa, che qui è già in corso).
-for screen in guide_photos guide_party guide_qr essential_games essential_party_games essential_settings; do
+for screen in guide_photos guide_party guide_qr essential_games essential_party_games essential_settings history history_party; do
   launch "$screen"
   capture "$screen" 6
 done

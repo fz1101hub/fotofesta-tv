@@ -117,6 +117,7 @@ fun SettingsScreen(
     onExport: () -> Unit = {},
     onImport: () -> Unit = {},
     onGuide: () -> Unit = {},
+    onHistory: () -> Unit = {},
 ) {
     val selected = state.settingsCategory
     val context = LocalContext.current
@@ -630,6 +631,19 @@ fun SettingsScreen(
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_no_traces_body),
                                 checked = state.settings.noTraces,
+                            )
+                            if (advanced(R.string.settings_history, settings.partyHistory)) SettingsItem(
+                                stringResource(R.string.settings_history),
+                                { onChange(state.settings.copy(partyHistory = !state.settings.partyHistory)) },
+                                toCategory,
+                                subtitle = stringResource(R.string.settings_history_body),
+                                checked = state.settings.partyHistory,
+                            )
+                            if (state.settings.partyHistory || state.pastParties.isNotEmpty()) SettingsItem(
+                                stringResource(R.string.history_title),
+                                onHistory,
+                                toCategory,
+                                value = quantityStringResource(R.plurals.settings_history_count, state.pastParties.size),
                             )
                             if (advanced(R.string.settings_resume, !settings.resumeParty)) SettingsItem(
                                 stringResource(R.string.settings_resume),

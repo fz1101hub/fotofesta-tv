@@ -219,6 +219,26 @@ public final class GuestPhotoStore: @unchecked Sendable {
         mutate { removeEverything() }
     }
 
+    /// Svuota l'archivio e consegna le foto approvate a chi le conserva (lo storico delle feste): quelle in
+    /// RAM come sono, i file spostati in `folder`. Così la festa finisce subito, senza aspettare le copie.
+    public func handOver(to folder: URL) -> [(photo: GuestPhoto, read: @Sendable () -> Data?)] {
+        mutate {
+            try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            var handed: [(photo: GuestPhoto, read: @Sendable () -> Data?)] = []
+            for entry in entries where entry.photo.approved {
+                if let data = entry.data {
+                    handed.append((entry.photo, { data }))
+                } else if let file = entry.file {
+                    let moved = folder.appendingPathComponent(file.lastPathComponent)
+                    guard (try? fileManager.moveItem(at: file, to: moved)) != nil else { continue }
+                    handed.append((entry.photo, { try? Data(contentsOf: moved) }))
+                }
+            }
+            removeEverything()
+            return handed
+        }
+    }
+
     /// Riprende le foto rimaste nella cartella di riserva, se la più recente è arrivata da meno di
     /// `maxAge`; altrimenti la festa è finita da tempo e la cartella viene svuotata.
     @discardableResult

@@ -11,6 +11,7 @@ import it.fotofesta.tv.google.GoogleSelectionStore
 import it.fotofesta.tv.google.SecureTokenStore
 import it.fotofesta.tv.guests.GuestParty
 import it.fotofesta.tv.guests.HostRemote
+import it.fotofesta.tv.guests.PartyHistory
 import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PhoneGame
@@ -107,6 +108,9 @@ class AppServices(context: Context) {
     /** Muro di telefoni: un pezzo della stessa foto su ogni telefono, uno accanto all'altro. */
     val phoneWall = PhoneWall()
 
+    /** Feste passate, se si è scelto di tenerle: restano sulla TV e fuori dai backup. */
+    val history = PartyHistory(java.io.File(context.noBackupFilesDir, "party_history"))
+
     /** Video ricordo della festa, montato dalla TV. */
     val recap = PartyRecap(context.applicationContext)
 
@@ -115,6 +119,7 @@ class AppServices(context: Context) {
         phoneWall = this@AppServices.phoneWall
         setup = this@AppServices.partySetup
         recap = this@AppServices.recap
+        history = this@AppServices.history
         // Schermo DLNA: le foto mandate dai telefoni con "Riproduci su" entrano nella festa.
         val appContext = context.applicationContext
         dlnaFactory = {

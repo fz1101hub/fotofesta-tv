@@ -17,6 +17,7 @@ import it.fotofesta.tv.media.BackgroundMusicPlayer
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.GuestProblem
 import it.fotofesta.tv.model.PhotoLimit
+import it.fotofesta.tv.model.SlideshowSettings
 import it.fotofesta.tv.network.MdnsName
 import it.fotofesta.tv.network.PartyBeacon
 import it.fotofesta.tv.tv.DlnaRenderer
@@ -178,6 +179,9 @@ class GuestParty(
 
     /** Video ricordo: i telefoni lo scaricano dal server; si cancella con le foto. */
     @Volatile var recap: it.fotofesta.tv.media.PartyRecap? = null
+
+    /** Storico delle feste: ci va la festa che finisce, se l'impostazione è accesa. */
+    @Volatile var history: PartyHistory? = null
     private var hubSave: ScheduledFuture<*>? = null
     private val hubFile get() = java.io.File(context.noBackupFilesDir, HUB_FILE)
 
@@ -333,19 +337,22 @@ class GuestParty(
         noTraces = settings.noTraces
         val wifi = loadWifi()
         _state.update { it.copy(wifi = wifi) }
+        history?.load()
+        // Una festa dimenticata aperta, con lo storico acceso, si riprende il tempo di conservarla.
+        val limit = if (keepsHistory(settings)) Long.MAX_VALUE else IDLE_LIMIT_MS
         if (!_state.value.active) {
             store.clear()
             videos.clear()
         } else {
-            store.restore(IDLE_LIMIT_MS)
+            store.restore(limit)
             videos.restore(IDLE_LIMIT_MS)
             val newest = store.photos.value.maxOfOrNull { it.receivedAtMillis } ?: 0L
             val lastActivity = max(prefs.getLong(KEY_STARTED_AT, 0L), newest)
+            // Dediche, nomi, reazioni e scatti del rullino della festa interrotta.
+            runCatching { hubFile.readText() }.getOrNull()?.let { hub?.restore(it) }
             if (System.currentTimeMillis() - lastActivity > IDLE_LIMIT_MS) {
-                endParty()
+                endParty(endedAtMillis = lastActivity)
             } else {
-                // Dediche, nomi, reazioni e scatti del rullino della festa interrotta.
-                runCatching { hubFile.readText() }.getOrNull()?.let { hub?.restore(it) }
                 // Copie e stampe di queste foto sono state fatte prima dell'interruzione.
                 store.photos.value.filter { it.approved }.mapTo(copied) { it.id }
                 visiblePhotos().mapTo(printed) { it.id }
@@ -355,10 +362,11 @@ class GuestParty(
     }
 
     /** Inizia a ricevere foto: il QR resta lo stesso finché la festa non finisce. */
-    fun start() = worker.execute {
+    fun start(rehearsal: Boolean = false) = worker.execute {
         if (_state.value.active) return@execute
         prefs.edit()
             .putBoolean(KEY_ACTIVE, true)
+            .putBoolean(KEY_REHEARSAL, rehearsal)
             .putString(KEY_SECRET, partySecret())
             .putString(KEY_JOIN_CODE, String.format(java.util.Locale.ROOT, "%04d", SecureRandom().nextInt(10_000)))
             .putLong(KEY_STARTED_AT, System.currentTimeMillis())
@@ -369,8 +377,35 @@ class GuestParty(
         if (foreground) serve()
     }
 
-    /** Fine della festa: il server si ferma e tutte le foto ricevute vengono cancellate. */
-    fun end() = worker.execute { endParty() }
+    /**
+     * Fine della festa: il server si ferma e tutte le foto ricevute vengono cancellate. Con lo storico
+     * acceso prima se ne conserva la festa: [onEnded] dice se è successo.
+     */
+    fun end(onEnded: (kept: Boolean) -> Unit = {}) = worker.execute { onEnded(endParty()) }
+
+    /** Lo storico è acceso e la festa in corso ci può andare: non una prova, né una festa senza tracce. */
+    fun keepsHistory(settings: SlideshowSettings): Boolean =
+        history != null && settings.partyHistory && !settings.noTraces && !noTraces && !prefs.getBoolean(KEY_REHEARSAL, false)
+
+    private fun keepHistory(startedAtMillis: Long, endedAtMillis: Long): Boolean {
+        if (!keepsHistory(SettingsRepository(context).load())) return false
+        val party = hub
+        return runCatching {
+            history?.save(
+                name = setup?.state?.value?.brand?.name.orEmpty(),
+                startedAtMillis = startedAtMillis,
+                endedAtMillis = endedAtMillis,
+                shots = visiblePhotos().sortedBy { it.receivedAtMillis }.map { photo ->
+                    PartyHistory.Shot(photo.sender, photo.receivedAtMillis, party?.reactionCount("guest:${photo.id}") ?: 0, photo.sizeBytes.toLong()) {
+                        store.read(photo.id)
+                    }
+                },
+                messages = party?.messages().orEmpty().map { PastParty.Message(it.text, it.name) },
+                quiz = phoneGame?.leaderboard(PartyHistory.MAX_RANKS).orEmpty().map { PastParty.Rank(it.name, it.points) },
+                coins = play?.leaderboard(PartyHistory.MAX_RANKS).orEmpty().map { PastParty.Rank(it.name, it.coins) },
+            )
+        }.getOrNull() == true
+    }
 
     fun setApproval(enabled: Boolean) = worker.execute {
         prefs.edit().putBoolean(KEY_APPROVAL, enabled).apply()
@@ -503,7 +538,8 @@ class GuestParty(
 
     private fun serving() = foreground && _state.value.active
 
-    private fun endParty() {
+    private fun endParty(endedAtMillis: Long = System.currentTimeMillis()): Boolean {
+        val startedAt = startedAtMillis()
         stopServing()
         closing = true
         // Subito: se l'app si chiudesse durante l'attesa qui sotto, la festa finita riprenderebbe.
@@ -512,6 +548,7 @@ class GuestParty(
         _state.update { it.copy(active = false, url = null, problem = null) }
         // Le copie ancora in coda (chiavetta, NAS, galleria) finiscono prima che le foto si cancellino.
         runCatching { copier.submit {}.get(COPY_WAIT_SECONDS, TimeUnit.SECONDS) }
+        val kept = keepHistory(startedAt, endedAtMillis)
         recap?.clear()
         store.clear()
         videos.clear()
@@ -528,6 +565,7 @@ class GuestParty(
         hubSave = null
         hubFile.delete()
         closing = false
+        return kept
     }
 
     /** Avvia il server sull'indirizzo attuale della TV, o lo sposta se la rete è cambiata. */
@@ -828,6 +866,7 @@ class GuestParty(
         /** Video "brevi": la pagina rifiuta quelli più lunghi prima di mandarli. */
         const val MAX_VIDEO_SECONDS = 30
         const val KEY_STARTED_AT = "started_at"
+        const val KEY_REHEARSAL = "rehearsal"
         const val KEY_APPROVAL = "approval"
         const val KEY_QR_IN_SLIDESHOW = "qr_in_slideshow"
         const val KEY_WIFI_SSID = "wifi_ssid"

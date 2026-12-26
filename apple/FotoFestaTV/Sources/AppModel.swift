@@ -13,11 +13,12 @@ enum Route: Hashable {
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
     case devices, photoBooth
+    case history, pastParty(String)
 }
 
 /// Da dove vengono le foto della raccolta mostrata nella home.
 enum CollectionSource: Equatable {
-    case demo, google, guests, library, network
+    case demo, google, guests, library, network, past
 }
 
 /// Passi della guida iniziale.
@@ -232,6 +233,7 @@ final class AppModel {
         speaker.onSpeaking = { [music] in music.setSpeaking($0) }
         #endif
         guests.onChange = { [weak self] in self?.guestsChanged() }
+        guests.onHistorySaved = { [weak self] saved in self?.showMessage(L(saved ? "message.history_saved" : "message.guests_ended")) }
         order.skip = { [weak self] index in
             guard let self, self.photos.indices.contains(index), case let .guest(id) = self.photos[index].source else { return false }
             return self.guests.skippedPhotos.contains(id)
@@ -989,7 +991,7 @@ final class AppModel {
             showMessage(L("message.rehearsal_party"))
             return
         }
-        guests.start()
+        guests.start(rehearsal: true)
         rehearsalTask?.cancel()
         rehearsal = true
         play()
@@ -1259,10 +1261,31 @@ final class AppModel {
         // Le stampe in attesa sono di foto che stanno per sparire.
         photoPrints.clear()
         receiptPrints.clear()
+        // Con lo storico l'avviso arriva quando la festa è davvero al sicuro.
+        let keeping = guests.keepsHistory
         guests.end()
         freshPhotos.clear()
         knownGuestIDs = nil
-        showMessage(L("message.guests_ended"))
+        if !keeping { showMessage(L("message.guests_ended")) }
+    }
+
+    /// Slideshow delle foto di una festa passata, come una qualsiasi altra raccolta.
+    func playPastParty(_ party: PastParty) {
+        guard !party.shots.isEmpty else { return }
+        cancelGoogle()
+        cancelLibraryLoad()
+        cancelNetworkLoad()
+        show(party.photos, label: party.displayName, isDemo: false, source: .past, title: party.displayName)
+        play()
+    }
+
+    func deletePastParty(_ id: String) {
+        // Lo slideshow non deve cercare foto che non ci sono più.
+        if basePhotos.contains(where: { $0.id.hasPrefix("past:\(id):") }) {
+            show(Self.demoPhotos, label: L("source.demo"), isDemo: true)
+        }
+        if path.last == .pastParty(id) { path.removeLast() }
+        guests.deletePastParty(id)
     }
 
     /// Salva la rete per il QR della Wi‑Fi; false (con un messaggio) se i dati non vanno bene.

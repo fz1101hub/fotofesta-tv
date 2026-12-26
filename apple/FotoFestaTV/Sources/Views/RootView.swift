@@ -65,6 +65,8 @@ struct RootView: View {
                     case .quizKids: QuizView(kind: .kids)
                     case .devices: DevicesView()
                     case .photoBooth: PhotoBoothView()
+                    case .history: HistoryView()
+                    case let .pastParty(id): PastPartyView(id: id)
                     }
                 }
         }

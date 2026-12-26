@@ -52,7 +52,7 @@
 "settings.google_disconnect" = "Disconnetti e cancella";
 "settings.privacy_policy" = "Informativa privacy";
 "settings.privacy_policy_hint" = "Inquadra il QR con il telefono per leggere l'informativa privacy completa.";
-"settings.privacy" = "FotoFesta TV non contiene pubblicità né analytics. Le foto scelte in Google Foto non vengono copiate su questa Apple TV: si caricano da Google durante lo slideshow, e “Disconnetti e cancella” revoca l'accesso. Le foto degli invitati passano solo dalla rete di casa e vengono cancellate a fine festa.";
+"settings.privacy" = "FotoFesta TV non contiene pubblicità né analytics. Le foto scelte in Google Foto non vengono copiate su questa Apple TV: si caricano da Google durante lo slideshow, e “Disconnetti e cancella” revoca l'accesso. Le foto degli invitati passano solo dalla rete di casa e vengono cancellate a fine festa. Con «Storico delle feste» acceso, quelle approvate restano su questo dispositivo finché non le elimini.";
 "google.kicker" = "Collegamento sicuro";
 "google.title" = "Google Foto";
 "google.subtitle" = "Usa il telefono: non dovrai digitare password con il telecomando.";
@@ -912,3 +912,17 @@
 "settings.music_shuffle" = "Brani in ordine casuale";
 "settings.music_volume" = "Volume della musica";
 "message.music_error" = "Nessuno dei brani scelti si può riprodurre. Scegline altri dalle impostazioni.";
+"settings.history" = "Storico delle feste";
+"settings.history_body" = "A fine festa le foto approvate, le dediche e le classifiche restano su questo dispositivo, per rivederle. Spento: si cancella tutto, come sempre. Mai con «Festa senza tracce». Apple TV può cancellarle se le serve spazio.";
+"settings.history_open" = "Feste passate (%ld)";
+"history.title" = "Feste passate";
+"history.body" = "Restano solo su questo dispositivo: al massimo dieci, poi la più vecchia lascia il posto.";
+"history.empty" = "Ancora nessuna festa: la prossima che finisci comparirà qui.";
+"history.untitled" = "Festa del %@";
+"history.play" = "Avvia lo slideshow";
+"history.delete" = "Elimina questa festa";
+"history.photographers" = "Chi ha mandato più foto";
+"history.quiz" = "Quiz";
+"history.coins" = "Monete della festa";
+"message.history_saved" = "Festa finita: foto e dediche sono in «Feste passate».";
+"guests.history_note" = "Lo storico è acceso: alla fine le foto approvate e le dediche restano in «Feste passate», il resto si cancella.";

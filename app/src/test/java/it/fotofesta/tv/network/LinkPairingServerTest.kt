@@ -115,6 +115,17 @@ class LinkPairingServerTest {
         assertEquals(200, status)
     }
 
+    /** Una richiesta dopo l'altra, anche con la TV sotto sforzo: quelle finite non contano nel limite. */
+    @Test
+    fun oneRequestAfterAnotherIsNeverTooMany() {
+        val busy = List(32) { Thread { while (!Thread.interrupted()) Math.sqrt(2.0) }.apply { isDaemon = true; start() } }
+        try {
+            repeat(300) { round -> assertEquals("richiesta $round", 200, get("/?k=chiave-segreta").first) }
+        } finally {
+            busy.forEach { it.interrupt() }
+        }
+    }
+
     @Test
     fun escapesTextAndPicksTheLanguage() {
         assertEquals("&lt;b&gt; &amp; &quot;x&quot; &#39;y&#39;", LinkPairingServer.escape("<b> & \"x\" 'y'"))

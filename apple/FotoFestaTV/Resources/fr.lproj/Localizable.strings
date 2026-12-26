@@ -52,7 +52,7 @@
 "settings.google_disconnect" = "Déconnecter et supprimer";
 "settings.privacy_policy" = "Politique de confidentialité";
 "settings.privacy_policy_hint" = "Scannez le code QR avec votre téléphone pour lire la politique de confidentialité complète.";
-"settings.privacy" = "FotoFesta TV ne contient ni publicité ni outil d’analyse. Les photos choisies dans Google Photos ne sont pas copiées sur cette Apple TV : elles se chargent depuis Google pendant le diaporama, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités transitent uniquement par votre réseau domestique et sont supprimées à la fin de la fête.";
+"settings.privacy" = "FotoFesta TV ne contient ni publicité ni outil d’analyse. Les photos choisies dans Google Photos ne sont pas copiées sur cette Apple TV : elles se chargent depuis Google pendant le diaporama, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités transitent uniquement par votre réseau domestique et sont supprimées à la fin de la fête. Avec « Historique des fêtes » activé, celles qui sont approuvées restent sur cet appareil jusqu’à ce que vous les supprimiez.";
 "google.kicker" = "Connexion sécurisée";
 "google.title" = "Google Photos";
 "google.subtitle" = "Utilisez votre téléphone : inutile de saisir des mots de passe avec la télécommande.";
@@ -912,3 +912,17 @@
 "settings.music_shuffle" = "Morceaux en ordre aléatoire";
 "settings.music_volume" = "Volume de la musique";
 "message.music_error" = "Aucun des morceaux choisis ne peut être lu. Choisissez-en d’autres dans les réglages.";
+"settings.history" = "Historique des fêtes";
+"settings.history_body" = "À la fin d’une fête, les photos approuvées, les messages et les classements restent sur cet appareil pour les revoir. Désactivé : tout est effacé, comme toujours. Jamais avec « Fête sans traces ». L’Apple TV peut les effacer si elle manque d’espace.";
+"settings.history_open" = "Fêtes passées (%ld)";
+"history.title" = "Fêtes passées";
+"history.body" = "Elles restent uniquement sur cet appareil : dix au maximum, puis la plus ancienne laisse sa place.";
+"history.empty" = "Aucune fête pour l’instant : la prochaine que vous terminerez apparaîtra ici.";
+"history.untitled" = "Fête du %@";
+"history.play" = "Lancer le diaporama";
+"history.delete" = "Supprimer cette fête";
+"history.photographers" = "Le plus de photos";
+"history.quiz" = "Quiz";
+"history.coins" = "Pièces de la fête";
+"message.history_saved" = "Fête terminée : photos et messages sont dans « Fêtes passées ».";
+"guests.history_note" = "L’historique est activé : à la fin, les photos approuvées et les messages restent dans « Fêtes passées », le reste est supprimé.";

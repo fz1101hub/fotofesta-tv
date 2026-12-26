@@ -5,7 +5,7 @@
 "error.network" = "Réseau indisponible. Vérifiez la connexion Internet du Mac.";
 "slideshow.hint_playing" = "← → changer de photo  ·  Espace ou clic pour mettre en pause  ·  Échap pour quitter";
 "slideshow.hint_paused" = "En pause  ·  Espace ou clic pour reprendre";
-"settings.privacy" = "FotoFesta TV ne contient ni publicité ni outil d’analyse. Les photos choisies dans Google Photos ne sont pas copiées sur ce Mac : elles se chargent depuis Google pendant le diaporama, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités transitent uniquement par votre réseau domestique et sont supprimées à la fin de la fête.";
+"settings.privacy" = "FotoFesta TV ne contient ni publicité ni outil d’analyse. Les photos choisies dans Google Photos ne sont pas copiées sur ce Mac : elles se chargent depuis Google pendant le diaporama, et « Déconnecter et supprimer » révoque l’accès. Les photos des invités transitent uniquement par votre réseau domestique et sont supprimées à la fin de la fête. Avec « Historique des fêtes » activé, celles qui sont approuvées restent sur cet appareil jusqu’à ce que vous les supprimiez.";
 "google.subtitle" = "Utilisez votre téléphone : inutile de saisir votre mot de passe Google sur le Mac.";
 "google.same_network" = "Le téléphone doit être sur le même Wi‑Fi que le Mac. La page reste ouverte dix minutes.";
 "google.pick_hint" = "Le Mac détecte automatiquement quand vous avez terminé.";
@@ -30,3 +30,4 @@
 "library.none" = "Aucune photo trouvée. Ouvrez l’app Photos du Mac et, si vous utilisez Photos iCloud, activez-le dans Photos › Réglages › iCloud.";
 "network.unreachable" = "Serveur injoignable : vérifiez qu’il est allumé et sur le même réseau que le Mac.";
 "games.poll_body" = "Posez une question à la salle : les invités votent depuis leur téléphone et l’écran affiche les résultats.";
+"settings.history_body" = "À la fin d’une fête, les photos approuvées, les messages et les classements restent sur cet appareil pour les revoir. Désactivé : tout est effacé, comme toujours. Jamais avec « Fête sans traces ».";

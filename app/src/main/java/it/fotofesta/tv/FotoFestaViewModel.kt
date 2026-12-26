@@ -31,6 +31,7 @@ import it.fotofesta.tv.guests.HostRemote
 import it.fotofesta.tv.guests.PartyCommand
 import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.guests.PartyPlay
+import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.TimeCapsule
 import it.fotofesta.tv.guests.WifiNetwork
 import it.fotofesta.tv.guests.guestPhotoId
@@ -98,6 +99,7 @@ import it.fotofesta.tv.tv.TvFeatures
 import it.fotofesta.tv.tv.TvHotspot
 import it.fotofesta.tv.ui.coilModel
 import it.fotofesta.tv.ui.loadPixels
+import it.fotofesta.tv.ui.toPhotoItems
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -359,6 +361,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             services.curator.skipped.collect { skipped -> _state.update { it.copy(skippedPhotos = skipped) } }
+        }
+        viewModelScope.launch {
+            services.history.parties.collect { parties -> _state.update { it.copy(pastParties = parties) } }
         }
         partyHub.onReaction = {
             _reactions.tryEmit(it)
@@ -1054,7 +1059,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             showMessage(context.getString(R.string.message_rehearsal_party))
             return
         }
-        guests.start()
+        guests.start(rehearsal = true)
         rehearsalJob?.cancel()
         rehearsalJob = viewModelScope.launch {
             refreshParty()
@@ -1758,6 +1763,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             }
             Destination.GUEST_REVIEW, Destination.AWARDS, Destination.GUESTBOOK, Destination.ANNOUNCE, Destination.DOOR -> navigate(Destination.GUESTS)
             Destination.GUEST_WIFI -> navigate(wifiReturnTo)
+            Destination.HISTORY -> navigate(Destination.SETTINGS)
+            Destination.PAST_PARTY -> navigate(Destination.HISTORY)
             Destination.FILE_BROWSER -> if (_state.value.browser.directory != null) browserUp() else closeBrowser()
             Destination.ICLOUD_LINK -> closeICloudLink()
             Destination.SMB_LOGIN -> closeSmbLogin()
@@ -2831,10 +2838,37 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         stopHotspot()
         usbBackupWarned = false
         showCounts.clear()
-        guests.end()
+        val keeps = guests.keepsHistory(_state.value.settings)
+        guests.end { kept ->
+            // Conservare tante foto chiede qualche secondo: l'avviso arriva quando ci sono davvero.
+            if (keeps) viewModelScope.launch { showMessage(context.getString(if (kept) R.string.message_history_saved else R.string.message_guests_ended)) }
+        }
         freshPhotos.clear()
         knownGuestIds = null
-        _state.update { it.copy(message = context.getString(R.string.message_guests_ended)) }
+        if (!keeps) _state.update { it.copy(message = context.getString(R.string.message_guests_ended)) }
+    }
+
+    fun openPastParty(id: String) {
+        _state.update { it.copy(openPastParty = id) }
+        navigate(Destination.PAST_PARTY)
+    }
+
+    /** Slideshow delle foto di una festa passata, come una qualsiasi altra raccolta. */
+    fun playPastParty(party: PastParty, title: String) {
+        if (party.photos.isEmpty()) return
+        cancelPendingSources()
+        showPhotos(party.toPhotoItems(), title, SourceType.PAST_PARTY, title)
+        playCurrent()
+    }
+
+    fun deletePastParty(party: PastParty) {
+        // Lo slideshow non deve cercare foto che non ci sono più.
+        if (basePhotos.any { it.id.startsWith("past:${party.id}:") }) showDemoPhotos()
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { services.history.delete(party.id) }
+            showMessage(context.getString(R.string.message_history_deleted))
+        }
+        navigate(Destination.HISTORY)
     }
 
     fun setGuestApproval(enabled: Boolean) = guests.setApproval(enabled)

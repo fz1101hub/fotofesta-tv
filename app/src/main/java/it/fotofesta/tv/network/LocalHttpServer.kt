@@ -162,6 +162,11 @@ class LocalHttpServer(
     }
 
     private fun serve(client: Socket, clientAddress: InetAddress) {
+        var released = false
+        fun release() {
+            if (!released) releaseClient(clientAddress)
+            released = true
+        }
         try {
             client.use { socket ->
                 socket.soTimeout = readTimeoutMillis
@@ -177,6 +182,9 @@ class LocalHttpServer(
                     // Richiesta malformata (riga, intestazioni o corpo).
                     handler.error(400, null)
                 }
+                // Il posto si libera prima di rispondere: il telefono che ha già letto la risposta può fare
+                // subito la richiesta dopo, e non deve trovarsi "troppe connessioni" per quella appena finita.
+                release()
                 runCatching {
                     write(output, response)
                     // Chiudere con dati ancora da leggere (un corpo rifiutato per dimensione) farebbe
@@ -190,7 +198,7 @@ class LocalHttpServer(
             // Connessione caduta o errore inatteso: non c'è nessuno a cui rispondere.
         } finally {
             openSockets -= client
-            releaseClient(clientAddress)
+            release()
         }
     }
 

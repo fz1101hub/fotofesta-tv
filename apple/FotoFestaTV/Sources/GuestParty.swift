@@ -67,6 +67,17 @@ enum GuestStorage {
         #endif
         return PartySetup(directory: base.appendingPathComponent("party_setup", isDirectory: true))
     }()
+
+    /// Feste passate, se si è scelto di tenerle: accanto alla preparazione, con gli stessi limiti di tvOS.
+    static let history: PartyHistory = {
+        #if os(macOS)
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("FotoFesta", isDirectory: true)
+        #else
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        #endif
+        return PartyHistory(directory: base.appendingPathComponent("party_history", isDirectory: true))
+    }()
 }
 
 /// Festa con le foto degli invitati: tiene acceso il server sulla rete di casa mentre l'app è in
@@ -103,6 +114,11 @@ final class GuestParty {
     private(set) var photoLimit: PhotoLimit
     /// Lo slideshow salta le foto degli invitati sfocate o quasi uguali, dopo averle mostrate una volta.
     private(set) var bestPhotos: Bool
+    /// Storico: a fine festa foto approvate, dediche e classifiche restano sul dispositivo.
+    private(set) var keepHistory: Bool
+    private(set) var pastParties: [PastParty] = []
+    /// La festa finita è stata conservata nello storico, o non c'era niente da tenere.
+    @ObservationIgnored var onHistorySaved: ((Bool) -> Void)?
     /// Foto degli invitati che adesso lo slideshow salta.
     private(set) var skippedPhotos: Set<String> = []
     /// Le foto ingialliscono a ogni passaggio; le reazioni le ringiovaniscono.
@@ -155,6 +171,8 @@ final class GuestParty {
         static let host = "guests.host"
         static let photoLimit = "guests.photoLimit"
         static let bestPhotos = "guests.bestPhotos"
+        static let keepHistory = "guests.keepHistory"
+        static let rehearsal = "guests.rehearsal"
         static let agingPhotos = "guests.agingPhotos"
         static let noTraces = "guests.noTraces"
         static let resumeParty = "guests.resumeParty"
@@ -235,6 +253,7 @@ final class GuestParty {
         hostEnabled = defaults.object(forKey: Keys.host) as? Bool ?? true
         photoLimit = defaults.string(forKey: Keys.photoLimit).flatMap(PhotoLimit.init(rawValue:)) ?? .unlimited
         bestPhotos = defaults.object(forKey: Keys.bestPhotos) as? Bool ?? true
+        keepHistory = defaults.bool(forKey: Keys.keepHistory)
         agingPhotos = defaults.bool(forKey: Keys.agingPhotos)
         noTraces = defaults.bool(forKey: Keys.noTraces)
         resumeParty = defaults.object(forKey: Keys.resumeParty) as? Bool ?? true
@@ -298,16 +317,20 @@ final class GuestParty {
         let startedAt = defaults.double(forKey: Keys.startedAt)
         let idleLimit = Self.idleLimit
         let hub = partyHub
+        // Una festa dimenticata aperta, con lo storico acceso, si riprende il tempo di conservarla.
+        let keeping = keepsHistory
         Task.detached(priority: .utility) { [weak self] in
+            GuestStorage.history.load()
+            await self?.refreshHistory()
             if wasActive {
-                store.restore(maxAge: idleLimit)
+                store.restore(maxAge: keeping ? .infinity : idleLimit)
                 GuestStorage.videos.restore(maxAge: idleLimit)
                 let newest = store.photos.map(\.receivedAt.timeIntervalSince1970).max() ?? 0
-                if Date().timeIntervalSince1970 - max(startedAt, newest) > idleLimit {
-                    await self?.end()
-                } else if let saved = try? Data(contentsOf: Self.hubFile) {
-                    // Dediche, nomi, reazioni e scatti del rullino della festa interrotta.
-                    hub.restore(saved)
+                // Dediche, nomi, reazioni e scatti del rullino della festa interrotta.
+                if let saved = try? Data(contentsOf: Self.hubFile) { hub.restore(saved) }
+                let lastActivity = max(startedAt, newest)
+                if Date().timeIntervalSince1970 - lastActivity > idleLimit {
+                    await self?.end(endedAt: Date(timeIntervalSince1970: lastActivity))
                 }
             } else {
                 store.clear()
@@ -320,8 +343,9 @@ final class GuestParty {
     // MARK: - Azioni
 
     /// Inizia a ricevere foto: il QR resta lo stesso finché la festa non finisce.
-    func start() {
+    func start(rehearsal: Bool = false) {
         guard !active else { return }
+        defaults.set(rehearsal, forKey: Keys.rehearsal)
         hostRemote.reset()
         hostPIN = hostRemote.currentPIN()
         defaults.set(true, forKey: Keys.active)
@@ -332,14 +356,63 @@ final class GuestParty {
         if foreground { refresh() }
     }
 
-    /// Fine della festa: il server si ferma e tutte le foto ricevute vengono cancellate.
-    func end() {
+    /// Lo storico è acceso e la festa in corso ci può andare: non una prova, né una festa senza tracce.
+    var keepsHistory: Bool { keepHistory && !noTraces && !defaults.bool(forKey: Keys.rehearsal) }
+
+    func setKeepHistory(_ enabled: Bool) {
+        defaults.set(enabled, forKey: Keys.keepHistory)
+        keepHistory = enabled
+    }
+
+    func refreshHistory() { pastParties = GuestStorage.history.parties }
+
+    func deletePastParty(_ id: String) {
+        GuestStorage.history.delete(id)
+        refreshHistory()
+    }
+
+    /// Stacca la festa che finisce dagli archivi e la salva nello storico, fuori dal thread principale.
+    private func moveToHistory(endedAt: Date) {
+        var draft = PartyHistory.Draft()
+        let started = defaults.double(forKey: Keys.startedAt)
+        draft.name = GuestStorage.setup.state.brand.name
+        draft.startedAt = started > 0 ? Date(timeIntervalSince1970: started) : endedAt
+        draft.endedAt = endedAt
+        draft.messages = partyHub.messages().map { PastParty.Message(text: $0.text, name: $0.name) }
+        draft.quiz = phoneGame.leaderboard(limit: PartyHistory.maxRanks).map { PastParty.Rank(name: $0.name, points: $0.points) }
+        draft.coins = partyPlay.leaderboard(limit: PartyHistory.maxRanks).map { PastParty.Rank(name: $0.name, points: $0.coins) }
+        let history = GuestStorage.history
+        let folder = history.handOverDirectory()
+        // Un rullino mai sviluppato resta segreto: le sue foto si cancellano.
+        if partyHub.isDeveloped() {
+            let reactions = partyHub.allReactionCounts()
+            draft.shots = store.handOver(to: folder).sorted { $0.photo.receivedAt < $1.photo.receivedAt }.map { item in
+                PartyHistory.Shot(sender: item.photo.sender, receivedAt: item.photo.receivedAt,
+                                  reactions: reactions["guest:\(item.photo.id)"] ?? 0, size: item.photo.sizeBytes, read: item.read)
+            }
+        }
+        let finished = draft
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let saved = history.save(finished, handedOver: folder)
+            await self?.historySaved(saved)
+        }
+    }
+
+    private func historySaved(_ saved: Bool) {
+        refreshHistory()
+        onHistorySaved?(saved)
+    }
+
+    /// Fine della festa: il server si ferma e tutte le foto ricevute vengono cancellate. Con lo storico
+    /// acceso quelle approvate ci passano prima.
+    func end(endedAt: Date = Date()) {
         stopServing()
         #if os(macOS)
         // Le copie ancora in coda finiscono prima che le foto si cancellino: sono scritture locali, brevi.
         Self.backups.sync {}
         #endif
         recap.clear()
+        if keepsHistory { moveToHistory(endedAt: endedAt) }
         // Subito, non in background: una festa ricominciata un attimo dopo non deve perdere le foto nuove.
         store.clear()
         videoStore.clear()

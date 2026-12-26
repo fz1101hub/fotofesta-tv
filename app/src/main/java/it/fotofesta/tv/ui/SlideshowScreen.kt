@@ -647,7 +647,7 @@ private fun Caption(photo: PhotoItem, state: AppState) {
         value = withContext(Dispatchers.IO) { photoDateText(context, photo) }
     }
     val title = when (photo.source) {
-        SourceType.GUESTS -> photo.sender?.let { stringResource(R.string.guest_photo_from, it) } ?: stringResource(R.string.guest_photo)
+        SourceType.GUESTS, SourceType.PAST_PARTY -> photo.sender?.let { stringResource(R.string.guest_photo_from, it) } ?: stringResource(R.string.guest_photo)
         SourceType.DEMO -> photo.title
         // Album iCloud: la didascalia scritta su iPhone, altrimenti chi l'ha aggiunta all'album.
         SourceType.ICLOUD -> photo.title.ifBlank { null } ?: photo.sender?.let { stringResource(R.string.guest_photo_from, it) }

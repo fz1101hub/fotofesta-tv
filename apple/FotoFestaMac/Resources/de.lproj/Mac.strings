@@ -5,7 +5,7 @@
 "error.network" = "Kein Netzwerk verfügbar. Prüfe die Internetverbindung des Mac.";
 "slideshow.hint_playing" = "← → Foto wechseln  ·  Leertaste oder Klick zum Pausieren  ·  Esc zum Beenden";
 "slideshow.hint_paused" = "Pausiert  ·  Leertaste oder Klick zum Fortsetzen";
-"settings.privacy" = "FotoFesta TV enthält keine Werbung und keine Analysetools. In Google Fotos ausgewählte Fotos werden nicht auf diesen Mac kopiert, sondern während der Diashow von Google geladen; „Trennen und löschen“ widerruft den Zugriff. Gästefotos werden nur über dein Heimnetz übertragen und am Ende der Party gelöscht.";
+"settings.privacy" = "FotoFesta TV enthält keine Werbung und keine Analysetools. In Google Fotos ausgewählte Fotos werden nicht auf diesen Mac kopiert, sondern während der Diashow von Google geladen; „Trennen und löschen“ widerruft den Zugriff. Gästefotos werden nur über dein Heimnetz übertragen und am Ende der Party gelöscht. Ist „Partyverlauf“ an, bleiben freigegebene Fotos auf diesem Gerät, bis du sie löschst.";
 "google.subtitle" = "Nutze dein Smartphone: Du musst dein Google-Passwort nicht auf dem Mac eingeben.";
 "google.same_network" = "Das Smartphone muss im selben WLAN wie der Mac sein. Die Seite bleibt zehn Minuten geöffnet.";
 "google.pick_hint" = "Der Mac erkennt automatisch, wenn du fertig bist.";
@@ -30,3 +30,4 @@
 "library.none" = "Keine Fotos gefunden. Öffne die App Fotos auf dem Mac und aktiviere, falls du iCloud-Fotos nutzt, die Funktion unter Fotos › Einstellungen › iCloud.";
 "network.unreachable" = "Server nicht erreichbar: Prüfe, ob er eingeschaltet und im selben Netzwerk wie der Mac ist.";
 "games.poll_body" = "Stell der Runde eine Frage: Die Gäste stimmen am Handy ab, der Bildschirm zeigt das Ergebnis.";
+"settings.history_body" = "Nach der Party bleiben freigegebene Fotos, Grüße und Ranglisten auf diesem Gerät, um sie wieder anzusehen. Aus: Alles wird gelöscht, wie immer. Nie bei „Party ohne Spuren“.";

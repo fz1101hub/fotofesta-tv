@@ -5,7 +5,7 @@
 "error.network" = "Red no disponible. Comprueba la conexión a internet del Mac.";
 "slideshow.hint_playing" = "← → cambiar de foto  ·  Espacio o clic para pausar  ·  Esc para salir";
 "slideshow.hint_paused" = "En pausa  ·  Espacio o clic para reanudar";
-"settings.privacy" = "FotoFesta TV no tiene anuncios ni herramientas de análisis. Las fotos que eliges en Google Fotos no se copian en este Mac: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta.";
+"settings.privacy" = "FotoFesta TV no tiene anuncios ni herramientas de análisis. Las fotos que eliges en Google Fotos no se copian en este Mac: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta. Con «Historial de fiestas» activado, las aprobadas se quedan en este dispositivo hasta que las elimines.";
 "google.subtitle" = "Usa el teléfono: no hace falta escribir tu contraseña de Google en el Mac.";
 "google.same_network" = "El teléfono debe estar en la misma Wi‑Fi que el Mac. La página permanece abierta diez minutos.";
 "google.pick_hint" = "El Mac detecta automáticamente cuándo has terminado.";
@@ -30,3 +30,4 @@
 "library.none" = "No se han encontrado fotos. Abre la app Fotos del Mac y, si usas Fotos de iCloud, actívalo en Fotos › Ajustes › iCloud.";
 "network.unreachable" = "Servidor no disponible: comprueba que esté encendido y en la misma red que el Mac.";
 "games.poll_body" = "Haz una pregunta a la sala: los invitados votan desde el móvil y la pantalla muestra los resultados.";
+"settings.history_body" = "Al terminar una fiesta, las fotos aprobadas, las dedicatorias y las clasificaciones se quedan en este dispositivo para volver a verlas. Desactivado: se borra todo, como siempre. Nunca con «Fiesta sin huellas».";

@@ -66,7 +66,7 @@
     <string name="settings_volume_value">%1$d %%</string>
     <string name="settings_google_data_body">Entfernt den Zugriff auf Google Fotos und die Liste der ausgewählten Fotos vom Fernseher.</string>
     <string name="settings_google_disconnect">Trennen und löschen</string>
-    <string name="settings_privacy">Datenschutz: FotoFesta TV enthält keine Werbung und sendet nichts an den Entwickler. USB-Fotos werden nie kopiert. Bei Google ausgewählte Fotos werden nicht auf den Fernseher kopiert, sondern während der Diashow von Google geladen; „Trennen und löschen“ widerruft den Zugriff. Gästefotos werden nur über dein Heimnetz übertragen und am Ende der Party gelöscht.</string>
+    <string name="settings_privacy">Datenschutz: FotoFesta TV enthält keine Werbung und sendet nichts an den Entwickler. USB-Fotos werden nie kopiert. Bei Google ausgewählte Fotos werden nicht auf den Fernseher kopiert, sondern während der Diashow von Google geladen; „Trennen und löschen“ widerruft den Zugriff. Gästefotos werden nur über dein Heimnetz übertragen und am Ende der Party gelöscht. Ist „Partyverlauf“ an, bleiben freigegebene Fotos auf diesem Gerät, bis du sie löschst.</string>
     <string name="settings_privacy_link">Vollständige Datenschutzerklärung: Scanne den Code mit dem Handy oder öffne %1$s</string>
     <string name="settings_ken_burns">Langsamer Schwenk und Zoom</string>
     <string name="settings_ken_burns_body">Zoomt und schwenkt sanft über jedes Foto, solange es angezeigt wird.</string>
@@ -1304,4 +1304,25 @@
         <item quantity="other">%1$d übersprungen</item>
     </plurals>
 
+    <string name="settings_history">Partyverlauf</string>
+    <string name="settings_history_body">Nach der Party bleiben freigegebene Fotos, Grüße und Ranglisten auf diesem TV, um sie wieder anzusehen. Aus: Alles wird gelöscht, wie immer. Nie bei „Party ohne Spuren“.</string>
+    <string name="history_kicker">Erinnerungen</string>
+    <string name="history_title">Vergangene Partys</string>
+    <string name="history_body">Sie bleiben nur auf diesem TV: höchstens zehn, dann macht die älteste Platz.</string>
+    <string name="history_empty">Noch keine Partys: Die nächste, die du beendest, erscheint hier.</string>
+    <string name="history_off">Schalte in den Einstellungen „Partyverlauf“ ein, um die nächsten zu behalten.</string>
+    <string name="history_untitled">Party vom %1$s</string>
+    <string name="history_play">Diashow starten</string>
+    <string name="history_delete">Diese Party löschen</string>
+    <string name="history_delete_confirm">Zum Löschen erneut drücken</string>
+    <string name="history_photographers">Die meisten Fotos</string>
+    <string name="history_quiz">Quiz</string>
+    <string name="history_coins">Partymünzen</string>
+    <string name="message_history_saved">Party beendet: Fotos und Grüße findest du unter „Vergangene Partys“.</string>
+    <string name="message_history_deleted">Party von diesem TV gelöscht.</string>
+    <plurals name="settings_history_count">
+        <item quantity="one">%d Party</item>
+        <item quantity="other">%d Partys</item>
+    </plurals>
+    <string name="guests_history_note">Der Verlauf ist an: Am Ende bleiben freigegebene Fotos und Grüße unter „Vergangene Partys“, der Rest wird gelöscht.</string>
 </resources>

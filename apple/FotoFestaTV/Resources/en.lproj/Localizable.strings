@@ -52,7 +52,7 @@
 "settings.google_disconnect" = "Disconnect and delete";
 "settings.privacy_policy" = "Privacy policy";
 "settings.privacy_policy_hint" = "Scan the QR code with your phone to read the full privacy policy.";
-"settings.privacy" = "FotoFesta TV has no ads or analytics. Photos you pick in Google Photos are not copied to this Apple TV: they load from Google during the slideshow, and “Disconnect and delete” revokes access. Guest photos travel only over your home network and are deleted when the party ends.";
+"settings.privacy" = "FotoFesta TV has no ads or analytics. Photos you pick in Google Photos are not copied to this Apple TV: they load from Google during the slideshow, and “Disconnect and delete” revokes access. Guest photos travel only over your home network and are deleted when the party ends. With “Party history” on, approved ones stay on this device until you delete them.";
 "google.kicker" = "Secure connection";
 "google.title" = "Google Photos";
 "google.subtitle" = "Use your phone: no need to type passwords with the remote.";
@@ -912,3 +912,17 @@
 "settings.music_shuffle" = "Shuffle songs";
 "settings.music_volume" = "Music volume";
 "message.music_error" = "None of the chosen songs can be played. Choose others in Settings.";
+"settings.history" = "Party history";
+"settings.history_body" = "When a party ends, its approved photos, messages and rankings stay on this device so you can see them again. Off: everything is deleted, as always. Never with “Party without traces”. Apple TV may delete them if it needs space.";
+"settings.history_open" = "Past parties (%ld)";
+"history.title" = "Past parties";
+"history.body" = "They stay only on this device: at most ten, then the oldest makes room.";
+"history.empty" = "No parties yet: the next one you end will appear here.";
+"history.untitled" = "Party of %@";
+"history.play" = "Start the slideshow";
+"history.delete" = "Delete this party";
+"history.photographers" = "Most photos";
+"history.quiz" = "Quiz";
+"history.coins" = "Party coins";
+"message.history_saved" = "Party over: its photos and messages are in “Past parties”.";
+"guests.history_note" = "Party history is on: at the end, approved photos and messages stay in “Past parties”, the rest is deleted.";

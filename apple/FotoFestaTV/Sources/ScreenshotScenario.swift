@@ -23,6 +23,7 @@ extension AppModel {
         case "essential_games": path = [.games]
         case "essential_party_games": path = [.partyGames]
         case "essential_settings": path = [.settings]
+        case "history", "history_party": openPastParties(first: scenario == "history_party")
         case "settings": path = [.settings]
         case "games": path = [.games]
         case "memory": path = [.games, .memory]
@@ -138,6 +139,39 @@ extension AppModel {
             guard scenario.hasPrefix("wave_") else { return }
             openWave(String(scenario.dropFirst("wave_".count)))
         }
+    }
+
+    /// Feste passate vere, salvate e rilette come a fine festa; l'ultima ha dediche e classifiche.
+    private func openPastParties(first: Bool) {
+        let pictures = ["demo_birthday", "demo_mountains", "demo_picnic", "demo_coast"].compactMap { file in
+            (Bundle.main.url(forResource: file, withExtension: "jpg")
+                ?? Bundle.main.url(forResource: file, withExtension: "jpg", subdirectory: "Demo")).flatMap { try? Data(contentsOf: $0) }
+        }
+        let people = ["Giulia", "Marco", "Alessandra Bartolomei", "Giulia"]
+        let history = GuestStorage.history
+        history.parties.forEach { history.delete($0.id) }
+        for (index, name) in ["Capodanno in terrazza", "", "Laurea di Sara", "I 40 anni di Marco"].enumerated() {
+            var draft = PartyHistory.Draft()
+            draft.name = name
+            draft.endedAt = Date().addingTimeInterval(-Double(4 - index) * 20 * 86_400)
+            draft.startedAt = draft.endedAt.addingTimeInterval(-5 * 3_600)
+            for (shot, data) in pictures.enumerated() {
+                draft.shots.append(PartyHistory.Shot(sender: people[shot], receivedAt: draft.endedAt.addingTimeInterval(Double(shot - 5) * 60),
+                                                     reactions: shot == index ? 6 : 0, size: data.count) { data })
+            }
+            if index == 3 {
+                draft.messages = [
+                    PastParty.Message(text: "Auguri Marco, altri cento di questi giorni!", name: "Giulia"),
+                    PastParty.Message(text: "La torta era buonissima. Grazie per la serata, ci voleva proprio: alla prossima!", name: "Alessandra Bartolomei"),
+                    PastParty.Message(text: "Evviva!", name: nil),
+                ]
+                draft.quiz = [PastParty.Rank(name: "Sara", points: 420), PastParty.Rank(name: "Giulia", points: 310)]
+                draft.coins = [PastParty.Rank(name: "Marco", points: 85), PastParty.Rank(name: "Sara", points: 60)]
+            }
+            history.save(draft)
+        }
+        guests.refreshHistory()
+        path = first ? [.settings, .history] + guests.pastParties.prefix(1).map { .pastParty($0.id) } : [.settings, .history]
     }
 
     /// Una schermata delle funzioni per la festa, con una festa piena: foto, arrivi, dediche, reazioni,

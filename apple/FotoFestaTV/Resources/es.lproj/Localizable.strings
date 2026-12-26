@@ -52,7 +52,7 @@
 "settings.google_disconnect" = "Desconectar y borrar";
 "settings.privacy_policy" = "Política de privacidad";
 "settings.privacy_policy_hint" = "Escanea el código QR con tu teléfono para leer la política de privacidad completa.";
-"settings.privacy" = "FotoFesta TV no tiene anuncios ni herramientas de análisis. Las fotos que eliges en Google Fotos no se copian en este Apple TV: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta.";
+"settings.privacy" = "FotoFesta TV no tiene anuncios ni herramientas de análisis. Las fotos que eliges en Google Fotos no se copian en este Apple TV: se cargan desde Google durante la presentación, y “Desconectar y borrar” revoca el acceso. Las fotos de los invitados solo viajan por tu red doméstica y se borran al terminar la fiesta. Con «Historial de fiestas» activado, las aprobadas se quedan en este dispositivo hasta que las elimines.";
 "google.kicker" = "Conexión segura";
 "google.title" = "Google Fotos";
 "google.subtitle" = "Usa el teléfono: no hace falta escribir contraseñas con el mando.";
@@ -912,3 +912,17 @@
 "settings.music_shuffle" = "Canciones en orden aleatorio";
 "settings.music_volume" = "Volumen de la música";
 "message.music_error" = "No se puede reproducir ninguna de las canciones elegidas. Elige otras en los ajustes.";
+"settings.history" = "Historial de fiestas";
+"settings.history_body" = "Al terminar una fiesta, las fotos aprobadas, las dedicatorias y las clasificaciones se quedan en este dispositivo para volver a verlas. Desactivado: se borra todo, como siempre. Nunca con «Fiesta sin huellas». El Apple TV puede borrarlas si necesita espacio.";
+"settings.history_open" = "Fiestas pasadas (%ld)";
+"history.title" = "Fiestas pasadas";
+"history.body" = "Se quedan solo en este dispositivo: diez como máximo; después, la más antigua deja su sitio.";
+"history.empty" = "Todavía no hay fiestas: la próxima que termines aparecerá aquí.";
+"history.untitled" = "Fiesta del %@";
+"history.play" = "Iniciar la presentación";
+"history.delete" = "Eliminar esta fiesta";
+"history.photographers" = "Más fotos";
+"history.quiz" = "Quiz";
+"history.coins" = "Monedas de la fiesta";
+"message.history_saved" = "Fiesta terminada: las fotos y dedicatorias están en «Fiestas pasadas».";
+"guests.history_note" = "El historial está activado: al final, las fotos aprobadas y las dedicatorias se quedan en «Fiestas pasadas» y el resto se borra.";

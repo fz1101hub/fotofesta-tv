@@ -294,7 +294,7 @@ final class VideoPlayback {
             } else {
                 failed = true
             }
-        case .bundled, .guest:
+        case .bundled, .guest, .past:
             failed = true
         }
     }

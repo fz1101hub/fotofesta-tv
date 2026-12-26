@@ -211,7 +211,7 @@ public final class GuestVideoStore: @unchecked Sendable {
         return (0..<(idLength / 2)).map { _ in String(format: "%02x", UInt8.random(in: 0...255, using: &generator)) }.joined()
     }
 
-    private static func availableSpace(_ directory: URL) -> Int64 {
+    static func availableSpace(_ directory: URL) -> Int64 {
         var probe = directory
         while !FileManager.default.fileExists(atPath: probe.path), probe.pathComponents.count > 1 { probe.deleteLastPathComponent() }
         #if os(tvOS) || os(watchOS)
