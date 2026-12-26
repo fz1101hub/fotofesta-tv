@@ -21,10 +21,14 @@ enum PinPurpose: String, Identifiable {
 
 /// Voce di sistema per gli annunci, nella lingua dell'app.
 @MainActor
-final class AnnouncementSpeaker {
+final class AnnouncementSpeaker: NSObject {
     private let synthesizer = AVSpeechSynthesizer()
+    /// La voce comincia o finisce di parlare.
+    var onSpeaking: ((Bool) -> Void)?
 
-    init() {
+    override init() {
+        super.init()
+        synthesizer.delegate = self
         #if os(tvOS)
         // Con una sessione audio sua il sistema abbassa il video dello slideshow mentre la voce parla.
         synthesizer.usesApplicationAudioSession = false
@@ -36,6 +40,22 @@ final class AnnouncementSpeaker {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: Bundle.main.preferredLocalizations.first)
         synthesizer.speak(utterance)
+    }
+
+    private func update() { onSpeaking?(synthesizer.isSpeaking) }
+}
+
+extension AnnouncementSpeaker: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Task { @MainActor [weak self] in self?.update() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor [weak self] in self?.update() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor [weak self] in self?.update() }
     }
 }
 

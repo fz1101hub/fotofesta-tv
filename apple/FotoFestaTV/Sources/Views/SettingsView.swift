@@ -197,6 +197,10 @@ struct SettingsView: View {
                 }
             }
 
+            #if os(macOS)
+            MusicSection()
+            #endif
+
             Section {
                 Picker(selection: Binding(get: { settings.template }, set: { template in model.applyTemplate(template) })) {
                     ForEach(PartyTemplate.allCases, id: \.self) { template in

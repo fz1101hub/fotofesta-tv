@@ -84,6 +84,9 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: model.message)
+        #if os(macOS)
+        .onChange(of: model.musicWanted, initial: true) { _, wanted in model.music.setPlaying(wanted) }
+        #endif
         // Chiosco: scelta del PIN, spegnimento e fine della festa.
         .sheet(item: $model.pinRequest) { purpose in
             PinPadView(purpose: purpose) { pin in

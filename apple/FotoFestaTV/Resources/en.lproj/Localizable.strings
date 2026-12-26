@@ -901,3 +901,14 @@
 "settings.best_photos_body" = "Each guest photo is shown when it arrives; after that the slideshow skips blurry ones and near-identical shots, unless someone reacted to them. Nothing is deleted.";
 "settings.best_photos_skipped.one" = "%ld skipped now";
 "settings.best_photos_skipped.other" = "%ld skipped now";
+"settings.music" = "Background music";
+"settings.music_body" = "A folder or some songs from this Mac, during the slideshow. The music pauses for videos with sound and stays where it is: nothing is copied or sent.";
+"settings.music_choose" = "Choose a folder or songs…";
+"settings.music_use" = "Use this music";
+"settings.music_remove" = "Remove the music";
+"settings.music_tracks.one" = "%ld song";
+"settings.music_tracks.other" = "%ld songs";
+"settings.music_now" = "Now playing: %@";
+"settings.music_shuffle" = "Shuffle songs";
+"settings.music_volume" = "Music volume";
+"message.music_error" = "None of the chosen songs can be played. Choose others in Settings.";

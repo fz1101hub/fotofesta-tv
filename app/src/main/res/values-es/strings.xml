@@ -1355,4 +1355,5 @@
         <item quantity="many">%1$d saltadas</item>
         <item quantity="other">%1$d saltadas</item>
     </plurals>
+
 </resources>

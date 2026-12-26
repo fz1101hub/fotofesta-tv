@@ -369,7 +369,15 @@ struct RecapArtist {
         let size = CGSize(width: CGFloat(photo.width) * scale, height: CGFloat(photo.height) * scale)
         tiny.interpolationQuality = .high
         tiny.draw(photo, in: CGRect(x: (small.width - size.width) / 2, y: (small.height - size.height) / 2, width: size.width, height: size.height))
-        guard let blurred = tiny.makeImage() else { return gradient(in: context) }
+        guard var blurred = tiny.makeImage() else { return gradient(in: context) }
+        // Un raddoppio alla volta: in un colpo solo si vedrebbero i quadretti dell'immagine piccola.
+        for step in [2, 4, 8] {
+            let larger = CGSize(width: small.width * CGFloat(step), height: small.height * CGFloat(step))
+            guard let canvas = Self.context(larger) else { break }
+            canvas.interpolationQuality = .medium
+            canvas.draw(blurred, in: CGRect(origin: .zero, size: larger))
+            blurred = canvas.makeImage() ?? blurred
+        }
         let full = CGRect(x: 0, y: 0, width: width, height: height)
         context.interpolationQuality = .high
         context.draw(blurred, in: full)

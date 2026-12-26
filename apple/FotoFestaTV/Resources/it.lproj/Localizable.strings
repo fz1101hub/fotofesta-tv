@@ -901,3 +901,14 @@
 "settings.best_photos_body" = "Ogni foto degli invitati si vede quando arriva; poi lo slideshow salta quelle sfocate e gli scatti quasi uguali, se nessuno ha messo una reazione. Non si cancella niente.";
 "settings.best_photos_skipped.one" = "%ld saltata adesso";
 "settings.best_photos_skipped.other" = "%ld saltate adesso";
+"settings.music" = "Musica di sottofondo";
+"settings.music_body" = "Una cartella o alcuni brani di questo Mac, durante lo slideshow. La musica si ferma per i video con l’audio e resta dov’è: niente viene copiato o inviato.";
+"settings.music_choose" = "Scegli una cartella o dei brani…";
+"settings.music_use" = "Usa questa musica";
+"settings.music_remove" = "Togli la musica";
+"settings.music_tracks.one" = "%ld brano";
+"settings.music_tracks.other" = "%ld brani";
+"settings.music_now" = "In riproduzione: %@";
+"settings.music_shuffle" = "Brani in ordine casuale";
+"settings.music_volume" = "Volume della musica";
+"message.music_error" = "Nessuno dei brani scelti si può riprodurre. Scegline altri dalle impostazioni.";

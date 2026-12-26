@@ -900,7 +900,18 @@
     "settings.best_photos": "Solo las mejores fotos",
     "settings.best_photos_body": "Cada foto de los invitados se ve cuando llega; después la presentación se salta las borrosas y las casi iguales, salvo que alguien haya reaccionado. No se borra nada.",
     "settings.best_photos_skipped.one": "%ld saltada ahora",
-    "settings.best_photos_skipped.other": "%ld saltadas ahora"
+    "settings.best_photos_skipped.other": "%ld saltadas ahora",
+    "settings.music": "Música de fondo",
+    "settings.music_body": "Una carpeta o algunas canciones de este Mac, durante la presentación. La música se detiene con los vídeos con sonido y se queda donde está: no se copia ni se envía nada.",
+    "settings.music_choose": "Elegir una carpeta o canciones…",
+    "settings.music_use": "Usar esta música",
+    "settings.music_remove": "Quitar la música",
+    "settings.music_tracks.one": "%ld canción",
+    "settings.music_tracks.other": "%ld canciones",
+    "settings.music_now": "Sonando ahora: %@",
+    "settings.music_shuffle": "Canciones en orden aleatorio",
+    "settings.music_volume": "Volumen de la música",
+    "message.music_error": "No se puede reproducir ninguna de las canciones elegidas. Elige otras en los ajustes."
   },
   "infoPlist": {
     "NSLocalNetworkUsageDescription": "FotoFesta TV recibe las fotos que tus invitados envían desde el móvil y muestra las fotos de los servidores multimedia (NAS, PC) de tu red de casa.",

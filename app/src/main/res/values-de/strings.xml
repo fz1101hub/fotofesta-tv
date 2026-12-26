@@ -1303,4 +1303,5 @@
         <item quantity="one">%1$d übersprungen</item>
         <item quantity="other">%1$d übersprungen</item>
     </plurals>
+
 </resources>

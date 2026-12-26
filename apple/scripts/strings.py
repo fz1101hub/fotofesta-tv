@@ -947,6 +947,17 @@ STRINGS = {
     "settings.best_photos_body": ("Each guest photo is shown when it arrives; after that the slideshow skips blurry ones and near-identical shots, unless someone reacted to them. Nothing is deleted.", "Ogni foto degli invitati si vede quando arriva; poi lo slideshow salta quelle sfocate e gli scatti quasi uguali, se nessuno ha messo una reazione. Non si cancella niente."),
     "settings.best_photos_skipped.one": ("%ld skipped now", "%ld saltata adesso"),
     "settings.best_photos_skipped.other": ("%ld skipped now", "%ld saltate adesso"),
+    "settings.music": ("Background music", "Musica di sottofondo"),
+    "settings.music_body": ("A folder or some songs from this Mac, during the slideshow. The music pauses for videos with sound and stays where it is: nothing is copied or sent.", "Una cartella o alcuni brani di questo Mac, durante lo slideshow. La musica si ferma per i video con l’audio e resta dov’è: niente viene copiato o inviato."),
+    "settings.music_choose": ("Choose a folder or songs…", "Scegli una cartella o dei brani…"),
+    "settings.music_use": ("Use this music", "Usa questa musica"),
+    "settings.music_remove": ("Remove the music", "Togli la musica"),
+    "settings.music_tracks.one": ("%ld song", "%ld brano"),
+    "settings.music_tracks.other": ("%ld songs", "%ld brani"),
+    "settings.music_now": ("Now playing: %@", "In riproduzione: %@"),
+    "settings.music_shuffle": ("Shuffle songs", "Brani in ordine casuale"),
+    "settings.music_volume": ("Music volume", "Volume della musica"),
+    "message.music_error": ("None of the chosen songs can be played. Choose others in Settings.", "Nessuno dei brani scelti si può riprodurre. Scegline altri dalle impostazioni."),
 }
 
 PLACEHOLDER = re.compile(r"%(?:ld|@|d|lld)")

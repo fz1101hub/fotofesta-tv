@@ -107,6 +107,7 @@ final class AppModel {
     /// Fotocamera con il cavo USB e cartella a caldo del Mac.
     let usbCameras = USBCameras()
     let hotFolder = HotFolder()
+    let music = MacMusic()
     private(set) var usbCameraEnabled = UserDefaults.standard.bool(forKey: "usbCamera")
     #endif
     @ObservationIgnored private var basePhotos: [Photo]
@@ -226,6 +227,10 @@ final class AppModel {
             // Una selezione persa prima che il gestore fosse registrato: si allinea subito la schermata.
             self?.reconcileLostSelection()
         }
+        #if os(macOS)
+        music.onFailure = { [weak self] in self?.showMessage(L("message.music_error")) }
+        speaker.onSpeaking = { [music] in music.setSpeaking($0) }
+        #endif
         guests.onChange = { [weak self] in self?.guestsChanged() }
         order.skip = { [weak self] index in
             guard let self, self.photos.indices.contains(index), case let .guest(id) = self.photos[index].source else { return false }
@@ -298,6 +303,13 @@ final class AppModel {
             self.message = nil
         }
     }
+
+    #if os(macOS)
+    /// La musica accompagna lo slideshow che va avanti, tranne durante i video con l'audio.
+    var musicWanted: Bool {
+        isPlaying && path.last == .slideshow && !(settings.videoSound && currentPhoto?.isVideo == true)
+    }
+    #endif
 
     var currentPhoto: Photo? { photos.indices.contains(currentIndex) ? photos[currentIndex] : nil }
 

@@ -1304,4 +1304,5 @@
         <item quantity="one">%1$d skipped</item>
         <item quantity="other">%1$d skipped</item>
     </plurals>
+
 </resources>

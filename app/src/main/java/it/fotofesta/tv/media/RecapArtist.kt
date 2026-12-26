@@ -105,8 +105,15 @@ class RecapArtist(context: Context, private val width: Int, private val height: 
             smooth,
         )
         if (half !== photo) half.recycle()
-        canvas.drawBitmap(tiny, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), smooth)
-        tiny.recycle()
+        // Un raddoppio alla volta: in un colpo solo si vedrebbero i quadretti dell'immagine piccola.
+        var soft = tiny
+        repeat(3) {
+            val larger = Bitmap.createScaledBitmap(soft, soft.width * 2, soft.height * 2, true)
+            soft.recycle()
+            soft = larger
+        }
+        canvas.drawBitmap(soft, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), smooth)
+        soft.recycle()
         canvas.drawColor(Color.argb((dim * 255).roundToInt(), 0, 0, 0))
         return base
     }

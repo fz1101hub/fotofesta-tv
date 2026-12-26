@@ -1355,4 +1355,5 @@
         <item quantity="many">%1$d sautées</item>
         <item quantity="other">%1$d sautées</item>
     </plurals>
+
 </resources>

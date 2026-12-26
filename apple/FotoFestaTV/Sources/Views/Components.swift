@@ -45,8 +45,9 @@ struct ShelfCardLabel: View {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: systemImage).font(.system(size: 40, weight: .semibold))
                 Spacer(minLength: 0)
-                Text(title).font(.headline).lineLimit(1)
-                Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                // In alcune lingue i titoli sono lunghi: meglio un po' più piccoli che tagliati.
+                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(.white)
             .padding(28)

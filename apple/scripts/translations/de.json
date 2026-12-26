@@ -900,7 +900,18 @@
     "settings.best_photos": "Nur die besten Fotos",
     "settings.best_photos_body": "Jedes Gästefoto ist beim Eintreffen zu sehen; danach überspringt die Diashow unscharfe und fast gleiche Fotos, außer jemand hat darauf reagiert. Gelöscht wird nichts.",
     "settings.best_photos_skipped.one": "%ld derzeit übersprungen",
-    "settings.best_photos_skipped.other": "%ld derzeit übersprungen"
+    "settings.best_photos_skipped.other": "%ld derzeit übersprungen",
+    "settings.music": "Hintergrundmusik",
+    "settings.music_body": "Ein Ordner oder einzelne Titel von diesem Mac, während der Diashow. Bei Videos mit Ton pausiert die Musik. Sie bleibt, wo sie ist: Nichts wird kopiert oder gesendet.",
+    "settings.music_choose": "Ordner oder Titel wählen…",
+    "settings.music_use": "Diese Musik verwenden",
+    "settings.music_remove": "Musik entfernen",
+    "settings.music_tracks.one": "%ld Titel",
+    "settings.music_tracks.other": "%ld Titel",
+    "settings.music_now": "Läuft gerade: %@",
+    "settings.music_shuffle": "Titel in zufälliger Reihenfolge",
+    "settings.music_volume": "Musiklautstärke",
+    "message.music_error": "Keiner der gewählten Titel lässt sich abspielen. Wähle in den Einstellungen andere aus."
   },
   "infoPlist": {
     "NSLocalNetworkUsageDescription": "FotoFesta TV empfängt die Fotos, die deine Gäste vom Handy senden, und zeigt die Fotos der Medienserver (NAS, PC) in deinem Heimnetz.",
