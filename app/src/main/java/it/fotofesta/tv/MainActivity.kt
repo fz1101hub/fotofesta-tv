@@ -87,8 +87,10 @@ import it.fotofesta.tv.ui.SkyScreen
 import it.fotofesta.tv.ui.StatsScreen
 import it.fotofesta.tv.ui.PartyGamesScreen
 import it.fotofesta.tv.ui.PlayScreen
+import it.fotofesta.tv.ui.TeamsScreen
 import it.fotofesta.tv.ui.TournamentScreen
 import it.fotofesta.tv.ui.BetsScreen
+import it.fotofesta.tv.ui.BingoScreen
 import it.fotofesta.tv.ui.ToastScreen
 import it.fotofesta.tv.ui.CoinsScreen
 import it.fotofesta.tv.ui.ICloudLinkScreen
@@ -269,7 +271,7 @@ class MainActivity : ComponentActivity() {
                     Destination.GUEST_REVIEW, Destination.AWARDS, Destination.GUESTBOOK, Destination.ANNOUNCE -> true
                     Destination.POLL, Destination.LOTTERY -> true
                     Destination.PARTY_GAMES, Destination.PLAY, Destination.TOURNAMENT, Destination.BETS,
-                    Destination.TOAST, Destination.COINS -> true
+                    Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> true
                     Destination.SHOWS, Destination.RECAP, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
                     Destination.TELETEXT, Destination.SKY, Destination.STATS -> true
                     Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR, Destination.DREAM,
@@ -374,6 +376,7 @@ class MainActivity : ComponentActivity() {
                                 arrivals = viewModel.arrivals,
                                 photoAge = viewModel::photoAge,
                                 photoTag = viewModel::photoTag,
+                                photoCaption = viewModel::photoCaption,
                                 nextBeatIn = viewModel::nextBeatIn,
                                 setup = setup,
                                 loadLogo = viewModel::partyLogo,
@@ -536,6 +539,8 @@ class MainActivity : ComponentActivity() {
                                 onCoins = { viewModel.navigate(Destination.COINS) },
                                 onTreasure = viewModel::startTreasure,
                                 onLights = viewModel::setLights,
+                                onBingo = { viewModel.navigate(Destination.BINGO) },
+                                onTeams = { viewModel.navigate(Destination.TEAMS) },
                                 onBack = { viewModel.navigate(Destination.GAMES) },
                                 showAll = showAll,
                                 onShowAll = viewModel::showAllHubs,
@@ -544,11 +549,12 @@ class MainActivity : ComponentActivity() {
                                 play = state.play,
                                 url = state.guests.url,
                                 photos = viewModel::playPhotos,
-                                original = viewModel.recreateOriginal,
+                                original = viewModel.playPhoto,
                                 onReveal = viewModel::playReveal,
                                 onVote = viewModel::playVoting,
                                 onAgain = viewModel::playAgain,
                                 onBack = viewModel::back,
+                                onTick = viewModel::playTick,
                             )
                             Destination.TOURNAMENT -> {
                                 val photos = remember { state.photos.filterNot { it.video } }
@@ -557,6 +563,24 @@ class MainActivity : ComponentActivity() {
                             Destination.BETS -> BetsScreen(phonePlay(state), viewModel::lotteryCandidates, viewModel::settleBet, onBack = viewModel::back)
                             Destination.TOAST -> ToastScreen(viewModel::lotteryCandidates, viewModel::announceToast, onBack = viewModel::back)
                             Destination.COINS -> CoinsScreen(state.play.coins, onBack = viewModel::back)
+                            Destination.BINGO -> BingoScreen(
+                                partyActive = state.guests.active && state.guests.url != null,
+                                bingo = state.play.bingo,
+                                url = state.guests.url,
+                                onStart = viewModel::startBingo,
+                                onFinish = viewModel::finishBingo,
+                                onBack = viewModel::back,
+                            )
+                            Destination.TEAMS -> TeamsScreen(
+                                partyActive = state.guests.active && state.guests.url != null,
+                                teams = state.play.teams,
+                                url = state.guests.url,
+                                onStart = viewModel::startTeams,
+                                onPoint = viewModel::addTeamPoint,
+                                onFinish = viewModel::finishTeams,
+                                onStop = viewModel::stopTeams,
+                                onBack = viewModel::back,
+                            )
                             Destination.POLL -> PollScreen(phonePlay(state), viewModel::lotteryCandidates) { viewModel.navigate(Destination.GAMES) }
                             Destination.LOTTERY -> LotteryScreen(viewModel::lotteryCandidates) { viewModel.navigate(Destination.GAMES) }
                             // Le partite usano le foto presenti all'apertura del gioco: quelle che arrivano

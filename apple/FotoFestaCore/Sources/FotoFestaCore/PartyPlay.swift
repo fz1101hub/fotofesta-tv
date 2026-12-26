@@ -2,8 +2,10 @@ import Foundation
 
 /// Giochi della festa con i telefoni, oltre ai quiz di `PhoneGame`: disegna e indovina, muro dei
 /// disegni, romanzo a più mani, telefono senza fili, complimenti segreti, missioni fotografiche,
-/// paparazzi, lo stesso istante, ricrea la foto, chi è la talpa e capsula del tempo. In più la caccia
-/// al QR, i telefoni come luci e le monete della festa, che ogni gioco assegna.
+/// paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia vincente,
+/// due verità e una bugia e patata bollente. In più la caccia al QR, i telefoni come luci e le monete
+/// della festa, che ogni gioco assegna; `teams` e `bingo` durano invece tutta la sera, sotto agli altri
+/// giochi.
 ///
 /// La TV sceglie il gioco e i testi (già tradotti: parole da disegnare, missioni, frasi); la pagina dei
 /// telefoni legge da `phoneJSON` cosa mostrare e manda i contributi con `handle`. I nomi degli
@@ -23,6 +25,9 @@ public final class PartyPlay: @unchecked Sendable {
         case recreate
         case mole
         case capsule
+        case caption
+        case truths
+        case potato
     }
 
     /// Contributo di un telefono: una frase, un disegno o un tentativo.
@@ -41,9 +46,9 @@ public final class PartyPlay: @unchecked Sendable {
         public let round: String
         /// Testo per tutti, già tradotto dalla TV.
         public let prompt: String
-        /// Chi disegna, la talpa o la star dei paparazzi.
+        /// Chi disegna, la talpa, la star dei paparazzi, chi racconta o chi ha in mano la patata.
         public let special: PartyHub.Participant?
-        /// Parola da disegnare, missione della talpa, frase iniziale o foto da rifare.
+        /// Parola da disegnare, missione della talpa, frase iniziale, foto da rifare o penitenza.
         public let secret: String?
         public let entries: [Entry]
         public let open: Bool
@@ -57,6 +62,20 @@ public final class PartyPlay: @unchecked Sendable {
         public let startedAt: Date
         /// Chi è la talpa: voti per ogni invitato sospettato, per nome, dal più votato.
         public let votes: [Vote]
+        /// Didascalia vincente: i voti di ogni frase, per identificativo.
+        public let entryVotes: [String: Int]
+        /// Didascalia vincente: la più votata, dopo `reveal`.
+        public let best: Entry?
+        /// Due verità e una bugia: le tre frasi, i loro voti e, dopo `reveal`, quale era la bugia.
+        public let statements: [String]
+        public let statementVotes: [Int]
+        public let lie: Int?
+    }
+
+    /// Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa.
+    public struct Caption: Equatable, Sendable {
+        public let text: String
+        public let name: String?
     }
 
     public struct Vote: Equatable, Sendable {
@@ -102,22 +121,33 @@ public final class PartyPlay: @unchecked Sendable {
     public static let momentDelay: TimeInterval = 15
     public static let momentWindow: TimeInterval = 60
     public static let treasureTime: TimeInterval = 30
+    public static let maxCaptionLength = 80
+    public static let maxStatementLength = 100
+    /// Un telefono che ha chiesto lo stato da poco ha la pagina aperta (la chiede ogni secondo e mezzo).
+    public static let presentTime: TimeInterval = 10
+    /// La patata scoppia a caso tra 25 secondi e un minuto.
+    public static let potatoMinimum: TimeInterval = 25
+    public static let potatoSpread: TimeInterval = 35
+    public static let potatoAway: TimeInterval = 5
+    public static let potatoChoices = 8
 
     private final class Running {
         let kind: Kind
         let round: String
         let prompt: String
-        let special: PartyHub.Participant?
+        var special: PartyHub.Participant?
         let secret: String?
         let pool: [String]
         let momentAt: Date?
         let startedAt: Date
+        /// Patata bollente: quando scoppia.
+        let burstAt: Date
         var entries: [Entry] = []
         var open = true
         var voting = false
         var revealed = false
         var winner: PartyHub.Participant?
-        /// Chi è la talpa: voto di ogni telefono, nell'ordine di arrivo.
+        /// Voto di ogni telefono, nell'ordine di arrivo: un sospettato, una didascalia o una frase.
         var votes: [(voter: String, suspect: String)] = []
         var missions: [String: String] = [:]
         var rewarded: Set<String> = []
@@ -125,8 +155,15 @@ public final class PartyPlay: @unchecked Sendable {
         /// Telefono senza fili: chi ha il turno e fino a quando.
         var holder: String?
         var holderUntil = Date.distantPast
+        var best: Entry?
+        /// Due verità e una bugia: le tre frasi mescolate e la posizione della bugia.
+        var statements: [String] = []
+        var lie = -1
+        /// Patata bollente: da quando è in mano a chi la tiene e quante volte l'ha avuta ognuno.
+        var heldSince = Date.distantPast
+        var received: [String: Int] = [:]
 
-        init(kind: Kind, round: String, prompt: String, special: PartyHub.Participant?, secret: String?, pool: [String], momentAt: Date?, startedAt: Date) {
+        init(kind: Kind, round: String, prompt: String, special: PartyHub.Participant?, secret: String?, pool: [String], momentAt: Date?, startedAt: Date, burstAt: Date) {
             self.kind = kind
             self.round = round
             self.prompt = prompt
@@ -135,8 +172,14 @@ public final class PartyPlay: @unchecked Sendable {
             self.pool = pool
             self.momentAt = momentAt
             self.startedAt = startedAt
+            self.burstAt = burstAt
         }
     }
+
+    /// Sfida a squadre: i punti di ogni gioco si sommano per squadra.
+    public let teams = PartyTeams()
+    /// Bingo della festa: una cartella diversa per telefono.
+    public let bingo: PartyBingo
 
     private let hub: PartyHub
     private let now: @Sendable () -> Date
@@ -146,6 +189,11 @@ public final class PartyPlay: @unchecked Sendable {
     private var running: Running?
     private var tags: [String: Tag] = [:]
     private var tagOrder: [String] = []
+    private var captions: [String: Caption] = [:]
+    private var captionOrder: [String] = []
+    /// Ultima volta che ogni telefono ha chiesto lo stato: chi ha la pagina aperta adesso.
+    private var lastSeen: [String: Date] = [:]
+    private var lastTeller: String?
     private var coins: [String: Int] = [:]
     private var coinOrder: [String] = []
     private var lastEntry: [String: Date] = [:]
@@ -160,27 +208,40 @@ public final class PartyPlay: @unchecked Sendable {
         self.hub = hub
         self.now = now
         self.random = random
+        bingo = PartyBingo(now: now, random: random)
     }
 
     /// Nuovo gioco. `pool` sono i testi tra cui scegliere (parole da disegnare, missioni, frasi
-    /// iniziali); per "Ricrea la foto" il primo è l'identificativo della foto da rifare. Restituisce
-    /// nil se servono invitati con il nome e non ce ne sono abbastanza.
+    /// iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
+    /// della foto. Restituisce nil se servono invitati con il nome e non ce ne sono abbastanza; la patata
+    /// bollente vuole due telefoni con la pagina aperta.
     @discardableResult
     public func start(_ kind: Kind, prompt: String, pool: [String] = []) -> State? {
         lock.withLock {
-            let people = hub.participants()
-            let needsSpecial = kind == .drawGuess || kind == .mole || kind == .paparazzi
+            let current = now()
+            let everyone = hub.participants()
+            let people: [PartyHub.Participant]
+            switch kind {
+            case .potato: people = presentLocked(current)
+            case .truths:
+                // Non racconta due volte di fila la stessa persona, se ce n'è un'altra.
+                let others = everyone.filter { $0.player != lastTeller }
+                people = others.isEmpty ? everyone : others
+            default: people = everyone
+            }
+            let needsSpecial = [.drawGuess, .mole, .paparazzi, .truths, .potato].contains(kind)
             if needsSpecial && people.isEmpty { return nil }
-            if kind == .compliments && people.count < 2 { return nil }
-            let special = needsSpecial ? people[min(max(random(people.count), 0), people.count - 1)] : nil
+            if (kind == .compliments || kind == .potato) && people.count < 2 { return nil }
+            let special = needsSpecial ? people[pick(people.count)] : nil
+            if kind == .truths { lastTeller = special?.player }
             let secret: String?
             switch kind {
-            case .drawGuess, .mole, .whisper: secret = pool.isEmpty ? nil : pool[min(max(random(pool.count), 0), pool.count - 1)]
-            case .story, .recreate: secret = pool.first
+            case .drawGuess, .mole, .whisper, .potato: secret = pool.isEmpty ? nil : pool[pick(pool.count)]
+            case .story, .recreate, .caption: secret = pool.first
             default: secret = nil
             }
-            let current = now()
-            running = Running(
+            let spread = Self.potatoSpread * Double(pick(1_000)) / 1_000
+            let game = Running(
                 kind: kind,
                 round: String(UUID().uuidString.prefix(12)),
                 prompt: GuestSender.clean(prompt, maxLength: Self.maxPromptLength) ?? "",
@@ -188,17 +249,31 @@ public final class PartyPlay: @unchecked Sendable {
                 secret: secret,
                 pool: pool,
                 momentAt: kind == .sameMoment ? current.addingTimeInterval(Self.momentDelay) : nil,
-                startedAt: current
+                startedAt: current,
+                burstAt: kind == .potato ? current.addingTimeInterval(Self.potatoMinimum + spread) : .distantFuture
             )
+            if kind == .potato, let special { givePotatoLocked(game, to: special, now: current) }
+            running = game
             revision += 1
             return stateLocked()
         }
     }
 
-    /// Chi è la talpa: si smette di giocare e si vota.
+    /// Indice a caso tra `count`, sempre valido anche se il generatore di un test esagera.
+    private func pick(_ count: Int) -> Int { min(max(random(count), 0), count - 1) }
+
+    /// Chi è la talpa e didascalia vincente: si smette di giocare e si vota.
     public func startVoting() {
         lock.withLock {
-            guard let current = running, current.kind == .mole, !current.revealed else { return }
+            guard let current = running, !current.revealed, !current.voting else { return }
+            switch current.kind {
+            case .mole: break
+            case .caption:
+                guard !current.entries.isEmpty else { return }
+                // Mescolate: l'ordine di arrivo farebbe capire chi le ha scritte.
+                current.entries = shuffledLocked(current.entries)
+            default: return
+            }
             current.voting = true
             revision += 1
         }
@@ -218,6 +293,28 @@ public final class PartyPlay: @unchecked Sendable {
                 } else {
                     addCoins(mole.player, 5)
                 }
+            }
+            if current.kind == .caption {
+                var best: (entry: Entry, votes: Int)?
+                for entry in current.entries {
+                    let votes = current.votes.filter { $0.suspect == entry.id }.count
+                    if votes > (best?.votes ?? 0) { best = (entry, votes) }
+                }
+                if let best = best?.entry {
+                    current.best = best
+                    addCoins(best.player, 5)
+                    if let photo = current.secret {
+                        if captions[photo] == nil { captionOrder.append(photo) }
+                        captions[photo] = Caption(text: best.text ?? "", name: best.name)
+                        while captionOrder.count > Self.maxTags { captions[captionOrder.removeFirst()] = nil }
+                    }
+                }
+            }
+            if current.kind == .truths, !current.statements.isEmpty {
+                let right = current.votes.filter { $0.suspect == String(current.lie) }
+                for vote in right { addCoins(vote.voter, 2) }
+                let fooled = min(current.votes.count - right.count, 5)
+                if fooled > 0, let special = current.special { addCoins(special.player, fooled) }
             }
             revision += 1
         }
@@ -282,6 +379,17 @@ public final class PartyPlay: @unchecked Sendable {
     }
 
     public func tag(_ photoID: String) -> Tag? { lock.withLock { tags[photoID] } }
+
+    /// Didascalia vincente della foto `photoID`, se ha già giocato.
+    public func caption(_ photoID: String) -> Caption? { lock.withLock { captions[photoID] } }
+
+    /// Patata bollente: scoppia quando è ora, e salta a un altro se chi la tiene ha chiuso la pagina.
+    /// La TV lo chiama più volte al secondo mentre si gioca; negli altri giochi non fa nulla.
+    public func tick() {
+        lock.withLock {
+            if let current = running { potatoTickLocked(current, now: now()) }
+        }
+    }
 
     /// Foto etichettate nel gioco `round`, dalla prima arrivata.
     public func taggedPhotos(round: String) -> [String] {
@@ -351,6 +459,10 @@ public final class PartyPlay: @unchecked Sendable {
             running = nil
             tags = [:]
             tagOrder = []
+            captions = [:]
+            captionOrder = []
+            lastSeen = [:]
+            lastTeller = nil
             coins = [:]
             coinOrder = []
             lastEntry = [:]
@@ -359,6 +471,8 @@ public final class PartyPlay: @unchecked Sendable {
             lights = nil
             revision += 1
         }
+        teams.stop()
+        bingo.stop()
     }
 
     /// Cosa mostra la pagina del telefono `player`, in JSON.
@@ -369,10 +483,18 @@ public final class PartyPlay: @unchecked Sendable {
             if let lights {
                 json["lights"] = ["pattern": lights.rawValue, "started": Int64(lightsStarted.timeIntervalSince1970 * 1000)] as [String: Any]
             }
-            guard let current = running, let player, PhoneGame.isValidPlayer(player) else {
+            guard let player, PhoneGame.isValidPlayer(player) else {
                 json["game"] = NSNull()
                 return json
             }
+            if lastSeen[player] != nil || lastSeen.count < Self.maxPlayers * 2 { lastSeen[player] = time }
+            if let teams = teams.phoneJSON(player) { json["teams"] = teams }
+            if let bingo = bingo.phoneJSON(player) { json["bingo"] = bingo }
+            guard let current = running else {
+                json["game"] = NSNull()
+                return json
+            }
+            potatoTickLocked(current, now: time)
             if current.kind == .whisper { claimWhisperLocked(current, player: player, now: time) }
             json["game"] = gameJSONLocked(current, player: player, now: time)
             return json
@@ -390,6 +512,12 @@ public final class PartyPlay: @unchecked Sendable {
         switch form["command"] {
         case "treasure": result = claimTreasure(player: player, token: form["token"])
         case "vote": result = vote(player: player, round: form["round"], target: form["target"])
+        case "truths": result = tellTruths(player: player, form: form)
+        case "pass": result = passPotato(player: player, round: form["round"], target: form["target"])
+        case "team":
+            result = teams.join(player, form["target"].flatMap { Int($0) } ?? -1) ? .ok : .invalid
+            lock.withLock { revision += 1 }
+        case "bingo": result = markBingo(player: player, cell: form["target"].flatMap { Int($0) } ?? -1)
         default: result = contribute(player: player, round: form["round"], text: form["text"], drawing: form["drawing"], target: form["target"])
         }
         switch result {
@@ -419,13 +547,64 @@ public final class PartyPlay: @unchecked Sendable {
 
     private func vote(player: String, round: String?, target: String?) -> Result {
         lock.withLock {
-            guard let current = running, current.round == round, current.kind == .mole, current.voting else { return .closed }
-            guard let suspect = hub.participants().first(where: { $0.name == target && $0.player != player }) else { return .invalid }
+            guard let current = running, current.round == round, current.voting else { return .closed }
+            let choice: String?
+            switch current.kind {
+            case .mole: choice = hub.participants().first { $0.name == target && $0.player != player }?.player
+            // Nessuno vota la propria didascalia, né indovina la propria bugia.
+            case .caption: choice = current.entries.first { $0.id == target && $0.player != player }?.id
+            case .truths:
+                let index = target.flatMap { Int($0) } ?? -1
+                choice = player != current.special?.player && current.statements.indices.contains(index) ? String(index) : nil
+            default: return .closed
+            }
+            guard let choice else { return .invalid }
             current.votes.removeAll { $0.voter == player }
-            current.votes.append((player, suspect.player))
+            current.votes.append((player, choice))
             revision += 1
             return .ok
         }
+    }
+
+    /// Due verità e una bugia: le tre frasi di chi racconta ("s1", "s2", "s3") e quale è la bugia ("lie", da 1 a 3).
+    private func tellTruths(player: String, form: [String: String]) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == form["round"], current.kind == .truths, current.open,
+                  current.special?.player == player else { return .closed }
+            guard current.statements.isEmpty else { return .already }
+            let lines = ["s1", "s2", "s3"].compactMap { GuestSender.clean(form[$0], maxLength: Self.maxStatementLength) }
+            guard lines.count == 3, Set(lines).count == 3, let lie = form["lie"].flatMap({ Int($0) }), (1...3).contains(lie) else { return .invalid }
+            let order = shuffledLocked(Array(lines.indices))
+            current.statements = order.map { lines[$0] }
+            current.lie = order.firstIndex(of: lie - 1) ?? 0
+            current.voting = true
+            revision += 1
+            return .ok
+        }
+    }
+
+    /// Patata bollente: chi la tiene la passa a `target`, uno dei nomi che vede sul telefono.
+    private func passPotato(player: String, round: String?, target: String?) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == round, current.kind == .potato else { return .closed }
+            let time = now()
+            potatoTickLocked(current, now: time)
+            guard current.open, current.special?.player == player else { return .closed }
+            guard let next = presentLocked(time).first(where: { $0.name == target && $0.player != player }) else { return .invalid }
+            if current.rewarded.insert(player).inserted { addCoins(player, 1) }
+            givePotatoLocked(current, to: next, now: time)
+            revision += 1
+            return .ok
+        }
+    }
+
+    private func markBingo(player: String, cell: Int) -> Result {
+        let outcome = bingo.mark(player, cell: cell, name: hub.nameOf(player) ?? PhoneGame.defaultName)
+        lock.withLock {
+            if outcome.coins > 0 { addCoins(player, outcome.coins) }
+            revision += 1
+        }
+        return outcome.result
     }
 
     private func contribute(player: String, round: String?, text rawText: String?, drawing rawDrawing: String?, target: String?) -> Result {
@@ -517,10 +696,11 @@ public final class PartyPlay: @unchecked Sendable {
                 addCoins(player, 1)
                 if current.entries.count >= Self.maxWhisperSteps { current.open = false }
                 result = .ok
-            case .capsule:
-                guard let text else { return .invalid }
+            case .capsule, .caption:
+                let line = current.kind == .caption ? GuestSender.clean(rawText, maxLength: Self.maxCaptionLength) : text
+                guard let line else { return .invalid }
                 current.entries.removeAll { $0.player == player }
-                current.entries.append(Entry(id: Self.newID(), player: player, name: name, text: text, drawing: nil, date: time))
+                current.entries.append(Entry(id: Self.newID(), player: player, name: name, text: line, drawing: nil, date: time))
                 if current.rewarded.insert(player).inserted { addCoins(player, 1) }
                 result = .ok
             default:
@@ -538,7 +718,7 @@ public final class PartyPlay: @unchecked Sendable {
         guard let current = running else { return nil }
         var tally: [String: Int] = [:]
         var order: [String] = []
-        for vote in current.votes {
+        for vote in current.votes where current.kind == .mole {
             let name = hub.nameOf(vote.suspect) ?? PhoneGame.defaultName
             if tally[name] == nil { order.append(name) }
             tally[name, default: 0] += 1
@@ -557,7 +737,12 @@ public final class PartyPlay: @unchecked Sendable {
             winner: current.winner,
             momentAt: current.momentAt,
             startedAt: current.startedAt,
-            votes: votes
+            votes: votes,
+            entryVotes: current.kind == .caption ? Dictionary(current.votes.map { ($0.suspect, 1) }, uniquingKeysWith: +) : [:],
+            best: current.best,
+            statements: current.statements,
+            statementVotes: current.statements.indices.map { index in current.votes.filter { $0.suspect == String(index) }.count },
+            lie: current.revealed && current.lie >= 0 ? current.lie : nil
         )
     }
 
@@ -625,6 +810,40 @@ public final class PartyPlay: @unchecked Sendable {
             if current.revealed {
                 json["entries"] = current.entries.map { entry in (entry.name.map { name in "\(name): " } ?? "") + (entry.text ?? "") }
             }
+        case .caption:
+            if let mine = current.entries.first(where: { $0.player == player })?.text { json["previous"] = mine }
+            if current.voting {
+                input = "choice"
+                json["options"] = current.entries.filter { $0.player != player }.map { ["id": $0.id, "text": $0.text ?? ""] }
+                if let voted = current.votes.last(where: { $0.voter == player }) { json["voted"] = voted.suspect }
+            } else {
+                input = "text"
+            }
+            if let best = current.best {
+                json["answer"] = best.text ?? ""
+                json["winner"] = best.name ?? PhoneGame.defaultName
+                json["won"] = best.player == player
+            }
+        case .truths:
+            if current.statements.isEmpty {
+                input = you ? "truths" : "none"
+            } else {
+                json["options"] = current.statements.enumerated().map { ["id": String($0.offset), "text": $0.element] }
+                if !you { input = "choice" }
+                let voted = current.votes.last { $0.voter == player }?.suspect
+                if let voted { json["voted"] = voted }
+                if current.revealed, current.statements.indices.contains(current.lie) {
+                    json["answer"] = current.statements[current.lie]
+                    json["right"] = voted == String(current.lie)
+                }
+            }
+        case .potato:
+            if current.revealed {
+                if let secret = current.secret { json["secret"] = secret }
+            } else if you {
+                input = "choice"
+                json["choices"] = potatoChoicesLocked(current, player: player, now: time)
+            }
         }
         if !current.open { input = "none" }
         json["input"] = input
@@ -640,6 +859,51 @@ public final class PartyPlay: @unchecked Sendable {
         current.holder = player
         current.holderUntil = time.addingTimeInterval(Self.whisperTurn)
         revision += 1
+    }
+
+    /// Prima chi l'ha avuta meno volte: la patata gira tra tutti anche quando si è in tanti.
+    private func potatoChoicesLocked(_ current: Running, player: String, now time: Date) -> [String] {
+        let others = presentLocked(time).filter { $0.player != player }.enumerated()
+            .sorted { (current.received[$0.element.player] ?? 0, $0.offset) < (current.received[$1.element.player] ?? 0, $1.offset) }
+            .map(\.element.name)
+        var names: [String] = []
+        for name in others where !names.contains(name) { names.append(name) }
+        return Array(names.prefix(Self.potatoChoices))
+    }
+
+    /// Invitati con il nome e la pagina aperta in questo momento.
+    private func presentLocked(_ time: Date) -> [PartyHub.Participant] {
+        hub.participants().filter { time.timeIntervalSince(lastSeen[$0.player] ?? .distantPast) <= Self.presentTime }
+    }
+
+    private func givePotatoLocked(_ current: Running, to person: PartyHub.Participant, now time: Date) {
+        current.special = person
+        current.heldSince = time
+        current.received[person.player, default: 0] += 1
+    }
+
+    private func potatoTickLocked(_ current: Running, now time: Date) {
+        guard current.kind == .potato, current.open else { return }
+        if time >= current.burstAt {
+            current.open = false
+            current.revealed = true
+            revision += 1
+            return
+        }
+        guard let holder = current.special?.player else { return }
+        // Telefono spento o pagina chiusa: la patata salta a un altro, altrimenti si fermerebbe lì.
+        guard time.timeIntervalSince(current.heldSince) > Self.potatoAway,
+              time.timeIntervalSince(lastSeen[holder] ?? .distantPast) > Self.potatoAway else { return }
+        let others = presentLocked(time).filter { $0.player != holder }
+        guard !others.isEmpty else { return }
+        givePotatoLocked(current, to: others[pick(others.count)], now: time)
+        revision += 1
+    }
+
+    private func shuffledLocked<Element>(_ list: [Element]) -> [Element] {
+        var result = list
+        for index in stride(from: result.count - 1, to: 0, by: -1) { result.swapAt(index, pick(index + 1)) }
+        return result
     }
 
     private func missionLocked(_ current: Running, player: String) -> String? {
@@ -673,6 +937,7 @@ public final class PartyPlay: @unchecked Sendable {
             coinOrder.append(player)
         }
         coins[player, default: 0] += amount
+        teams.add(player, amount)
     }
 
     private static func newID() -> String { String(UUID().uuidString.prefix(12)) }

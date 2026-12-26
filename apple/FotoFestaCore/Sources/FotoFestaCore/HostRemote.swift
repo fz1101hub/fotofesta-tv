@@ -17,6 +17,8 @@ public enum PartyCommand: Equatable, Sendable {
     case setAccent(String?)
     case setSchedule(String)
     case setGuestList(String)
+    /// Sfida tra le squadre scritte dalla regia, una per riga.
+    case startTeams([String])
     case removeLogo
     case removeSponsor(String)
     case setQuiz(String)
@@ -197,6 +199,9 @@ public final class HostRemote: @unchecked Sendable {
         case "brand_accent": command = .setAccent(form["text"].flatMap { PartySetup.validColor($0) ? $0 : nil })
         case "schedule": command = .setSchedule(String((form["text"] ?? "").prefix(Self.maxSetupText)))
         case "guest_list": command = .setGuestList(String((form["text"] ?? "").prefix(Self.maxSetupText)))
+        case "teams":
+            let names = PartyTeams.clean(String((form["text"] ?? "").prefix(Self.maxSetupText)).components(separatedBy: .newlines))
+            command = names.count >= 2 ? .startTeams(names) : nil
         case "logo_remove": command = .removeLogo
         case "sponsor_remove": command = id.map(PartyCommand.removeSponsor)
         case "quiz": command = .setQuiz(String((form["text"] ?? "").prefix(Self.maxSetupText)))

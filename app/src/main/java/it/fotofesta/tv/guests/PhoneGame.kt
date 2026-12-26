@@ -39,6 +39,9 @@ class PhoneGame {
     /** Chiamato a ogni risposta e a ogni cambio di domanda, da qualunque thread. */
     @Volatile var onChange: (() -> Unit)? = null
 
+    /** Chiamato per ogni telefono che ha dato la risposta giusta: il punto vale anche per la sua squadra. */
+    @Volatile var onPoint: ((String) -> Unit)? = null
+
     /** Nuova domanda; [correct] è l'indice della risposta giusta, che i telefoni vedono solo dopo [reveal]. */
     fun ask(question: String, choices: List<String>, correct: Int) {
         require(correct in choices.indices)
@@ -66,16 +69,18 @@ class PhoneGame {
      * scelta; in un sondaggio mostra i voti.
      */
     fun reveal() {
-        synchronized(this) {
+        val right = synchronized(this) {
             val current = snapshot ?: return
             if (!current.open) return
             if (current.poll) {
                 snapshot = current.copy(open = false, tally = countVotes(current.choices.size))
+                emptyList()
             } else {
                 snapshot = current.copy(open = false, answer = correct)
-                answers.forEach { (player, choice) -> if (choice == correct) players[player]?.let { it.points++ } }
+                answers.filterValues { it == correct }.keys.onEach { player -> players[player]?.let { it.points++ } }.toList()
             }
         }
+        right.forEach { onPoint?.invoke(it) }
         onChange?.invoke()
     }
 

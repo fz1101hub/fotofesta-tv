@@ -119,4 +119,23 @@ class PhoneGameTest {
         game.stop()
         assertEquals(4, changes)
     }
+
+    @Test
+    fun `only right answers give a point, and it is told once`() {
+        val game = PhoneGame()
+        val told = mutableListOf<String>()
+        game.onPoint = { told += it }
+        game.ask("Chi?", listOf("A", "B"), correct = 1)
+        val round = game.current()!!.round
+        game.answer(round, 1, "player-giulia", "Giulia")
+        game.answer(round, 0, "player-marco", "Marco")
+        game.reveal()
+        game.reveal()
+        assertEquals(listOf("player-giulia"), told)
+        assertEquals(1, game.pointsOf("player-giulia"))
+        game.askPoll("Dolce?", listOf("Torta", "Gelato"))
+        game.answer(game.current()!!.round, 0, "player-marco", "Marco")
+        game.reveal()
+        assertEquals("un sondaggio non dà punti", 1, told.size)
+    }
 }

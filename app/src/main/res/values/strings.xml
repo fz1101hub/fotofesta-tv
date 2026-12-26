@@ -1326,4 +1326,70 @@
         <item quantity="other">%d parties</item>
     </plurals>
     <string name="guests_history_note">Party history is on: at the end, approved photos and messages stay in “Past parties”, the rest is deleted.</string>
+    <string name="play_title_caption">Winning caption</string>
+    <string name="play_body_caption">A party photo on screen: everyone writes a funny line, then votes for the best one</string>
+    <string name="play_prompt_caption">What’s going on in this photo? Write a funny line</string>
+    <string name="play_caption_none">Nobody voted: no winner this time</string>
+    <string name="play_caption_winner">Best line: %s</string>
+    <string name="play_caption_vote">Vote on your phone for the funniest one</string>
+    <string name="play_title_truths">Two truths and a lie</string>
+    <string name="play_body_truths">A guest tells three things about themselves: the others have to spot the lie</string>
+    <string name="play_prompt_truths">Three sentences, one is false: which one?</string>
+    <string name="play_truths_writing">%s is writing three things about themselves…</string>
+    <string name="play_truths_question">What did %s make up?</string>
+    <string name="play_truths_true">True</string>
+    <string name="play_truths_false">Lie</string>
+    <string name="play_title_potato">Hot potato</string>
+    <string name="play_body_potato">The potato goes from phone to phone: whoever holds it when it bursts pays a forfeit</string>
+    <string name="play_prompt_potato">Look at your phone: if you get the potato, pass it on straight away!</string>
+    <string name="play_potato_holder">The potato is with</string>
+    <string name="play_potato_burst">It burst on %s!</string>
+    <string name="play_potato_forfeit">Forfeit: %s</string>
+    <string name="play_need_open">Two guests need the party page open on their phone, with their name.</string>
+    <string name="play_forfeits">Dance on your own for ten seconds|Sing the chorus of your favourite song|Make a toast to the person on your right|Tell a joke, even a bad one|Do an impression of someone famous|Pay five people a compliment|Walk like a model across the room|Tell your most embarrassing moment|Clap for yourself and take a bow|Speak only by singing until the next round|Take a selfie with the oldest person at the party|Dedicate a poem to the buffet|Balance on one leg while everyone counts to twenty|Whisper until the next round</string>
+    <string name="play_title_bingo">Party bingo</string>
+    <string name="play_body_bingo">Every phone has a different card of things to spot tonight: a full row is bingo</string>
+    <string name="bingo_intro">Each guest gets a card with nine things to spot and taps them when they happen. Three in a row, across, down or diagonally, is bingo. It lasts all evening, even during photos and other games.</string>
+    <string name="bingo_start">Start the bingo</string>
+    <string name="bingo_finish">End the bingo</string>
+    <string name="bingo_again">New cards</string>
+    <string name="bingo_empty">Nobody has spotted anything yet: eyes open!</string>
+    <string name="bingo_over">Final ranking</string>
+    <string name="bingo_line">Bingo</string>
+    <string name="bingo_full">Full card</string>
+    <string name="bingo_news_line">BINGO! %s has three in a row</string>
+    <string name="bingo_news_full">FULL CARD! %s has spotted all nine</string>
+    <string name="bingo_things">Someone dances barefoot|A toast with three people|Someone cries with laughter|Two people in the same colour|Someone sings out loud|A glass gets knocked over|Someone takes seconds|A group hug|Someone tells a story from long ago|A selfie with five people|Someone falls asleep|A child on the dance floor|Someone asks for the Wi-Fi password|Someone eats standing up|A phone rings at the worst moment|Someone takes off their shoes|Two people dance without music|Someone gives a speech|Someone gets a name wrong|A photo with eyes closed|Someone looks for their glasses|A surprise arrival|Someone does the conga|Someone clinks an empty glass|Someone says “just one more slice”|Someone talks about work|A grandparent dances|Someone takes a photo of the food|Someone makes a wish|A stain on a shirt|Someone says “remember when…”|A high five|Someone wears something funny on their head|Someone kisses a cheek|A dance move from the eighties|Someone asks what time it is</string>
+    <string name="play_title_teams">Team challenge</string>
+    <string name="play_body_teams">Two sides of the family, tables or colours: the points of every game add up all evening</string>
+    <string name="teams_choose">Who’s playing? Choose the teams</string>
+    <string name="teams_custom">Want other names? Write them on your phone: party controls, “Team challenge”.</string>
+    <string name="teams_set_couple">The bride’s side|The groom’s side</string>
+    <string name="teams_set_family">Family|Friends</string>
+    <string name="teams_set_ages">Kids|Grown-ups</string>
+    <string name="teams_set_colors">Red|Blue|Green|Yellow</string>
+    <string name="teams_set_tables">Table 1|Table 2|Table 3|Table 4</string>
+    <string name="teams_how">Guests pick their team on their phone. Coins and quiz points also count for the team; press a team to give it one more point.</string>
+    <string name="teams_finish">End the challenge</string>
+    <string name="teams_rematch">Rematch</string>
+    <string name="teams_other">Other teams</string>
+    <string name="teams_winner">The winner is: %s</string>
+    <string name="teams_tie">It’s a tie: %s</string>
+    <string name="teams_nobody">No points yet</string>
+    <plurals name="play_captions">
+        <item quantity="one">%d line so far: you’ll read it when it’s time to vote</item>
+        <item quantity="other">%d lines so far: you’ll read them when it’s time to vote</item>
+    </plurals>
+    <plurals name="teams_points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+    <plurals name="teams_members">
+        <item quantity="one">%d guest</item>
+        <item quantity="other">%d guests</item>
+    </plurals>
+    <plurals name="bingo_spotted">
+        <item quantity="one">%d thing spotted out of 9</item>
+        <item quantity="other">%d things spotted out of 9</item>
+    </plurals>
 </resources>

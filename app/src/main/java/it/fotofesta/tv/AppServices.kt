@@ -100,7 +100,13 @@ class AppServices(context: Context) {
     val hostRemote = HostRemote()
 
     /** Giochi con i telefoni oltre ai quiz: disegni, missioni, talpa, caccia al QR, monete. */
-    val partyPlay = PartyPlay(partyHub)
+    val partyPlay = PartyPlay(partyHub).also { play ->
+        // Anche i punti dei quiz valgono per la squadra.
+        phoneGame.onPoint = {
+            play.teams.add(it, 1)
+            play.onChange?.invoke()
+        }
+    }
 
     /** Nome, logo, colori, scaletta, sponsor e invitati attesi: restano sulla TV tra una festa e l'altra. */
     val partySetup = PartySetup(java.io.File(context.noBackupFilesDir, "party_setup"))

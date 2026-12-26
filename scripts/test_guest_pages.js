@@ -409,6 +409,116 @@ test("adesivi: due dita ingrandiscono e girano, un telefono in pausa non apre l'
   await until(() => page.isDisabled("#decorFile"), "pulsante spento");
 });
 
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png", fullPage: true }); };
+const buttons = (page, id) => page.evaluate((id) => Array.from(document.querySelectorAll("#" + id + " button")).map((b) => b.textContent), id);
+
+test("didascalia vincente: si scrive, si vota, si vede chi ha vinto", async (page, tv) => {
+  const game = { round: "d1", kind: "caption", prompt: "Che cosa succede?", open: true, voting: false, revealed: false, input: "text" };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(() => visible(page, "playText"), "campo");
+  equal(await page.evaluate(() => document.getElementById("playTextInput").maxLength), 80, "lunghezza");
+  await page.fill("#playTextInput", "Chi ha preso l'ultima fetta?");
+  await page.click("#playTextSend");
+  await until(() => tv.actions.some((a) => a.type === "play" && a.round === "d1" && a.text === "Chi ha preso l'ultima fetta?"), "battuta");
+  game.previous = "Chi ha preso l'ultima fetta?";
+  await until(async () => (await text(page, "playSecret")) === game.previous, "la propria battuta");
+  Object.assign(game, { voting: true, input: "choice", options: [{ id: "e1", text: "Boh $& <i>" }, { id: "e2", text: "Eccomi" }] });
+  await until(async () => (await buttons(page, "playChoices")).length === 2, "scelte");
+  equal(await buttons(page, "playChoices"), ["Boh $& <i>", "Eccomi"], "battute");
+  equal(await visible(page, "playText"), false, "campo durante il voto");
+  await page.click("#playChoices button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "e2"), "voto");
+  game.voted = "e2";
+  await until(() => page.evaluate(() => document.querySelector("#playChoices button:nth-child(2)").classList.contains("mine")), "voto segnato");
+  await shot(page, "didascalia");
+  Object.assign(game, { voting: false, open: false, revealed: true, input: "none", winner: "Marco $&", answer: "Eccomi" });
+  await until(async () => (await text(page, "playInfo")).includes("Marco $&") && (await text(page, "playSecret")) === "Eccomi", "vincitore");
+});
+
+test("due verità e una bugia: chi racconta e chi indovina", async (page, tv) => {
+  const game = { round: "v1", kind: "truths", prompt: "Quale è falsa?", open: true, voting: false, revealed: false, input: "truths", you: true, special: "Io" };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(() => visible(page, "playTruths"), "modulo");
+  await page.fill("#playTruths .truth:nth-child(1) input[type=text]", "Ho nuotato con i delfini");
+  await page.fill("#playTruths .truth:nth-child(2) input[type=text]", "Parlo sei lingue");
+  await page.click("#playTruthsSend");
+  equal(await text(page, "playStatus"), await page.evaluate("T.truthsNeed"), "avviso");
+  await page.fill("#playTruths .truth:nth-child(3) input[type=text]", "Sono nata in treno");
+  await page.check("#playTruths .truth:nth-child(2) input[type=radio]");
+  await page.waitForTimeout(1800);
+  equal(await page.inputValue("#playTruths .truth:nth-child(3) input[type=text]"), "Sono nata in treno", "testo dopo un giro");
+  await shot(page, "verita");
+  await page.click("#playTruthsSend");
+  const sent = await until(() => tv.actions.find((a) => a.command === "truths"), "frasi");
+  equal([sent.s1, sent.s2, sent.s3, sent.lie], ["Ho nuotato con i delfini", "Parlo sei lingue", "Sono nata in treno", "2"], "frasi");
+  Object.assign(game, { round: "v2", you: false, special: "Sara", voting: true, input: "choice", options: [{ id: "0", text: "A" }, { id: "1", text: "B" }, { id: "2", text: "C" }] });
+  await until(async () => (await buttons(page, "playChoices")).length === 3, "tre frasi");
+  await page.click("#playChoices button:nth-child(1)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "0" && a.round === "v2"), "voto");
+  Object.assign(game, { revealed: true, open: false, voting: false, input: "none", answer: "A", right: true });
+  await until(async () => (await text(page, "playSecret")) === "A" && (await text(page, "playInfo")) === await page.evaluate("T.truthsRight"), "risultato");
+});
+
+test("patata bollente: arriva, si passa, scoppia", async (page, tv) => {
+  const game = { round: "p1", kind: "potato", prompt: "Passala!", open: true, voting: false, revealed: false, input: "none", you: false, special: "Marco" };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await text(page, "playInfo")).includes("Marco"), "chi ce l'ha");
+  equal(await page.evaluate(() => document.getElementById("play").classList.contains("hot")), false, "non ce l'ho");
+  const before = tv.requests["/party"];
+  await page.waitForTimeout(3000);
+  if (tv.requests["/party"] - before < 4) throw new Error("richieste troppo rare: " + (tv.requests["/party"] - before));
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  Object.assign(game, { you: true, special: "Io", input: "choice", choices: ["Sara", "Marco"] });
+  await until(() => page.evaluate(() => { const r = document.getElementById("play").getBoundingClientRect(); return document.getElementById("play").classList.contains("hot") && r.top >= 0 && r.top < innerHeight; }), "in vista");
+  await shot(page, "patata");
+  await page.click("#playChoices button:nth-child(1)");
+  await until(() => tv.actions.some((a) => a.command === "pass" && a.target === "Sara" && a.round === "p1"), "passata");
+  Object.assign(game, { you: false, special: "Sara", input: "none", choices: undefined, revealed: true, open: false, secret: "Balla da solo" });
+  await until(async () => (await text(page, "playSecret")) === "Balla da solo", "penitenza");
+  equal(await page.evaluate(() => document.getElementById("play").classList.contains("hot")), false, "raffreddata");
+});
+
+test("bingo e squadre: insieme agli altri giochi, la TV dice cosa è segnato", async (page, tv) => {
+  const cells = ["Qualcuno balla scalzo", "Un brindisi in tre", "Qualcuno chiede la password del Wi-Fi", "Un selfie in cinque", "Una mossa di ballo degli anni Ottanta", "F", "G", "H", "I"];
+  const bingo = { cells, marks: cells.map(() => false), line: false, full: false, finished: false };
+  const teams = { names: ["Dalla parte della sposa", "Dalla parte dello sposo $&"], points: [3, 5], mine: -1, finished: false };
+  tv.party.play = { now: Date.now(), coins: 4, game: null, bingo, teams };
+  await until(() => visible(page, "bingo"), "bingo");
+  equal(await visible(page, "play"), false, "nessun gioco in corso");
+  equal(await text(page, "teamInfo"), await page.evaluate("T.teamPick"), "scelta");
+  await page.click("#teamList button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "team" && a.target === "1"), "squadra");
+  teams.mine = 1;
+  await until(async () => (await text(page, "teamInfo")).includes("sposo $&"), "squadra mia");
+  await page.click("#bingoCells button:nth-child(5)");
+  await until(() => tv.actions.some((a) => a.command === "bingo" && a.target === "4"), "casella");
+  bingo.marks[4] = true;
+  await until(() => page.evaluate(() => document.querySelector("#bingoCells button:nth-child(5)").getAttribute("aria-pressed") === "true"), "casella segnata");
+  await shot(page, "bingo");
+  tv.actionStatus = 429;
+  await page.click("#bingoCells button:nth-child(1)");
+  await until(async () => (await text(page, "bingoInfo")) === await page.evaluate("T.bingoSlow"), "una alla volta");
+  tv.actionStatus = 200;
+  Object.assign(teams, { finished: true });
+  Object.assign(bingo, { finished: true });
+  await until(async () => (await text(page, "teamInfo")).includes("sposo $&") && await page.isDisabled("#teamList button:nth-child(1)"), "sfida finita");
+  equal(await page.isDisabled("#bingoCells button:nth-child(1)"), true, "bingo finito");
+  tv.party.play = null;
+  await until(async () => !(await visible(page, "bingo")) && !(await visible(page, "team")), "festa finita");
+}, { viewport: { width: 340, height: 700 } });
+
+test("regia: una sfida con i nomi scritti dal telefono", async (page, tv) => {
+  await login(page);
+  await page.evaluate(() => { document.getElementById("setupBox").open = true; });
+  await page.fill("#setupTeams", "Amici di Giulia\n\n");
+  await page.click("#setupTeamsSave");
+  await page.waitForTimeout(300);
+  equal(tv.commands.length, 0, "una squadra sola");
+  await page.fill("#setupTeams", "Amici di Giulia\nAmici di Marco");
+  await page.click("#setupTeamsSave");
+  await until(() => tv.commands.some((c) => c.command === "teams" && c.text === "Amici di Giulia\nAmici di Marco"), "comando");
+});
+
 test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) => {
   await sameTexts(page, "TEXTS");
   equal(await page.evaluate("[1, 3, 5, 12, 22].map((n) => TEXTS.pl.votes(n)).join()"), "1 głos,3 głosy,5 głosów,12 głosów,22 głosy", "polacco");

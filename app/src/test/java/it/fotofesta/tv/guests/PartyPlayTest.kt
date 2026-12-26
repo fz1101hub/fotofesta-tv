@@ -232,4 +232,221 @@ class PartyPlayTest {
         assertTrue(play.leaderboard().isEmpty())
         assertFalse(phone(sara).has("lights"))
     }
+
+    private fun JSONObject.options() = getJSONArray("options").let { array -> (0 until array.length()).map { array.getJSONObject(it) } }
+
+    @Test
+    fun `the most voted caption wins and stays with the photo`() {
+        join()
+        play.start(PartyPlay.Kind.CAPTION, "Che cosa sta pensando?", listOf("foto-1"))
+        play.startVoting()
+        assertFalse("senza frasi non si vota", play.current()!!.voting)
+        assertEquals(200, send(giulia, "text" to "Chi ha preso l'ultima fetta?").first)
+        assertEquals(200, send(giulia, "text" to "Non sono stato io").first)
+        assertEquals(200, send(marco, "text" to "x".repeat(300)).first)
+        assertEquals(2, play.current()!!.entries.size)
+        assertEquals(PartyPlay.MAX_CAPTION_LENGTH, play.current()!!.entries.first { it.player == marco }.text!!.length)
+        assertEquals("Non sono stato io", phone(giulia).getJSONObject("game").getString("previous"))
+        // Una moneta sola anche riscrivendo la frase.
+        assertEquals(1, play.coinsOf(giulia))
+        assertEquals(409, send(sara, "command" to "vote", "target" to play.current()!!.entries[0].id).first)
+
+        play.startVoting()
+        assertEquals("durante il voto non si scrive più", 409, send(sara, "text" to "Tardi").first)
+        val mine = phone(giulia).getJSONObject("game")
+        assertEquals("choice", mine.getString("input"))
+        assertEquals("la propria non si vede tra le scelte", 1, mine.options().size)
+        assertFalse(mine.has("winner"))
+        val best = play.current()!!.entries.first { it.player == giulia }.id
+        assertEquals(400, send(giulia, "command" to "vote", "target" to best).first)
+        assertEquals(200, send(marco, "command" to "vote", "target" to best).first)
+        assertEquals(200, send(sara, "command" to "vote", "target" to best).first)
+        assertEquals(best, phone(sara).getJSONObject("game").getString("voted"))
+        assertEquals(mapOf(best to 2), play.current()!!.entryVotes)
+        assertNull(play.caption("foto-1"))
+
+        play.reveal()
+        assertEquals("Non sono stato io", play.current()!!.best!!.text)
+        assertEquals(PartyPlay.Caption("Non sono stato io", "Giulia"), play.caption("foto-1"))
+        assertEquals(6, play.coinsOf(giulia))
+        assertTrue(phone(giulia).getJSONObject("game").getBoolean("won"))
+        assertEquals("Giulia", phone(marco).getJSONObject("game").getString("winner"))
+        // La didascalia resta anche dopo il gioco, fino alla fine della festa.
+        play.stop()
+        assertNotNull(play.caption("foto-1"))
+        play.clear()
+        assertNull(play.caption("foto-1"))
+    }
+
+    @Test
+    fun `without votes no caption wins`() {
+        join()
+        play.start(PartyPlay.Kind.CAPTION, "Che cosa sta pensando?", listOf("foto-1"))
+        send(giulia, "text" to "Boh")
+        play.startVoting()
+        play.reveal()
+        assertNull(play.current()!!.best)
+        assertNull(play.caption("foto-1"))
+    }
+
+    @Test
+    fun `two truths and a lie`() {
+        join()
+        val teller = play.start(PartyPlay.Kind.TRUTHS, "Due verità e una bugia")!!.special!!.player
+        val (first, second) = listOf(giulia, marco, sara).filter { it != teller }
+        assertEquals("truths", phone(teller).getJSONObject("game").getString("input"))
+        assertEquals("none", phone(first).getJSONObject("game").getString("input"))
+        val lines = arrayOf("command" to "truths", "s1" to "Ho nuotato con i delfini", "s2" to "Parlo sei lingue", "s3" to "Sono nata in treno")
+        assertEquals(409, send(first, *lines, "lie" to "2").first)
+        assertEquals("manca la bugia", 400, send(teller, *lines).first)
+        assertEquals("tre frasi diverse", 400, send(teller, "command" to "truths", "s1" to "a", "s2" to "a", "s3" to "b", "lie" to "1").first)
+        assertEquals("tre frasi scritte", 400, send(teller, "command" to "truths", "s1" to "a", "s2" to " ", "s3" to "b", "lie" to "1").first)
+        assertEquals(200, send(teller, *lines, "lie" to "2").first)
+        assertEquals(409, send(teller, *lines, "lie" to "1").first)
+
+        val state = play.current()!!
+        assertTrue(state.voting)
+        assertNull("la bugia non si sa prima della fine", state.lie)
+        val lie = state.statements.indexOf("Parlo sei lingue")
+        assertFalse(phone(first).getJSONObject("game").has("answer"))
+        assertEquals("none", phone(teller).getJSONObject("game").getString("input"))
+        assertEquals(400, send(teller, "command" to "vote", "target" to "$lie").first)
+        assertEquals(400, send(first, "command" to "vote", "target" to "3").first)
+        assertEquals(200, send(first, "command" to "vote", "target" to "$lie").first)
+        assertEquals(200, send(second, "command" to "vote", "target" to "${(lie + 1) % 3}").first)
+        assertEquals(1, play.current()!!.statementVotes[lie])
+
+        play.reveal()
+        assertEquals(lie, play.current()!!.lie)
+        assertEquals("Parlo sei lingue", phone(second).getJSONObject("game").getString("answer"))
+        assertTrue(phone(first).getJSONObject("game").getBoolean("right"))
+        assertFalse(phone(second).getJSONObject("game").getBoolean("right"))
+        assertEquals(2, play.coinsOf(first))
+        assertEquals(0, play.coinsOf(second))
+        assertEquals("una moneta per chi ci è cascato", 1, play.coinsOf(teller))
+        // Al turno dopo racconta qualcun altro.
+        repeat(5) {
+            val before = play.current()!!.special!!.player
+            assertTrue(play.start(PartyPlay.Kind.TRUTHS, "Due verità e una bugia")!!.special!!.player != before)
+        }
+    }
+
+    @Test
+    fun `the hot potato needs two open pages, moves and bursts`() {
+        join()
+        assertNull("nessuna pagina aperta", play.start(PartyPlay.Kind.POTATO, "Passala!", listOf("Balla")))
+        phone(giulia)
+        phone(marco)
+        val first = play.start(PartyPlay.Kind.POTATO, "Passala!", listOf("Balla"))!!.special!!
+        val second = listOf(giulia, marco).first { it != first.player }
+        val hot = phone(first.player).getJSONObject("game")
+        assertTrue(hot.getBoolean("you"))
+        assertFalse("la penitenza è una sorpresa", hot.has("secret"))
+        // Sara non ha la pagina aperta: non si può passare a chi non può rispondere.
+        assertEquals(1, hot.getJSONArray("choices").length())
+        fun pass(from: String, to: String): Int {
+            now += 1_000
+            phone(giulia)
+            phone(marco)
+            return play.handle(mapOf("player" to from, "round" to play.current()!!.round, "command" to "pass", "target" to to)).first
+        }
+        assertEquals("non ce l'ha", 409, pass(second, first.name))
+        assertEquals(400, pass(first.player, "Sara"))
+        assertEquals(200, pass(first.player, hub.nameOf(second)!!))
+        assertEquals(second, play.current()!!.special!!.player)
+        assertEquals("una moneta a chi la passa", 1, play.coinsOf(first.player))
+
+        // Chi la tiene chiude la pagina: dopo qualche secondo salta a chi c'è.
+        repeat(4) { now += 2_000; phone(first.player) }
+        assertEquals(first.player, play.current()!!.special!!.player)
+        assertTrue(play.current()!!.open)
+
+        now += PartyPlay.POTATO_MIN_MS + PartyPlay.POTATO_SPREAD_MS
+        play.tick()
+        val burst = play.current()!!
+        assertTrue(burst.revealed)
+        assertEquals(first.player, burst.special!!.player)
+        assertEquals("Balla", phone(second).getJSONObject("game").getString("secret"))
+        assertEquals(409, pass(first.player, hub.nameOf(second)!!))
+    }
+
+    @Test
+    fun `coins count for the team, before and after changing it`() {
+        join()
+        assertFalse(play.teams.start(listOf("Sposa", "  ", "sposa")))
+        assertFalse(phone(giulia).has("teams"))
+        assertTrue(play.teams.start(listOf("Sposa", "Sposo", "Testimoni", "Zii", "In più")))
+        assertEquals(PartyTeams.MAX_TEAMS, play.teams.state()!!.teams.size)
+        assertEquals(-1, phone(giulia).getJSONObject("teams").getInt("mine"))
+        play.award(giulia, 9)
+        assertEquals("prima di entrare non vale", 0, play.teams.state()!!.teams[0].points)
+        assertEquals(400, send(giulia, "command" to "team", "target" to "4").first)
+        assertEquals(200, send(giulia, "command" to "team", "target" to "0").first)
+        assertEquals(200, send(marco, "command" to "team", "target" to "1").first)
+        play.award(giulia, 3)
+        play.award(marco, 5)
+        assertEquals(200, send(giulia, "command" to "team", "target" to "1").first)
+        play.award(giulia, 1)
+        assertEquals(listOf(3, 6, 0, 0), play.teams.state()!!.teams.map { it.points })
+        assertEquals(listOf(0, 2, 0, 0), play.teams.state()!!.teams.map { it.members })
+        play.teams.addToTeam(2, 6)
+        play.teams.addToTeam(3, -4)
+        assertEquals(listOf("Sposo", "Testimoni"), play.teams.state()!!.leaders.map { it.name })
+        play.teams.finish()
+        play.award(marco, 5)
+        assertEquals("a sfida finita i punti sono quelli", 6, play.teams.state()!!.teams[1].points)
+        assertEquals(400, send(sara, "command" to "team", "target" to "0").first)
+        assertTrue(phone(sara).getJSONObject("teams").getBoolean("finished"))
+        // Rivincita tra le stesse squadre: si resta dove si era, a zero punti.
+        play.teams.start(listOf("Sposa", "Sposo", "Testimoni", "Zii"))
+        assertEquals(1, phone(marco).getJSONObject("teams").getInt("mine"))
+        assertTrue(play.teams.state()!!.leaders.isEmpty())
+        play.clear()
+        assertNull(play.teams.state())
+    }
+
+    @Test
+    fun `bingo cards differ, a line wins once and the news is told once`() {
+        join()
+        val things = (1..30).map { "Cosa $it" }
+        assertFalse(play.bingo.start(things.take(8)))
+        assertTrue(play.bingo.start(things))
+        val cells = phone(giulia).getJSONObject("bingo").getJSONArray("cells")
+        assertEquals(PartyBingo.CELLS, (0 until cells.length()).map(cells::getString).toSet().size)
+        assertEquals("la cartella non cambia", cells.toString(), phone(giulia).getJSONObject("bingo").getJSONArray("cells").toString())
+        assertFalse(cells.toString() == phone(marco).getJSONObject("bingo").getJSONArray("cells").toString())
+        fun mark(player: String, cell: Int, wait: Long = PartyBingo.MARK_GAP_MS): Pair<Int, String> {
+            now += wait
+            return play.handle(mapOf("player" to player, "command" to "bingo", "target" to "$cell"))
+        }
+        assertTrue(play.bingo.state()!!.cards.isEmpty())
+        assertEquals(400, mark(giulia, 9).first)
+        assertEquals(200, mark(giulia, 0).first)
+        assertEquals("una casella alla volta", 429, mark(giulia, 4, wait = 100).first)
+        assertEquals("""{"status":"ok"}""", mark(giulia, 4).second)
+        assertEquals("""{"status":"correct"}""", mark(giulia, 8).second)
+        assertEquals(5, play.coinsOf(giulia))
+        assertEquals(listOf(PartyBingo.News("Giulia", full = false)), play.bingo.takeNews())
+        assertTrue(play.bingo.takeNews().isEmpty())
+        // Togliere e rimettere non fa vincere di nuovo.
+        assertEquals(200, mark(giulia, 8, wait = 0).first)
+        assertEquals("""{"status":"ok"}""", mark(giulia, 8).second)
+        assertEquals(5, play.coinsOf(giulia))
+
+        listOf(3, 4, 5).forEach { mark(marco, it) }
+        assertEquals("chi arriva dopo vince meno", 3, play.coinsOf(marco))
+        (0 until 9).filter { it !in listOf(3, 4, 5) }.forEach { mark(marco, it) }
+        assertEquals(13, play.coinsOf(marco))
+        mark(sara, 2)
+        val state = play.bingo.state()!!
+        assertEquals(listOf("Marco", "Giulia", "Sara"), state.cards.map { it.name })
+        assertEquals(listOf(true, false, false), state.cards.map { it.full })
+        assertEquals(listOf(true, true, false), state.cards.map { it.line })
+        play.bingo.finish()
+        assertEquals(409, mark(sara, 3).first)
+        assertTrue(phone(sara).getJSONObject("bingo").getBoolean("finished"))
+        assertFalse("chi arriva a gioco finito non ha una cartella", phone("player-tardi").has("bingo"))
+        play.clear()
+        assertFalse(phone(giulia).has("bingo"))
+    }
 }

@@ -205,7 +205,7 @@
   .editor-head { display: flex; align-items: center; gap: 10px; }
   .editor-head b { flex: 1; font: 800 1.2rem/1.2 var(--display); }
   .editor-head button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--raised); color: var(--fg); font-size: 1.1rem; cursor: pointer; }
-  .editor-photo { flex: 1 1 auto; min-height: 210px; display: grid; place-items: center; }
+  .editor-photo { flex: 1 0 auto; display: grid; place-items: center; }
   #editorCanvas { display: block; max-width: 100%; border-radius: 10px; touch-action: none; cursor: grab; }
   .editor-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .editor-tools button { min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); color: var(--fg); font-size: 1.25rem; line-height: 1; cursor: pointer; }
@@ -218,7 +218,9 @@
   .editor-row button { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid transparent; border-radius: 12px; background: var(--raised); color: var(--fg); font: 700 .95rem/1.1 var(--display); cursor: pointer; }
   .editor-row button.on { border-color: var(--accent); background: rgba(255,122,87,.16); }
   .editor-row .muted { margin: 0; }
-  #editor .send { flex: none; margin-top: 0; }
+  #editor .send { flex: none; margin-top: 0; position: sticky; bottom: 0; box-shadow: 0 0 0 8px var(--bg); }
+  /* Telefoni bassi: una fila di adesivi sola, così la foto resta grande. */
+  @media (max-height: 740px) { .sticker-tray { grid-template-rows: 58px; } }
 
   /* Cabina per un tablet: solo il grande pulsante per scattare */
   body.booth main > *:not(#pick):not(#boothStatus):not(#banner):not(.brand):not(h1):not(#list) { display: none !important; }
@@ -258,6 +260,29 @@
 
   /* Giochi: parola segreta, disegni, elenchi */
   .secret { margin: .5rem 0 .7rem; padding: 14px 16px; border-radius: var(--radius-s); background: linear-gradient(120deg, rgba(255,193,69,.95), rgba(255,122,87,.95)); color: var(--on-accent); font: 800 1.12rem/1.35 var(--display); overflow-wrap: anywhere; }
+  /* Due verità e una bugia: tre righe, e accanto a ognuna "è questa la bugia" */
+  .truth { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .truth input[type=text] { flex: 1; min-width: 0; }
+  .truth label { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; font: 700 .92rem/1.1 var(--display); color: var(--muted); cursor: pointer; }
+  .truth input[type=radio] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+  /* Patata bollente in mano: la scheda diventa rovente e pulsa; i pulsanti restano fermi sotto il dito */
+  #play.hot { background: linear-gradient(120deg, #ff5a3c, #ffc145); color: var(--on-accent); animation: hot .5s ease-in-out infinite alternate; }
+  #play.hot .muted, #play.hot .game-kicker { color: var(--on-accent); }
+  #play.hot #playInfo { font: 800 1.2rem/1.3 var(--display); }
+  #play.hot .choices button { background: rgba(26,11,6,.86); color: #fff; }
+  @keyframes hot { from { box-shadow: 0 0 0 0 rgba(255,193,69,.7); } to { box-shadow: 0 0 0 12px rgba(255,90,60,.25), 0 0 44px rgba(255,90,60,.8); } }
+  /* Bingo: nove caselle che si leggono anche su un telefono stretto */
+  .bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: .6rem; }
+  .bingo button { min-height: 92px; padding: 6px 5px; border: 2px solid transparent; border-radius: 12px; background: var(--raised); color: var(--fg); font: 600 .84rem/1.22 var(--text); overflow-wrap: anywhere; hyphens: auto; cursor: pointer; }
+  .bingo button[aria-pressed=true] { background: var(--party); color: var(--on-accent); font-weight: 800; }
+  .bingo button:disabled { cursor: default; }
+  .bingo button:disabled:not([aria-pressed=true]) { opacity: .55; }
+  /* Squadre: il colore di ognuna è quello del tabellone sulla TV */
+  .teams { display: grid; gap: 8px; margin-top: .6rem; }
+  .teams button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; border: 2px solid transparent; border-radius: var(--radius-s); background: var(--raised); color: var(--fg); font: 700 1rem/1.25 var(--display); text-align: left; cursor: pointer; }
+  .teams button::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--team); }
+  .teams button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .teams button.mine { border-color: var(--team); }
   .canvas-wrap { position: relative; margin-top: .7rem; }
   .canvas-wrap canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-s); background: #fff; touch-action: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
   .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 10px; }
@@ -368,8 +393,25 @@
       <textarea id="playTextInput" maxlength="200" enterkeyhint="send"></textarea>
       <button type="button" class="send" id="playTextSend"></button>
     </div>
+    <div id="playTruths" hidden>
+      <div class="truth"><input type="text" maxlength="100"><label><input type="radio" name="lie"><span></span></label></div>
+      <div class="truth"><input type="text" maxlength="100"><label><input type="radio" name="lie"><span></span></label></div>
+      <div class="truth"><input type="text" maxlength="100"><label><input type="radio" name="lie"><span></span></label></div>
+      <button type="button" class="send" id="playTruthsSend"></button>
+    </div>
     <p id="playStatus"></p>
     <p class="muted" id="playCoins" hidden></p>
+  </section>
+  <!-- Sfida a squadre e bingo: durano tutta la sera, sotto agli altri giochi. -->
+  <section id="team" class="box" hidden>
+    <p class="box-title" id="teamTitle"></p>
+    <p class="muted" id="teamInfo" aria-live="polite"></p>
+    <div class="teams" id="teamList"></div>
+  </section>
+  <section id="bingo" class="box" hidden>
+    <p class="box-title" id="bingoTitle"></p>
+    <p class="muted" id="bingoInfo" aria-live="polite"></p>
+    <div class="bingo" id="bingoCells"></div>
   </section>
   <div id="lights" hidden><span id="lightsHint"></span></div>
 
@@ -511,6 +553,9 @@
         <button type="button" class="wide" id="setupGuestsSave"></button>
         <label class="field" for="setupChapter" id="setupChapterLabel" style="margin-top:12px"></label>
         <div class="row"><input type="text" id="setupChapter" maxlength="60"><button type="button" id="setupChapterSave"></button></div>
+        <label class="field" for="setupTeams" id="setupTeamsLabel" style="margin-top:12px"></label>
+        <textarea id="setupTeams" maxlength="200"></textarea>
+        <button type="button" class="wide" id="setupTeamsSave"></button>
         <label class="field" for="setupQuiz" id="setupQuizLabel" style="margin-top:12px"></label>
         <textarea id="setupQuiz" maxlength="6000"></textarea>
         <button type="button" class="wide" id="setupQuizSave"></button>
@@ -825,6 +870,41 @@ const IT = {
   decorTurn: "Gira",
   decorRemove: "Togli",
   stickers: ["Cilindro", "Cappellino da festa", "Corona", "Baffi", "Occhiali da sole", "Occhiali a cuore", "Occhiali tondi", "Papillon", "Orecchie da coniglio"],
+  t_caption: "Didascalia vincente",
+  t_truths: "Due verità e una bugia",
+  t_potato: "Patata bollente",
+  captionHint: "Guarda la foto sulla TV e scrivi la tua battuta.",
+  captionMine: "La tua battuta (puoi ancora cambiarla):",
+  captionVote: "Vota la più divertente. La tua non c’è: non vale votarsi!",
+  captionWon: "🏆 Hai vinto! La tua battuta resta sotto la foto.",
+  captionWinner: "🏆 Vince %s:",
+  captionNone: "Nessun voto: stavolta non vince nessuno.",
+  truthsYou: "Tocca a te! Scrivi tre cose di te: due vere e una inventata. Poi segna la bugia.",
+  truthsLines: ["Prima frase", "Seconda frase", "Terza frase"],
+  truthsLie: "Bugia",
+  truthsNeed: "Scrivi tre frasi diverse e segna qual è la bugia.",
+  truthsWait: "%s sta scrivendo tre cose di sé…",
+  truthsPick: "Qual è la bugia di %s?",
+  truthsMine: "Adesso gli altri cercano la tua bugia.",
+  truthsRight: "✅ L’hai scoperta! La bugia era:",
+  truthsEnd: "La bugia era:",
+  potatoYou: "🥔 La patata ce l’hai tu! Passala subito a…",
+  potatoOther: "🥔 La patata ce l’ha %s. Occhio al telefono: può arrivare a te!",
+  potatoBurstYou: "💥 È scoppiata in mano a te! La penitenza:",
+  potatoBurst: "💥 È scoppiata in mano a %s! La penitenza:",
+  bingoTitle: "Bingo della festa",
+  bingoHint: "Tocca una cosa quando la vedi succedere. Tre in fila fanno bingo!",
+  bingoLine: "🎉 Bingo! Continua: se le vedi tutte e nove fai tombola.",
+  bingoFull: "🏆 Tombola! Le hai viste tutte.",
+  bingoOver: "Il bingo è finito: guarda la classifica sulla TV.",
+  bingoSlow: "Una alla volta: aspetta qualche secondo.",
+  teamTitle: "Sfida a squadre",
+  teamPick: "Con chi stai? Scegli la tua squadra.",
+  teamMine: "Giochi per: %s. I punti che vinci valgono anche per la squadra.",
+  teamOver: "🏆 La sfida è finita. Vince: %s",
+  setupTeamsLabel: "Sfida a squadre: i nomi, uno per riga (da 2 a 4)",
+  setupTeamsSave: "Comincia la sfida",
+  setupTeamsPlaceholder: "Amici di Giulia\nAmici di Marco",
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1087,6 +1167,41 @@ const EN = {
   decorTurn: "Turn",
   decorRemove: "Remove",
   stickers: ["Top hat", "Party hat", "Crown", "Moustache", "Sunglasses", "Heart glasses", "Round glasses", "Bow tie", "Bunny ears"],
+  t_caption: "Winning caption",
+  t_truths: "Two truths and a lie",
+  t_potato: "Hot potato",
+  captionHint: "Look at the photo on the TV and write your funny line.",
+  captionMine: "Your line (you can still change it):",
+  captionVote: "Vote for the funniest. Yours isn’t here: no voting for yourself!",
+  captionWon: "🏆 You won! Your line stays under the photo.",
+  captionWinner: "🏆 The winner is %s:",
+  captionNone: "No votes: nobody wins this time.",
+  truthsYou: "Your turn! Write three things about yourself: two true, one made up. Then mark the lie.",
+  truthsLines: ["First sentence", "Second sentence", "Third sentence"],
+  truthsLie: "Lie",
+  truthsNeed: "Write three different sentences and mark the lie.",
+  truthsWait: "%s is writing three things about themselves…",
+  truthsPick: "Which one is %s’s lie?",
+  truthsMine: "Now the others are looking for your lie.",
+  truthsRight: "✅ You got it! The lie was:",
+  truthsEnd: "The lie was:",
+  potatoYou: "🥔 You’ve got the potato! Quick, pass it to…",
+  potatoOther: "🥔 %s has the potato. Keep an eye on your phone: you could be next!",
+  potatoBurstYou: "💥 It burst in your hands! Your forfeit:",
+  potatoBurst: "💥 It burst on %s! The forfeit:",
+  bingoTitle: "Party bingo",
+  bingoHint: "Tap something when you see it happen. Three in a row is bingo!",
+  bingoLine: "🎉 Bingo! Keep going: spot all nine for a full card.",
+  bingoFull: "🏆 Full card! You spotted them all.",
+  bingoOver: "The bingo is over: check the ranking on the TV.",
+  bingoSlow: "One at a time: wait a few seconds.",
+  teamTitle: "Team challenge",
+  teamPick: "Whose side are you on? Pick your team.",
+  teamMine: "You play for: %s. The points you win count for the team too.",
+  teamOver: "🏆 The challenge is over. Winner: %s",
+  setupTeamsLabel: "Team challenge: the names, one per line (2 to 4)",
+  setupTeamsSave: "Start the challenge",
+  setupTeamsPlaceholder: "Giulia’s friends\nMarco’s friends",
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1349,6 +1464,41 @@ const FR = {
   decorTurn: "Tourner",
   decorRemove: "Retirer",
   stickers: ["Haut-de-forme", "Chapeau de fête", "Couronne", "Moustache", "Lunettes de soleil", "Lunettes cœur", "Lunettes rondes", "Nœud papillon", "Oreilles de lapin"],
+  t_caption: "La meilleure légende",
+  t_truths: "Deux vérités et un mensonge",
+  t_potato: "La patate chaude",
+  captionHint: "Regardez la photo sur le téléviseur et écrivez votre phrase.",
+  captionMine: "Votre phrase (vous pouvez encore la changer) :",
+  captionVote: "Votez pour la plus drôle. La vôtre n’y est pas : on ne vote pas pour soi !",
+  captionWon: "🏆 Gagné ! Votre phrase reste sous la photo.",
+  captionWinner: "🏆 Victoire de %s :",
+  captionNone: "Aucun vote : personne ne gagne cette fois.",
+  truthsYou: "À vous ! Écrivez trois choses sur vous : deux vraies et une inventée. Puis cochez le mensonge.",
+  truthsLines: ["Première phrase", "Deuxième phrase", "Troisième phrase"],
+  truthsLie: "Mensonge",
+  truthsNeed: "Écrivez trois phrases différentes et cochez le mensonge.",
+  truthsWait: "%s écrit trois choses sur sa vie…",
+  truthsPick: "Quel est le mensonge de %s ?",
+  truthsMine: "Les autres cherchent maintenant votre mensonge.",
+  truthsRight: "✅ Bien vu ! Le mensonge était :",
+  truthsEnd: "Le mensonge était :",
+  potatoYou: "🥔 Vous avez la patate ! Passez-la vite à…",
+  potatoOther: "🥔 La patate est chez %s. Gardez l’œil sur le téléphone : elle peut arriver chez vous !",
+  potatoBurstYou: "💥 Elle a éclaté chez vous ! Votre gage :",
+  potatoBurst: "💥 Elle a éclaté chez %s ! Le gage :",
+  bingoTitle: "Bingo de la fête",
+  bingoHint: "Touchez une case quand vous la voyez arriver. Trois alignées, c’est bingo !",
+  bingoLine: "🎉 Bingo ! Continuez : les neuf, c’est le carton plein.",
+  bingoFull: "🏆 Carton plein ! Vous avez tout repéré.",
+  bingoOver: "Le bingo est terminé : regardez le classement sur le téléviseur.",
+  bingoSlow: "Une à la fois : attendez quelques secondes.",
+  teamTitle: "Défi par équipes",
+  teamPick: "Dans quel camp êtes-vous ? Choisissez votre équipe.",
+  teamMine: "Vous jouez pour : %s. Vos points comptent aussi pour l’équipe.",
+  teamOver: "🏆 Le défi est terminé. Victoire : %s",
+  setupTeamsLabel: "Défi par équipes : les noms, un par ligne (de 2 à 4)",
+  setupTeamsSave: "Lancer le défi",
+  setupTeamsPlaceholder: "Amis de Giulia\nAmis de Marco",
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -1611,6 +1761,41 @@ const ES = {
   decorTurn: "Girar",
   decorRemove: "Quitar",
   stickers: ["Sombrero de copa", "Gorro de fiesta", "Corona", "Bigote", "Gafas de sol", "Gafas de corazón", "Gafas redondas", "Pajarita", "Orejas de conejo"],
+  t_caption: "El mejor pie de foto",
+  t_truths: "Dos verdades y una mentira",
+  t_potato: "La patata caliente",
+  captionHint: "Mira la foto en la TV y escribe tu frase.",
+  captionMine: "Tu frase (todavía puedes cambiarla):",
+  captionVote: "Vota la más divertida. La tuya no está: ¡no vale votarse!",
+  captionWon: "🏆 ¡Has ganado! Tu frase se queda bajo la foto.",
+  captionWinner: "🏆 Gana %s:",
+  captionNone: "Sin votos: esta vez no gana nadie.",
+  truthsYou: "¡Te toca! Escribe tres cosas sobre ti: dos verdaderas y una inventada. Luego marca la mentira.",
+  truthsLines: ["Primera frase", "Segunda frase", "Tercera frase"],
+  truthsLie: "Mentira",
+  truthsNeed: "Escribe tres frases distintas y marca la mentira.",
+  truthsWait: "%s está escribiendo tres cosas sobre sí…",
+  truthsPick: "¿Cuál es la mentira de %s?",
+  truthsMine: "Ahora los demás buscan tu mentira.",
+  truthsRight: "✅ ¡La has descubierto! La mentira era:",
+  truthsEnd: "La mentira era:",
+  potatoYou: "🥔 ¡Tienes la patata! Pásasela rápido a…",
+  potatoOther: "🥔 La patata la tiene %s. Atención al móvil: ¡puede llegarte a ti!",
+  potatoBurstYou: "💥 ¡Te ha explotado a ti! Tu prenda:",
+  potatoBurst: "💥 ¡Le ha explotado a %s! La prenda:",
+  bingoTitle: "Bingo de la fiesta",
+  bingoHint: "Toca una casilla cuando la veas pasar. ¡Tres en línea es bingo!",
+  bingoLine: "🎉 ¡Bingo! Sigue: con las nueve haces cartón lleno.",
+  bingoFull: "🏆 ¡Cartón lleno! Las has visto todas.",
+  bingoOver: "El bingo ha terminado: mira la clasificación en la TV.",
+  bingoSlow: "De una en una: espera unos segundos.",
+  teamTitle: "Reto por equipos",
+  teamPick: "¿De qué lado estás? Elige tu equipo.",
+  teamMine: "Juegas con: %s. Tus puntos cuentan también para el equipo.",
+  teamOver: "🏆 El reto ha terminado. Gana: %s",
+  setupTeamsLabel: "Reto por equipos: los nombres, uno por línea (de 2 a 4)",
+  setupTeamsSave: "Empezar el reto",
+  setupTeamsPlaceholder: "Amigos de Giulia\nAmigos de Marco",
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -1873,6 +2058,41 @@ const DE = {
   decorTurn: "Drehen",
   decorRemove: "Entfernen",
   stickers: ["Zylinder", "Partyhut", "Krone", "Schnurrbart", "Sonnenbrille", "Herzbrille", "Runde Brille", "Fliege", "Hasenohren"],
+  t_caption: "Beste Bildunterschrift",
+  t_truths: "Zwei Wahrheiten, eine Lüge",
+  t_potato: "Heiße Kartoffel",
+  captionHint: "Schau dir das Foto auf dem Fernseher an und schreib deinen Satz.",
+  captionMine: "Dein Satz (du kannst ihn noch ändern):",
+  captionVote: "Stimm für den witzigsten Satz. Deiner fehlt: Für sich selbst stimmen gilt nicht!",
+  captionWon: "🏆 Gewonnen! Dein Satz bleibt unter dem Foto.",
+  captionWinner: "🏆 Gewonnen hat %s:",
+  captionNone: "Keine Stimmen: Diesmal gewinnt niemand.",
+  truthsYou: "Du bist dran! Schreib drei Dinge über dich: zwei wahre und eine erfundene. Markiere dann die Lüge.",
+  truthsLines: ["Erster Satz", "Zweiter Satz", "Dritter Satz"],
+  truthsLie: "Lüge",
+  truthsNeed: "Schreib drei verschiedene Sätze und markiere die Lüge.",
+  truthsWait: "%s schreibt gerade drei Dinge über sich …",
+  truthsPick: "Was ist die Lüge von %s?",
+  truthsMine: "Jetzt suchen die anderen deine Lüge.",
+  truthsRight: "✅ Erwischt! Die Lüge war:",
+  truthsEnd: "Die Lüge war:",
+  potatoYou: "🥔 Du hast die Kartoffel! Gib sie schnell weiter an …",
+  potatoOther: "🥔 Die Kartoffel ist bei %s. Behalt dein Handy im Auge: Du könntest der Nächste sein!",
+  potatoBurstYou: "💥 Sie ist bei dir geplatzt! Deine Strafe:",
+  potatoBurst: "💥 Geplatzt bei %s! Die Strafe:",
+  bingoTitle: "Party-Bingo",
+  bingoHint: "Tippe ein Feld an, wenn du es siehst. Drei in einer Reihe sind Bingo!",
+  bingoLine: "🎉 Bingo! Mach weiter: Alle neun ergeben die volle Karte.",
+  bingoFull: "🏆 Volle Karte! Du hast alles entdeckt.",
+  bingoOver: "Das Bingo ist vorbei: Den Endstand siehst du auf dem Fernseher.",
+  bingoSlow: "Eins nach dem anderen: Warte ein paar Sekunden.",
+  teamTitle: "Team-Duell",
+  teamPick: "Zu wem gehörst du? Wähle dein Team.",
+  teamMine: "Du spielst für: %s. Deine Punkte zählen auch fürs Team.",
+  teamOver: "🏆 Das Duell ist vorbei. Gewonnen: %s",
+  setupTeamsLabel: "Team-Duell: die Namen, einer pro Zeile (2 bis 4)",
+  setupTeamsSave: "Duell starten",
+  setupTeamsPlaceholder: "Freunde von Giulia\nFreunde von Marco",
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2140,6 +2360,41 @@ const PT = {
   decorTurn: "Girar",
   decorRemove: "Remover",
   stickers: ["Cartola", "Chapéu de festa", "Coroa", "Bigode", "Óculos de sol", "Óculos de coração", "Óculos redondos", "Gravata-borboleta", "Orelhas de coelho"],
+  t_caption: "A melhor legenda",
+  t_truths: "Duas verdades e uma mentira",
+  t_potato: "Batata quente",
+  captionHint: "Olhe a foto na TV e escreva a sua frase.",
+  captionMine: "A sua frase (ainda pode mudar):",
+  captionVote: "Vote na mais engraçada. A sua não aparece: não vale votar em si!",
+  captionWon: "🏆 Você ganhou! A sua frase fica embaixo da foto.",
+  captionWinner: "🏆 Vitória de %s:",
+  captionNone: "Nenhum voto: desta vez ninguém ganha.",
+  truthsYou: "É a sua vez! Escreva três coisas sobre você: duas verdadeiras e uma inventada. Depois marque a mentira.",
+  truthsLines: ["Primeira frase", "Segunda frase", "Terceira frase"],
+  truthsLie: "Mentira",
+  truthsNeed: "Escreva três frases diferentes e marque a mentira.",
+  truthsWait: "%s está escrevendo três coisas sobre si…",
+  truthsPick: "Qual é a mentira de %s?",
+  truthsMine: "Agora os outros procuram a sua mentira.",
+  truthsRight: "✅ Você descobriu! A mentira era:",
+  truthsEnd: "A mentira era:",
+  potatoYou: "🥔 A batata está com você! Passe logo para…",
+  potatoOther: "🥔 A batata está com %s. Fique de olho no celular: pode chegar a você!",
+  potatoBurstYou: "💥 Estourou na sua mão! A prenda:",
+  potatoBurst: "💥 Estourou com %s! A prenda:",
+  bingoTitle: "Bingo da festa",
+  bingoHint: "Toque em algo quando vir acontecer. Três em linha é bingo!",
+  bingoLine: "🎉 Bingo! Continue: com as nove você completa a cartela.",
+  bingoFull: "🏆 Cartela cheia! Você viu todas.",
+  bingoOver: "O bingo acabou: veja a classificação na TV.",
+  bingoSlow: "Uma de cada vez: espere alguns segundos.",
+  teamTitle: "Desafio de equipes",
+  teamPick: "De que lado você está? Escolha a sua equipe.",
+  teamMine: "Você joga por: %s. Os seus pontos valem também para a equipe.",
+  teamOver: "🏆 O desafio acabou. Vitória: %s",
+  setupTeamsLabel: "Desafio de equipes: os nomes, um por linha (de 2 a 4)",
+  setupTeamsSave: "Começar o desafio",
+  setupTeamsPlaceholder: "Amigos da Giulia\nAmigos do Marco",
 };
 const RO = {
   announceKicker: "Anunț",
@@ -2402,6 +2657,41 @@ const RO = {
   decorTurn: "Rotește",
   decorRemove: "Elimină",
   stickers: ["Joben", "Coif de petrecere", "Coroană", "Mustață", "Ochelari de soare", "Ochelari cu inimi", "Ochelari rotunzi", "Papion", "Urechi de iepuraș"],
+  t_caption: "Cea mai bună descriere",
+  t_truths: "Două adevăruri și o minciună",
+  t_potato: "Cartoful fierbinte",
+  captionHint: "Uită-te la fotografia de pe TV și scrie replica ta.",
+  captionMine: "Replica ta (o mai poți schimba):",
+  captionVote: "Votează cea mai amuzantă. A ta nu apare: nu te poți vota singur!",
+  captionWon: "🏆 Ai câștigat! Replica ta rămâne sub fotografie.",
+  captionWinner: "🏆 Câștigă %s:",
+  captionNone: "Niciun vot: de data asta nu câștigă nimeni.",
+  truthsYou: "E rândul tău! Scrie trei lucruri despre tine: două adevărate și unul inventat. Apoi bifează minciuna.",
+  truthsLines: ["Prima propoziție", "A doua propoziție", "A treia propoziție"],
+  truthsLie: "Minciună",
+  truthsNeed: "Scrie trei propoziții diferite și bifează minciuna.",
+  truthsWait: "%s scrie trei lucruri despre sine…",
+  truthsPick: "Care este minciuna? (%s)",
+  truthsMine: "Acum ceilalți îți caută minciuna.",
+  truthsRight: "✅ Ai ghicit! Minciuna era:",
+  truthsEnd: "Minciuna era:",
+  potatoYou: "🥔 Cartoful e la tine! Dă-l repede lui…",
+  potatoOther: "🥔 Cartoful e la %s. Ochii pe telefon: poate ajunge la tine!",
+  potatoBurstYou: "💥 A explodat la tine! Pedeapsa:",
+  potatoBurst: "💥 A explodat la %s! Pedeapsa:",
+  bingoTitle: "Bingo la petrecere",
+  bingoHint: "Atinge o căsuță când vezi că se întâmplă. Trei în linie înseamnă bingo!",
+  bingoLine: "🎉 Bingo! Continuă: cu toate nouă umpli cartonașul.",
+  bingoFull: "🏆 Cartonaș plin! Le-ai văzut pe toate.",
+  bingoOver: "Bingo-ul s-a încheiat: vezi clasamentul pe TV.",
+  bingoSlow: "Pe rând: așteaptă câteva secunde.",
+  teamTitle: "Întrecere pe echipe",
+  teamPick: "De partea cui ești? Alege-ți echipa.",
+  teamMine: "Joci pentru: %s. Punctele tale contează și pentru echipă.",
+  teamOver: "🏆 Întrecerea s-a încheiat. Câștigă: %s",
+  setupTeamsLabel: "Întrecere pe echipe: numele, câte unul pe rând (2–4)",
+  setupTeamsSave: "Începe întrecerea",
+  setupTeamsPlaceholder: "Prietenii Giuliei\nPrietenii lui Marco",
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -2664,6 +2954,41 @@ const PL = {
   decorTurn: "Obróć",
   decorRemove: "Usuń",
   stickers: ["Cylinder", "Czapeczka imprezowa", "Korona", "Wąsy", "Okulary przeciwsłoneczne", "Okulary w serca", "Okrągłe okulary", "Muszka", "Uszy królika"],
+  t_caption: "Najlepszy podpis",
+  t_truths: "Dwie prawdy i jedno kłamstwo",
+  t_potato: "Gorący ziemniak",
+  captionHint: "Popatrz na zdjęcie na telewizorze i napisz swój tekst.",
+  captionMine: "Twój tekst (możesz go jeszcze zmienić):",
+  captionVote: "Zagłosuj na najzabawniejszy. Twojego tu nie ma: na siebie się nie głosuje!",
+  captionWon: "🏆 Wygrana! Twój tekst zostaje pod zdjęciem.",
+  captionWinner: "🏆 Wygrywa %s:",
+  captionNone: "Brak głosów: tym razem nikt nie wygrywa.",
+  truthsYou: "Twoja kolej! Napisz trzy rzeczy o sobie: dwie prawdziwe i jedną zmyśloną. Potem zaznacz kłamstwo.",
+  truthsLines: ["Pierwsze zdanie", "Drugie zdanie", "Trzecie zdanie"],
+  truthsLie: "Kłamstwo",
+  truthsNeed: "Napisz trzy różne zdania i zaznacz kłamstwo.",
+  truthsWait: "%s pisze trzy rzeczy o sobie…",
+  truthsPick: "Które zdanie to kłamstwo? (%s)",
+  truthsMine: "Teraz inni szukają twojego kłamstwa.",
+  truthsRight: "✅ Zgadza się! Kłamstwo to:",
+  truthsEnd: "Kłamstwo to:",
+  potatoYou: "🥔 Masz ziemniaka! Szybko podaj go dalej:",
+  potatoOther: "🥔 Ziemniaka ma %s. Patrz na telefon: możesz być następny!",
+  potatoBurstYou: "💥 Wybuchł u ciebie! Twoje zadanie:",
+  potatoBurst: "💥 Wybuchł: %s! Zadanie:",
+  bingoTitle: "Imprezowe bingo",
+  bingoHint: "Dotknij pola, gdy to zobaczysz. Trzy w rzędzie to bingo!",
+  bingoLine: "🎉 Bingo! Graj dalej: wszystkie dziewięć to pełna karta.",
+  bingoFull: "🏆 Pełna karta! Udało się zobaczyć wszystko.",
+  bingoOver: "Bingo się skończyło: ranking jest na telewizorze.",
+  bingoSlow: "Po kolei: poczekaj kilka sekund.",
+  teamTitle: "Pojedynek drużyn",
+  teamPick: "Po czyjej jesteś stronie? Wybierz drużynę.",
+  teamMine: "Grasz dla: %s. Twoje punkty liczą się też dla drużyny.",
+  teamOver: "🏆 Koniec pojedynku. Wygrywa: %s",
+  setupTeamsLabel: "Pojedynek drużyn: nazwy, po jednej w wierszu (2–4)",
+  setupTeamsSave: "Rozpocznij pojedynek",
+  setupTeamsPlaceholder: "Przyjaciele Giulii\nPrzyjaciele Marca",
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -2926,6 +3251,41 @@ const UK = {
   decorTurn: "Повернути",
   decorRemove: "Прибрати",
   stickers: ["Циліндр", "Святковий ковпак", "Корона", "Вуса", "Сонцезахисні окуляри", "Окуляри-сердечка", "Круглі окуляри", "Метелик", "Вушка кролика"],
+  t_caption: "Найкращий підпис",
+  t_truths: "Дві правди й одна брехня",
+  t_potato: "Гаряча картопля",
+  captionHint: "Подивіться на фото на телевізорі й напишіть свій жарт.",
+  captionMine: "Ваш жарт (його ще можна змінити):",
+  captionVote: "Голосуйте за найсмішніший. Вашого тут немає: за себе не голосують!",
+  captionWon: "🏆 Перемога! Ваш жарт залишиться під фото.",
+  captionWinner: "🏆 Перемагає %s:",
+  captionNone: "Немає голосів: цього разу ніхто не переміг.",
+  truthsYou: "Ваша черга! Напишіть про себе три речі: дві правдиві й одну вигадану. Потім позначте брехню.",
+  truthsLines: ["Перше речення", "Друге речення", "Третє речення"],
+  truthsLie: "Брехня",
+  truthsNeed: "Напишіть три різні речення й позначте брехню.",
+  truthsWait: "%s пише про себе три речі…",
+  truthsPick: "Що з цього брехня? (%s)",
+  truthsMine: "Тепер інші шукають вашу брехню.",
+  truthsRight: "✅ Ви вгадали! Брехня була така:",
+  truthsEnd: "Брехня була така:",
+  potatoYou: "🥔 Картопля у вас! Швидко передайте її:",
+  potatoOther: "🥔 Картопля у %s. Стежте за телефоном: вона може потрапити до вас!",
+  potatoBurstYou: "💥 Луснула у ваших руках! Ваше завдання:",
+  potatoBurst: "💥 Луснула у %s! Завдання:",
+  bingoTitle: "Бінго на святі",
+  bingoHint: "Торкніться клітинки, коли це побачите. Три в ряд — бінго!",
+  bingoLine: "🎉 Бінго! Продовжуйте: усі дев’ять — повна картка.",
+  bingoFull: "🏆 Повна картка! Ви побачили все.",
+  bingoOver: "Бінго завершено: рейтинг на телевізорі.",
+  bingoSlow: "По одній: зачекайте кілька секунд.",
+  teamTitle: "Командне змагання",
+  teamPick: "На чиєму ви боці? Оберіть команду.",
+  teamMine: "Ви граєте за: %s. Ваші бали йдуть і команді.",
+  teamOver: "🏆 Змагання завершено. Перемога: %s",
+  setupTeamsLabel: "Командне змагання: назви, по одній у рядку (від 2 до 4)",
+  setupTeamsSave: "Почати змагання",
+  setupTeamsPlaceholder: "Друзі Джулії\nДрузі Марко",
 };
 const ZH = {
   announceKicker: "通知",
@@ -3188,6 +3548,41 @@ const ZH = {
   decorTurn: "旋转",
   decorRemove: "移除",
   stickers: ["高礼帽", "派对帽", "皇冠", "小胡子", "太阳镜", "爱心眼镜", "圆框眼镜", "领结", "兔耳朵"],
+  t_caption: "最佳配文",
+  t_truths: "两真一假",
+  t_potato: "烫手山芋",
+  captionHint: "看看电视上的照片，写一句有趣的话。",
+  captionMine: "你写的话（还可以修改）：",
+  captionVote: "投给最有趣的一句。你自己的不在这里：不能投自己！",
+  captionWon: "🏆 你赢了！你的话会留在照片下面。",
+  captionWinner: "🏆 获胜者是 %s：",
+  captionNone: "没有人投票：这次没有获胜者。",
+  truthsYou: "轮到你了！写三件关于自己的事：两件真的，一件编的。然后标出假的那件。",
+  truthsLines: ["第一句", "第二句", "第三句"],
+  truthsLie: "假的",
+  truthsNeed: "请写三句不同的话，并标出假的那句。",
+  truthsWait: "%s 正在写三件关于自己的事……",
+  truthsPick: "%s 的哪一句是假的？",
+  truthsMine: "现在大家在找你的那句假话。",
+  truthsRight: "✅ 猜对了！假话是：",
+  truthsEnd: "假话是：",
+  potatoYou: "🥔 山芋在你手里！快传给……",
+  potatoOther: "🥔 山芋在 %s 手里。盯紧手机：下一个可能是你！",
+  potatoBurstYou: "💥 在你手里爆了！你的惩罚：",
+  potatoBurst: "💥 在 %s 手里爆了！惩罚：",
+  bingoTitle: "派对宾果",
+  bingoHint: "看到事情发生时就点一下。三个连成一线就是宾果！",
+  bingoLine: "🎉 宾果！继续：九个都看到就是满卡。",
+  bingoFull: "🏆 满卡！你全都看到了。",
+  bingoOver: "宾果结束了：去电视上看排名。",
+  bingoSlow: "一次一个：请等几秒钟。",
+  teamTitle: "分队挑战",
+  teamPick: "你站在哪一边？选择你的队伍。",
+  teamMine: "你的队伍：%s。你赢的分也算给队伍。",
+  teamOver: "🏆 挑战结束。获胜队伍：%s",
+  setupTeamsLabel: "分队挑战：队名，每行一个（2 到 4 个）",
+  setupTeamsSave: "开始挑战",
+  setupTeamsPlaceholder: "Giulia 的朋友\nMarco 的朋友",
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -3410,6 +3805,8 @@ COLORS.forEach((color, index) => {
 });
 
 function showPlay(state) {
+  showTeams(state && state.teams);
+  showBingo(state && state.bingo);
   if (!state) { $("play").hidden = true; showLights(null, 0); return; }
   play.offset = (state.now || Date.now()) - Date.now();
   $("playCoins").hidden = !(state.coins > 0);
@@ -3424,8 +3821,10 @@ function showPlay(state) {
     play.target = null;
     play.strokes = [];
     play.dirty = false;
+    play.hot = false;
     $("playTextInput").value = "";
     $("playStatus").textContent = "";
+    document.querySelectorAll("#playTruths input").forEach((input) => { if (input.type === "radio") input.checked = false; else input.value = ""; });
     drawStrokes($("drawCanvas"), []);
   }
   play.game = game;
@@ -3486,7 +3885,38 @@ function renderPlay() {
       if (game.revealed) { info = T.capsuleOpen; list = game.entries || []; }
       else info = T.capsuleHint;
       break;
+    case "caption":
+      if (game.revealed) {
+        info = game.won ? T.captionWon : game.winner ? T.captionWinner.replace("%s", () => game.winner) : T.captionNone;
+        secret = game.answer || "";
+      } else if (game.voting) { info = T.captionVote; choices = game.options || []; }
+      else { info = game.previous ? T.captionMine : T.captionHint; secret = game.previous || ""; }
+      break;
+    case "truths":
+      if (game.revealed) {
+        info = game.right ? T.truthsRight : T.truthsEnd;
+        secret = game.answer || "";
+      } else if (input === "truths") info = T.truthsYou;
+      else if (!game.options) info = T.truthsWait.replace("%s", () => game.special || "");
+      else if (game.you) info = T.truthsMine;
+      else { info = T.truthsPick.replace("%s", () => game.special || ""); choices = game.options; }
+      break;
+    case "potato":
+      if (game.revealed) {
+        info = game.you ? T.potatoBurstYou : T.potatoBurst.replace("%s", () => game.special || "");
+        secret = game.secret || "";
+      } else if (game.you) { info = T.potatoYou; choices = game.choices || []; }
+      else info = T.potatoOther.replace("%s", () => game.special || "");
+      break;
   }
+  const hot = kind === "potato" && !game.revealed && !!game.you;
+  $("play").classList.toggle("hot", hot);
+  if (hot && !play.hot) {
+    // Arriva all'improvviso: il telefono vibra e la scheda viene in vista, ovunque si sia nella pagina.
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+    $("play").scrollIntoView({ block: "center" });
+  }
+  play.hot = hot;
   if (kind !== "moment") stopMomentTimer();
   setText("playInfo", info);
   $("playSecret").hidden = !secret;
@@ -3502,34 +3932,130 @@ function renderPlay() {
   renderChoices(kind, choices, game);
   $("playDraw").hidden = input !== "draw";
   $("playText").hidden = input !== "text";
+  $("playTextInput").maxLength = kind === "caption" ? 80 : 200;
+  $("playTruths").hidden = input !== "truths";
   $("playTextInput").placeholder = kind === "draw_guess" ? T.drawGuess.replace("%s", () => game.special || "").replace(/[:：]\s*$/, "") : "";
   // Chi disegna in "Disegna e indovina" manda il disegno da solo, mentre lo fa.
   $("drawSend").hidden = kind === "draw_guess";
 }
 
+/** Pulsanti tra cui scegliere: nomi, oppure voci con il loro identificativo ({ id, text }). */
 function renderChoices(kind, choices, game) {
   const box = $("playChoices");
-  const names = choices.join("\n");
-  if (box.dataset.names === names + kind && box.childElementCount === choices.length) {
-    box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b.textContent === (kind === "mole" ? game.voted : play.target)));
-    return;
-  }
-  box.dataset.names = names + kind;
+  const options = choices.map((choice) => typeof choice === "string" ? { id: choice, text: choice } : choice);
+  const chosen = kind === "compliments" ? play.target : game.voted;
+  const mark = () => box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b.dataset.id === chosen));
+  const names = JSON.stringify(options) + kind + play.round;
+  if (box.dataset.names === names && box.childElementCount === options.length) { mark(); return; }
+  box.dataset.names = names;
   box.textContent = "";
-  choices.forEach((name) => {
+  options.forEach(({ id, text }) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = name;
-    button.classList.toggle("mine", name === (kind === "mole" ? game.voted : play.target));
+    button.textContent = text;
+    button.dataset.id = id;
     button.addEventListener("click", () => {
-      if (kind === "mole") {
-        sendPlay({ command: "vote", target: name });
-      } else {
-        play.target = name;
+      if (kind === "compliments") {
+        play.target = id;
         box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b === button));
-      }
+      } else sendPlay({ command: kind === "potato" ? "pass" : "vote", target: id });
     });
     box.appendChild(button);
+  });
+  mark();
+}
+
+// Durante la patata bollente si chiede alla TV più spesso: chi la riceve deve accorgersene subito.
+setInterval(() => {
+  if (play.game && play.game.kind === "potato" && !play.game.revealed && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
+}, 700);
+
+$("playTruthsSend").textContent = T.playSend;
+document.querySelectorAll("#playTruths .truth").forEach((row, index) => {
+  const line = row.querySelector("input[type=text]");
+  line.placeholder = T.truthsLines[index];
+  line.setAttribute("aria-label", T.truthsLines[index]);
+  row.querySelector("span").textContent = T.truthsLie;
+  row.querySelector("input[type=radio]").setAttribute("aria-label", T.truthsLie + ": " + T.truthsLines[index]);
+});
+$("playTruthsSend").addEventListener("click", () => {
+  const rows = Array.from(document.querySelectorAll("#playTruths .truth"));
+  const lines = rows.map((row) => row.querySelector("input[type=text]").value.trim());
+  const lie = rows.findIndex((row) => row.querySelector("input[type=radio]").checked);
+  if (lines.some((line) => !line) || new Set(lines).size < 3 || lie < 0) { $("playStatus").textContent = T.truthsNeed; return; }
+  sendPlay({ command: "truths", s1: lines[0], s2: lines[1], s3: lines[2], lie: lie + 1 });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Sfida a squadre e bingo: restano per tutta la sera, qualunque gioco ci sia sulla TV.
+// ---------------------------------------------------------------------------------------------
+const TEAM_COLORS = ["#ff5a5f", "#3da9fc", "#4cd787", "#ffc145"];
+$("teamTitle").textContent = T.teamTitle;
+$("bingoTitle").textContent = T.bingoTitle;
+
+/** Manda un comando dei giochi che non dipende dal turno in corso; restituisce lo stato HTTP e la risposta. */
+async function playCommand(fields) {
+  try {
+    const response = await sendAction(Object.assign({ type: "play" }, fields));
+    let body = null;
+    try { body = await response.json(); } catch (e) {}
+    return { status: response.status, body };
+  } catch (e) { return { status: 0, body: null }; }
+}
+
+function showTeams(teams) {
+  const names = teams && Array.isArray(teams.names) ? teams.names : [];
+  $("team").hidden = !names.length;
+  if (!names.length) return;
+  const points = teams.points || [];
+  const best = Math.max(0, ...points);
+  if (teams.finished) setText("teamInfo", best ? T.teamOver.replace("%s", () => names.filter((_, i) => points[i] === best).join(" · ")) : "");
+  else setText("teamInfo", names[teams.mine] !== undefined ? T.teamMine.replace("%s", () => names[teams.mine]) : T.teamPick);
+  syncList($("teamList"), names.map((name, index) => ({ key: index + ":" + name, name, index })), ({ name, index }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.setProperty("--team", TEAM_COLORS[index % TEAM_COLORS.length]);
+    const label = document.createElement("span");
+    label.textContent = name;
+    button.append(label, document.createElement("b"));
+    button.addEventListener("click", async () => {
+      const answer = await playCommand({ command: "team", target: index });
+      if (answer.status !== 200) $("teamInfo").textContent = T.playFailed;
+      pollGame();
+    });
+    return button;
+  });
+  Array.from($("teamList").children).forEach((button, index) => {
+    const value = String(points[index] || 0);
+    if (button.lastChild.textContent !== value) button.lastChild.textContent = value;
+    button.classList.toggle("mine", index === teams.mine);
+    button.setAttribute("aria-pressed", String(index === teams.mine));
+    button.disabled = !!teams.finished;
+  });
+}
+
+let bingoNote = "";
+function showBingo(card) {
+  const cells = card && Array.isArray(card.cells) ? card.cells : [];
+  $("bingo").hidden = !cells.length;
+  if (!cells.length) { bingoNote = ""; return; }
+  setText("bingoInfo", card.finished ? T.bingoOver : bingoNote || (card.full ? T.bingoFull : card.line ? T.bingoLine : T.bingoHint));
+  syncList($("bingoCells"), cells.map((text, index) => ({ key: index + ":" + text, text, index })), ({ text, index }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", async () => {
+      const answer = await playCommand({ command: "bingo", target: index });
+      bingoNote = answer.status === 429 ? T.bingoSlow : answer.status === 200 || answer.status === 409 ? "" : T.playFailed;
+      if (answer.body && answer.body.status === "correct") celebrate();
+      if (bingoNote) $("bingoInfo").textContent = bingoNote;
+      pollGame();
+    });
+    return button;
+  });
+  Array.from($("bingoCells").children).forEach((button, index) => {
+    button.setAttribute("aria-pressed", String(!!(card.marks || [])[index]));
+    button.disabled = !!card.finished;
   });
 }
 
@@ -4755,7 +5281,7 @@ function drawEditor() {
   const layout = frameLayout(editor.photo.width, editor.photo.height, editor.frame);
   if (editorCanvas.width !== layout.width || editorCanvas.height !== layout.height) { editorCanvas.width = layout.width; editorCanvas.height = layout.height; }
   // Altezza libera sullo schermo: la foto si vede intera senza spingere fuori gli adesivi.
-  editorCanvas.style.maxHeight = Math.max(210, Math.round(window.innerHeight * 0.46)) + "px";
+  editorCanvas.style.maxHeight = Math.max(200, Math.round(window.innerHeight * 0.42)) + "px";
   const context = editorCanvas.getContext("2d");
   drawDecorated(context, editor.photo, layout, editor);
   const item = editor.selected;
@@ -5644,7 +6170,7 @@ function showSchedule(schedule) {
 
 // Regia: prepara la festa.
 const ACCENTS = ["#ff7a57", "#ff4f9a", "#8b6cff", "#3da9fc", "#4cd787", "#ffc145", "#e5484d", "#c8a26b"];
-for (const id of ["setupTitle", "setupNameLabel", "setupColorLabel", "setupLogoLabel", "setupLogoPick", "setupSponsorLabel", "setupSponsorPick", "setupScheduleLabel", "setupGuestsLabel", "setupChapterLabel", "setupQuizLabel", "setupKidsLabel", "setupKidPick"]) $(id).textContent = T[id];
+for (const id of ["setupTitle", "setupNameLabel", "setupColorLabel", "setupLogoLabel", "setupLogoPick", "setupSponsorLabel", "setupSponsorPick", "setupScheduleLabel", "setupGuestsLabel", "setupChapterLabel", "setupTeamsLabel", "setupQuizLabel", "setupKidsLabel", "setupKidPick"]) $(id).textContent = T[id];
 $("setupChapterSave").textContent = T.setupChapterSave;
 $("setupQuizSave").textContent = T.setupSave;
 $("setupQuiz").placeholder = T.setupQuizPlaceholder;
@@ -5653,6 +6179,8 @@ $("setupKidName").placeholder = T.setupKidName;
 $("setupNameSave").textContent = T.setupSave;
 $("setupScheduleSave").textContent = T.setupSave;
 $("setupGuestsSave").textContent = T.setupSave;
+$("setupTeamsSave").textContent = T.setupTeamsSave;
+$("setupTeams").placeholder = T.setupTeamsPlaceholder;
 $("setupSchedule").placeholder = T.setupSchedulePlaceholder;
 $("setupGuests").placeholder = T.setupGuestsPlaceholder;
 ACCENTS.forEach((color, index) => {
@@ -5715,6 +6243,11 @@ $("setupNameSave").addEventListener("click", () => hostCommand({ command: "brand
 $("setupScheduleSave").addEventListener("click", () => hostCommand({ command: "schedule", text: $("setupSchedule").value }).then(setupDone));
 $("setupGuestsSave").addEventListener("click", () => hostCommand({ command: "guest_list", text: $("setupGuests").value }).then(setupDone));
 $("setupQuizSave").addEventListener("click", () => hostCommand({ command: "quiz", text: $("setupQuiz").value }).then(setupDone));
+$("setupTeamsSave").addEventListener("click", () => {
+  const text = $("setupTeams").value.trim();
+  if (text.split("\n").filter((line) => line.trim()).length < 2) { $("setupTeams").focus(); return; }
+  hostCommand({ command: "teams", text }).then(setupDone);
+});
 $("setupChapterSave").addEventListener("click", () => {
   const title = $("setupChapter").value.trim();
   if (!title) { $("setupChapter").focus(); return; }

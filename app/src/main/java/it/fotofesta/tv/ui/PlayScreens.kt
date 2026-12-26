@@ -1,5 +1,11 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,14 +39,18 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.GridOn
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
@@ -46,6 +58,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.WineBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,13 +81,17 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
+import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyPlay
+import it.fotofesta.tv.guests.PartyTeams
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PhotoItem
 import it.fotofesta.tv.model.PlayUiState
@@ -103,6 +120,9 @@ private fun kindTitle(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.RECREATE -> R.string.play_title_recreate
     PartyPlay.Kind.MOLE -> R.string.play_title_mole
     PartyPlay.Kind.CAPSULE -> R.string.play_title_capsule
+    PartyPlay.Kind.CAPTION -> R.string.play_title_caption
+    PartyPlay.Kind.TRUTHS -> R.string.play_title_truths
+    PartyPlay.Kind.POTATO -> R.string.play_title_potato
 }
 
 private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
@@ -117,6 +137,9 @@ private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.RECREATE -> R.string.play_body_recreate
     PartyPlay.Kind.MOLE -> R.string.play_body_mole
     PartyPlay.Kind.CAPSULE -> R.string.play_body_capsule
+    PartyPlay.Kind.CAPTION -> R.string.play_body_caption
+    PartyPlay.Kind.TRUTHS -> R.string.play_body_truths
+    PartyPlay.Kind.POTATO -> R.string.play_body_potato
 }
 
 private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
@@ -131,6 +154,9 @@ private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
     PartyPlay.Kind.RECREATE -> Icons.Rounded.Replay
     PartyPlay.Kind.MOLE -> Icons.Rounded.Search
     PartyPlay.Kind.CAPSULE -> Icons.Rounded.HourglassTop
+    PartyPlay.Kind.CAPTION -> Icons.Rounded.ChatBubble
+    PartyPlay.Kind.TRUTHS -> Icons.Rounded.Psychology
+    PartyPlay.Kind.POTATO -> Icons.Rounded.Whatshot
 }
 
 private class PlayTile(val title: Int, val body: Int, val icon: ImageVector, val onClick: () -> Unit)
@@ -150,6 +176,8 @@ fun PartyGamesScreen(
     onCoins: () -> Unit,
     onTreasure: () -> Unit,
     onLights: (PartyPlay.Lights?) -> Unit,
+    onBingo: () -> Unit,
+    onTeams: () -> Unit,
     onBack: () -> Unit,
     showAll: Boolean = true,
     onShowAll: () -> Unit = {},
@@ -161,6 +189,8 @@ fun PartyGamesScreen(
         PlayTile(R.string.play_title_treasure, R.string.play_body_treasure, Icons.Rounded.QrCode2, onTreasure),
     )
     val others = kinds(PartyPlay.Kind.entries - MAIN_KINDS.toSet()) + listOf(
+        PlayTile(R.string.play_title_bingo, R.string.play_body_bingo, Icons.Rounded.GridOn, onBingo),
+        PlayTile(R.string.play_title_teams, R.string.play_body_teams, Icons.Rounded.Groups, onTeams),
         PlayTile(R.string.play_title_bets, R.string.play_body_bets, Icons.Rounded.Payments, onBets),
         PlayTile(R.string.play_title_coins, R.string.play_body_coins, Icons.Rounded.Savings, onCoins),
     )
@@ -242,8 +272,18 @@ fun PlayScreen(
     onVote: () -> Unit,
     onAgain: () -> Unit,
     onBack: () -> Unit,
+    onTick: () -> Unit = {},
 ) {
     val game = play.game
+    if (game?.kind == PartyPlay.Kind.POTATO && game.open) {
+        // È la TV a far scoppiare la patata, anche se nessun telefono risponde.
+        LaunchedEffect(game.round) {
+            while (true) {
+                onTick()
+                delay(250)
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
@@ -263,16 +303,21 @@ fun PlayScreen(
             PlaySidePanel(play, url, Modifier.width(320.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val endsWithReveal = game.kind !in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.DRAWING_WALL)
-            if (game.kind == PartyPlay.Kind.MOLE && !game.voting && !game.revealed) {
-                TvButton(stringResource(R.string.play_vote), onVote, modifier = Modifier.initialFocus(game.round), icon = Icons.Rounded.Check, selected = true)
-            } else if (endsWithReveal && !game.revealed) {
-                TvButton(stringResource(R.string.play_reveal), onReveal, modifier = Modifier.initialFocus(game.round), icon = Icons.Rounded.Check, selected = true)
+            // Il pulsante che porta avanti il gioco; senza battute o senza le tre frasi non c'è niente da votare.
+            val waiting = game.kind == PartyPlay.Kind.CAPTION && game.entries.isEmpty() || game.kind == PartyPlay.Kind.TRUTHS && game.statements.isEmpty()
+            val step = when {
+                game.revealed || waiting -> null
+                (game.kind == PartyPlay.Kind.MOLE || game.kind == PartyPlay.Kind.CAPTION) && !game.voting -> R.string.play_vote to onVote
+                game.kind in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.POTATO) -> null
+                else -> R.string.play_reveal to onReveal
+            }
+            if (step != null) {
+                TvButton(stringResource(step.first), step.second, modifier = Modifier.initialFocus(game.round to step.first), icon = Icons.Rounded.Check, selected = true)
             }
             TvButton(
                 stringResource(R.string.play_new_round),
                 onAgain,
-                modifier = if (game.revealed || !endsWithReveal) Modifier.initialFocus(game.round to game.revealed) else Modifier,
+                modifier = if (step == null) Modifier.initialFocus(game.round to game.revealed) else Modifier,
                 icon = Icons.Rounded.Refresh,
             )
         }
@@ -380,6 +425,133 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
                 else -> Waiting(stringResource(R.string.play_mole_playing))
             }
         }
+        PartyPlay.Kind.CAPTION -> CaptionContent(game, original)
+        PartyPlay.Kind.TRUTHS -> TruthsContent(game)
+        PartyPlay.Kind.POTATO -> PotatoContent(game)
+    }
+}
+
+/** La foto e, accanto, quante battute sono arrivate, poi le battute da votare e alla fine la vincente. */
+@Composable
+private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        if (original != null) {
+            Box(Modifier.weight(1.2f).fillMaxHeight().background(SurfaceDark, RoundedCornerShape(16.dp))) {
+                PhotoContent(original, FitMode.CONTAIN, Modifier.fillMaxSize())
+                game.best?.let { WinningCaption(it.text.orEmpty(), it.name, Modifier.align(Alignment.BottomCenter).padding(16.dp)) }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!game.voting && !game.revealed) {
+                Waiting(if (game.entries.isEmpty()) stringResource(R.string.play_waiting) else quantityStringResource(R.plurals.play_captions, game.entries.size))
+                return@Column
+            }
+            val best = game.best
+            when {
+                best != null -> BigText(stringResource(R.string.play_caption_winner, best.name ?: "?"))
+                game.revealed -> BigText(stringResource(R.string.play_caption_none))
+                else -> Text(stringResource(R.string.play_caption_vote), style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+            }
+            val shown = if (game.revealed) game.entries.sortedByDescending { game.entryVotes[it.id] ?: 0 } else game.entries
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(shown, key = { it.id }) { entry ->
+                    val won = entry.id == best?.id
+                    Row(
+                        Modifier.fillMaxWidth().readable().background(if (won) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.text.orEmpty(), style = MaterialTheme.typography.titleMedium, color = if (won) OnAccent else TextPrimary)
+                            // Chi l'ha scritta si scopre solo alla fine: si vota la battuta, non la persona.
+                            if (game.revealed) Text(entry.name ?: "?", style = MaterialTheme.typography.bodyMedium, color = if (won) OnAccent else TextSecondary)
+                        }
+                        if (game.revealed) {
+                            Spacer(Modifier.width(12.dp))
+                            Text(quantityStringResource(R.plurals.poll_votes, game.entryVotes[entry.id] ?: 0), style = MaterialTheme.typography.titleSmall, color = if (won) OnAccent else TextSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Didascalia vincente sopra la foto, come una vignetta: anche nello slideshow. */
+@Composable
+fun WinningCaption(text: String, name: String?, modifier: Modifier = Modifier) {
+    Column(
+        modifier.background(Color.Black.copy(alpha = .72f), RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("«$text»", style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (name != null) Text("💬 $name", style = MaterialTheme.typography.bodyMedium, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Le tre frasi con i voti; alla fine la bugia si accende. */
+@Composable
+private fun TruthsContent(game: PartyPlay.State) {
+    val teller = game.special?.name ?: "?"
+    if (game.statements.isEmpty()) {
+        Waiting(stringResource(R.string.play_truths_writing, teller))
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        BigText(stringResource(R.string.play_truths_question, teller))
+        val total = game.statementVotes.sum().coerceAtLeast(1)
+        game.statements.forEachIndexed { index, statement ->
+            val votes = game.statementVotes.getOrElse(index) { 0 }
+            val lie = game.lie == index
+            Box(Modifier.fillMaxWidth().heightIn(min = 84.dp).height(IntrinsicSize.Min).background(if (lie) Accent else SurfaceDark, RoundedCornerShape(16.dp))) {
+                // Chi ha votato cosa si vede solo alla fine: prima farebbe cambiare idea.
+                if (game.revealed && !lie) Box(Modifier.fillMaxHeight().fillMaxWidth(votes.toFloat() / total).background(SurfaceRaised, RoundedCornerShape(16.dp)))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    val color = if (lie) OnAccent else TextPrimary
+                    Text("${index + 1}", style = MaterialTheme.typography.headlineMedium, color = if (lie) OnAccent else Accent)
+                    Text(statement, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (game.revealed) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(stringResource(if (lie) R.string.play_truths_false else R.string.play_truths_true), style = MaterialTheme.typography.titleMedium, color = color)
+                            Text(quantityStringResource(R.plurals.poll_votes, votes), style = MaterialTheme.typography.bodyMedium, color = if (lie) OnAccent else TextSecondary)
+                        }
+                    }
+                }
+            }
+        }
+        if (!game.revealed) Text(quantityStringResource(R.plurals.poll_votes, game.statementVotes.sum()), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+    }
+}
+
+/** Chi ha in mano la patata, che trema; quando scoppia, la penitenza. */
+@Composable
+private fun PotatoContent(game: PartyPlay.State) {
+    val reduced = LocalReducedMotion.current
+    val shake = if (reduced || game.revealed) 0f else {
+        val transition = rememberInfiniteTransition(label = "patata")
+        transition.animateFloat(-7f, 7f, infiniteRepeatable(tween(140, easing = LinearEasing), RepeatMode.Reverse), label = "tremolio").value
+    }
+    Column(
+        Modifier.fillMaxSize().background(if (game.revealed) Accent else SurfaceDark, RoundedCornerShape(20.dp)).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val name = game.special?.name ?: "?"
+        val color = if (game.revealed) OnAccent else TextPrimary
+        Text(if (game.revealed) "💥" else "🥔", style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 110.sp), modifier = Modifier.graphicsLayer { rotationZ = shake })
+        Spacer(Modifier.height(12.dp))
+        if (!game.revealed) Text(stringResource(R.string.play_potato_holder), style = MaterialTheme.typography.headlineSmall, color = TextSecondary)
+        Text(
+            if (game.revealed) stringResource(R.string.play_potato_burst, name) else name,
+            style = MaterialTheme.typography.displayMedium,
+            color = color,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (game.revealed) game.secret?.let {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.play_potato_forfeit, it), style = MaterialTheme.typography.headlineMedium, color = color, textAlign = TextAlign.Center)
+        }
     }
 }
 
@@ -458,6 +630,16 @@ private fun PlaySidePanel(play: PlayUiState, url: String?, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 QrCode(url, stringResource(R.string.phone_scan), size = 84.dp, padding = 6.dp)
                 Text(stringResource(R.string.phone_scan), style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 5, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        play.teams?.let { teams ->
+            Kicker(stringResource(R.string.play_title_teams))
+            teams.teams.forEachIndexed { index, team ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(14.dp).background(TeamColors[index % TeamColors.size], RoundedCornerShape(50)))
+                    Text(team.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${team.points}", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                }
             }
         }
         val count = play.game?.entries?.size ?: 0
@@ -806,6 +988,183 @@ fun CoinsScreen(coins: List<PartyPlay.Coins>, onBack: () -> Unit) {
                     Text(entry.name, style = MaterialTheme.typography.headlineSmall, color = color, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(quantityStringResource(R.plurals.coins_count, entry.coins), style = MaterialTheme.typography.titleLarge, color = color)
                 }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bingo della festa
+// ---------------------------------------------------------------------------------------------
+
+/** Bingo che dura tutta la sera: le cartelle degli invitati, dalla più vicina alla tombola. */
+@Composable
+fun BingoScreen(partyActive: Boolean, bingo: PartyBingo.State?, url: String?, onStart: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            SectionTitle(
+                stringResource(R.string.party_games_kicker),
+                stringResource(R.string.play_title_bingo),
+                stringResource(if (!partyActive) R.string.games_poll_unavailable else if (bingo?.finished == true) R.string.bingo_over else R.string.play_body_bingo),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(16.dp))
+            TvButton(stringResource(R.string.action_back), onBack, modifier = if (!partyActive) Modifier.initialFocus() else Modifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+        }
+        if (!partyActive) return@Column
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                when {
+                    bingo == null -> Waiting(stringResource(R.string.bingo_intro))
+                    bingo.cards.isEmpty() -> Waiting(stringResource(R.string.bingo_empty))
+                    else -> LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) { itemsIndexed(bingo.cards) { index, card -> BingoCard(index, card) } }
+                }
+            }
+            if (url != null) QrPanel(url, Modifier.width(280.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val playing = bingo != null && !bingo.finished
+            if (playing) TvButton(stringResource(R.string.bingo_finish), onFinish, modifier = Modifier.initialFocus("gioco"), icon = Icons.Rounded.Check, selected = true)
+            else TvButton(stringResource(if (bingo == null) R.string.bingo_start else R.string.bingo_again), onStart, modifier = Modifier.initialFocus("inizio"), icon = Icons.Rounded.GridOn, selected = true)
+        }
+    }
+}
+
+@Composable
+private fun BingoCard(index: Int, card: PartyBingo.Card) {
+    Row(
+        Modifier.fillMaxWidth().readable().background(if (card.full) Accent else SurfaceDark, RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        val color = if (card.full) OnAccent else TextPrimary
+        // La cartella in piccolo: quali caselle ha già visto.
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            card.marks.chunked(PartyBingo.SIDE).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { marked -> Box(Modifier.size(16.dp).background(if (marked) (if (card.full) OnAccent else Accent) else SurfaceRaised, RoundedCornerShape(4.dp))) }
+                }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("${index + 1}. ${card.name}", style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                when {
+                    card.full -> stringResource(R.string.bingo_full)
+                    card.line -> stringResource(R.string.bingo_line)
+                    else -> quantityStringResource(R.plurals.bingo_spotted, card.marks.count { it })
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (card.full) OnAccent else if (card.line) Accent else TextSecondary,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+/** Il QR della festa, per chi arriva a gioco iniziato. */
+@Composable
+private fun QrPanel(url: String, modifier: Modifier) {
+    Column(modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        QrCode(url, stringResource(R.string.phone_scan), size = 180.dp)
+        Text(stringResource(R.string.phone_scan), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sfida a squadre
+// ---------------------------------------------------------------------------------------------
+
+/** Colori delle squadre, nello stesso ordine della pagina dei telefoni. */
+private val TeamColors = listOf(Color(0xFFFF5A5F), Color(0xFF3DA9FC), Color(0xFF4CD787), Color(0xFFFFC145))
+
+/** Tabellone della sfida: si scelgono le squadre, poi i punti di ogni gioco si sommano qui. */
+@Composable
+fun TeamsScreen(
+    partyActive: Boolean,
+    teams: PartyTeams.State?,
+    url: String?,
+    onStart: (List<String>) -> Unit,
+    onPoint: (Int) -> Unit,
+    onFinish: () -> Unit,
+    onStop: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val presets = listOf(R.string.teams_set_couple, R.string.teams_set_family, R.string.teams_set_ages, R.string.teams_set_colors, R.string.teams_set_tables)
+        .map { stringResource(it).split('|') }
+    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            SectionTitle(
+                stringResource(R.string.party_games_kicker),
+                stringResource(R.string.play_title_teams),
+                when {
+                    !partyActive -> stringResource(R.string.games_poll_unavailable)
+                    teams == null -> stringResource(R.string.teams_choose)
+                    teams.finished -> null
+                    else -> stringResource(R.string.teams_how)
+                },
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(16.dp))
+            TvButton(stringResource(R.string.action_back), onBack, modifier = if (!partyActive) Modifier.initialFocus() else Modifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+        }
+        if (!partyActive) return@Column
+        if (teams == null) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                itemsIndexed(presets) { index, names ->
+                    TvButton(names.joinToString("  ·  "), { onStart(names) }, modifier = if (index == 0) Modifier.initialFocus() else Modifier, icon = Icons.Rounded.Groups)
+                }
+            }
+            Text(stringResource(R.string.teams_custom), style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
+            return@Column
+        }
+        if (teams.finished) {
+            val names = teams.leaders.joinToString(" · ") { it.name }
+            BigText(
+                when (teams.leaders.size) {
+                    0 -> stringResource(R.string.teams_nobody)
+                    1 -> stringResource(R.string.teams_winner, names)
+                    else -> stringResource(R.string.teams_tie, names)
+                },
+            )
+        }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            val most = teams.teams.maxOf { it.points }.coerceAtLeast(1)
+            teams.teams.forEachIndexed { index, team ->
+                val color = TeamColors[index % TeamColors.size]
+                FocusSurface(
+                    onClick = { onPoint(index) },
+                    modifier = Modifier.weight(1f).fillMaxHeight().then(if (index == 0 && !teams.finished) Modifier.initialFocus("squadre") else Modifier),
+                    enabled = !teams.finished,
+                ) { focused ->
+                    Box(Modifier.fillMaxSize()) {
+                        // La colonna sale con i punti, come un termometro.
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .fillMaxHeight((team.points.toFloat() / most * .62f).coerceAtLeast(.02f))
+                                .background(color.copy(alpha = if (focused) .55f else .8f)),
+                        )
+                        Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val text = if (focused) OnFocus else TextPrimary
+                            Text(team.name, style = MaterialTheme.typography.titleLarge, color = text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(quantityStringResource(R.plurals.teams_members, team.members), style = MaterialTheme.typography.bodyMedium, color = if (focused) OnFocus else TextSecondary)
+                            Text("${team.points}", style = MaterialTheme.typography.displayLarge, color = text)
+                        }
+                    }
+                }
+            }
+            if (url != null && !teams.finished) QrPanel(url, Modifier.width(240.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (teams.finished) {
+                TvButton(stringResource(R.string.teams_rematch), { onStart(teams.teams.map { it.name }) }, modifier = Modifier.initialFocus("fine"), icon = Icons.Rounded.Refresh, selected = true)
+                TvButton(stringResource(R.string.teams_other), onStop, icon = Icons.Rounded.Groups)
+            } else {
+                TvButton(stringResource(R.string.teams_finish), onFinish, icon = Icons.Rounded.EmojiEvents, selected = true)
             }
         }
     }

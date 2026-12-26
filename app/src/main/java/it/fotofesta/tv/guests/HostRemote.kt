@@ -25,6 +25,8 @@ sealed interface PartyCommand {
     data class SetAccent(val color: String?) : PartyCommand
     data class SetSchedule(val text: String) : PartyCommand
     data class SetGuestList(val text: String) : PartyCommand
+    /** Sfida tra le squadre scritte dalla regia, una per riga. */
+    data class StartTeams(val text: String) : PartyCommand
     data object RemoveLogo : PartyCommand
     data class RemoveSponsor(val id: String) : PartyCommand
     data class SetQuiz(val text: String) : PartyCommand
@@ -158,6 +160,7 @@ class HostRemote(
             "brand_accent" -> PartyCommand.SetAccent(form["text"]?.takeIf(PartySetup::validColor))
             "schedule" -> PartyCommand.SetSchedule(form["text"].orEmpty().take(MAX_SETUP_TEXT))
             "guest_list" -> PartyCommand.SetGuestList(form["text"].orEmpty().take(MAX_SETUP_TEXT))
+            "teams" -> form["text"].orEmpty().take(MAX_SETUP_TEXT).takeIf { PartyTeams.clean(it.split('\n')).size >= 2 }?.let(PartyCommand::StartTeams)
             "logo_remove" -> PartyCommand.RemoveLogo
             "sponsor_remove" -> id?.let(PartyCommand::RemoveSponsor)
             "quiz" -> PartyCommand.SetQuiz(form["text"].orEmpty().take(MAX_SETUP_TEXT))

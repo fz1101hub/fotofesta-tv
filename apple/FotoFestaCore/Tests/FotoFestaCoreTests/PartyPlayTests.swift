@@ -223,6 +223,261 @@ final class PartyPlayTests: XCTestCase {
         XCTAssertNil(phone(sara)["lights"])
     }
 
+    // MARK: Didascalia, due verità, patata, squadre, bingo
+
+    /// Come `setUp`, ma con numeri diversi a ogni chiamata: altrimenti le cartelle sarebbero tutte uguali.
+    private func shuffled() {
+        let clock = clock
+        let numbers = Numbers()
+        play = PartyPlay(hub: hub, now: { clock.now }, random: { numbers.next($0) })
+    }
+
+    private final class Numbers: @unchecked Sendable {
+        private let lock = NSLock()
+        private var state: UInt64 = 7
+
+        func next(_ bound: Int) -> Int {
+            lock.lock(); defer { lock.unlock() }
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((state >> 33) % UInt64(bound))
+        }
+    }
+
+    private func options(_ player: String) -> [String] { (game(player)["options"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String } }
+
+    func testTheMostVotedCaptionWinsAndStaysWithThePhoto() throws {
+        join()
+        play.start(.caption, prompt: "Che cosa sta pensando?", pool: ["foto-1"])
+        play.startVoting()
+        XCTAssertEqual(play.current()?.voting, false, "senza frasi non si vota")
+        XCTAssertEqual(send(giulia, ["text": "Chi ha preso l'ultima fetta?"]).status, 200)
+        XCTAssertEqual(send(giulia, ["text": "Non sono stato io"]).status, 200)
+        XCTAssertEqual(send(marco, ["text": String(repeating: "x", count: 300)]).status, 200)
+        XCTAssertEqual(play.current()?.entries.count, 2)
+        XCTAssertEqual(play.current()?.entries.first { $0.player == marco }?.text?.count, PartyPlay.maxCaptionLength)
+        XCTAssertEqual(game(giulia)["previous"] as? String, "Non sono stato io")
+        XCTAssertEqual(play.coins(of: giulia), 1, "una moneta sola anche riscrivendo la frase")
+        let early = try XCTUnwrap(play.current()?.entries.first?.id)
+        XCTAssertEqual(send(sara, ["command": "vote", "target": early]).status, 409)
+
+        play.startVoting()
+        XCTAssertEqual(send(sara, ["text": "Tardi"]).status, 409, "durante il voto non si scrive più")
+        XCTAssertEqual(game(giulia)["input"] as? String, "choice")
+        XCTAssertEqual(options(giulia).count, 1, "la propria non si vede tra le scelte")
+        XCTAssertNil(game(giulia)["winner"])
+        let best = try XCTUnwrap(play.current()?.entries.first { $0.player == giulia }?.id)
+        XCTAssertEqual(send(giulia, ["command": "vote", "target": best]).status, 400)
+        XCTAssertEqual(send(marco, ["command": "vote", "target": best]).status, 200)
+        XCTAssertEqual(send(sara, ["command": "vote", "target": best]).status, 200)
+        XCTAssertEqual(game(sara)["voted"] as? String, best)
+        XCTAssertEqual(play.current()?.entryVotes, [best: 2])
+        XCTAssertNil(play.caption("foto-1"))
+
+        play.reveal()
+        XCTAssertEqual(play.current()?.best?.text, "Non sono stato io")
+        XCTAssertEqual(play.caption("foto-1")?.text, "Non sono stato io")
+        XCTAssertEqual(play.caption("foto-1")?.name, "Giulia")
+        XCTAssertEqual(play.coins(of: giulia), 6)
+        XCTAssertEqual(game(giulia)["won"] as? Bool, true)
+        XCTAssertEqual(game(marco)["winner"] as? String, "Giulia")
+        // La didascalia resta anche dopo il gioco, fino alla fine della festa.
+        play.stop()
+        XCTAssertNotNil(play.caption("foto-1"))
+        play.clear()
+        XCTAssertNil(play.caption("foto-1"))
+    }
+
+    func testWithoutVotesNoCaptionWins() {
+        join()
+        play.start(.caption, prompt: "Che cosa sta pensando?", pool: ["foto-1"])
+        send(giulia, ["text": "Boh"])
+        play.startVoting()
+        play.reveal()
+        XCTAssertNil(play.current()?.best)
+        XCTAssertNil(play.caption("foto-1"))
+    }
+
+    func testTwoTruthsAndALie() throws {
+        join()
+        let teller = try XCTUnwrap(play.start(.truths, prompt: "Due verità e una bugia")?.special?.player)
+        let others = [giulia, marco, sara].filter { $0 != teller }
+        XCTAssertEqual(game(teller)["input"] as? String, "truths")
+        XCTAssertEqual(game(others[0])["input"] as? String, "none")
+        let lines = ["command": "truths", "s1": "Ho nuotato con i delfini", "s2": "Parlo sei lingue", "s3": "Sono nata in treno"]
+        XCTAssertEqual(send(others[0], lines.merging(["lie": "2"]) { $1 }).status, 409)
+        XCTAssertEqual(send(teller, lines).status, 400, "manca la bugia")
+        XCTAssertEqual(send(teller, ["command": "truths", "s1": "a", "s2": "a", "s3": "b", "lie": "1"]).status, 400, "tre frasi diverse")
+        XCTAssertEqual(send(teller, ["command": "truths", "s1": "a", "s2": " ", "s3": "b", "lie": "1"]).status, 400, "tre frasi scritte")
+        XCTAssertEqual(send(teller, lines.merging(["lie": "2"]) { $1 }).status, 200)
+        XCTAssertEqual(send(teller, lines.merging(["lie": "1"]) { $1 }).status, 409)
+
+        let state = try XCTUnwrap(play.current())
+        XCTAssertTrue(state.voting)
+        XCTAssertNil(state.lie, "la bugia non si sa prima della fine")
+        let lie = try XCTUnwrap(state.statements.firstIndex(of: "Parlo sei lingue"))
+        XCTAssertNil(game(others[0])["answer"])
+        XCTAssertEqual(game(teller)["input"] as? String, "none")
+        XCTAssertEqual(send(teller, ["command": "vote", "target": "\(lie)"]).status, 400)
+        XCTAssertEqual(send(others[0], ["command": "vote", "target": "3"]).status, 400)
+        XCTAssertEqual(send(others[0], ["command": "vote", "target": "\(lie)"]).status, 200)
+        XCTAssertEqual(send(others[1], ["command": "vote", "target": "\((lie + 1) % 3)"]).status, 200)
+        XCTAssertEqual(play.current()?.statementVotes[lie], 1)
+
+        play.reveal()
+        XCTAssertEqual(play.current()?.lie, lie)
+        XCTAssertEqual(game(others[1])["answer"] as? String, "Parlo sei lingue")
+        XCTAssertEqual(game(others[0])["right"] as? Bool, true)
+        XCTAssertEqual(game(others[1])["right"] as? Bool, false)
+        XCTAssertEqual(play.coins(of: others[0]), 2)
+        XCTAssertEqual(play.coins(of: others[1]), 0)
+        XCTAssertEqual(play.coins(of: teller), 1, "una moneta per chi ci è cascato")
+        // Al turno dopo racconta qualcun altro.
+        for _ in 0..<5 {
+            let before = play.current()?.special?.player
+            XCTAssertNotEqual(play.start(.truths, prompt: "Due verità e una bugia")?.special?.player, before)
+        }
+    }
+
+    func testTheHotPotatoNeedsTwoOpenPagesMovesAndBursts() throws {
+        join()
+        XCTAssertNil(play.start(.potato, prompt: "Passala!", pool: ["Balla"]), "nessuna pagina aperta")
+        _ = phone(giulia)
+        _ = phone(marco)
+        let first = try XCTUnwrap(play.start(.potato, prompt: "Passala!", pool: ["Balla"])?.special)
+        let second = try XCTUnwrap([giulia, marco].first { $0 != first.player })
+        let secondName = try XCTUnwrap(hub.nameOf(second))
+        XCTAssertEqual(game(first.player)["you"] as? Bool, true)
+        XCTAssertNil(game(first.player)["secret"], "la penitenza è una sorpresa")
+        // Sara non ha la pagina aperta: non si può passare a chi non può rispondere.
+        XCTAssertEqual((game(first.player)["choices"] as? [String])?.count, 1)
+        func pass(_ from: String, to name: String) -> Int {
+            clock.advance(1)
+            _ = phone(giulia)
+            _ = phone(marco)
+            return play.handle(["player": from, "round": play.current()?.round ?? "", "command": "pass", "target": name]).status
+        }
+        XCTAssertEqual(pass(second, to: first.name), 409, "non ce l'ha")
+        XCTAssertEqual(pass(first.player, to: "Sara"), 400)
+        XCTAssertEqual(pass(first.player, to: secondName), 200)
+        XCTAssertEqual(play.current()?.special?.player, second)
+        XCTAssertEqual(play.coins(of: first.player), 1, "una moneta a chi la passa")
+
+        // Chi la tiene chiude la pagina: dopo qualche secondo salta a chi c'è.
+        for _ in 0..<4 { clock.advance(2); _ = phone(first.player) }
+        XCTAssertEqual(play.current()?.special?.player, first.player)
+        XCTAssertEqual(play.current()?.open, true)
+
+        clock.advance(PartyPlay.potatoMinimum + PartyPlay.potatoSpread)
+        play.tick()
+        let burst = try XCTUnwrap(play.current())
+        XCTAssertTrue(burst.revealed)
+        XCTAssertEqual(burst.special?.player, first.player)
+        XCTAssertEqual(game(second)["secret"] as? String, "Balla")
+        XCTAssertEqual(pass(first.player, to: secondName), 409)
+    }
+
+    func testCoinsCountForTheTeamBeforeAndAfterChangingIt() throws {
+        join()
+        XCTAssertFalse(play.teams.start(["Sposa", "  ", "sposa"]))
+        XCTAssertNil(phone(giulia)["teams"])
+        XCTAssertTrue(play.teams.start(["Sposa", "Sposo", "Testimoni", "Zii", "In più"]))
+        XCTAssertEqual(play.teams.state()?.teams.count, PartyTeams.maxTeams)
+        func mine(_ player: String) -> Int? { (phone(player)["teams"] as? [String: Any])?["mine"] as? Int }
+        XCTAssertEqual(mine(giulia), -1)
+        play.award(giulia, amount: 9)
+        XCTAssertEqual(play.teams.state()?.teams[0].points, 0, "prima di entrare non vale")
+        XCTAssertEqual(send(giulia, ["command": "team", "target": "4"]).status, 400)
+        XCTAssertEqual(send(giulia, ["command": "team", "target": "0"]).status, 200)
+        XCTAssertEqual(send(marco, ["command": "team", "target": "1"]).status, 200)
+        play.award(giulia, amount: 3)
+        play.award(marco, amount: 5)
+        XCTAssertEqual(send(giulia, ["command": "team", "target": "1"]).status, 200)
+        play.award(giulia, amount: 1)
+        XCTAssertEqual(play.teams.state()?.teams.map(\.points), [3, 6, 0, 0])
+        XCTAssertEqual(play.teams.state()?.teams.map(\.members), [0, 2, 0, 0])
+        play.teams.addToTeam(2, 6)
+        play.teams.addToTeam(3, -4)
+        XCTAssertEqual(play.teams.state()?.leaders.map(\.name), ["Sposo", "Testimoni"])
+        play.teams.finish()
+        play.award(marco, amount: 5)
+        XCTAssertEqual(play.teams.state()?.teams[1].points, 6, "a sfida finita i punti sono quelli")
+        XCTAssertEqual(send(sara, ["command": "team", "target": "0"]).status, 400)
+        // Rivincita tra le stesse squadre: si resta dove si era, a zero punti.
+        XCTAssertTrue(play.teams.start(["Sposa", "Sposo", "Testimoni", "Zii"]))
+        XCTAssertEqual(mine(marco), 1)
+        XCTAssertEqual(play.teams.state()?.leaders.isEmpty, true)
+        play.clear()
+        XCTAssertNil(play.teams.state())
+    }
+
+    func testBingoCardsDifferALineWinsOnceAndTheNewsIsToldOnce() throws {
+        shuffled()
+        join()
+        let things = (1...30).map { "Cosa \($0)" }
+        XCTAssertFalse(play.bingo.start(Array(things.prefix(8))))
+        XCTAssertTrue(play.bingo.start(things))
+        func cells(_ player: String) -> [String] { (phone(player)["bingo"] as? [String: Any])?["cells"] as? [String] ?? [] }
+        let card = cells(giulia)
+        XCTAssertEqual(Set(card).count, PartyBingo.cells)
+        XCTAssertEqual(cells(giulia), card, "la cartella non cambia")
+        XCTAssertNotEqual(cells(marco), card)
+        func mark(_ player: String, _ cell: Int, wait: TimeInterval = PartyBingo.markGap) -> (status: Int, json: String) {
+            clock.advance(wait)
+            return play.handle(["player": player, "command": "bingo", "target": "\(cell)"])
+        }
+        XCTAssertEqual(play.bingo.state()?.cards.isEmpty, true)
+        XCTAssertEqual(mark(giulia, 9).status, 400)
+        XCTAssertEqual(mark(giulia, 0).status, 200)
+        XCTAssertEqual(mark(giulia, 4, wait: 0.1).status, 429, "una casella alla volta")
+        XCTAssertEqual(mark(giulia, 4).json, #"{"status":"ok"}"#)
+        XCTAssertEqual(mark(giulia, 8).json, #"{"status":"correct"}"#)
+        XCTAssertEqual(play.coins(of: giulia), 5)
+        let news = play.bingo.takeNews()
+        XCTAssertEqual(news.map(\.name), ["Giulia"])
+        XCTAssertEqual(news.map(\.full), [false])
+        XCTAssertTrue(play.bingo.takeNews().isEmpty)
+        // Togliere e rimettere non fa vincere di nuovo.
+        XCTAssertEqual(mark(giulia, 8, wait: 0).status, 200)
+        XCTAssertEqual(mark(giulia, 8).json, #"{"status":"ok"}"#)
+        XCTAssertEqual(play.coins(of: giulia), 5)
+
+        for cell in [3, 4, 5] { _ = mark(marco, cell) }
+        XCTAssertEqual(play.coins(of: marco), 3, "chi arriva dopo vince meno")
+        for cell in 0..<9 where ![3, 4, 5].contains(cell) { _ = mark(marco, cell) }
+        XCTAssertEqual(play.coins(of: marco), 13)
+        _ = mark(sara, 2)
+        let state = try XCTUnwrap(play.bingo.state())
+        XCTAssertEqual(state.cards.map(\.name), ["Marco", "Giulia", "Sara"])
+        XCTAssertEqual(state.cards.map(\.full), [true, false, false])
+        XCTAssertEqual(state.cards.map(\.line), [true, true, false])
+        play.bingo.finish()
+        XCTAssertEqual(mark(sara, 3).status, 409)
+        XCTAssertNil(phone("player-tardi")["bingo"], "chi arriva a gioco finito non ha una cartella")
+        play.clear()
+        XCTAssertNil(phone(giulia)["bingo"])
+    }
+
+    func testRightAnswersInAQuizCountForTheTeam() {
+        join()
+        let quiz = PhoneGame()
+        let teams = play.teams
+        quiz.onPoint { teams.add($0, 1) }
+        XCTAssertTrue(teams.start(["Sposa", "Sposo"]))
+        XCTAssertTrue(teams.join(giulia, 0))
+        XCTAssertTrue(teams.join(marco, 1))
+        quiz.ask(question: "Chi?", choices: ["A", "B"], correct: 1)
+        let round = quiz.current()?.round ?? ""
+        quiz.answer(round: round, choice: 1, player: giulia, name: "Giulia")
+        quiz.answer(round: round, choice: 0, player: marco, name: "Marco")
+        quiz.reveal()
+        quiz.reveal()
+        XCTAssertEqual(teams.state()?.teams.map(\.points), [1, 0])
+        quiz.askPoll(question: "Dolce?", choices: ["Torta", "Gelato"])
+        quiz.answer(round: quiz.current()?.round ?? "", choice: 0, player: marco, name: "Marco")
+        quiz.reveal()
+        XCTAssertEqual(teams.state()?.teams.map(\.points), [1, 0], "un sondaggio non dà punti")
+    }
+
     func testTheServerRoutesGamesAndWaitsDuringTheQuietMinutes() async throws {
         join()
         let play = self.play!

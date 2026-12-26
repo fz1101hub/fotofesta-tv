@@ -57,8 +57,14 @@ public final class PhoneGame: @unchecked Sendable {
     private var correct = -1
     private var answers: [String: Int] = [:]
     private var players: [String: Player] = [:]
+    private var pointHandler: (@Sendable (String) -> Void)?
 
     public init() {}
+
+    /// Chiamato per ogni telefono che ha dato la risposta giusta: il punto vale anche per la sua squadra.
+    public func onPoint(_ handler: @escaping @Sendable (String) -> Void) {
+        lock.withLock { pointHandler = handler }
+    }
 
     /// Nuova domanda; `correct` è l'indice della risposta giusta, che i telefoni vedono solo dopo `reveal()`.
     public func ask(question: String, choices: [String], correct: Int) {
@@ -85,18 +91,20 @@ public final class PhoneGame: @unchecked Sendable {
     /// Chiude le risposte. In un gioco mostra quella giusta ai telefoni e dà un punto a chi l'ha
     /// scelta; in un sondaggio mostra i voti.
     public func reveal() {
-        lock.withLock {
-            guard let current = snapshot, current.open else { return }
+        let right: [String] = lock.withLock {
+            guard let current = snapshot, current.open else { return [] }
             if current.poll {
                 snapshot = Snapshot(round: current.round, question: current.question, choices: current.choices, open: false,
                                     answer: nil, poll: true, tally: votes(current.choices.count))
-                return
+                return []
             }
             snapshot = Snapshot(round: current.round, question: current.question, choices: current.choices, open: false, answer: correct)
-            for (player, choice) in answers where choice == correct {
-                players[player]?.points += 1
-            }
+            let right = answers.filter { $0.value == correct }.map(\.key)
+            for player in right { players[player]?.points += 1 }
+            return right
         }
+        let notify = lock.withLock { pointHandler }
+        right.forEach { notify?($0) }
     }
 
     /// Voti di ogni risposta alla domanda in corso, anche mentre è aperta (per la TV).

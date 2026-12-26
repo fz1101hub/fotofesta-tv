@@ -1378,4 +1378,74 @@
         <item quantity="other">%d feste</item>
     </plurals>
     <string name="guests_history_note">Lo storico è acceso: alla fine le foto approvate e le dediche restano in «Feste passate», il resto si cancella.</string>
+    <string name="play_title_caption">Didascalia vincente</string>
+    <string name="play_body_caption">Una foto della festa sullo schermo: tutti scrivono una battuta, poi si vota la migliore</string>
+    <string name="play_prompt_caption">Che cosa succede in questa foto? Scrivi una battuta</string>
+    <string name="play_caption_none">Nessuno ha votato: stavolta non vince nessuno</string>
+    <string name="play_caption_winner">La battuta migliore è di %s</string>
+    <string name="play_caption_vote">Vota dal telefono la più divertente</string>
+    <string name="play_title_truths">Due verità e una bugia</string>
+    <string name="play_body_truths">Un invitato racconta tre cose di sé: gli altri devono scoprire la bugia</string>
+    <string name="play_prompt_truths">Tre frasi, una è falsa: quale?</string>
+    <string name="play_truths_writing">%s sta scrivendo tre cose di sé…</string>
+    <string name="play_truths_question">Che cosa si è inventato %s?</string>
+    <string name="play_truths_true">Vero</string>
+    <string name="play_truths_false">Bugia</string>
+    <string name="play_title_potato">Patata bollente</string>
+    <string name="play_body_potato">La patata passa da un telefono all’altro: chi ce l’ha quando scoppia paga una penitenza</string>
+    <string name="play_prompt_potato">Guarda il telefono: se ti arriva la patata, passala subito!</string>
+    <string name="play_potato_holder">La patata ce l’ha</string>
+    <string name="play_potato_burst">È scoppiata in mano a %s!</string>
+    <string name="play_potato_forfeit">Penitenza: %s</string>
+    <string name="play_need_open">Servono due invitati con la pagina della festa aperta sul telefono e il nome scritto.</string>
+    <string name="play_forfeits">Balla da solo per dieci secondi|Canta il ritornello della tua canzone preferita|Fai un brindisi alla persona alla tua destra|Racconta una barzelletta, anche brutta|Fai l’imitazione di una persona famosa|Fai un complimento a cinque persone|Sfila per la stanza come in passerella|Racconta la tua figuraccia più grande|Fatti un applauso e fai l’inchino|Parla solo cantando fino al prossimo turno|Fatti un selfie con la persona più anziana della festa|Dedica una poesia al buffet|Resta su una gamba mentre tutti contano fino a venti|Parla sottovoce fino al prossimo turno</string>
+    <string name="play_title_bingo">Bingo della festa</string>
+    <string name="play_body_bingo">Ogni telefono ha una cartella diversa di cose da vedere stasera: una riga completa fa bingo</string>
+    <string name="bingo_intro">Ogni invitato riceve una cartella con nove cose da vedere e le tocca quando succedono. Tre in fila, in orizzontale, in verticale o in diagonale, fanno bingo. Dura tutta la sera, anche durante le foto e gli altri giochi.</string>
+    <string name="bingo_start">Comincia il bingo</string>
+    <string name="bingo_finish">Chiudi il bingo</string>
+    <string name="bingo_again">Cartelle nuove</string>
+    <string name="bingo_empty">Nessuno ha ancora visto niente: occhi aperti!</string>
+    <string name="bingo_over">Classifica finale</string>
+    <string name="bingo_line">Bingo</string>
+    <string name="bingo_full">Tombola</string>
+    <string name="bingo_news_line">BINGO! %s ne ha tre in fila</string>
+    <string name="bingo_news_full">TOMBOLA! %s le ha viste tutte e nove</string>
+    <string name="bingo_things">Qualcuno balla scalzo|Un brindisi in tre|Qualcuno ride fino alle lacrime|Due persone dello stesso colore|Qualcuno canta a squarciagola|Si rovescia un bicchiere|Qualcuno fa il bis|Un abbraccio di gruppo|Qualcuno racconta una storia di tanti anni fa|Un selfie in cinque|Qualcuno si addormenta|Un bambino in pista|Qualcuno chiede la password del Wi-Fi|Qualcuno mangia in piedi|Un telefono squilla sul più bello|Qualcuno si toglie le scarpe|Due ballano senza musica|Qualcuno fa un discorso|Qualcuno sbaglia un nome|Una foto con gli occhi chiusi|Qualcuno cerca gli occhiali|Un arrivo a sorpresa|Parte un trenino|Qualcuno brinda con il bicchiere vuoto|Qualcuno dice «solo un’altra fetta»|Qualcuno parla di lavoro|Un nonno o una nonna balla|Qualcuno fotografa il cibo|Qualcuno esprime un desiderio|Una macchia sulla camicia|Qualcuno dice «ti ricordi quando…»|Un cinque battuto|Qualcuno ha qualcosa di buffo in testa|Un bacio sulla guancia|Una mossa di ballo degli anni Ottanta|Qualcuno chiede che ore sono</string>
+    <string name="play_title_teams">Sfida a squadre</string>
+    <string name="play_body_teams">Due famiglie, i tavoli o i colori: i punti di tutti i giochi si sommano per tutta la sera</string>
+    <string name="teams_choose">Chi gioca? Scegli le squadre</string>
+    <string name="teams_custom">Vuoi altri nomi? Scrivili dal telefono: regia della festa, «Sfida a squadre».</string>
+    <string name="teams_set_couple">Dalla parte della sposa|Dalla parte dello sposo</string>
+    <string name="teams_set_family">Parenti|Amici</string>
+    <string name="teams_set_ages">Bambini|Grandi</string>
+    <string name="teams_set_colors">Rossi|Blu|Verdi|Gialli</string>
+    <string name="teams_set_tables">Tavolo 1|Tavolo 2|Tavolo 3|Tavolo 4</string>
+    <string name="teams_how">Gli invitati scelgono la squadra dal telefono. Le monete e i punti dei quiz valgono anche per la squadra; premi una squadra per darle un punto in più.</string>
+    <string name="teams_finish">Chiudi la sfida</string>
+    <string name="teams_rematch">Rivincita</string>
+    <string name="teams_other">Altre squadre</string>
+    <string name="teams_winner">Vince: %s</string>
+    <string name="teams_tie">Pareggio: %s</string>
+    <string name="teams_nobody">Ancora nessun punto</string>
+    <plurals name="play_captions">
+        <item quantity="one">%d battuta finora: si legge al momento del voto</item>
+        <item quantity="many">%d battute finora: si leggono al momento del voto</item>
+        <item quantity="other">%d battute finora: si leggono al momento del voto</item>
+    </plurals>
+    <plurals name="teams_points">
+        <item quantity="one">%d punto</item>
+        <item quantity="many">%d punti</item>
+        <item quantity="other">%d punti</item>
+    </plurals>
+    <plurals name="teams_members">
+        <item quantity="one">%d invitato</item>
+        <item quantity="many">%d invitati</item>
+        <item quantity="other">%d invitati</item>
+    </plurals>
+    <plurals name="bingo_spotted">
+        <item quantity="one">%d cosa vista su 9</item>
+        <item quantity="many">%d cose viste su 9</item>
+        <item quantity="other">%d cose viste su 9</item>
+    </plurals>
 </resources>

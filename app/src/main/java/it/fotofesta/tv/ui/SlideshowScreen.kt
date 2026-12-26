@@ -86,6 +86,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Scale
 import it.fotofesta.tv.R
+import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.guests.PartySetup
 import kotlinx.coroutines.flow.Flow
@@ -150,6 +151,7 @@ fun SlideshowScreen(
     photoAge: (PhotoItem) -> Float = { 0f },
     /** Perché la foto è nata in un gioco ("Missione: un brindisi"), se c'è. */
     photoTag: (PhotoItem) -> String? = { null },
+    photoCaption: (PhotoItem) -> PartyPlay.Caption? = { null },
     /** Slideshow a ritmo: millisecondi al prossimo battito (ogni N battiti) dopo un minimo; null senza ritmo. */
     nextBeatIn: (minMs: Long, every: Int) -> Long? = { _, _ -> null },
     /** Nome, logo, scaletta e sponsor della festa, preparati dalla regia. */
@@ -404,7 +406,7 @@ fun SlideshowScreen(
                 state.guests.shown.takeIf { it > 0 }?.let { quantityStringResource(R.plurals.news_photos, it) },
                 state.play.coins.firstOrNull()?.let { stringResource(R.string.news_richest, it.name) },
             )
-            NewsOverlay(partyTitle, photoTag(photo!!) ?: photo.sender?.let { stringResource(R.string.guest_photo_from, it) }, ticker)
+            NewsOverlay(partyTitle, photoCaption(photo!!)?.text ?: photoTag(photo) ?: photo.sender?.let { stringResource(R.string.guest_photo_from, it) }, ticker)
         }
 
         // In alto al centro, uno sotto l'altro: conto alla rovescia, regista di turno, foto di un gioco.
@@ -483,6 +485,9 @@ fun SlideshowScreen(
             }
             // Con il TG il titolo della foto è già nella fascia rossa.
             if (photo != null && !news) {
+                photoCaption(photo)?.let {
+                    WinningCaption(it.text, it.name, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp))
+                }
                 Caption(photo, state)
                 // La barra misura il tempo di una foto; un video dura quanto dura.
                 if (!photo.video) {

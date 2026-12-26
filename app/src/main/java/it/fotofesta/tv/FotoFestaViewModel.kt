@@ -1121,6 +1121,10 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             is PartyCommand.SetAccent -> partySetup.setAccent(command.color)
             is PartyCommand.SetSchedule -> partySetup.setSchedule(command.text)
             is PartyCommand.SetGuestList -> partySetup.setGuestList(command.text)
+            is PartyCommand.StartTeams -> {
+                startTeams(command.text.split('\n'))
+                if (_state.value.play.teams != null) showMessage(context.getString(R.string.play_title_teams))
+            }
             PartyCommand.RemoveLogo -> partySetup.setLogo(null)
             is PartyCommand.SetQuiz -> partySetup.setQuiz(command.text)
             is PartyCommand.RemoveKid -> partySetup.removeKid(command.id)
@@ -1146,12 +1150,25 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             treasureFinders = partyPlay.treasureFinders(),
             lights = partyPlay.lights(),
             coins = partyPlay.leaderboard(),
+            bingo = partyPlay.bingo.state(),
+            teams = partyPlay.teams.state(),
         )
         _state.update { it.copy(play = play) }
+        partyPlay.bingo.takeNews().forEach { news ->
+            celebrate(context.getString(if (news.full) R.string.bingo_news_full else R.string.bingo_news_line, news.name))
+        }
     }
 
-    /** Foto da rifare in "Ricrea la foto". */
-    var recreateOriginal: PhotoItem? = null
+    /** Fanfara e annuncio, sullo slideshow e sui telefoni; nelle altre schermate un messaggio in basso. */
+    private fun celebrate(text: String) {
+        Fanfare.play()
+        hardware.flash()
+        partyHub.announce(text)
+        if (_state.value.destination != Destination.SLIDESHOW) showMessage(text)
+    }
+
+    /** Foto del gioco in corso: da rifare in "Ricrea la foto", da commentare in "Didascalia vincente". */
+    var playPhoto: PhotoItem? = null
         private set
 
     /** Nuovo gioco [kind] con i testi tradotti; false (con un messaggio) se mancano invitati con il nome. */
@@ -1167,27 +1184,84 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.MISSIONS -> context.getString(R.string.play_prompt_missions) to texts(R.string.play_missions)
             PartyPlay.Kind.PAPARAZZI -> context.getString(R.string.play_prompt_paparazzi) to emptyList<String>()
             PartyPlay.Kind.SAME_MOMENT -> context.getString(R.string.play_prompt_moment) to emptyList<String>()
-            PartyPlay.Kind.RECREATE -> {
-                val original = _state.value.photos.filterNot { it.video }.randomOrNull()
-                recreateOriginal = original
+            PartyPlay.Kind.RECREATE, PartyPlay.Kind.CAPTION -> {
+                val stills = _state.value.photos.filterNot { it.video }
+                val original = if (kind == PartyPlay.Kind.CAPTION) captionCandidate(stills) else stills.randomOrNull()
+                playPhoto = original
                 if (original == null) {
                     showMessage(context.getString(R.string.games_need_photos, 1))
                     return false
                 }
-                context.getString(R.string.play_prompt_recreate) to listOf(original.id)
+                context.getString(if (kind == PartyPlay.Kind.CAPTION) R.string.play_prompt_caption else R.string.play_prompt_recreate) to listOf(original.id)
             }
+            PartyPlay.Kind.TRUTHS -> context.getString(R.string.play_prompt_truths) to emptyList<String>()
+            PartyPlay.Kind.POTATO -> context.getString(R.string.play_prompt_potato) to texts(R.string.play_forfeits)
             PartyPlay.Kind.MOLE -> context.getString(R.string.play_prompt_mole) to texts(R.string.play_mole_missions)
             PartyPlay.Kind.CAPSULE -> context.getString(R.string.play_prompt_capsule) to emptyList<String>()
         }
         if (partyPlay.start(kind, prompt, pool) == null) {
-            showMessage(context.getString(if (kind == PartyPlay.Kind.COMPLIMENTS && people.isNotEmpty()) R.string.play_need_two else R.string.play_need_names))
+            showMessage(
+                context.getString(
+                    when {
+                        kind == PartyPlay.Kind.POTATO -> R.string.play_need_open
+                        kind == PartyPlay.Kind.COMPLIMENTS && people.isNotEmpty() -> R.string.play_need_two
+                        else -> R.string.play_need_names
+                    }
+                )
+            )
             return false
         }
         navigate(Destination.PLAY)
         return true
     }
 
-    fun playReveal() = partyPlay.reveal()
+    /** Una foto degli invitati ancora senza didascalia, se c'è; altrimenti una qualunque. */
+    private fun captionCandidate(stills: List<PhotoItem>): PhotoItem? {
+        val fresh = stills.filter { partyPlay.caption(it.id) == null && it.id != playPhoto?.id }
+        return fresh.filter { it.guestPhotoId != null }.randomOrNull() ?: fresh.randomOrNull() ?: stills.randomOrNull()
+    }
+
+    fun playReveal() {
+        partyPlay.reveal()
+        if (partyPlay.current()?.best != null) Fanfare.play()
+    }
+
+    /** Patata bollente: la TV controlla più volte al secondo se è ora che scoppi. */
+    fun playTick() = partyPlay.tick()
+
+    fun startBingo() {
+        if (!_state.value.guests.active) return
+        partyPlay.bingo.start(context.getString(R.string.bingo_things).split('|'))
+        refreshPlay()
+    }
+
+    fun finishBingo() {
+        partyPlay.bingo.finish()
+        refreshPlay()
+    }
+
+    /** Nuova sfida tra le squadre [names], scelte sulla TV o scritte nella regia. */
+    fun startTeams(names: List<String>) {
+        if (!_state.value.guests.active || !partyPlay.teams.start(names)) return
+        refreshPlay()
+    }
+
+    fun addTeamPoint(index: Int) {
+        partyPlay.teams.addToTeam(index, 1)
+        refreshPlay()
+    }
+
+    fun finishTeams() {
+        partyPlay.teams.finish()
+        refreshPlay()
+        val winner = partyPlay.teams.state()?.leaders?.singleOrNull() ?: return
+        celebrate(context.getString(R.string.teams_winner, winner.name))
+    }
+
+    fun stopTeams() {
+        partyPlay.teams.stop()
+        refreshPlay()
+    }
 
     fun playVoting() = partyPlay.startVoting()
 
@@ -1202,6 +1276,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         val byId = guestPhotos.associateBy { it.guestPhotoId }
         return partyPlay.taggedPhotos(round).mapNotNull { byId[it] }
     }
+
+    /** Didascalia vincente della foto, da mostrare sotto la foto finché dura la festa. */
+    fun photoCaption(photo: PhotoItem): PartyPlay.Caption? = partyPlay.caption(photo.id)
 
     /** Didascalia della foto nello slideshow se è nata da un gioco ("Missione: un brindisi"). */
     fun photoTag(photo: PhotoItem): String? {
@@ -1739,7 +1816,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 phoneGame.stop()
                 navigate(Destination.PARTY_GAMES)
             }
-            Destination.TOAST, Destination.COINS -> navigate(Destination.PARTY_GAMES)
+            Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> navigate(Destination.PARTY_GAMES)
             Destination.SHOWS, Destination.BUZZER, Destination.CAMERA -> navigate(Destination.GAMES)
             Destination.RECAP, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
             Destination.TELETEXT, Destination.SKY, Destination.STATS,
