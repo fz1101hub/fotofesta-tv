@@ -26,6 +26,8 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Festa | Guida al primo avvio in tre passi e modalità “Essenziale” (solo le voci più usate, il resto a un tocco) | Pronta su Android TV, Fire TV, Apple TV e Mac |
 | Festa | Foto migliori: lo slideshow salta quelle sfocate o quasi uguali, senza cancellarle; una reazione dai telefoni le salva | Pronta ovunque; tutto sul dispositivo, senza riconoscere volti |
 | Festa | Video ricordo: filmato MP4 con foto, dediche e musica generata dall’app, da guardare sullo schermo e scaricare dai telefoni con un QR | Pronta ovunque; provata nell’emulatore e nel simulatore, il codificatore dipende dalla TV |
+| Festa | Fumetto e copertina di rivista: lo schermo impagina le foto della festa con battute e titoli buffi, ogni volta diversi; si salva dai telefoni con un QR | Pronta ovunque; provata nell’emulatore e nel simulatore |
+| Festa | Adesivi e cornici da mettere sulla foto prima di mandarla, dalla pagina dei telefoni | Pronta ovunque; tutto sul telefono di chi manda |
 | Festa | Storico delle feste: foto approvate, dediche e classifiche delle ultime dieci feste da rivedere o eliminare | Pronta ovunque, spenta di default; mai con “Festa senza tracce” |
 | Slideshow | Durata 3, 5, 8, 12 o 20 secondi | Pronta |
 | Slideshow | Dissolvenza, scorrimento e zoom dolce | Pronta |
@@ -48,6 +50,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Android TV | Copia delle foto della festa su una chiavetta USB, in FotoFesta/<data> | Pronta |
 | Android TV | Vecchio telefono come telecamera e applausometro (app “IP Webcam”, solo rete locale), con lo scatto che entra nella festa | Pronta |
 | Android TV | Pulsanti quiz: gamepad, tastiere e telecomandi come pulsanti delle squadre | Pronta |
+| Giochi | Giochi di gruppo con i telefoni: didascalia vincente (la più votata resta sotto la foto), due verità e una bugia, patata bollente, bingo della festa e sfida a squadre con tabellone | Pronti ovunque; da provare con telefoni e invitati veri |
 | Android TV | Canale nella schermata Home, avvio con la TV, modalità leggera (accesa da sola con poca memoria), modalità proiettore, modalità gioco della TV (ALLM) durante i giochi, aggiornamenti dal Play Store solo a TV libera | Pronta |
 | Android TV e Fire TV | Arrivi con la fanfara: il QR dell’ingresso (da stampare) fa salutare dalla TV ogni invitato che arriva | Pronta |
 | Android TV e Fire TV | Parete delle foto per un secondo schermo (Echo Show, tablet, PC) e schermi aggiuntivi: un’altra TV della casa trova la festa (DNS-SD `_fotofesta._tcp`) e la mostra con il PIN della regia | Pronta |

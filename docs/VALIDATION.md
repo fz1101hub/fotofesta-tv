@@ -58,6 +58,9 @@ Per le funzioni aggiunte per ultime servono in più queste prove:
 | Guida al primo avvio ed Essenziale | Prima apertura su un’installazione pulita, con il telecomando; passaggio tra Essenziale e tutte le voci |
 | Foto migliori | Una raccolta vera con raffiche e foto mosse: controllare che non salti foto buone |
 | Video ricordo | Montaggio sulla TV vera (il codificatore cambia da modello a modello, e serve qualche minuto), visione sulla TV, download da un iPhone e da un Android |
+| Giochi di gruppo | Didascalia, due verità, patata bollente, bingo e squadre con almeno quattro telefoni veri (iPhone e Android): tempi della patata, vibrazione (assente su iPhone), punti alle squadre |
+| Fumetto e copertina | Con foto vere, verticali e orizzontali: visi non coperti dai fumetti, salvataggio da un iPhone e da un Android; sul Mac anche con il pannello di sistema |
+| Adesivi e cornici | Trascinare, ingrandire e girare gli adesivi con le dita su un iPhone e su un Android |
 | Storico delle feste | Fine della festa con lo storico acceso, riavvio della TV, slideshow di una festa passata, eliminazione; su Apple TV anche dopo qualche giorno, perché il sistema può svuotare la cache |
 | Musica sul Mac | Cartella e brani scelti, riavvio dell’app, pausa durante i video con l’audio, volume più basso durante gli annunci |
 | Lingue dei telefoni | Portoghese, romeno, polacco, ucraino e cinese riletti da madrelingua |
