@@ -196,6 +196,30 @@
   }
   :focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 
+  /* Adesivi e cornice: la foto a tutto schermo, con sotto gli adesivi da toccare */
+  .decor-pick { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 8px; padding: 12px 16px; border-radius: var(--button-radius); background: var(--raised); font: 800 1rem/1.25 var(--display); text-align: center; cursor: pointer; touch-action: manipulation; }
+  .decor-pick.off { opacity: .4; pointer-events: none; }
+  .decor-pick:focus-within { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .decor-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #editor { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 55; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; background: var(--bg); padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .editor-head { display: flex; align-items: center; gap: 10px; }
+  .editor-head b { flex: 1; font: 800 1.2rem/1.2 var(--display); }
+  .editor-head button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--raised); color: var(--fg); font-size: 1.1rem; cursor: pointer; }
+  .editor-photo { flex: 1 1 auto; min-height: 210px; display: grid; place-items: center; }
+  #editorCanvas { display: block; max-width: 100%; border-radius: 10px; touch-action: none; cursor: grab; }
+  .editor-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .editor-tools button { min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); color: var(--fg); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+  .editor-tools button:disabled { opacity: .35; }
+  .sticker-tray { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 58px); grid-auto-columns: 58px; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .sticker-tray button { display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: #cfd4de; font-size: 1.9rem; line-height: 1; cursor: pointer; }
+  .sticker-tray canvas { width: 46px; height: 46px; }
+  .editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .editor-row input[type=text] { flex: 1 1 140px; min-width: 0; padding: 10px 12px; }
+  .editor-row button { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid transparent; border-radius: 12px; background: var(--raised); color: var(--fg); font: 700 .95rem/1.1 var(--display); cursor: pointer; }
+  .editor-row button.on { border-color: var(--accent); background: rgba(255,122,87,.16); }
+  .editor-row .muted { margin: 0; }
+  #editor .send { flex: none; margin-top: 0; }
+
   /* Cabina per un tablet: solo il grande pulsante per scattare */
   body.booth main > *:not(#pick):not(#boothStatus):not(#banner):not(.brand):not(h1):not(#list) { display: none !important; }
   body.booth #pick { min-height: 46vh; font-size: 1.6rem; }
@@ -369,6 +393,8 @@
 
   <p class="shots" id="shots" hidden></p>
   <label class="pick" id="pick"><span class="pick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></span><span id="pickText"></span><input type="file" id="files" accept="image/*" multiple></label>
+  <!-- La stessa foto con cappelli, baffi, scritte e la cornice della festa: si aggiungono prima di mandarla. -->
+  <label class="decor-pick" id="decorPick"><span id="decorPickText"></span><input type="file" id="decorFile" accept="image/*"></label>
   <p class="muted" id="keepOpen"></p>
 
   <div id="banner" role="alert"><span id="bannerText"></span><button type="button" id="retry" hidden></button></div>
@@ -506,6 +532,26 @@
       <button type="button" class="linkish" id="hostLogout"></button>
     </div>
   </section>
+
+  <div id="editor" role="dialog" aria-modal="true" aria-labelledby="editorTitle" hidden>
+    <div class="editor-head"><b id="editorTitle"></b><button type="button" id="editorClose">✕</button></div>
+    <div class="editor-photo"><canvas id="editorCanvas" tabindex="0" width="10" height="10"></canvas></div>
+    <p class="muted" id="editorHint" style="margin:0"></p>
+    <div class="editor-tools">
+      <button type="button" id="editorSmaller">−</button>
+      <button type="button" id="editorLarger">+</button>
+      <button type="button" id="editorTurn">↻</button>
+      <button type="button" id="editorRemove">🗑</button>
+    </div>
+    <div class="sticker-tray" id="stickerTray"></div>
+    <div class="editor-row">
+      <input type="text" id="editorText" maxlength="40" enterkeyhint="done">
+      <button type="button" id="editorAddText"></button>
+      <button type="button" id="editorAddBalloon"></button>
+    </div>
+    <div class="editor-row" id="editorFrames"><span class="muted" id="editorFrameLabel"></span></div>
+    <button type="button" class="send" id="editorSend"></button>
+  </div>
 
   <div class="note">
     <p class="muted" id="approvalNote" hidden></p>
@@ -764,6 +810,21 @@ const IT = {
   setupKidPick: "Aggiungi foto",
   setupKidNeedsName: "Scrivi prima il nome, poi scegli la foto.",
   setupKidsFull: "Non c'è più posto: togli prima una foto da piccolo.",
+  decorPick: "🎩 Foto con adesivi e cornice",
+  decorTitle: "Decora la foto",
+  decorHint: "Tocca un adesivo e trascinalo. Con due dita lo ingrandisci e lo giri.",
+  decorTextHint: "Scrivi qualcosa",
+  decorAddText: "Scritta",
+  decorAddBalloon: "💬 Fumetto",
+  decorFrame: "Cornice",
+  decorFrames: ["Nessuna", "Festa", "Bianca"],
+  decorSend: "Invia alla TV",
+  decorClose: "Chiudi senza inviare",
+  decorSmaller: "Più piccolo",
+  decorLarger: "Più grande",
+  decorTurn: "Gira",
+  decorRemove: "Togli",
+  stickers: ["Cilindro", "Cappellino da festa", "Corona", "Baffi", "Occhiali da sole", "Occhiali a cuore", "Occhiali tondi", "Papillon", "Orecchie da coniglio"],
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1011,6 +1072,21 @@ const EN = {
   setupKidPick: "Add photo",
   setupKidNeedsName: "Write the name first, then choose the photo.",
   setupKidsFull: "No more room: remove a childhood photo first.",
+  decorPick: "🎩 Photo with stickers and frame",
+  decorTitle: "Decorate the photo",
+  decorHint: "Tap a sticker and drag it. Use two fingers to resize and turn it.",
+  decorTextHint: "Write something",
+  decorAddText: "Text",
+  decorAddBalloon: "💬 Speech bubble",
+  decorFrame: "Frame",
+  decorFrames: ["None", "Party", "White"],
+  decorSend: "Send to the TV",
+  decorClose: "Close without sending",
+  decorSmaller: "Smaller",
+  decorLarger: "Larger",
+  decorTurn: "Turn",
+  decorRemove: "Remove",
+  stickers: ["Top hat", "Party hat", "Crown", "Moustache", "Sunglasses", "Heart glasses", "Round glasses", "Bow tie", "Bunny ears"],
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1258,6 +1334,21 @@ const FR = {
   setupKidPick: "Ajouter une photo",
   setupKidNeedsName: "Écrivez d'abord le prénom, puis choisissez la photo.",
   setupKidsFull: "Plus de place : retirez d'abord une photo d'enfance.",
+  decorPick: "🎩 Photo avec autocollants et cadre",
+  decorTitle: "Décorez la photo",
+  decorHint: "Touchez un autocollant et faites-le glisser. Avec deux doigts, agrandissez-le et tournez-le.",
+  decorTextHint: "Écrivez quelque chose",
+  decorAddText: "Texte",
+  decorAddBalloon: "💬 Bulle",
+  decorFrame: "Cadre",
+  decorFrames: ["Aucun", "Fête", "Blanc"],
+  decorSend: "Envoyer au téléviseur",
+  decorClose: "Fermer sans envoyer",
+  decorSmaller: "Plus petit",
+  decorLarger: "Plus grand",
+  decorTurn: "Tourner",
+  decorRemove: "Retirer",
+  stickers: ["Haut-de-forme", "Chapeau de fête", "Couronne", "Moustache", "Lunettes de soleil", "Lunettes cœur", "Lunettes rondes", "Nœud papillon", "Oreilles de lapin"],
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -1505,6 +1596,21 @@ const ES = {
   setupKidPick: "Añadir foto",
   setupKidNeedsName: "Escribe primero el nombre y luego elige la foto.",
   setupKidsFull: "No queda sitio: quita primero una foto de pequeño.",
+  decorPick: "🎩 Foto con pegatinas y marco",
+  decorTitle: "Decora la foto",
+  decorHint: "Toca una pegatina y arrástrala. Con dos dedos la agrandas y la giras.",
+  decorTextHint: "Escribe algo",
+  decorAddText: "Texto",
+  decorAddBalloon: "💬 Bocadillo",
+  decorFrame: "Marco",
+  decorFrames: ["Ninguno", "Fiesta", "Blanco"],
+  decorSend: "Enviar a la TV",
+  decorClose: "Cerrar sin enviar",
+  decorSmaller: "Más pequeña",
+  decorLarger: "Más grande",
+  decorTurn: "Girar",
+  decorRemove: "Quitar",
+  stickers: ["Sombrero de copa", "Gorro de fiesta", "Corona", "Bigote", "Gafas de sol", "Gafas de corazón", "Gafas redondas", "Pajarita", "Orejas de conejo"],
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -1752,6 +1858,21 @@ const DE = {
   setupKidPick: "Foto hinzufügen",
   setupKidNeedsName: "Schreib zuerst den Namen, dann wähle das Foto.",
   setupKidsFull: "Kein Platz mehr: Entferne zuerst ein Kinderfoto.",
+  decorPick: "🎩 Foto mit Stickern und Rahmen",
+  decorTitle: "Foto verzieren",
+  decorHint: "Tippe auf einen Sticker und zieh ihn. Mit zwei Fingern änderst du Größe und Drehung.",
+  decorTextHint: "Schreib etwas",
+  decorAddText: "Text",
+  decorAddBalloon: "💬 Sprechblase",
+  decorFrame: "Rahmen",
+  decorFrames: ["Keiner", "Party", "Weiß"],
+  decorSend: "An den Fernseher senden",
+  decorClose: "Schließen, ohne zu senden",
+  decorSmaller: "Kleiner",
+  decorLarger: "Größer",
+  decorTurn: "Drehen",
+  decorRemove: "Entfernen",
+  stickers: ["Zylinder", "Partyhut", "Krone", "Schnurrbart", "Sonnenbrille", "Herzbrille", "Runde Brille", "Fliege", "Hasenohren"],
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2004,6 +2125,21 @@ const PT = {
   setupKidPick: "Adicionar foto",
   setupKidNeedsName: "Primeiro escreva o nome, depois escolha a foto.",
   setupKidsFull: "Não há mais espaço: primeiro remova uma foto de infância.",
+  decorPick: "🎩 Foto com adesivos e moldura",
+  decorTitle: "Decore a foto",
+  decorHint: "Toque em um adesivo e arraste. Com dois dedos você aumenta e gira.",
+  decorTextHint: "Escreva algo",
+  decorAddText: "Texto",
+  decorAddBalloon: "💬 Balão",
+  decorFrame: "Moldura",
+  decorFrames: ["Nenhuma", "Festa", "Branca"],
+  decorSend: "Enviar para a TV",
+  decorClose: "Fechar sem enviar",
+  decorSmaller: "Menor",
+  decorLarger: "Maior",
+  decorTurn: "Girar",
+  decorRemove: "Remover",
+  stickers: ["Cartola", "Chapéu de festa", "Coroa", "Bigode", "Óculos de sol", "Óculos de coração", "Óculos redondos", "Gravata-borboleta", "Orelhas de coelho"],
 };
 const RO = {
   announceKicker: "Anunț",
@@ -2251,6 +2387,21 @@ const RO = {
   setupKidPick: "Adaugă o poză",
   setupKidNeedsName: "Scrie mai întâi numele, apoi alege poza.",
   setupKidsFull: "Nu mai este loc: elimină mai întâi o poză din copilărie.",
+  decorPick: "🎩 Fotografie cu abțibilduri și ramă",
+  decorTitle: "Decorează fotografia",
+  decorHint: "Atinge un abțibild și trage-l. Cu două degete îl mărești și îl rotești.",
+  decorTextHint: "Scrie ceva",
+  decorAddText: "Text",
+  decorAddBalloon: "💬 Bulă",
+  decorFrame: "Ramă",
+  decorFrames: ["Fără", "Petrecere", "Albă"],
+  decorSend: "Trimite la TV",
+  decorClose: "Închide fără a trimite",
+  decorSmaller: "Mai mic",
+  decorLarger: "Mai mare",
+  decorTurn: "Rotește",
+  decorRemove: "Elimină",
+  stickers: ["Joben", "Coif de petrecere", "Coroană", "Mustață", "Ochelari de soare", "Ochelari cu inimi", "Ochelari rotunzi", "Papion", "Urechi de iepuraș"],
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -2498,6 +2649,21 @@ const PL = {
   setupKidPick: "Dodaj zdjęcie",
   setupKidNeedsName: "Najpierw wpisz imię, potem wybierz zdjęcie.",
   setupKidsFull: "Brak miejsca: najpierw usuń jedno zdjęcie z dzieciństwa.",
+  decorPick: "🎩 Zdjęcie z naklejkami i ramką",
+  decorTitle: "Ozdób zdjęcie",
+  decorHint: "Dotknij naklejki i przeciągnij ją. Dwoma palcami zmienisz rozmiar i obrócisz.",
+  decorTextHint: "Napisz coś",
+  decorAddText: "Napis",
+  decorAddBalloon: "💬 Dymek",
+  decorFrame: "Ramka",
+  decorFrames: ["Brak", "Impreza", "Biała"],
+  decorSend: "Wyślij na telewizor",
+  decorClose: "Zamknij bez wysyłania",
+  decorSmaller: "Mniejsza",
+  decorLarger: "Większa",
+  decorTurn: "Obróć",
+  decorRemove: "Usuń",
+  stickers: ["Cylinder", "Czapeczka imprezowa", "Korona", "Wąsy", "Okulary przeciwsłoneczne", "Okulary w serca", "Okrągłe okulary", "Muszka", "Uszy królika"],
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -2745,6 +2911,21 @@ const UK = {
   setupKidPick: "Додати фото",
   setupKidNeedsName: "Спочатку напиши ім’я, а потім вибери фото.",
   setupKidsFull: "Місця більше немає: спочатку прибери одне дитяче фото.",
+  decorPick: "🎩 Фото з наліпками й рамкою",
+  decorTitle: "Прикрасьте фото",
+  decorHint: "Торкніться наліпки й перетягніть її. Двома пальцями можна збільшити й повернути.",
+  decorTextHint: "Напишіть щось",
+  decorAddText: "Напис",
+  decorAddBalloon: "💬 Хмаринка",
+  decorFrame: "Рамка",
+  decorFrames: ["Немає", "Свято", "Біла"],
+  decorSend: "Надіслати на телевізор",
+  decorClose: "Закрити, не надсилаючи",
+  decorSmaller: "Менше",
+  decorLarger: "Більше",
+  decorTurn: "Повернути",
+  decorRemove: "Прибрати",
+  stickers: ["Циліндр", "Святковий ковпак", "Корона", "Вуса", "Сонцезахисні окуляри", "Окуляри-сердечка", "Круглі окуляри", "Метелик", "Вушка кролика"],
 };
 const ZH = {
   announceKicker: "通知",
@@ -2992,6 +3173,21 @@ const ZH = {
   setupKidPick: "添加照片",
   setupKidNeedsName: "请先写名字，再选照片。",
   setupKidsFull: "没有空间了：请先移除一张童年照片。",
+  decorPick: "🎩 带贴纸和相框的照片",
+  decorTitle: "装饰照片",
+  decorHint: "点一下贴纸，再拖动它。用两根手指可以放大和旋转。",
+  decorTextHint: "写点什么",
+  decorAddText: "文字",
+  decorAddBalloon: "💬 对话框",
+  decorFrame: "相框",
+  decorFrames: ["无", "派对", "白色"],
+  decorSend: "发送到电视",
+  decorClose: "关闭，不发送",
+  decorSmaller: "缩小",
+  decorLarger: "放大",
+  decorTurn: "旋转",
+  decorRemove: "移除",
+  stickers: ["高礼帽", "派对帽", "皇冠", "小胡子", "太阳镜", "爱心眼镜", "圆框眼镜", "领结", "兔耳朵"],
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -3188,6 +3384,8 @@ function updatePick() {
   const off = quietLeft > 0 || !!(!BOOTH && shots && (shots.left | 0) <= 0);
   $("pick").classList.toggle("off", off);
   $("files").disabled = off;
+  $("decorPick").classList.toggle("off", off);
+  $("decorFile").disabled = off;
 }
 
 // Giochi con i telefoni: la TV dice cosa mostrare, la pagina disegna l'occorrente e manda i contributi.
@@ -3939,13 +4137,16 @@ $("files").addEventListener("change", (event) => {
     showBanner(T.expired, false);
     return;
   }
-  for (const file of files) {
-    queue.push({ file, item: addRow(file.name || "foto"), uploadId: randomId(), prepared: null });
-    total++;
-  }
+  for (const file of files) enqueue(file, null);
   updateSummary();
   resume();
 });
+
+/** Una foto in coda; [decor] sono gli adesivi e la cornice messi prima di mandarla. */
+function enqueue(file, decor) {
+  queue.push({ file, decor, item: addRow(file.name || "foto"), uploadId: randomId(), prepared: null });
+  total++;
+}
 
 $("retry").addEventListener("click", resume);
 
@@ -4046,7 +4247,7 @@ async function processOne(job) {
   if (!job.prepared) {
     setState(item, T.preparing);
     try {
-      job.prepared = await resize(file);
+      job.prepared = await resize(file, job.decor);
     } catch (e) {
       const heic = /hei[cf]/i.test(file.type || "") || /\.hei[cf]$/i.test(file.name || "");
       setState(item, heic ? T.heic : T.unsupported, "err");
@@ -4120,7 +4321,7 @@ function loadImage(file) {
 // Riduce la foto alla misura dello schermo della TV e la ricodifica in JPEG: l'orientamento viene
 // applicato dal browser e i metadati (posizione, modello del telefono) non vengono copiati.
 // Restituisce anche una miniatura per l'elenco, così nella pagina non restano foto grandi in memoria.
-async function resize(file) {
+async function resize(file, decor) {
   const image = await loadImage(file);
   const width = image.naturalWidth;
   const height = image.naturalHeight;
@@ -4159,11 +4360,15 @@ async function resize(file) {
     sourceW = step.canvas.width;
     sourceH = step.canvas.height;
   }
+  const layout = frameLayout(targetW, targetH, decor && decor.frame);
+  targetW = layout.width;
+  targetH = layout.height;
   const final = makeCanvas(targetW, targetH);
-  final.context.fillStyle = "#000";
-  final.context.fillRect(0, 0, targetW, targetH);
-  final.context.drawImage(source, 0, 0, targetW, targetH);
-  drawSignature(final.context, targetW, targetH);
+  drawDecorated(final.context, source, layout, decor);
+  final.context.save();
+  final.context.translate(layout.x, layout.y);
+  drawSignature(final.context, layout.w, layout.h);
+  final.context.restore();
   let blob = await toJpeg(final.canvas, CONFIG.quality);
   if (blob && blob.size > CONFIG.maxBytes) blob = await toJpeg(final.canvas, 0.7);
   const thumbScale = Math.min(1, 240 / Math.max(targetW, targetH));
@@ -4265,6 +4470,419 @@ function upload(job) {
     request.send(job.prepared.blob);
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// Adesivi e cornice: la foto si decora sul telefono prima di mandarla, la TV riceve un JPEG normale.
+// Le posizioni sono frazioni della foto (non della cornice): cambiando cornice gli adesivi restano
+// sui visi, e la stessa scena si ridisegna uguale nell'anteprima e nella foto grande.
+// ---------------------------------------------------------------------------------------------
+/** Tondo in un percorso SVG. */
+const ring = (x, y, r) => "M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0z";
+const HEART = (x, y, s) => "M" + x + " " + (y + 15 * s) + "C" + (x - 28 * s) + " " + (y - 3 * s) + " " + (x - 19 * s) + " " + (y - 21 * s) + " " + x + " " + (y - 8 * s) +
+  "C" + (x + 19 * s) + " " + (y - 21 * s) + " " + (x + 28 * s) + " " + (y - 3 * s) + " " + x + " " + (y + 15 * s) + "z";
+// Disegni in un quadrato da -50 a 50: [percorso, riempimento, bordo, spessore del bordo].
+const STICKERS = [
+  [["M-48 27Q0 43 48 27Q51 36 41 40Q0 54 -41 40Q-51 36 -48 27z", "#15171c", "#3a3f4a", 1.5], ["M-30 -42Q0 -49 30 -42L27 33Q0 41 -27 33z", "#1f232b", "#3a3f4a", 1.5], ["M-28 14Q0 22 28 14L27 28Q0 36 -27 28z", "#ff4f9a"]],
+  [["M0 -40L34 40Q0 51 -34 40z", "#8b6cff"], ["M-9 -19L9 -19L14 -6Q0 -2 -14 -6z", "#ffc145"], ["M-20 7Q0 13 20 7L26 20Q0 28 -26 20z", "#ff4f9a"], ["M-31 33Q0 43 31 33L34 40Q0 51 -34 40z", "#4cd787"], [ring(0, -41, 8), "#ffc145"]],
+  [["M-40 32L-47 -20L-23 4L0 -36L23 4L47 -20L40 32Q0 42 -40 32z", "#ffc145", "#b97a08", 2], ["M-40 20Q0 30 40 20L40 32Q0 42 -40 32z", "#f0a91f"], [ring(0, 29, 5), "#ff4f9a"], [ring(-24, 27, 4), "#4cd787"], [ring(24, 27, 4), "#8b6cff"], [ring(-47, -22, 4), "#ff7a57"], [ring(0, -38, 5), "#ff7a57"], [ring(47, -22, 4), "#ff7a57"]],
+  [["M0 -3C-8 -18 -26 -18 -32 -6C-37 4 -46 2 -49 -7C-51 12 -36 22 -22 20C-10 18 -3 11 0 5C3 11 10 18 22 20C36 22 51 12 49 -7C46 2 37 4 32 -6C26 -18 8 -18 0 -3z", "#2b1a12", "#0f0906", 1]],
+  [["M-49 -13H-5Q-2 -13 -3 -6Q-7 17 -26 17Q-45 17 -49 -6zM49 -13H5Q2 -13 3 -6Q7 17 26 17Q45 17 49 -6z", "#101217", "#3a3f4a", 1.5], ["M-7 -13Q0 -17 7 -13V-7Q0 -11 -7 -7z", "#101217"], ["M-41 -8L-29 -8L-38 8Q-43 3 -43 -4zM13 -8L25 -8L16 8Q11 3 11 -4z", "rgba(255,255,255,.28)"]],
+  [[HEART(-25, 0, 1.12) + HEART(25, 0, 1.12), "#ff3d6e", "#a8123c", 2.5], ["M-6 -7Q0 -11 6 -7V-3Q0 -7 -6 -3z", "#a8123c"], ["M-37 -9Q-34 -14 -29 -12Q-35 -8 -36 -2zM13 -9Q16 -14 21 -12Q15 -8 14 -2z", "rgba(255,255,255,.55)"]],
+  [[ring(-26, 0, 20) + ring(26, 0, 20), "rgba(255,255,255,.18)", "#15171c", 5], ["M-7 -4Q0 -10 7 -4", null, "#15171c", 5]],
+  [["M-4 -6L-42 -24Q-50 0 -42 24L-4 6zM4 -6L42 -24Q50 0 42 24L4 6z", "#e53935", "#8e1b19", 2], ["M-36 -12L-12 -3M-36 12L-12 3M36 -12L12 -3M36 12L12 3", null, "#8e1b19", 2], ["M-8 -10Q0 -14 8 -10V10Q0 14 -8 10z", "#ff6b62", "#8e1b19", 2]],
+  [["M-8 46C-20 20 -38 -20 -28 -42C-18 -58 -2 -20 -2 44z", "#f7f2ef", "#cfc4bf", 1.5], ["M8 46C20 20 38 -20 28 -42C18 -58 2 -20 2 44z", "#f7f2ef", "#cfc4bf", 1.5], ["M-10 30C-18 8 -29 -16 -24 -34C-17 -42 -7 -12 -6 28z", "#ffb3c7"], ["M10 30C18 8 29 -16 24 -34C17 -42 7 -12 6 28z", "#ffb3c7"]],
+];
+const EMOJI = ["❤️", "⭐", "🎉", "🎈", "😂", "😍", "🥳", "😎", "💋", "🔥", "🍾", "🥂", "🎂", "💍", "🌸", "🦄", "👻", "💯", "👏", "🐶", "🌈"];
+const FRAMES = [null, "party", "white"];
+const EMOJI_FONT = "\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", system-ui, sans-serif";
+let eventName = "";
+
+/** Misure della foto con la cornice intorno, mai più grandi della foto senza: [w] × [h] a partire da [x], [y]. */
+function frameLayout(w, h, frame) {
+  if (!frame) return { width: w, height: h, x: 0, y: 0, w, h, frame: null };
+  const side = Math.min(w, h);
+  const edge = side * 0.04;
+  const foot = side * 0.15;
+  const scale = Math.min(w / (w + 2 * edge), h / (h + edge + foot));
+  return {
+    width: Math.max(1, Math.floor((w + 2 * edge) * scale)), height: Math.max(1, Math.floor((h + edge + foot) * scale)),
+    x: edge * scale, y: edge * scale, w: w * scale, h: h * scale, foot: foot * scale, frame,
+  };
+}
+
+/** La foto con la sua cornice e gli adesivi, nell'ordine in cui sono stati messi. */
+function drawDecorated(context, source, layout, decor) {
+  if (layout.frame === "party") partyBackground(context, layout.width, layout.height, layout.foot / 90);
+  else {
+    context.fillStyle = layout.frame ? "#fbf8f3" : "#000";
+    context.fillRect(0, 0, layout.width, layout.height);
+  }
+  context.drawImage(source, layout.x, layout.y, layout.w, layout.h);
+  if (layout.frame) drawFrameText(context, layout);
+  if (decor) for (const item of decor.items) drawItem(context, layout, item);
+}
+
+/** Il nome della festa e la data sotto la foto. */
+function drawFrameText(context, layout) {
+  const middle = layout.y + layout.h + layout.foot / 2;
+  const party = layout.frame === "party";
+  const date = new Date().toLocaleDateString(LANG, { day: "numeric", month: "long", year: "numeric" });
+  const name = eventName || T.memoryDefaultTitle;
+  context.save();
+  context.textBaseline = "middle";
+  context.fillStyle = party ? "#1a0b06" : "#22252c";
+  // Nome a sinistra e data a destra: se insieme non ci stanno il nome si restringe, poi si accorcia.
+  context.font = "600 " + layout.foot * 0.26 + "px Figtree, system-ui, sans-serif";
+  const dateWidth = context.measureText(date).width;
+  context.textAlign = "right";
+  context.fillText(date, layout.x + layout.w, middle);
+  let size = layout.foot * 0.46;
+  const room = layout.w - dateWidth - layout.foot * 0.4;
+  context.font = "800 " + size + "px Figtree, system-ui, sans-serif";
+  const wide = context.measureText(name).width;
+  if (wide > room) {
+    size = Math.max(layout.foot * 0.26, size * room / wide);
+    context.font = "800 " + size + "px Figtree, system-ui, sans-serif";
+  }
+  context.textAlign = "left";
+  let shown = name;
+  for (let letters = Array.from(name); letters.length > 1 && context.measureText(shown).width > room + 1;) {
+    letters.pop();
+    shown = letters.join("").trimEnd() + "…";
+  }
+  context.fillText(shown, layout.x, middle);
+  context.restore();
+}
+
+/** Righe corte per le scritte: si va a capo tra le parole, o dentro quelle lunghissime. */
+function captionLines(text) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    for (let rest = Array.from(word); rest.length; rest = rest.slice(16)) {
+      const piece = rest.slice(0, 16).join("");
+      if (line && Array.from(line).length + Array.from(piece).length + 1 > 16) { lines.push(line); line = piece; }
+      else line = line ? line + " " + piece : piece;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** Metà larghezza e metà altezza dell'adesivo, in pixel della tela, prima di girarlo. */
+function itemBox(context, layout, item) {
+  const size = item.size * Math.min(layout.w, layout.h);
+  if (item.text === undefined) return { size, halfW: size / 2, halfH: size / 2 };
+  const em = size * 0.3;
+  context.font = "800 " + em + "px Figtree, system-ui, sans-serif";
+  const lines = captionLines(item.text);
+  const wide = Math.max(...lines.map((line) => context.measureText(line).width));
+  return { size, em, lines, halfW: wide / 2 + em * (item.balloon ? 0.7 : 0.15), halfH: lines.length * em * 0.58 + em * (item.balloon ? 0.4 : 0.1) };
+}
+
+function drawItem(context, layout, item) {
+  const box = itemBox(context, layout, item);
+  context.save();
+  context.translate(layout.x + item.x * layout.w, layout.y + item.y * layout.h);
+  context.rotate(item.angle);
+  if (item.sticker !== undefined) {
+    context.scale(box.size / 100, box.size / 100);
+    drawSticker(context, item.sticker);
+  } else if (item.emoji) {
+    context.font = box.size * 0.82 + "px " + EMOJI_FONT;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = "#fff";
+    context.fillText(item.emoji, 0, box.size * 0.04);
+  } else drawCaption(context, box, item.balloon);
+  context.restore();
+}
+
+function drawSticker(context, index) {
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  for (const [path, fill, stroke, width] of STICKERS[index]) {
+    const shape = new Path2D(path);
+    if (fill) { context.fillStyle = fill; context.fill(shape); }
+    if (stroke) { context.strokeStyle = stroke; context.lineWidth = width; context.stroke(shape); }
+  }
+}
+
+/** Una scritta bianca con il contorno scuro, o un fumetto bianco con la punta in basso a sinistra. */
+function drawCaption(context, box, balloon) {
+  const { em, lines, halfW, halfH } = box;
+  if (balloon) {
+    const r = Math.min(halfW, halfH, em * 0.8);
+    context.beginPath();
+    context.moveTo(-halfW + r, -halfH);
+    context.arcTo(halfW, -halfH, halfW, halfH, r);
+    context.arcTo(halfW, halfH, -halfW, halfH, r);
+    context.lineTo(-halfW * 0.25, halfH);
+    context.lineTo(-halfW * 0.6, halfH + em * 0.8);
+    context.lineTo(-halfW * 0.58, halfH);
+    context.arcTo(-halfW, halfH, -halfW, -halfH, r);
+    context.arcTo(-halfW, -halfH, halfW, -halfH, r);
+    context.closePath();
+    context.fillStyle = "#fff";
+    context.fill();
+    context.strokeStyle = "#111";
+    context.lineWidth = em * 0.09;
+    context.lineJoin = "round";
+    context.stroke();
+  }
+  context.font = "800 " + em + "px Figtree, system-ui, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.lineJoin = "round";
+  lines.forEach((line, index) => {
+    const y = (index - (lines.length - 1) / 2) * em * 1.16;
+    if (!balloon) {
+      context.strokeStyle = "rgba(0,0,0,.85)";
+      context.lineWidth = em * 0.2;
+      context.strokeText(line, 0, y);
+    }
+    context.fillStyle = balloon ? "#111" : "#fff";
+    context.fillText(line, 0, y);
+  });
+}
+
+const editor = { file: null, photo: null, items: [], frame: null, selected: null, pointers: new Map(), pinch: null, opener: null };
+const editorCanvas = $("editorCanvas");
+for (const [id, text] of [["decorPickText", T.decorPick], ["editorTitle", T.decorTitle], ["editorHint", T.decorHint], ["editorAddText", T.decorAddText],
+  ["editorAddBalloon", T.decorAddBalloon], ["editorFrameLabel", T.decorFrame], ["editorSend", T.decorSend]]) $(id).textContent = text;
+for (const [id, text] of [["editorClose", T.decorClose], ["editorSmaller", T.decorSmaller], ["editorLarger", T.decorLarger], ["editorTurn", T.decorTurn],
+  ["editorRemove", T.decorRemove], ["editorCanvas", T.decorHint]]) $(id).setAttribute("aria-label", text);
+$("editorText").placeholder = T.decorTextHint;
+FRAMES.forEach((frame, index) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = T.decorFrames[index];
+  button.addEventListener("click", () => { editor.frame = frame; drawEditor(); });
+  $("editorFrames").appendChild(button);
+});
+
+/** Gli adesivi si disegnano solo quando serve: chi manda foto normali non aspetta nulla. */
+function fillTray() {
+  const tray = $("stickerTray");
+  if (tray.childElementCount) return;
+  const add = (label, content, item) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", label);
+    button.append(content);
+    button.addEventListener("click", () => addItem(Object.assign({ size: 0.36 }, item)));
+    tray.appendChild(button);
+  };
+  STICKERS.forEach((_, index) => {
+    const small = makeCanvas(138, 138);
+    small.context.translate(69, 69);
+    small.context.scale(1.25, 1.25);
+    drawSticker(small.context, index);
+    add(T.stickers[index], small.canvas, { sticker: index });
+  });
+  EMOJI.forEach((emoji) => add(emoji, emoji, { emoji, size: 0.26 }));
+}
+
+$("decorFile").addEventListener("change", async (event) => {
+  const file = (event.target.files || [])[0];
+  event.target.value = "";
+  if (!file) return;
+  if (expired) { showBanner(T.expired, false); return; }
+  let image;
+  try { image = await loadImage(file); } catch (e) { image = null; }
+  if (!image || !image.naturalWidth) {
+    // Il telefono non sa aprirla: segue la strada normale, che spiega perché.
+    enqueue(file, null);
+    updateSummary();
+    resume();
+    return;
+  }
+  // Per l'anteprima basta una copia piccola: la foto intera si riapre solo al momento di mandarla.
+  const scale = Math.min(1, 1100 / Math.max(image.naturalWidth, image.naturalHeight));
+  const photo = makeCanvas(Math.max(1, Math.round(image.naturalWidth * scale)), Math.max(1, Math.round(image.naturalHeight * scale)));
+  photo.context.drawImage(image, 0, 0, photo.canvas.width, photo.canvas.height);
+  Object.assign(editor, { file, photo: photo.canvas, items: [], frame: null, selected: null, pinch: null, opener: $("decorFile") });
+  editor.pointers.clear();
+  $("editorText").value = "";
+  fillTray();
+  $("editor").hidden = false;
+  document.body.style.overflow = "hidden";
+  drawEditor();
+  $("editorClose").focus();
+});
+
+function closeEditor() {
+  if (editor.photo) { editor.photo.width = 0; editor.photo.height = 0; }
+  editorCanvas.width = 10; editorCanvas.height = 10;
+  Object.assign(editor, { file: null, photo: null, items: [], selected: null });
+  $("editor").hidden = true;
+  document.body.style.overflow = "";
+  if (editor.opener) editor.opener.focus();
+}
+
+$("editorClose").addEventListener("click", closeEditor);
+$("editorSend").addEventListener("click", () => {
+  if (!editor.file) return;
+  // Una scritta battuta e non aggiunta è quasi sempre una dimenticanza: si mette sulla foto.
+  if ($("editorText").value.trim()) addCaption(false);
+  enqueue(editor.file, editor.items.length || editor.frame ? { items: editor.items.slice(), frame: editor.frame } : null);
+  closeEditor();
+  updateSummary();
+  resume();
+});
+
+function addItem(item) {
+  if (editor.items.length >= 30) return;
+  // Uno sopra l'altro non si vedrebbero: ognuno parte un po' più in là.
+  const step = (editor.items.length % 5) * 0.05;
+  editor.selected = Object.assign({ x: 0.5 + step, y: 0.4 + step, angle: 0 }, item);
+  editor.items.push(editor.selected);
+  drawEditor();
+}
+
+function addCaption(balloon) {
+  const text = Array.from($("editorText").value.trim()).slice(0, 40).join("");
+  if (!text) { $("editorText").focus(); return; }
+  addItem(balloon ? { text, balloon: true, size: 0.34, x: 0.5, y: 0.22 } : { text, size: 0.4, x: 0.5, y: 0.82 });
+  $("editorText").value = "";
+}
+$("editorAddText").addEventListener("click", () => addCaption(false));
+$("editorAddBalloon").addEventListener("click", () => addCaption(true));
+$("editorText").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addCaption(false); } });
+
+function drawEditor() {
+  if (!editor.photo) return;
+  const layout = frameLayout(editor.photo.width, editor.photo.height, editor.frame);
+  if (editorCanvas.width !== layout.width || editorCanvas.height !== layout.height) { editorCanvas.width = layout.width; editorCanvas.height = layout.height; }
+  // Altezza libera sullo schermo: la foto si vede intera senza spingere fuori gli adesivi.
+  editorCanvas.style.maxHeight = Math.max(210, Math.round(window.innerHeight * 0.46)) + "px";
+  const context = editorCanvas.getContext("2d");
+  drawDecorated(context, editor.photo, layout, editor);
+  const item = editor.selected;
+  if (item) {
+    const box = itemBox(context, layout, item);
+    context.save();
+    context.translate(layout.x + item.x * layout.w, layout.y + item.y * layout.h);
+    context.rotate(item.angle);
+    context.setLineDash([12, 8]);
+    context.lineWidth = 4;
+    context.strokeStyle = "rgba(0,0,0,.6)";
+    context.strokeRect(-box.halfW - 8, -box.halfH - 8, box.halfW * 2 + 16, box.halfH * 2 + 16);
+    context.lineDashOffset = 10;
+    context.strokeStyle = "#fff";
+    context.strokeRect(-box.halfW - 8, -box.halfH - 8, box.halfW * 2 + 16, box.halfH * 2 + 16);
+    context.restore();
+  }
+  for (const id of ["editorSmaller", "editorLarger", "editorTurn", "editorRemove"]) $(id).disabled = !item;
+  document.querySelectorAll("#editorFrames button").forEach((button, index) => {
+    button.classList.toggle("on", FRAMES[index] === editor.frame);
+    button.setAttribute("aria-pressed", String(FRAMES[index] === editor.frame));
+  });
+}
+
+const within = (value, low, high) => Math.min(high, Math.max(low, value));
+function resizeItem(factor) {
+  if (!editor.selected) return;
+  editor.selected.size = within(editor.selected.size * factor, 0.08, 1.6);
+  drawEditor();
+}
+function turnItem(radians) {
+  if (!editor.selected) return;
+  editor.selected.angle += radians;
+  drawEditor();
+}
+function moveItem(dx, dy) {
+  if (!editor.selected) return;
+  editor.selected.x = within(editor.selected.x + dx, 0, 1);
+  editor.selected.y = within(editor.selected.y + dy, 0, 1);
+  drawEditor();
+}
+function removeItem() {
+  editor.items = editor.items.filter((item) => item !== editor.selected);
+  editor.selected = editor.items[editor.items.length - 1] || null;
+  drawEditor();
+}
+$("editorSmaller").addEventListener("click", () => resizeItem(1 / 1.18));
+$("editorLarger").addEventListener("click", () => resizeItem(1.18));
+$("editorTurn").addEventListener("click", () => turnItem(Math.PI / 12));
+$("editorRemove").addEventListener("click", removeItem);
+editorCanvas.addEventListener("keydown", (event) => {
+  const step = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }[event.key];
+  if (step) moveItem(step[0], step[1]);
+  else if (event.key === "+") resizeItem(1.1);
+  else if (event.key === "-") resizeItem(1 / 1.1);
+  else if (event.key === "r" || event.key === "R") turnItem(Math.PI / 12);
+  else if (event.key === "Delete" || event.key === "Backspace") removeItem();
+  else return;
+  event.preventDefault();
+});
+$("editor").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") { closeEditor(); return; }
+  if (event.key !== "Tab") return;
+  // Il fuoco resta nell'editor finché è aperto.
+  const stops = Array.from($("editor").querySelectorAll("button:not(:disabled), input, canvas[tabindex]"));
+  const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+  if (document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus(); }
+});
+
+/** Punto della tela (in pixel suoi) toccato dal dito. */
+function editorPoint(event) {
+  const box = editorCanvas.getBoundingClientRect();
+  return { x: (event.clientX - box.left) * editorCanvas.width / box.width, y: (event.clientY - box.top) * editorCanvas.height / box.height };
+}
+
+/** L'adesivo più in alto sotto il dito; i più piccoli si prendono anche sfiorandoli. */
+function itemAt(point) {
+  const context = editorCanvas.getContext("2d");
+  const layout = frameLayout(editor.photo.width, editor.photo.height, editor.frame);
+  const slack = 22 * editorCanvas.width / editorCanvas.getBoundingClientRect().width;
+  for (const item of editor.items.slice().reverse()) {
+    const box = itemBox(context, layout, item);
+    const dx = point.x - layout.x - item.x * layout.w, dy = point.y - layout.y - item.y * layout.h;
+    const cos = Math.cos(-item.angle), sin = Math.sin(-item.angle);
+    if (Math.abs(dx * cos - dy * sin) <= Math.max(box.halfW, slack) && Math.abs(dx * sin + dy * cos) <= Math.max(box.halfH, slack)) return item;
+  }
+  return null;
+}
+
+editorCanvas.addEventListener("pointerdown", (event) => {
+  if (!editor.photo) return;
+  event.preventDefault();
+  try { editorCanvas.setPointerCapture(event.pointerId); } catch (e) {}
+  const point = editorPoint(event);
+  editor.pointers.set(event.pointerId, point);
+  if (editor.pointers.size === 1) {
+    editor.selected = itemAt(point);
+    editorCanvas.focus({ preventScroll: true });
+    drawEditor();
+  } else if (editor.pointers.size === 2 && editor.selected) editor.pinch = pinchState();
+});
+/** Distanza e angolo tra le due dita. */
+function pinchState() {
+  const [a, b] = Array.from(editor.pointers.values());
+  return { length: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), angle: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+editorCanvas.addEventListener("pointermove", (event) => {
+  const before = editor.pointers.get(event.pointerId);
+  if (!before || !editor.photo) return;
+  const point = editorPoint(event);
+  editor.pointers.set(event.pointerId, point);
+  if (!editor.selected) return;
+  if (editor.pointers.size === 1) {
+    const layout = frameLayout(editor.photo.width, editor.photo.height, editor.frame);
+    moveItem((point.x - before.x) / layout.w, (point.y - before.y) / layout.h);
+  } else if (editor.pinch && editor.pointers.size === 2) {
+    const now = pinchState();
+    editor.selected.angle += now.angle - editor.pinch.angle;
+    const factor = now.length / editor.pinch.length;
+    editor.pinch = now;
+    resizeItem(factor);
+  }
+});
+for (const name of ["pointerup", "pointercancel"]) editorCanvas.addEventListener(name, (event) => {
+  editor.pointers.delete(event.pointerId);
+  editor.pinch = null;
+});
 
 // Arrivo dal QR dell'ingresso ("...&arrivo=1"): nome, "Eccomi!" e la TV dà il benvenuto.
 const ARRIVING = new URLSearchParams(location.search).get("arrivo") === "1";
@@ -4695,7 +5313,8 @@ function roundedImage(context, image, x, y, w, h, r) {
   context.restore();
 }
 
-function partyBackground(context, width, height) {
+/** Sfondo della festa con i coriandoli, grandi [size] volte il normale. */
+function partyBackground(context, width, height, size = 1) {
   const gradient = context.createLinearGradient(0, 0, width, height);
   gradient.addColorStop(0, "#ff7a57");
   gradient.addColorStop(0.55, "#ff4f9a");
@@ -4709,7 +5328,7 @@ function partyBackground(context, width, height) {
     context.save();
     context.translate((i * 397) % width, (i * 613) % height);
     context.rotate(i);
-    context.fillRect(-9, -4, 18, 8);
+    context.fillRect(-9 * size, -4 * size, 18 * size, 8 * size);
     context.restore();
   }
   context.globalAlpha = 1;
@@ -4975,6 +5594,7 @@ function showSetup(setup) {
   if (key === setupKey) return;
   setupKey = key;
   const name = setup && setup.name;
+  eventName = name || "";
   $("event").hidden = !(setup && (name || setup.logo));
   $("eventName").textContent = name || "";
   if (setup && setup.logo) {

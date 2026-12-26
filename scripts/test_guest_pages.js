@@ -43,7 +43,7 @@ const tvServer = (tv) => http.createServer((request, response) => {
       case "/door": return page("door.html");
       case "/party": return json(tv.status, tv.status === 200 ? tv.party : { error: "key" });
       case "/photos":
-        tv.uploads.push({ player: request.headers["x-fotofesta-player"], sender: request.headers["x-fotofesta-sender"] });
+        tv.uploads.push({ player: request.headers["x-fotofesta-player"], sender: request.headers["x-fotofesta-sender"], body });
         return json(tv.uploadStatus, tv.uploadBody);
       case "/party/action": tv.actions.push(Object.fromEntries(new URLSearchParams(body.toString()))); return json(tv.actionStatus, { status: "ok" });
       case "/game/answer": return json(200, { status: "ok" });
@@ -310,6 +310,105 @@ async function sameTexts(page, name) {
   if (problems.length) throw new Error(name + ": " + problems.join("; "));
 }
 
+/** Una foto grigia di [width] × [height], abbastanza grande da decorare. */
+const greyPhoto = async (page, width, height) => Buffer.from(await page.evaluate(([width, height]) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width; canvas.height = height;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#808080";
+  context.fillRect(0, 0, width, height);
+  return canvas.toDataURL("image/png").split(",")[1];
+}, [width, height]), "base64");
+/** Misure e colori ([x, y] da 0 a 1) del JPEG arrivato alla TV. */
+const colors = (page, body, points) => page.evaluate(async ([data, points]) => {
+  const image = new Image();
+  image.src = "data:image/jpeg;base64," + data;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d");
+  context.drawImage(image, 0, 0);
+  return { width: canvas.width, height: canvas.height, at: points.map(([x, y]) => Array.from(context.getImageData(Math.floor(x * (canvas.width - 1)), Math.floor(y * (canvas.height - 1)), 1, 1).data.slice(0, 3))) };
+}, [body.toString("base64"), points]);
+const near = (color, wanted, what) => { if (color.some((value, i) => Math.abs(value - wanted[i]) > 24)) throw new Error(what + ": atteso circa " + wanted + ", trovato " + color); };
+const decorate = async (page, width, height) => {
+  await page.setInputFiles("#decorFile", { name: "io.png", mimeType: "image/png", buffer: await greyPhoto(page, width, height) });
+  await until(() => visible(page, "editor"), "editor");
+};
+
+test("adesivi e cornice: arrivano alla TV dentro la foto, dove li si è messi", async (page, tv) => {
+  tv.party.setup = { name: "Giulia & Marco $& <b>" };
+  await until(async () => (await text(page, "eventName")) !== "", "nome della festa");
+  await decorate(page, 1600, 1200);
+  equal(await page.evaluate(() => document.activeElement.id), "editorClose", "fuoco");
+  equal(await page.isDisabled("#editorTurn"), true, "attrezzi senza adesivi");
+  // Il cilindro, trascinato in alto a sinistra.
+  await page.click("#stickerTray button:nth-child(1)");
+  const box = await page.locator("#editorCanvas").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3, { steps: 4 });
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.25, { steps: 4 });
+  await page.mouse.up();
+  await page.click("#editorLarger");
+  await page.click("#stickerTray button:nth-child(6)");
+  await page.fill("#editorText", "Viva gli sposi, che festa!");
+  await page.click("#editorAddBalloon");
+  await page.fill("#editorText", "Che ridere");
+  await page.click("#editorFrames button:nth-of-type(2)");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/adesivi.png" });
+  await page.click("#editorSend");
+  await until(() => tv.uploads.length === 1, "invio");
+  equal(await visible(page, "editor"), false, "editor chiuso");
+  if (process.env.SHOTS) fs.writeFileSync(process.env.SHOTS + "/adesivi-tv.jpg", tv.uploads[0].body);
+  const sent = await colors(page, tv.uploads[0].body, [[0.19, 0.2], [0.9, 0.5], [0.005, 0.5]]);
+  if (sent.width > 1440 || sent.height > 1080 || sent.height < 1000) throw new Error("misure: " + sent.width + " × " + sent.height);
+  near(sent.at[0], [31, 35, 43], "cilindro");
+  near(sent.at[1], [128, 128, 128], "foto libera");
+  if (sent.at[2][0] < 200) throw new Error("cornice assente: " + sent.at[2]);
+  await until(async () => (await page.evaluate(() => document.querySelector("#list .state").textContent)).includes("TV"), "conferma");
+});
+
+test("adesivi: senza nulla la foto resta com'è, chiudendo non parte, Annulla e tastiera funzionano", async (page, tv) => {
+  await decorate(page, 900, 1600);
+  await page.click("#stickerTray button:nth-child(4)");
+  await page.keyboard.press("Escape");
+  equal(await visible(page, "editor"), false, "chiuso con Esc");
+  await decorate(page, 900, 1600);
+  equal(await page.evaluate(() => editor.items.length), 0, "adesivi della foto prima");
+  await page.click("#stickerTray button:nth-child(4)");
+  await page.focus("#editorCanvas");
+  for (const key of ["ArrowLeft", "ArrowUp", "+", "r"]) await page.keyboard.press(key);
+  const item = await page.evaluate(() => ({ x: editor.items[0].x, y: editor.items[0].y, turned: editor.items[0].angle > 0, larger: editor.items[0].size > 0.36 }));
+  equal([Math.round(item.x * 100), Math.round(item.y * 100), item.turned, item.larger], [48, 38, true, true], "tastiera");
+  await page.keyboard.press("Delete");
+  equal(await page.evaluate(() => editor.items.length), 0, "tolto");
+  await page.click("#editorSend");
+  await until(() => tv.uploads.length === 1, "invio");
+  const sent = await colors(page, tv.uploads[0].body, [[0.5, 0.4], [0.01, 0.01]]);
+  near(sent.at[0], [128, 128, 128], "centro");
+  near(sent.at[1], [128, 128, 128], "angolo");
+}, { viewport: { width: 340, height: 640 } });
+
+test("adesivi: due dita ingrandiscono e girano, un telefono in pausa non apre l'editor", async (page, tv) => {
+  await decorate(page, 1200, 900);
+  await page.click("#stickerTray button:nth-child(12)");
+  await page.evaluate(() => {
+    const canvas = document.getElementById("editorCanvas"), box = canvas.getBoundingClientRect();
+    const fire = (type, id, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: box.left + box.width * x, clientY: box.top + box.height * y, bubbles: true, cancelable: true }));
+    fire("pointerdown", 11, 0.5, 0.4);
+    fire("pointerdown", 12, 0.6, 0.4);
+    fire("pointermove", 12, 0.5, 0.7);
+    fire("pointerup", 12, 0.5, 0.7);
+    fire("pointerup", 11, 0.5, 0.4);
+  });
+  const item = await page.evaluate(() => editor.items[0]);
+  if (!(item.size > 0.5) || Math.abs(item.angle - Math.PI / 2) > 0.05) throw new Error("dopo le due dita: " + JSON.stringify(item));
+  await page.click("#editorClose");
+  tv.party.party = { quiet: 90 };
+  await until(() => page.isDisabled("#decorFile"), "pulsante spento");
+});
+
 test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) => {
   await sameTexts(page, "TEXTS");
   equal(await page.evaluate("[1, 3, 5, 12, 22].map((n) => TEXTS.pl.votes(n)).join()"), "1 głos,3 głosy,5 głosów,12 głosów,22 głosy", "polacco");
@@ -335,6 +434,12 @@ for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"],
       const wide = await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth");
       if (wide > 0) throw new Error(path + ": esce di " + wide + " punti");
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-" + path.replace(/\W+/g, "_") + ".png", fullPage: true });
+      if (path !== "/?k=chiave") continue;
+      await decorate(page, 1200, 900);
+      await page.click("#editorFrames button:nth-of-type(2)");
+      const out = await page.evaluate("document.getElementById('editor').scrollWidth - document.getElementById('editor').clientWidth");
+      if (out > 0) throw new Error("editor: esce di " + out + " punti");
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-editor.png" });
     }
   }, { locale, viewport: { width: 340, height: 700 } });
 }
