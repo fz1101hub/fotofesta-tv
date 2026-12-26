@@ -227,7 +227,11 @@ test("ricordo della festa: pulsante, immagine, salvataggio e quando non c'Ã¨ piÃ
   equal(await visible(page, "souvenirLink"), false, "prima");
   tv.party.souvenir = true;
   await until(() => visible(page, "souvenirLink"), "pulsante");
+  // TV occupata: l'immagine arriva da sola appena si libera.
+  tv.souvenirStatus = 503;
   await page.click("#souvenirLink");
+  await until(() => visible(page, "save"), "pagina");
+  tv.souvenirStatus = 200;
   await until(() => page.evaluate(() => { const i = document.getElementById("picture"); return !!i && i.complete && i.naturalWidth > 0; }), "immagine");
   equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "larghezza");
   const download = page.waitForEvent("download");

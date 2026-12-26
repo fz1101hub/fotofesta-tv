@@ -86,7 +86,8 @@ document.documentElement.lang = LANG;
 for (const id of ["title", "lead", "save", "iphone", "party"]) $(id).textContent = T[id];
 document.title = T.title;
 // Una versione nuova ha lo stesso indirizzo: il numero evita quella già vista.
-$("picture").src = "/party/souvenir.jpg?v=" + Date.now() + "&k=" + KEY;
+const show = () => { $("picture").src = "/party/souvenir.jpg?v=" + Date.now() + "&k=" + KEY; };
+show();
 $("picture").alt = T.title;
 $("save").href = "/party/souvenir.jpg?dl=1&k=" + KEY;
 $("party").href = "/?k=" + KEY;
@@ -102,7 +103,13 @@ function gone() {
 async function check() {
   try { return (await fetch($("save").href, { method: "HEAD", cache: "no-store" })).status; } catch (e) { return 0; }
 }
-$("picture").addEventListener("error", async () => { if ((await check()) === 404) gone(); });
+// Appena compare il QR arrivano tutti insieme: chi trova la TV occupata riprova da solo.
+let tries = 0;
+$("picture").addEventListener("error", async () => {
+  if ((await check()) === 404) gone();
+  else if (++tries <= 8) setTimeout(show, 1500);
+  else $("status").textContent = T.busy;
+});
 // La TV manda il file a pochi telefoni alla volta: prima si chiede se c'è posto.
 let free = false;
 $("save").addEventListener("click", async (event) => {
