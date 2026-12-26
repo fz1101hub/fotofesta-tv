@@ -19,6 +19,7 @@ import it.fotofesta.tv.guests.PhoneWall
 import it.fotofesta.tv.icloud.ICloudAlbumClient
 import it.fotofesta.tv.icloud.ICloudAlbumStream
 import it.fotofesta.tv.guests.GuestPhotoStore
+import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.media.VideoDataSources
 import it.fotofesta.tv.network.LanHttp
 import it.fotofesta.tv.network.NetworkMedia
@@ -105,10 +106,14 @@ class AppServices(context: Context) {
     /** Muro di telefoni: un pezzo della stessa foto su ogni telefono, uno accanto all'altro. */
     val phoneWall = PhoneWall()
 
+    /** Video ricordo della festa, montato dalla TV. */
+    val recap = PartyRecap(context.applicationContext)
+
     /** Foto degli invitati: in RAM finché c'è posto, poi in una cartella temporanea con un limite. */
     val guests = GuestParty(context, guestStore(context), phoneGame, partyHub, hostRemote, partyPlay).apply {
         phoneWall = this@AppServices.phoneWall
         setup = this@AppServices.partySetup
+        recap = this@AppServices.recap
         // Schermo DLNA: le foto mandate dai telefoni con "Riproduci su" entrano nella festa.
         val appContext = context.applicationContext
         dlnaFactory = {

@@ -1263,4 +1263,39 @@
     <string name="guests_more_options_body">Without Wi‑Fi, with the TV’s own network, or as a second screen</string>
 
 
+    <string name="recap_title">Party film</string>
+    <string name="recap_tile_body">The best photos, names and messages in a film to download with a QR code</string>
+    <string name="recap_body">The TV makes a film with the most voted photos, at least one from each guest if they fit, the names and the messages. It all happens here at home, without the internet.</string>
+    <string name="recap_length">Length</string>
+    <string name="recap_length_short">1 minute</string>
+    <string name="recap_length_long">2 minutes</string>
+    <string name="recap_music">Background music</string>
+    <string name="recap_create">Make the film</string>
+    <string name="recap_working">Making the film…</string>
+    <string name="recap_working_body">The party goes on: you can use the other screens. On less powerful TVs it takes a few minutes.</string>
+    <string name="recap_ready">The film is ready!</string>
+    <string name="recap_ready_body">Scan the QR code to watch it and save it on your phone. The TV deletes it when the party ends.</string>
+    <string name="recap_ready_message">The party film is ready: find it in Shows</string>
+    <string name="recap_details">%1$s · %2$d MB</string>
+    <string name="recap_watch">Watch it here</string>
+    <string name="recap_again">Make another one</string>
+    <string name="recap_failed">The film couldn’t be made on this TV.</string>
+    <string name="recap_failed_space">There isn’t enough free space on the TV for the film.</string>
+    <string name="recap_removed">A photo or message in the film was removed, so the film was deleted. You can make it again.</string>
+    <string name="recap_need_party">Start the party first: the film is made with the guests’ photos.</string>
+    <string name="recap_need_photos">At least %1$d guest photos are needed.</string>
+    <string name="recap_no_traces">With “Party without traces” each photo is shown once and then deleted, so there can be no film.</string>
+    <string name="recap_undeveloped">Develop the disposable camera first: the photos are still secret.</string>
+    <string name="recap_qr">QR code to watch and download the film</string>
+    <string name="recap_thanks">Thanks, everyone!</string>
+    <plurals name="recap_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="recap_guests">
+        <item quantity="one">%1$d guest</item>
+        <item quantity="other">%1$d guests</item>
+    </plurals>
+
+
 </resources>

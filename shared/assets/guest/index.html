@@ -401,6 +401,7 @@
     <p class="box-title" id="takeTitle"></p>
     <p class="muted" id="takeBody"></p>
     <div class="take-actions">
+      <a id="recapLink" hidden></a>
       <a id="albumLink" download="FotoFesta.zip"></a>
       <button type="button" id="memoryMake"></button>
     </div>
@@ -696,6 +697,7 @@ const IT = {
   takeTitle: "Porta a casa la festa 🏠",
   takeBody: "Scarica tutte le foto della festa mostrate sulla TV, oppure crea un ricordo con le foto che hai mandato.",
   memoryBody: "Crea un'immagine ricordo con le foto che hai mandato.",
+  recapWatch: "🎬 Guarda il video della festa",
   albumDownload: "⬇️ Scarica tutte le foto (.zip)",
   albumBusy: "Altri stanno scaricando l’album: riprova tra un minuto.",
   memoryMake: "✨ Il mio ricordo della festa",
@@ -941,6 +943,7 @@ const EN = {
   takeTitle: "Take the party home 🏠",
   takeBody: "Download all the party photos shown on the TV, or make a keepsake with the photos you sent.",
   memoryBody: "Make a keepsake picture with the photos you sent.",
+  recapWatch: "🎬 Watch the party film",
   albumDownload: "⬇️ Download all the photos (.zip)",
   albumBusy: "Others are downloading the album: try again in a minute.",
   memoryMake: "✨ My party keepsake",
@@ -1186,6 +1189,7 @@ const FR = {
   takeTitle: "Emportez la fête 🏠",
   takeBody: "Téléchargez toutes les photos de la fête montrées sur la TV, ou créez un souvenir avec vos photos.",
   memoryBody: "Créez une image souvenir avec les photos que vous avez envoyées.",
+  recapWatch: "🎬 Regarder le film de la fête",
   albumDownload: "⬇️ Télécharger toutes les photos (.zip)",
   albumBusy: "D’autres téléchargent l’album : réessayez dans une minute.",
   memoryMake: "✨ Mon souvenir de la fête",
@@ -1431,6 +1435,7 @@ const ES = {
   takeTitle: "Llévate la fiesta a casa 🏠",
   takeBody: "Descarga todas las fotos de la fiesta que salieron en la TV, o crea un recuerdo con las fotos que enviaste.",
   memoryBody: "Crea una imagen de recuerdo con las fotos que enviaste.",
+  recapWatch: "🎬 Ver el vídeo de la fiesta",
   albumDownload: "⬇️ Descargar todas las fotos (.zip)",
   albumBusy: "Otros están descargando el álbum: inténtalo de nuevo en un minuto.",
   memoryMake: "✨ Mi recuerdo de la fiesta",
@@ -1676,6 +1681,7 @@ const DE = {
   takeTitle: "Nimm die Party mit nach Hause 🏠",
   takeBody: "Lade alle Partyfotos vom Fernseher herunter oder mach ein Andenken mit deinen gesendeten Fotos.",
   memoryBody: "Erstelle ein Erinnerungsbild mit deinen gesendeten Fotos.",
+  recapWatch: "🎬 Den Partyfilm ansehen",
   albumDownload: "⬇️ Alle Fotos herunterladen (.zip)",
   albumBusy: "Andere laden das Album gerade herunter: Versuch es in einer Minute noch einmal.",
   memoryMake: "✨ Meine Party-Erinnerung",
@@ -1848,6 +1854,7 @@ async function pollGame() {
   poll.busy = false;
   if (state) {
     tvAnswered();
+    recapOn = !!state.recap;
     showFeatures(state.features || {});
     showGame(state.game);
     showParty(state.party || {});
@@ -3331,6 +3338,7 @@ const SENT_KEY = "fotofesta.sent." + KEY.slice(0, 12);
 // Cabina per un tablet ("...&cabina=1"): il tablet passa di mano in mano, quindi niente ricevute.
 const BOOTH = new URLSearchParams(location.search).get("cabina") === "1";
 let albumOn = false;
+let recapOn = false;
 let videoOn = false;
 function loadSent() {
   try { return JSON.parse(localStorage.getItem(SENT_KEY) || "[]").filter((entry) => entry && entry.id && entry.receipt); }
@@ -3398,6 +3406,8 @@ if (!BOOTH) loadSent().forEach((entry) => {
 
 // Porta a casa: le foto approvate in un archivio ZIP, e un ricordo con le foto di questo telefono.
 $("takeTitle").textContent = T.takeTitle;
+$("recapLink").textContent = T.recapWatch;
+$("recapLink").href = "/recap?k=" + encodeURIComponent(KEY);
 $("albumLink").textContent = T.albumDownload;
 $("albumLink").href = "/party/album.zip?k=" + encodeURIComponent(KEY);
 // La TV manda l'album a pochi telefoni alla volta: prima si chiede se c'è posto, così chi arriva dopo lo sa.
@@ -3414,10 +3424,11 @@ $("albumLink").addEventListener("click", async (event) => {
 $("memoryMake").textContent = T.memoryMake;
 function showTakeHome() {
   const mine = BOOTH ? 0 : loadSent().length;
-  $("takeHome").hidden = !albumOn && !mine;
+  $("takeHome").hidden = !albumOn && !recapOn && !mine;
+  $("recapLink").hidden = !recapOn;
   $("albumLink").hidden = !albumOn;
   $("memoryMake").hidden = !mine;
-  $("takeBody").textContent = albumOn ? T.takeBody : T.memoryBody;
+  $("takeBody").textContent = albumOn || recapOn ? T.takeBody : T.memoryBody;
 }
 showTakeHome();
 

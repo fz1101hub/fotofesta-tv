@@ -45,6 +45,12 @@ interface PartyExtras {
     /** Foto approvate da portare a casa in un archivio; null se chi organizza non lo permette. */
     fun album(): List<ZipStream.Entry>? = null
 
+    /** Pagina per guardare e scaricare il video ricordo. */
+    fun recapPage(): String = ""
+
+    /** Video ricordo pronto; null se non c'è. */
+    fun recapVideo(): java.io.File? = null
+
     /** Muro di telefoni per il telefono [player], in JSON; "null" se è spento. */
     fun phoneWallJson(player: String?): String = "null"
 

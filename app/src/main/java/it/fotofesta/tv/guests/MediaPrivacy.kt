@@ -93,7 +93,19 @@ object CameraPhoto {
         null
     }
 
-    private fun render(bytes: ByteArray, sample: Int, maxSide: Int, orientation: Int): ByteArray? {
+    /** La foto dritta e ridotta entro [maxSide] pixel, per il video ricordo; null se non si legge. */
+    fun decode(bytes: ByteArray, maxSide: Int): Bitmap? = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) null
+        else decode(bytes, sampleFor(maxOf(bounds.outWidth, bounds.outHeight), maxSide), maxSide, orientation(bytes))
+    } catch (_: OutOfMemoryError) {
+        null
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private fun decode(bytes: ByteArray, sample: Int, maxSide: Int, orientation: Int): Bitmap? {
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
             ?: return null
         val scale = minOf(1f, maxSide / maxOf(decoded.width, decoded.height).toFloat())
@@ -101,7 +113,11 @@ object CameraPhoto {
             setScale(scale, scale)
             turn(this, orientation)
         }
-        val ready = if (matrix.isIdentity) decoded else Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        return if (matrix.isIdentity) decoded else Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+    }
+
+    private fun render(bytes: ByteArray, sample: Int, maxSide: Int, orientation: Int): ByteArray? {
+        val ready = decode(bytes, sample, maxSide, orientation) ?: return null
         return ByteArrayOutputStream().also { ready.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
     }
 

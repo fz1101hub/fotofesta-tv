@@ -35,6 +35,8 @@ targets:
         buildPhase: resources
       - path: ../shared/assets/guest/wall.html
         buildPhase: resources
+      - path: ../shared/assets/guest/recap.html
+        buildPhase: resources
     dependencies:
       - package: FotoFestaCore
     configFiles:
@@ -97,6 +99,8 @@ targets:
       - path: ../shared/assets/guest/door.html
         buildPhase: resources
       - path: ../shared/assets/guest/wall.html
+        buildPhase: resources
+      - path: ../shared/assets/guest/recap.html
         buildPhase: resources
     dependencies:
       - package: FotoFestaCore

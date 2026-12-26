@@ -119,17 +119,19 @@ public enum ZipStream {
     }
 }
 
-/// Archivio pronto su un file temporaneo: il file sparisce quando nessuno lo usa più.
+/// File da mandare a pezzi. L'archivio dell'album (`temporary`) sparisce quando nessuno lo usa più.
 final class AlbumFile: @unchecked Sendable {
     let url: URL
     let size: Int
+    private let temporary: Bool
 
-    init(url: URL, size: Int) {
+    init(url: URL, size: Int, temporary: Bool = true) {
         self.url = url
         self.size = size
+        self.temporary = temporary
     }
 
-    deinit { try? FileManager.default.removeItem(at: url) }
+    deinit { if temporary { try? FileManager.default.removeItem(at: url) } }
 }
 
 /// Prepara l'album della festa fuori dalla coda del server, una volta sola per tutti i telefoni che lo

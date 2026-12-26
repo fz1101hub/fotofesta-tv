@@ -109,6 +109,7 @@ import it.fotofesta.tv.ui.PhonePlay
 import it.fotofesta.tv.ui.BuzzerScreen
 import it.fotofesta.tv.ui.AnywhereScreen
 import it.fotofesta.tv.ui.QuizScreen
+import it.fotofesta.tv.ui.RecapScreen
 import it.fotofesta.tv.ui.DifferencesScreen
 import it.fotofesta.tv.ui.OnThisDayScreen
 import it.fotofesta.tv.ui.ChaptersScreen
@@ -266,7 +267,7 @@ class MainActivity : ComponentActivity() {
                     Destination.POLL, Destination.LOTTERY -> true
                     Destination.PARTY_GAMES, Destination.PLAY, Destination.TOURNAMENT, Destination.BETS,
                     Destination.TOAST, Destination.COINS -> true
-                    Destination.SHOWS, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
+                    Destination.SHOWS, Destination.RECAP, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
                     Destination.TELETEXT, Destination.SKY, Destination.STATS -> true
                     Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR, Destination.DREAM,
                     Destination.MUSEUM, Destination.CHAPTERS, Destination.ON_THIS_DAY, Destination.DIFFERENCES,
@@ -453,6 +454,15 @@ class MainActivity : ComponentActivity() {
                                 onBack = { viewModel.navigate(Destination.GAMES) },
                                 showAll = showAll,
                                 onShowAll = viewModel::showAllHubs,
+                            )
+                            Destination.RECAP -> RecapScreen(
+                                recap = state.recap,
+                                obstacle = viewModel.recapObstacle(),
+                                url = state.guests.url?.replace("/?k=", "/recap?k="),
+                                onCreate = viewModel::createRecap,
+                                onCancel = viewModel::discardRecap,
+                                onAudible = { viewModel.setVideoAudible("recap", it) },
+                                onBack = viewModel::back,
                             )
                             Destination.REWIND -> RewindScreen(remember { state.photos }, onBack = viewModel::back)
                             Destination.BARCODE -> BarcodeScreen(remember { state.photos }, onBack = viewModel::back)

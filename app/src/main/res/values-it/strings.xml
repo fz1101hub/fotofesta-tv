@@ -1311,4 +1311,41 @@
     <string name="guests_more_options_body">Senza Wi‑Fi, con la rete della TV o come secondo schermo</string>
 
 
+    <string name="recap_title">Video ricordo</string>
+    <string name="recap_tile_body">Le foto più belle, i nomi e le dediche in un film da scaricare con un QR</string>
+    <string name="recap_body">La TV monta un film con le foto più votate, almeno una per invitato se ci stanno, i nomi e le dediche. Succede tutto qui in casa, senza internet.</string>
+    <string name="recap_length">Durata</string>
+    <string name="recap_length_short">1 minuto</string>
+    <string name="recap_length_long">2 minuti</string>
+    <string name="recap_music">Musica di sottofondo</string>
+    <string name="recap_create">Crea il video</string>
+    <string name="recap_working">Sto montando il video…</string>
+    <string name="recap_working_body">La festa continua: puoi usare le altre schermate. Sulle TV meno potenti servono alcuni minuti.</string>
+    <string name="recap_ready">Il video è pronto!</string>
+    <string name="recap_ready_body">Inquadra il QR per guardarlo e salvarlo sul telefono. La TV lo cancella alla fine della festa.</string>
+    <string name="recap_ready_message">Il video ricordo è pronto: lo trovi negli Spettacoli</string>
+    <string name="recap_details">%1$s · %2$d MB</string>
+    <string name="recap_watch">Guardalo qui</string>
+    <string name="recap_again">Rifai il video</string>
+    <string name="recap_failed">Su questa TV il video non si riesce a creare.</string>
+    <string name="recap_failed_space">Sulla TV non c’è abbastanza spazio libero per il video.</string>
+    <string name="recap_removed">Una foto o una dedica del video è stata tolta, quindi il video è stato cancellato. Puoi rifarlo.</string>
+    <string name="recap_need_party">Prima accendi la festa: il video si fa con le foto degli invitati.</string>
+    <string name="recap_need_photos">Servono almeno %1$d foto degli invitati.</string>
+    <string name="recap_no_traces">Con «Festa senza tracce» ogni foto si vede una volta e poi si cancella: il video non si può fare.</string>
+    <string name="recap_undeveloped">Prima sviluppa il rullino: le foto sono ancora segrete.</string>
+    <string name="recap_qr">QR per guardare e scaricare il video</string>
+    <string name="recap_thanks">Grazie a tutti!</string>
+    <plurals name="recap_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="many">%1$d foto</item>
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="recap_guests">
+        <item quantity="one">%1$d invitato</item>
+        <item quantity="many">%1$d invitati</item>
+        <item quantity="other">%1$d invitati</item>
+    </plurals>
+
+
 </resources>

@@ -190,13 +190,18 @@ launch library_slideshow
 capture library_slideshow 14
 # Funzioni per la festa, con una festa piena preparata dallo scenario stesso.
 for screen in guests settings games guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
-  shows rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
+  shows recap rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
   dream museum chapters on_this_day differences quiz_hosts quiz_kids devices \
   play_draw_guess play_wall play_story play_whisper play_compliments play_missions play_paparazzi play_moment \
   play_recreate play_mole play_capsule; do
   launch "wave_$screen"
   capture "wave_$screen" 9
 done
+# Video ricordo: il simulatore lo monta davvero; il file va con le schermate, per guardarlo.
+launch wave_recap_ready
+capture wave_recap_ready 60
+film=$(ls "$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)"/tmp/fotofesta-recap/*.mp4 2>/dev/null | head -1 || true)
+if [ -n "$film" ]; then cp "$film" "$OUT/recap.mp4"; else echo "::error::Il video ricordo non è pronto"; FILM_MISSING=1; fi
 # Guida iniziale e modalità Essenziale (l'ultimo passo accende la festa, che qui è già in corso).
 for screen in guide_photos guide_party guide_qr essential_games essential_party_games essential_settings; do
   launch "$screen"
@@ -219,3 +224,5 @@ for shot in "${SHOTS[@]}"; do
   echo
   echo "===END==="
 done
+# In fondo, così le altre schermate ci sono comunque.
+if [ -n "${FILM_MISSING:-}" ]; then exit 1; fi

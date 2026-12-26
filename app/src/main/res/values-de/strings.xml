@@ -1262,4 +1262,39 @@
     <string name="guests_more_options_body">Ohne WLAN, mit dem Netz des Fernsehers oder als zweiter Bildschirm</string>
 
 
+    <string name="recap_title">Partyfilm</string>
+    <string name="recap_tile_body">Die schönsten Fotos, Namen und Grüße als Film, den man per QR-Code lädt</string>
+    <string name="recap_body">Der Fernseher schneidet einen Film aus den beliebtesten Fotos, wenn möglich mindestens einem pro Gast, den Namen und den Grüßen. Alles passiert hier zu Hause, ohne Internet.</string>
+    <string name="recap_length">Länge</string>
+    <string name="recap_length_short">1 Minute</string>
+    <string name="recap_length_long">2 Minuten</string>
+    <string name="recap_music">Hintergrundmusik</string>
+    <string name="recap_create">Film erstellen</string>
+    <string name="recap_working">Der Film wird erstellt …</string>
+    <string name="recap_working_body">Die Party geht weiter: Du kannst die anderen Bildschirme nutzen. Auf schwächeren Fernsehern dauert es ein paar Minuten.</string>
+    <string name="recap_ready">Der Film ist fertig!</string>
+    <string name="recap_ready_body">Scanne den QR-Code, um ihn anzusehen und auf dem Handy zu speichern. Der Fernseher löscht ihn am Ende der Party.</string>
+    <string name="recap_ready_message">Der Partyfilm ist fertig: Du findest ihn unter Shows</string>
+    <string name="recap_details">%1$s · %2$d MB</string>
+    <string name="recap_watch">Hier ansehen</string>
+    <string name="recap_again">Neu erstellen</string>
+    <string name="recap_failed">Der Film konnte auf diesem Fernseher nicht erstellt werden.</string>
+    <string name="recap_failed_space">Auf dem Fernseher ist nicht genug Speicher für den Film frei.</string>
+    <string name="recap_removed">Ein Foto oder Gruß aus dem Film wurde entfernt, deshalb wurde der Film gelöscht. Du kannst ihn neu erstellen.</string>
+    <string name="recap_need_party">Starte zuerst die Party: Der Film entsteht aus den Fotos der Gäste.</string>
+    <string name="recap_need_photos">Es werden mindestens %1$d Fotos der Gäste gebraucht.</string>
+    <string name="recap_no_traces">Bei „Party ohne Spuren“ wird jedes Foto einmal gezeigt und dann gelöscht: Ein Film ist nicht möglich.</string>
+    <string name="recap_undeveloped">Entwickle zuerst die Einwegkamera: Die Fotos sind noch geheim.</string>
+    <string name="recap_qr">QR-Code zum Ansehen und Herunterladen des Films</string>
+    <string name="recap_thanks">Danke an alle!</string>
+    <plurals name="recap_photos">
+        <item quantity="one">%1$d Foto</item>
+        <item quantity="other">%1$d Fotos</item>
+    </plurals>
+    <plurals name="recap_guests">
+        <item quantity="one">%1$d Gast</item>
+        <item quantity="other">%1$d Gäste</item>
+    </plurals>
+
+
 </resources>

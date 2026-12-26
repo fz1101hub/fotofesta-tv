@@ -1311,4 +1311,41 @@
     <string name="guests_more_options_body">Sans Wi‑Fi, avec le réseau de la TV ou comme deuxième écran</string>
 
 
+    <string name="recap_title">Film souvenir</string>
+    <string name="recap_tile_body">Les plus belles photos, les noms et les mots doux dans un film à télécharger avec un QR code</string>
+    <string name="recap_body">La TV monte un film avec les photos les plus votées, au moins une par invité s’il y a la place, les noms et les mots doux. Tout se passe ici, à la maison, sans internet.</string>
+    <string name="recap_length">Durée</string>
+    <string name="recap_length_short">1 minute</string>
+    <string name="recap_length_long">2 minutes</string>
+    <string name="recap_music">Musique de fond</string>
+    <string name="recap_create">Créer le film</string>
+    <string name="recap_working">Montage du film…</string>
+    <string name="recap_working_body">La fête continue : vous pouvez utiliser les autres écrans. Sur les TV moins puissantes, il faut quelques minutes.</string>
+    <string name="recap_ready">Le film est prêt !</string>
+    <string name="recap_ready_body">Scannez le QR code pour le regarder et l’enregistrer sur votre téléphone. La TV l’efface à la fin de la fête.</string>
+    <string name="recap_ready_message">Le film souvenir est prêt : il est dans les Spectacles</string>
+    <string name="recap_details">%1$s · %2$d Mo</string>
+    <string name="recap_watch">Le regarder ici</string>
+    <string name="recap_again">En refaire un</string>
+    <string name="recap_failed">Impossible de créer le film sur cette TV.</string>
+    <string name="recap_failed_space">Il n’y a pas assez d’espace libre sur la TV pour le film.</string>
+    <string name="recap_removed">Une photo ou un mot doux du film a été retiré : le film a été effacé. Vous pouvez le refaire.</string>
+    <string name="recap_need_party">Lancez d’abord la fête : le film se fait avec les photos des invités.</string>
+    <string name="recap_need_photos">Il faut au moins %1$d photos des invités.</string>
+    <string name="recap_no_traces">Avec « Fête sans traces », chaque photo est montrée une fois puis effacée : pas de film possible.</string>
+    <string name="recap_undeveloped">Développez d’abord la pellicule : les photos sont encore secrètes.</string>
+    <string name="recap_qr">QR code pour regarder et télécharger le film</string>
+    <string name="recap_thanks">Merci à tous !</string>
+    <plurals name="recap_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="many">%1$d photos</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="recap_guests">
+        <item quantity="one">%1$d invité</item>
+        <item quantity="many">%1$d invités</item>
+        <item quantity="other">%1$d invités</item>
+    </plurals>
+
+
 </resources>

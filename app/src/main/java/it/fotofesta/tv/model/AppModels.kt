@@ -7,7 +7,7 @@ import it.fotofesta.tv.guests.PartyHub
 
 enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZLE, WHO_TOOK_IT, POLL, LOTTERY, GOOGLE_CONNECT, GUESTS, GUEST_REVIEW, AWARDS, GUESTBOOK, ANNOUNCE, GUEST_WIFI, FILE_BROWSER, ICLOUD_LINK, SMB_LOGIN,
     PARTY_GAMES, PLAY, TOURNAMENT, BETS, TOAST, COINS,
-    SHOWS, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
+    SHOWS, RECAP, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
     BUZZER, CAMERA, DOOR, EXTRA_SCREEN, ANYWHERE, PHONE_WALL, NETWORK_CHECK,
     ABSENT, ARTWORK, SOUND_SHOW, LIVING_QR, DREAM, MUSEUM, CHAPTERS, ON_THIS_DAY,
     DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES, GUIDE }
@@ -450,6 +450,8 @@ data class AppState(
     val silentDisco: Boolean = false,
     /** Muro di telefoni in corso: telefoni in fila e foto mandata. */
     val phoneWall: it.fotofesta.tv.guests.PhoneWall.State? = null,
+    /** Video ricordo della festa: in preparazione o pronto da scaricare. */
+    val recap: it.fotofesta.tv.media.PartyRecap.State = it.fotofesta.tv.media.PartyRecap.State.None,
     /** PIN del chiosco da scrivere, con il motivo; null se non serve. */
     val pinRequest: PinPurpose? = null,
     val networkCheck: NetworkCheck = NetworkCheck(),

@@ -3,6 +3,7 @@ package it.fotofesta.tv.guests
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.EOFException
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -283,7 +284,7 @@ class GuestUploadServer(
                     Response.json(error.status, """{"error":"${error.code}"}""", error.headers)
                 }
                 try {
-                    if (response.contentType == ZIP_TYPE) downloads += socket
+                    if (response.contentType == ZIP_TYPE || response.contentType == FILM_TYPE) downloads += socket
                     writing[socket] = nowMillis()
                     val output = BufferedOutputStream(WatchedOutput(socket, socket.getOutputStream()))
                     write(output, response)
@@ -422,7 +423,7 @@ class GuestUploadServer(
                 val disco = extras?.discoJson() ?: "null"
                 val wall = extras?.phoneWallJson(player) ?: "null"
                 val setup = extras?.setupJson() ?: "null"
-                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup}""")
+                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"recap":${extras?.recapVideo() != null}}""")
             }
             "/party/logo" -> {
                 if (request.method != "GET") throw HttpError(405, "method")
@@ -510,6 +511,19 @@ class GuestUploadServer(
                     HostRemote.Login.Disabled -> throw HttpError(404, "not_found")
                 }
             }
+            "/recap" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                val pages = extras ?: throw HttpError(404, "not_found")
+                if (!keyMatches(request.query["k"])) Response.html(403, EXPIRED_PAGE)
+                else Response.html(200, pages.recapPage(), request.method == "HEAD")
+            }
+            // Il video ricordo: il lettore del telefono lo chiede a pezzi, "Scarica" tutto intero.
+            "/party/recap.mp4" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
+                val file = extras?.recapVideo() ?: throw HttpError(404, "not_found")
+                sendVideo(file, request, download = request.query["dl"] == "1")
+            }
             "/door", "/wall" -> {
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
                 val pages = extras ?: throw HttpError(404, "not_found")
@@ -567,6 +581,41 @@ class GuestUploadServer(
                 Response(200, "image/svg+xml", QrSvg.encode(target).toByteArray(Charsets.UTF_8))
             }
             else -> Response.json(404, """{"error":"not_found"}""")
+        }
+    }
+
+    /**
+     * Un file video, intero o l'intervallo chiesto. Come per l'album, pochi telefoni alla volta: gli
+     * altri aspettano e la festa continua a rispondere.
+     */
+    private fun sendVideo(file: File, request: Request, download: Boolean): Response {
+        val length = file.length()
+        val header = request.headers["range"]
+        val range = discoRange(header, length, if (header == null) length else VIDEO_CHUNK)
+            ?: throw HttpError(416, "range", listOf("Content-Range" to "bytes */$length"))
+        // I pezzi del lettore sono brevi; solo un file intero tiene occupato un posto.
+        val whole = range.last - range.first + 1 > VIDEO_CHUNK
+        if (whole && !albumSlots.tryAcquire()) throw HttpError(503, "busy", listOf("Retry-After" to "20"))
+        val headers = buildList {
+            add("Accept-Ranges" to "bytes")
+            if (header != null) add("Content-Range" to "bytes ${range.first}-${range.last}/$length")
+            if (download) add("Content-Disposition" to "attachment; filename=\"FotoFesta.mp4\"")
+        }
+        return Response.stream(
+            if (header != null) 206 else 200, FILM_TYPE, range.last - range.first + 1, headers, request.method == "HEAD",
+            done = { if (whole) albumSlots.release() },
+        ) { output ->
+            java.io.RandomAccessFile(file, "r").use { input ->
+                input.seek(range.first)
+                val buffer = ByteArray(64 * 1024)
+                var left = range.last - range.first + 1
+                while (left > 0) {
+                    val read = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                    left -= read
+                }
+            }
         }
     }
 
@@ -879,6 +928,8 @@ class GuestUploadServer(
         private const val LONG_DRAIN_MS = 45_000L
         private const val MAX_LONG_DRAINS = 2
         private const val MAX_ALBUM_DOWNLOADS = 2
+        private const val FILM_TYPE = "video/mp4"
+        private const val VIDEO_CHUNK = 4L * 1024 * 1024
         private const val ZIP_TYPE = "application/zip"
         /** Mezzo minuto senza che il telefono riceva un solo pezzo: la connessione è persa. */
         const val WRITE_STALL_MS = 30_000L

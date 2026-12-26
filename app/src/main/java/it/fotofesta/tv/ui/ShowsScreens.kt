@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -124,6 +125,7 @@ fun ShowsScreen(
     onShowAll: () -> Unit = {},
 ) {
     val main = listOf(
+        ShowTile(R.string.recap_title, R.string.recap_tile_body, Icons.Rounded.VideoLibrary) { onMore(Destination.RECAP) },
         ShowTile(R.string.show_rewind, R.string.show_rewind_body, Icons.Rounded.FastRewind, onRewind),
         ShowTile(R.string.show_mosaic, R.string.show_mosaic_body, Icons.Rounded.GridOn, onMosaic),
         ShowTile(R.string.show_credits, R.string.show_credits_body, Icons.Rounded.Movie, onCredits),
@@ -159,7 +161,8 @@ fun ShowsScreen(
             itemsIndexed(tiles) { index, tile ->
                 // Le foto servono a tutti tranne Televideo, cielo e numeri.
                 val enabled = enoughPhotos || tile.title in setOf(
-                    R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
+                    // Il video ricordo spiega da sé cosa manca.
+                    R.string.recap_title, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
                     R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
                 )
                 val focus = when (index) {

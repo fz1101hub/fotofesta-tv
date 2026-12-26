@@ -371,6 +371,30 @@ public final class GuestUploadServer: @unchecked Sendable {
                 return GuestHTTPResponse(status: 200, contentType: "application/zip", body: Data(),
                                          extraHeaders: [("Content-Disposition", #"attachment; filename="FotoFesta.zip""#)],
                                          head: request.method == "HEAD", album: entries)
+            case "/recap":
+                guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
+                guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
+                guard keyMatches(request.query["k"]) else { return .html(403, Self.expiredPage) }
+                return .html(200, extras.recapPage(), head: request.method == "HEAD")
+            case "/party/recap.mp4":
+                // Il video ricordo: il lettore del telefono lo chiede a pezzi, "Scarica" tutto intero.
+                guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
+                guard keyMatches(request.query["k"]) else { throw GuestHTTPError(status: 401, code: "key") }
+                guard let url = extras?.recapVideo(), let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
+                    throw GuestHTTPError(status: 404, code: "not_found")
+                }
+                let header = request.headers["range"]
+                guard let range = Self.byteRange(header, size: size, chunk: Self.videoChunk) else {
+                    var response = GuestHTTPResponse.json(416, #"{"error":"range"}"#)
+                    response.extraHeaders = [("Content-Range", "bytes */\(size)")]
+                    return response
+                }
+                let part = header != nil && range.count < size
+                var headers = [("Accept-Ranges", "bytes")]
+                if part { headers.append(("Content-Range", "bytes \(range.lowerBound)-\(range.upperBound - 1)/\(size)")) }
+                if request.query["dl"] == "1" { headers.append(("Content-Disposition", #"attachment; filename="FotoFesta.mp4""#)) }
+                return GuestHTTPResponse(status: part ? 206 : 200, contentType: "video/mp4", body: Data(), extraHeaders: headers,
+                                         head: request.method == "HEAD", file: AlbumFile(url: url, size: size, temporary: false), range: range)
             case "/door", "/wall":
                 guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
                 guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
@@ -439,7 +463,7 @@ public final class GuestUploadServer: @unchecked Sendable {
                 let playJSON = play?.phoneJSON(player: player) ?? "null"
                 let wall = extras?.phoneWallJSON(player: player) ?? "null"
                 let setup = extras?.setupJSON() ?? "null"
-                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup)}"#)
+                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"recap":\#(extras?.recapVideo() != nil)}"#)
             case "/party/host/login":
                 guard keyMatches(request.headers["x-fotofesta-key"]) else { throw GuestHTTPError(status: 401, code: "key") }
                 guard let host else { throw GuestHTTPError(status: 404, code: "not_found") }
@@ -655,6 +679,27 @@ public final class GuestUploadServer: @unchecked Sendable {
         albums.file(for: entries, on: queue, done: done)
     }
 
+    /// Byte chiesti con l'intestazione Range, al massimo `chunk`; il file intero senza intestazione o con
+    /// una che non si capisce; nil se cominciano oltre la fine.
+    static func byteRange(_ header: String?, size: Int, chunk: Int) -> Range<Int>? {
+        guard let header, header.hasPrefix("bytes="), !header.contains(",") else { return 0..<size }
+        let ends = header.dropFirst("bytes=".count).split(separator: "-", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard ends.count == 2 else { return 0..<size }
+        let first: Int
+        let last: Int
+        if ends[0].isEmpty {
+            guard let tail = Int(ends[1]), tail > 0 else { return nil }
+            (first, last) = (max(0, size - tail), size - 1)
+        } else {
+            guard let start = Int(ends[0]), start >= 0 else { return 0..<size }
+            (first, last) = (start, min(Int(ends[1]) ?? size - 1, size - 1))
+        }
+        guard first < size, first <= last else { return nil }
+        return first..<min(last + 1, first + chunk)
+    }
+
+    static let videoChunk = 4 * 1024 * 1024
+
     private func checkHost(_ request: GuestHTTPRequest) throws {
         // Contro il DNS rebinding: solo l'indirizzo del QR; un client senza Host non è un browser.
         guard let host = request.headers["host"], host.lowercased() == expectedHost.lowercased() else {
@@ -801,6 +846,8 @@ struct GuestHTTPResponse {
     var album: [ZipStream.Entry]?
     /// Corpo grande su un file temporaneo (l'album pronto), mandato a pezzi.
     var file: AlbumFile?
+    /// Parte del file da mandare; nil per tutto.
+    var range: Range<Int>?
 
     static func json(_ status: Int, _ body: String, retryAfter: Int? = nil) -> GuestHTTPResponse {
         GuestHTTPResponse(
@@ -830,7 +877,7 @@ struct GuestHTTPResponse {
         var text = "HTTP/1.1 \(status) \(Self.reason(status))\r\n"
         text += "Content-Type: \(contentType)\r\n"
         // Di un album ancora da preparare la misura non si sa: si omette, come permette HTTP per HEAD.
-        if album == nil { text += "Content-Length: \(file.map(\.size) ?? body.count)\r\n" }
+        if album == nil { text += "Content-Length: \(range?.count ?? file?.size ?? body.count)\r\n" }
         if !extraHeaders.contains(where: { $0.0 == "Cache-Control" }) { text += "Cache-Control: no-store\r\n" }
         text += "Connection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
         for (name, value) in extraHeaders { text += "\(name): \(value)\r\n" }
@@ -844,6 +891,7 @@ struct GuestHTTPResponse {
     static func reason(_ status: Int) -> String {
         switch status {
         case 200: return "OK"
+        case 206: return "Partial Content"
         case 303: return "See Other"
         case 400: return "Bad Request"
         case 401: return "Unauthorized"
@@ -854,6 +902,7 @@ struct GuestHTTPResponse {
         case 411: return "Length Required"
         case 413: return "Payload Too Large"
         case 415: return "Unsupported Media Type"
+        case 416: return "Range Not Satisfiable"
         case 421: return "Misdirected Request"
         case 423: return "Locked"
         case 429: return "Too Many Requests"
@@ -892,6 +941,7 @@ final class GuestConnection {
     /// Album in invio: il file si legge a pezzi e sparisce quando l'ultimo telefono ha finito.
     private var streaming: FileHandle?
     private var streamingFile: AlbumFile?
+    private var streamingLeft = 0
     /// Corpo in memoria ancora da mandare.
     private var outgoing = Data()
     private var deadline: DispatchWorkItem?
@@ -1025,10 +1075,13 @@ final class GuestConnection {
             return
         }
         setDeadline(Self.writeTime)
-        if let file = response.file {
+        if let file = response.file, !response.head {
             guard let handle = try? FileHandle(forReadingFrom: file.url) else { return finish() }
+            let range = response.range ?? 0..<file.size
+            if range.lowerBound > 0, (try? handle.seek(toOffset: UInt64(range.lowerBound))) == nil { return finish() }
             streamingFile = file
             streaming = handle
+            streamingLeft = range.count
         } else if !response.head {
             outgoing = response.body
         }
@@ -1043,7 +1096,8 @@ final class GuestConnection {
     private func sendNextChunk(early: Bool) {
         let chunk: Data
         if let streaming {
-            chunk = ((try? streaming.read(upToCount: Self.chunkSize)) ?? nil) ?? Data()
+            chunk = streamingLeft > 0 ? ((try? streaming.read(upToCount: min(Self.chunkSize, streamingLeft))) ?? nil) ?? Data() : Data()
+            streamingLeft -= chunk.count
         } else {
             chunk = Data(outgoing.prefix(Self.chunkSize))
             outgoing = Data(outgoing.dropFirst(chunk.count))

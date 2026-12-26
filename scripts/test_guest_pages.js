@@ -18,7 +18,7 @@ function freshTv() {
     actions: [], commands: [], commandStatus: 200, requests: {}, photoRequests: 0, parallel: 0, maxParallel: 0,
     party: { features: { reactions: true, messages: true, songs: true, wall: true }, game: { round: null }, party: {}, play: null, setup: null, disco: null, phoneWall: null, host: true },
     host: { slideshow: true, playing: true, title: "Festa", pendingPhotos: [], pendingMessages: [], songs: [], setup: { name: "", schedule: [], guests: [], kids: [], sponsors: [] } },
-    wall: { count: 0, photos: [], messages: [], title: "Festa" }, wallStatus: 200, actionStatus: 200,
+    wall: { count: 0, photos: [], messages: [], title: "Festa" }, wallStatus: 200, actionStatus: 200, recapStatus: 200,
   };
 }
 
@@ -61,6 +61,12 @@ const tvServer = (tv) => http.createServer((request, response) => {
         response.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="FotoFesta.zip"' });
         if (request.method === "GET") tv.albums = (tv.albums || 0) + 1;
         return response.end(request.method === "HEAD" ? undefined : "zip");
+      case "/recap": return page("recap.html");
+      case "/party/recap.mp4":
+        if (tv.recapStatus !== 200) return json(tv.recapStatus, { error: "x" });
+        response.writeHead(200, { "Content-Type": "video/mp4", "Content-Disposition": 'attachment; filename="FotoFesta.mp4"' });
+        if (request.method === "GET" && url.searchParams.get("dl") === "1") tv.films = (tv.films || 0) + 1;
+        return response.end(request.method === "HEAD" ? undefined : "mp4");
       case "/wall/state": return json(tv.wallStatus, tv.wall);
       case "/wall/photo": return jpeg();
       case "/party/qr.svg": response.writeHead(200, { "Content-Type": "image/svg+xml" }); return response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9H0z"/></svg>');
@@ -175,6 +181,32 @@ test("album: se la TV è occupata lo dice, altrimenti scarica", async (page, tv)
   equal((await download).suggestedFilename(), "FotoFesta.zip", "file");
   equal(await text(page, "takeStatus"), "", "avviso tolto");
 });
+
+test("video ricordo: il pulsante c'è solo quando il video è pronto", async (page, tv) => {
+  tv.party.features.album = false;
+  await until(() => visible(page, "react"), "reazioni");
+  equal(await visible(page, "recapLink"), false, "prima");
+  tv.party.recap = true;
+  await until(() => visible(page, "recapLink"), "pulsante");
+  await page.click("#recapLink");
+  await until(() => visible(page, "film"), "pagina del video");
+});
+
+test("video ricordo: si scarica, avvisa se la TV è occupata e quando non c'è più", async (page, tv) => {
+  equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "larghezza");
+  tv.recapStatus = 503;
+  await page.click("#save");
+  await until(async () => (await text(page, "status")).includes("riprova tra un minuto"), "occupata");
+  tv.recapStatus = 200;
+  const download = page.waitForEvent("download");
+  await page.click("#save");
+  equal((await download).suggestedFilename(), "FotoFesta.mp4", "file");
+  equal(tv.films, 1, "scaricamenti");
+  tv.recapStatus = 404;
+  await page.click("#save");
+  await until(async () => (await text(page, "status")).includes("non c’è più"), "tolto");
+  equal(await visible(page, "save"), false, "pulsante");
+}, { path: "/recap?k=chiave" });
 
 test("cabina: nessun nome, un ospite nuovo a ogni foto, errori visibili, regia chiusa", async (page, tv) => {
   tv.uploadBody = { status: "shown" };

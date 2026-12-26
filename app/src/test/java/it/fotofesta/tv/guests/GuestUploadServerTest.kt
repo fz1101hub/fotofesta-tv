@@ -50,11 +50,14 @@ class GuestUploadServerTest {
             ZipStream.Entry("FotoFesta-001.jpg", jpeg.size.toLong(), ZipStream.crcOf(jpeg)) { jpeg.inputStream() },
             ZipStream.Entry("FotoFesta-002.jpg", pendingBytes.size.toLong(), ZipStream.crcOf(pendingBytes)) { pendingBytes.inputStream() },
         )
+        override fun recapPage() = "<html>video ricordo</html>"
+        override fun recapVideo() = film
         override fun phoneWallJson(player: String?) = phoneWall.phoneJson(player)
         override fun phoneWallAction(form: Map<String, String>) = phoneWall.handle(form)
         override fun discoTrack(id: String) =
             if (id == "brano-1") DiscoTrack(song.size.toLong(), "audio/mpeg") { offset -> song.inputStream().apply { skip(offset) } } else null
     }
+    private var film: java.io.File? = null
     private val phoneWall = PhoneWall()
     private val song = ByteArray(3_000) { (it % 251).toByte() }
 
@@ -579,6 +582,36 @@ class GuestUploadServerTest {
         assertEquals(401, send(noKey.toByteArray()).status)
         val huge = "POST /videos HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nContent-Length: ${GuestUploadServer.MAX_VIDEO_BYTES + 1}\r\nX-FotoFesta-Key: $KEY\r\n\r\n"
         assertEquals(413, send(huge.toByteArray()).status)
+    }
+
+    @Test
+    fun `guests watch and download the party film`() {
+        assertEquals(403, get("/recap?k=sbagliata").status)
+        assertTrue(get("/recap?k=$KEY").body.contains("video ricordo"))
+        fun offered() = JSONObject(send("GET /party HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nX-FotoFesta-Key: $KEY\r\n\r\n".toByteArray()).body).getBoolean("recap")
+        assertFalse(offered())
+        assertEquals(404, get("/party/recap.mp4?k=$KEY").status)
+
+        val file = java.io.File.createTempFile("ricordo", ".mp4")
+        try {
+            file.writeText("0123456789")
+            film = file
+            assertTrue(offered())
+            assertEquals(401, get("/party/recap.mp4").status)
+            val whole = get("/party/recap.mp4?dl=1&k=$KEY")
+            assertEquals(200, whole.status)
+            assertEquals("0123456789", whole.body)
+            assertTrue(whole.headers.getValue("content-disposition").contains("FotoFesta.mp4"))
+            // Il lettore del telefono (Safari per primo) chiede il video a pezzi.
+            val part = send("GET /party/recap.mp4?k=$KEY HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nRange: bytes=2-5\r\n\r\n".toByteArray())
+            assertEquals(206, part.status)
+            assertEquals("2345", part.body)
+            assertEquals("bytes 2-5/10", part.headers["content-range"])
+            val beyond = send("GET /party/recap.mp4?k=$KEY HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nRange: bytes=50-\r\n\r\n".toByteArray())
+            assertEquals(416, beyond.status)
+        } finally {
+            file.delete()
+        }
     }
 
     @Test

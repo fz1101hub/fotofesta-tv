@@ -43,6 +43,7 @@ import it.fotofesta.tv.media.BackgroundMusicPlayer
 import it.fotofesta.tv.media.BeatAnalyzer
 import it.fotofesta.tv.media.BeatMath
 import it.fotofesta.tv.media.Fanfare
+import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserEntry
 import it.fotofesta.tv.model.BrowserKind
@@ -68,6 +69,7 @@ import it.fotofesta.tv.model.CheckStatus
 import it.fotofesta.tv.model.NetworkCheck
 import it.fotofesta.tv.model.PlaybackOrder
 import it.fotofesta.tv.model.PrizeDraw
+import it.fotofesta.tv.model.RecapPlan
 import it.fotofesta.tv.model.SettingsCategory
 import it.fotofesta.tv.model.SlideshowSettings
 import it.fotofesta.tv.model.SmbLoginState
@@ -315,6 +317,15 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             state.map { it.destination }.distinctUntilChanged().collect { if (it == Destination.HOME) resumeGuide() }
         }
+        viewModelScope.launch {
+            services.recap.state.collect { recap ->
+                val before = _state.value.recap
+                _state.update { it.copy(recap = recap) }
+                if (recap is PartyRecap.State.Ready && before is PartyRecap.State.Working && _state.value.destination != Destination.RECAP) {
+                    showMessage(context.getString(R.string.recap_ready_message))
+                }
+            }
+        }
         services.screen = this
         partyHub.onChange = ::refreshParty
         viewModelScope.launch {
@@ -430,6 +441,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         _state.update { it.copy(party = party) }
         party.announcement?.let { viewModelScope.launch { speakAnnouncement(it) } }
         guests.saveHubSoon()
+        keepRecapCurrent()
         // Il rullino appena sviluppato (o la regola cambiata) cambia le foto in mostra.
         if (wasUndeveloped != !developed) {
             guests.onDeveloped()
@@ -443,6 +455,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         partyHub.setPhotoRules(PartyHub.PhotoRules(settings.photoLimit.perGuest, settings.photoLimit == PhotoLimit.DISPOSABLE))
         guests.store.durable = settings.resumeParty && !settings.noTraces
         guests.noTraces = settings.noTraces
+        // Niente tracce: anche un video già fatto sparisce.
+        if (settings.noTraces && services.recap.state.value != PartyRecap.State.None) services.recap.clear()
         guests.saveHubSoon()
         val gallery = settings.backupCopy && !settings.noTraces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         // "Festa senza tracce" vale anche per la chiavetta.
@@ -1431,6 +1445,57 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         participants = lotteryCandidates(),
     )
 
+    /** Perché il video ricordo adesso non si può fare; null se si può. */
+    fun recapObstacle(): String? {
+        val current = _state.value
+        return when {
+            !current.guests.active -> context.getString(R.string.recap_need_party)
+            current.settings.noTraces -> context.getString(R.string.recap_no_traces)
+            current.party.undeveloped -> context.getString(R.string.recap_undeveloped)
+            guests.visiblePhotos().size < RecapPlan.MIN_PHOTOS -> context.getString(R.string.recap_need_photos, RecapPlan.MIN_PHOTOS)
+            else -> null
+        }
+    }
+
+    /** Monta il video ricordo con le foto approvate, le dediche e i nomi di questo momento. */
+    fun createRecap(length: RecapPlan.Length, music: Boolean) {
+        if (recapObstacle() != null) return
+        val shots = guests.visiblePhotos()
+        val reactions = partyHub.reactionCounts()
+        val names = lotteryCandidates()
+        val scenes = RecapPlan.scenes(
+            photos = shots.map { RecapPlan.Photo(it.id, it.sender, it.receivedAtMillis, reactions[it.toPhotoItem(context).id] ?: 0) },
+            quotes = partyHub.messages().map { RecapPlan.Quote(it.id, it.text, it.name) },
+            names = names,
+            length = length,
+        )
+        val resources = context.resources
+        services.recap.start(
+            PartyRecap.Request(
+                scenes = scenes,
+                title = receiptTitle(),
+                subtitle = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date()),
+                thanks = context.getString(R.string.recap_thanks),
+                numbers = listOfNotNull(
+                    resources.getQuantityString(R.plurals.recap_photos, shots.size, shots.size),
+                    names.size.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.recap_guests, it, it) },
+                ).joinToString(" · "),
+                music = music,
+                still = _state.value.settings.reducedMotion,
+                read = guests.store::read,
+            )
+        )
+    }
+
+    /** Ferma il montaggio, o cancella il video per rifarlo. */
+    fun discardRecap() = services.recap.clear()
+
+    /** Foto o dediche tolte (anche da chi le ha mandate): spariscono anche dal video. */
+    private fun keepRecapCurrent() = services.recap.keepOnly(
+        guests.store.photos.value.filter { it.approved }.mapTo(HashSet()) { it.id },
+        partyHub.messages().mapTo(HashSet()) { it.id },
+    )
+
     /** Modello di festa: applica titolo, transizione, disposizione, filtro ed effetti. */
     fun applyTemplate(template: it.fotofesta.tv.model.PartyTemplate) {
         updateSettings(template.apply(_state.value.settings))
@@ -1650,7 +1715,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             }
             Destination.TOAST, Destination.COINS -> navigate(Destination.PARTY_GAMES)
             Destination.SHOWS, Destination.BUZZER, Destination.CAMERA -> navigate(Destination.GAMES)
-            Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
+            Destination.RECAP, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
             Destination.TELETEXT, Destination.SKY, Destination.STATS,
             Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR,
             Destination.DREAM, Destination.MUSEUM, Destination.CHAPTERS, Destination.ON_THIS_DAY -> navigate(Destination.SHOWS)
@@ -2865,6 +2930,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 ),
             )
         }
+        if (party.active && ready) keepRecapCurrent()
         if (approvalChanged) syncPartyFeatures()
         // Il PIN della regia cambia a ogni festa.
         if (_state.value.party.hostPin != hostRemote.pin()) refreshParty()

@@ -175,6 +175,9 @@ class GuestParty(
 
     /** Muro di telefoni: i telefoni sul tavolo mostrano insieme una foto della parete. */
     @Volatile var phoneWall: PhoneWall? = null
+
+    /** Video ricordo: i telefoni lo scaricano dal server; si cancella con le foto. */
+    @Volatile var recap: it.fotofesta.tv.media.PartyRecap? = null
     private var hubSave: ScheduledFuture<*>? = null
     private val hubFile get() = java.io.File(context.noBackupFilesDir, HUB_FILE)
 
@@ -285,6 +288,12 @@ class GuestParty(
                 ZipStream.Entry(name, video.sizeBytes, crc) { video.file.takeIf { it.exists() }?.inputStream() }
             }
         }
+
+        private val recapHtml by lazy { asset("guest/recap.html") }
+
+        override fun recapPage(): String = recapHtml
+
+        override fun recapVideo(): java.io.File? = recap?.file()
 
         override fun setupJson(): String = setup?.publicJson() ?: "null"
 
@@ -503,6 +512,7 @@ class GuestParty(
         _state.update { it.copy(active = false, url = null, problem = null) }
         // Le copie ancora in coda (chiavetta, NAS, galleria) finiscono prima che le foto si cancellino.
         runCatching { copier.submit {}.get(COPY_WAIT_SECONDS, TimeUnit.SECONDS) }
+        recap?.clear()
         store.clear()
         videos.clear()
         crcs.clear()

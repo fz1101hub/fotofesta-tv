@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.lifecycle.lifecycleScope
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.guestPhotoId
+import it.fotofesta.tv.media.PartyRecap
+import it.fotofesta.tv.model.RecapPlan
 import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.CountdownEvent
@@ -107,6 +109,20 @@ object ScreenshotScenario {
                 "essential_shows" -> {
                     party(listOf("Giulia", "Marco", "Sara"))
                     vm.navigate(Destination.SHOWS)
+                }
+                "recap_setup" -> {
+                    party(listOf("Giulia", "Marco", "Sara"))
+                    vm.navigate(Destination.RECAP)
+                }
+                // Fa davvero un video: prova il codificatore dell'emulatore.
+                "recap_ready" -> {
+                    party(listOf("Giulia", "Marco", "Sara"))
+                    vm.navigate(Destination.RECAP)
+                    vm.createRecap(RecapPlan.Length.SHORT, music = true)
+                    until("video ricordo", 170_000) {
+                        check(it.recap !is PartyRecap.State.Failed) { "video ricordo: ${it.recap}" }
+                        it.recap is PartyRecap.State.Ready
+                    }
                 }
                 "essential_settings" -> {
                     fresh()

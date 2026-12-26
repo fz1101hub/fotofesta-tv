@@ -105,6 +105,10 @@ elif [ "$SET" = waves ]; then
   for screen in guide_photos guide_party guide_qr essential_games essential_shows essential_settings; do
     shoot "$screen" 2
   done
+  shoot recap_setup 2
+  shoot recap_ready 3 200
+  # Il video fatto dall'emulatore, da guardare insieme alle schermate.
+  adb exec-out run-as it.fotofesta.tv cat cache/recap/video.mp4 > "$OUT/recap.mp4" || true
   # Per ultimo: cambia le impostazioni salvate dello slideshow.
   shoot event_frame 4
 else

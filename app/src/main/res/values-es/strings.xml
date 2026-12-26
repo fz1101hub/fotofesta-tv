@@ -1311,4 +1311,41 @@
     <string name="guests_more_options_body">Sin Wi‑Fi, con la red de la TV o como segunda pantalla</string>
 
 
+    <string name="recap_title">Vídeo de recuerdo</string>
+    <string name="recap_tile_body">Las mejores fotos, los nombres y los mensajes en un vídeo para descargar con un QR</string>
+    <string name="recap_body">La TV crea un vídeo con las fotos más votadas, al menos una de cada invitado si caben, los nombres y los mensajes. Todo ocurre aquí, en casa, sin internet.</string>
+    <string name="recap_length">Duración</string>
+    <string name="recap_length_short">1 minuto</string>
+    <string name="recap_length_long">2 minutos</string>
+    <string name="recap_music">Música de fondo</string>
+    <string name="recap_create">Crear el vídeo</string>
+    <string name="recap_working">Creando el vídeo…</string>
+    <string name="recap_working_body">La fiesta sigue: puedes usar las otras pantallas. En las TV menos potentes tarda unos minutos.</string>
+    <string name="recap_ready">¡El vídeo está listo!</string>
+    <string name="recap_ready_body">Escanea el QR para verlo y guardarlo en el móvil. La TV lo borra cuando termina la fiesta.</string>
+    <string name="recap_ready_message">El vídeo de recuerdo está listo: está en Espectáculos</string>
+    <string name="recap_details">%1$s · %2$d MB</string>
+    <string name="recap_watch">Verlo aquí</string>
+    <string name="recap_again">Hacer otro</string>
+    <string name="recap_failed">No se ha podido crear el vídeo en esta TV.</string>
+    <string name="recap_failed_space">No hay suficiente espacio libre en la TV para el vídeo.</string>
+    <string name="recap_removed">Se ha quitado una foto o un mensaje del vídeo, así que se ha borrado. Puedes hacerlo de nuevo.</string>
+    <string name="recap_need_party">Primero empieza la fiesta: el vídeo se hace con las fotos de los invitados.</string>
+    <string name="recap_need_photos">Hacen falta al menos %1$d fotos de los invitados.</string>
+    <string name="recap_no_traces">Con «Fiesta sin huellas» cada foto se ve una vez y luego se borra: no se puede hacer el vídeo.</string>
+    <string name="recap_undeveloped">Primero revela el carrete: las fotos aún son secretas.</string>
+    <string name="recap_qr">QR para ver y descargar el vídeo</string>
+    <string name="recap_thanks">¡Gracias a todos!</string>
+    <plurals name="recap_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="many">%1$d fotos</item>
+        <item quantity="other">%1$d fotos</item>
+    </plurals>
+    <plurals name="recap_guests">
+        <item quantity="one">%1$d invitado</item>
+        <item quantity="many">%1$d invitados</item>
+        <item quantity="other">%1$d invitados</item>
+    </plurals>
+
+
 </resources>

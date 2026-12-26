@@ -9,7 +9,7 @@ private let slideshowSettingsKey = "slideshowSettings"
 enum Route: Hashable {
     case slideshow, settings, games, memory, mystery, puzzle, whoTookIt, poll, lottery, googleConnect, guests, guestReview, guestWifi, awards, guestbook, announce, library, network
     case partyGames, play, tournament, bets, toast, coins
-    case shows, rewind, barcode, photoMosaic, credits, teletext, sky, stats
+    case shows, recap, rewind, barcode, photoMosaic, credits, teletext, sky, stats
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
     case devices, photoBooth
@@ -235,6 +235,9 @@ final class AppModel {
             self?.showMessage(song.name.map { L("song.message_named", $0, song.text) } ?? L("song.message", song.text))
         }
         guests.onAnnouncement = { [weak self] announcement in self?.announcementArrived(announcement) }
+        guests.recap.onReady = { [weak self] in
+            if self?.path.last != .recap { self?.showMessage(L("recap.ready_message")) }
+        }
         guestsChanged()
         // Regia dal telefono e regista di turno: i comandi arrivano dalla coda del server.
         let run: @Sendable (PartyCommand) -> Void = { [weak self] command in
@@ -1187,6 +1190,41 @@ final class AppModel {
     }
 
     /// Chi può vincere all'estrazione: nomi scritti con foto, giochi, reazioni e dediche.
+    /// Perché il video ricordo adesso non si può fare; nil se si può.
+    var recapObstacle: String? {
+        if !guests.active { return L("recap.need_party") }
+        if guests.noTraces { return L("recap.no_traces") }
+        if !guests.developed { return L("recap.undeveloped") }
+        if guests.photos.filter(\.approved).count < RecapPlan.minPhotos { return L("recap.need_photos", RecapPlan.minPhotos) }
+        return nil
+    }
+
+    /// Monta il video ricordo con le foto approvate, le dediche e i nomi di questo momento.
+    func createRecap(length: RecapPlan.Length, music: Bool, still: Bool) {
+        guard recapObstacle == nil else { return }
+        let shots = guests.photos.filter(\.approved)
+        let reactions = guests.partyHub.allReactionCounts()
+        let names = lotteryCandidates()
+        let scenes = RecapPlan.scenes(
+            photos: shots.map { RecapPlan.Photo(id: $0.id, sender: $0.sender, receivedAt: $0.receivedAt, reactions: reactions[Self.photo(for: $0).id] ?? 0) },
+            quotes: guests.partyHub.approvedMessages().map { RecapPlan.Quote(id: $0.id, text: $0.text, name: $0.name) },
+            names: names,
+            length: length
+        )
+        let name = guests.setup.brand.name
+        let store = guests.store
+        guests.recap.start(RecapRequest(
+            scenes: scenes,
+            title: name.isEmpty ? Self.partyTitle(for: settings.template) : name,
+            subtitle: Date().formatted(date: .long, time: .omitted),
+            thanks: L("recap.thanks"),
+            numbers: ([LP("recap.photos", shots.count)] + (names.isEmpty ? [] : [LP("recap.guests", names.count)])).joined(separator: " · "),
+            music: music,
+            still: still,
+            read: { store.read($0) }
+        ))
+    }
+
     func lotteryCandidates() -> [String] {
         PrizeDraw.candidates(
             guests.partyHub.participants().map(\.name),

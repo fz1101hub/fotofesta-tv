@@ -3,7 +3,7 @@ import XCTest
 
 /// Il server della festa vero, su loopback: album, risposte grandi, limiti. Gira solo su macOS (Network).
 final class PartyServerTests: XCTestCase {
-    private final class Extras: PartyExtras {
+    private final class Extras: PartyExtras, @unchecked Sendable {
         let photos: [Data]
         let photo = Data((0..<900_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
 
@@ -15,6 +15,9 @@ final class PartyServerTests: XCTestCase {
         func wallPage() -> String { "parete" }
         func wallState() -> String { "{}" }
         func wallPhoto(_ id: String) -> Data? { id == "grande" ? photo : nil }
+        var film: URL?
+        func recapPage() -> String { "video ricordo" }
+        func recapVideo() -> URL? { film }
         func album() -> [ZipStream.Entry]? {
             photos.enumerated().map { index, data in ZipStream.Entry(name: "foto-\(index).jpg") { data } }
         }
@@ -54,6 +57,40 @@ final class PartyServerTests: XCTestCase {
         let (head, headResponse) = try await get(base + "/party/album.zip?k=chiave", method: "HEAD")
         XCTAssertEqual(headResponse.statusCode, 200)
         XCTAssertTrue(head.isEmpty)
+    }
+
+    func testPhonesWatchAndDownloadThePartyFilm() async throws {
+        let extras = Extras(photos: 0)
+        let (server, base) = try await start(extras)
+        defer { server.stop() }
+        let missing = try await get(base + "/party/recap.mp4?k=chiave")
+        XCTAssertEqual(missing.1.statusCode, 404)
+        let film = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+        let content = Data((0..<700_000).map { UInt8(truncatingIfNeeded: $0 &* 7) })
+        try content.write(to: film)
+        defer { try? FileManager.default.removeItem(at: film) }
+        extras.film = film
+        let page = try await get(base + "/recap?k=chiave")
+        XCTAssertEqual(String(decoding: page.0, as: UTF8.self), "video ricordo")
+        let refused = try await get(base + "/party/recap.mp4")
+        XCTAssertEqual(refused.1.statusCode, 401)
+        let whole = try await get(base + "/party/recap.mp4?dl=1&k=chiave")
+        XCTAssertEqual(whole.1.statusCode, 200)
+        XCTAssertEqual(whole.0, content)
+        XCTAssertTrue(whole.1.value(forHTTPHeaderField: "Content-Disposition")?.contains("FotoFesta.mp4") ?? false)
+        // Il lettore del telefono (Safari per primo) chiede il video a pezzi.
+        var request = URLRequest(url: URL(string: base + "/party/recap.mp4?k=chiave")!)
+        request.setValue("bytes=300000-600000", forHTTPHeaderField: "Range")
+        let (part, response) = try await session.data(for: request)
+        let partial = try XCTUnwrap(response as? HTTPURLResponse)
+        XCTAssertEqual(partial.statusCode, 206)
+        XCTAssertEqual(part, content[300_000...600_000])
+        XCTAssertEqual(partial.value(forHTTPHeaderField: "Content-Range"), "bytes 300000-600000/700000")
+        let (head, headResponse) = try await get(base + "/party/recap.mp4?dl=1&k=chiave", method: "HEAD")
+        XCTAssertEqual(headResponse.statusCode, 200)
+        XCTAssertTrue(head.isEmpty)
+        // Il file è della TV: mandarlo non lo cancella.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: film.path))
     }
 
     func testABigPhotoArrivesWholeAndIsCachedOnce() async throws {
