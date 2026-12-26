@@ -379,7 +379,7 @@ final class GuestParty {
         draft.name = GuestStorage.setup.state.brand.name
         draft.startedAt = started > 0 ? Date(timeIntervalSince1970: started) : endedAt
         draft.endedAt = endedAt
-        draft.messages = partyHub.messages().map { PastParty.Message(text: $0.text, name: $0.name) }
+        draft.messages = partyHub.approvedMessages().map { PastParty.Message(text: $0.text, name: $0.name) }
         draft.quiz = phoneGame.leaderboard(limit: PartyHistory.maxRanks).map { PastParty.Rank(name: $0.name, points: $0.points) }
         draft.coins = partyPlay.leaderboard(limit: PartyHistory.maxRanks).map { PastParty.Rank(name: $0.name, points: $0.coins) }
         let history = GuestStorage.history
