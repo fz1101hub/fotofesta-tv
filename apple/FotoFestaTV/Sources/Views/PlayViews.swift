@@ -355,7 +355,7 @@ private struct CaptionContent: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .overlay(alignment: .bottom) {
-                        if let best = game.best { WinningCaption(text: best.text ?? "", name: best.name).padding(24) }
+                        if let best = game.best { WinningCaption(text: best.text ?? "", name: best.name, small: true).padding(20) }
                     }
             }
             VStack(alignment: .leading, spacing: 20) {
@@ -363,7 +363,7 @@ private struct CaptionContent: View {
                     Waiting(text: game.entries.isEmpty ? L("play.waiting") : LP("play.captions", game.entries.count))
                 } else {
                     if let best = game.best {
-                        BigText(L("play.caption_winner", best.name ?? "?"))
+                        Text(L("play.caption_winner", best.name ?? "?")).font(.title3.bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
                     } else if game.revealed {
                         BigText(L("play.caption_none"))
                     } else {
@@ -378,6 +378,8 @@ private struct CaptionContent: View {
                         .padding(.vertical, 12)
                     }
                     .scrollClipDisabled()
+                    // Alla fine l'ordine cambia: la lista riparte dall'alto, dalla vincente.
+                    .id(game.revealed)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -392,14 +394,17 @@ private struct CaptionLine: View {
     let won: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.text ?? "").font(.headline)
-                if votes != nil { Text(entry.name ?? "?").font(.callout).opacity(0.8) }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.text ?? "").font(.headline).lineLimit(3).minimumScaleFactor(0.8)
+            if let votes {
+                HStack(spacing: 16) {
+                    Text(entry.name ?? "?").font(.callout).lineLimit(1).opacity(0.8)
+                    Spacer(minLength: 0)
+                    Text(LP("poll.votes", votes)).font(.callout.bold()).fixedSize()
+                }
             }
-            Spacer(minLength: 0)
-            if let votes { Text(LP("poll.votes", votes)).font(.callout.bold()) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(won ? Theme.onHighlight : Color.primary)
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
@@ -412,15 +417,17 @@ private struct CaptionLine: View {
 struct WinningCaption: View {
     let text: String
     let name: String?
+    /// Accanto alle altre battute la foto è piccola: caratteri più piccoli e qualche riga in più.
+    var small = false
 
     var body: some View {
         VStack(spacing: 6) {
-            Text("«\(text)»").font(.title2.bold()).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.7)
+            Text("«\(text)»").font(small ? .headline : .title2.bold()).foregroundStyle(.white).lineLimit(small ? 5 : 3).minimumScaleFactor(0.7)
             if let name { Text("💬 \(name)").font(.callout).foregroundStyle(Theme.highlight).lineLimit(1) }
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 36)
-        .padding(.vertical, 18)
+        .padding(.horizontal, small ? 24 : 36)
+        .padding(.vertical, small ? 14 : 18)
         .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
@@ -434,13 +441,16 @@ private struct TruthsContent: View {
         if game.statements.isEmpty {
             Waiting(text: L("play.truths_writing", teller))
         } else {
-            VStack(alignment: .leading, spacing: 24) {
-                BigText(L("play.truths_question", teller))
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 28) {
+                    Text(L("play.truths_question", teller)).font(.title2.bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    // Quanti hanno votato, senza dire che cosa: prima farebbe cambiare idea.
+                    if !game.revealed { Text(LP("poll.votes", game.statementVotes.reduce(0, +))).font(.headline).foregroundStyle(Theme.secondaryText).fixedSize() }
+                }
                 ForEach(Array(game.statements.enumerated()), id: \.offset) { index, statement in
                     row(index, statement)
                 }
-                // Quanti hanno votato, senza dire che cosa: prima farebbe cambiare idea.
-                if !game.revealed { Text(LP("poll.votes", game.statementVotes.reduce(0, +))).font(.headline).foregroundStyle(Theme.secondaryText) }
             }
         }
     }
@@ -450,7 +460,7 @@ private struct TruthsContent: View {
         let votes = game.statementVotes.indices.contains(index) ? game.statementVotes[index] : 0
         return HStack(spacing: 28) {
             Text("\(index + 1)").font(.title.bold()).foregroundStyle(lie ? Theme.onHighlight : Theme.highlight)
-            Text(statement).font(.title2).lineLimit(3).minimumScaleFactor(0.7)
+            Text(statement).font(statement.count > 50 ? .headline : .title3).lineLimit(3).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if game.revealed {
                 VStack(alignment: .trailing, spacing: 4) {
@@ -461,8 +471,9 @@ private struct TruthsContent: View {
         }
         .foregroundStyle(lie ? Theme.onHighlight : Color.primary)
         .padding(.horizontal, 36)
-        .padding(.vertical, 24)
-        .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
+        .padding(.vertical, 8)
+        // Tre righe alte uguali: con frasi lunghe l'ultima non deve restare schiacciata.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(lie ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
@@ -1190,7 +1201,7 @@ struct TeamsView: View {
         HStack(alignment: .top, spacing: 32) {
             let most = max(teams.teams.map(\.points).max() ?? 0, 1)
             ForEach(Array(teams.teams.enumerated()), id: \.offset) { index, team in
-                let column = TeamColumn(team: team, color: teamColor(index), fraction: CGFloat(team.points) / CGFloat(most))
+                let column = TeamColumn(team: team, color: teamColor(index), fraction: CGFloat(team.points) / CGFloat(most), twoLines: teams.teams.count > 2)
                 if teams.finished {
                     column.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 } else {
@@ -1222,24 +1233,24 @@ private struct TeamColumn: View {
     let team: PartyTeams.Team
     let color: Color
     let fraction: CGFloat
+    /// Con tre o quattro squadre i nomi lunghi vanno a capo: stesso spazio per tutti, così le colonne partono alla stessa altezza.
+    let twoLines: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            Text(team.name).font(.title3.bold()).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+        VStack(spacing: 8) {
+            Text(team.name).font(.title3.bold()).multilineTextAlignment(.center).lineLimit(twoLines ? 2 : 1, reservesSpace: true).minimumScaleFactor(0.6)
+                .padding(.horizontal, 20)
             Text(LP("teams.members", team.members)).font(.callout).foregroundStyle(Theme.secondaryText)
-            Text("\(team.points)").font(.system(size: 92, weight: .bold).monospacedDigit())
-            Spacer(minLength: 0)
-        }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(alignment: .bottom) {
+            Text("\(team.points)").font(.system(size: 84, weight: .bold).monospacedDigit())
+            // La colonna sale con i punti, come un termometro, sotto ai numeri per non coprirli.
             GeometryReader { geometry in
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    color.opacity(0.8).frame(height: geometry.size.height * max(fraction * 0.62, 0.02))
-                }
+                color
+                    .frame(height: geometry.size.height * min(max(fraction, 0.04), 1))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
+        .padding(.top, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0.12))
         .animation(.easeOut(duration: 0.5), value: fraction)
         .accessibilityElement(children: .combine)
