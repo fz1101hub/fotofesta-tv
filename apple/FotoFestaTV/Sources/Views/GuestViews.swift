@@ -177,7 +177,7 @@ struct GuestsView: View {
 }
 
 /// Passo numerato di come funziona la festa.
-private struct StepRow: View {
+struct StepRow: View {
     let number: Int
     let text: String
 
@@ -230,7 +230,7 @@ private struct SendPanel: View {
 }
 
 /// Motivo per cui il dispositivo non può ancora ricevere foto, o l'avvio in corso.
-private struct GuestStatus: View {
+struct GuestStatus: View {
     let problem: GuestProblem?
 
     var body: some View {

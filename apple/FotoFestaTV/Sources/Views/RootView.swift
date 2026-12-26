@@ -12,7 +12,9 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $model.path) {
-            HomeView()
+            Group {
+                if let step = model.guide { GuideView(step: step) } else { HomeView() }
+            }
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .slideshow: SlideshowView().portrait(model.settings.portrait)
@@ -123,6 +125,8 @@ struct RootView: View {
         case .googleConnect:
             if case .working = model.googleState { return true }
             return false
+        // L'ultimo passo della guida mostra il QR da inquadrare.
+        case nil: return model.guide == .qr
         default: return false
         }
     }

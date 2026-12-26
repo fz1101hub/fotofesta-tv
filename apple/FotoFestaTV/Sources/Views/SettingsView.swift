@@ -8,6 +8,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @FocusState private var policyFocused: Bool
+    /// Impostazioni all'apertura della schermata.
+    @State private var opened: SlideshowSettings?
+    @State private var openedParty: Set<String> = []
     #if os(macOS)
     @State private var exporting = false
     @State private var exportDocument = ConfigDocument(data: Data())
@@ -38,6 +41,11 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
         }
         .navigationTitle(L("settings.title"))
+        .onAppear {
+            guard opened == nil else { return }
+            opened = model.settings
+            openedParty = partyChanges
+        }
     }
 
     private var form: some View {
@@ -94,55 +102,73 @@ struct SettingsView: View {
                     }
                 }
                 // Con "Riduci movimento" (dell'app o di sistema) il movimento lento resta spento.
-                Toggle(L("settings.ken_burns"), isOn: binding(\.kenBurns))
-                    .disabled(settings.reducedMotion || systemReduceMotion)
+                if advanced(\.kenBurns) {
+                    Toggle(L("settings.ken_burns"), isOn: binding(\.kenBurns))
+                        .disabled(settings.reducedMotion || systemReduceMotion)
+                }
                 Toggle(L("settings.reduced_motion"), isOn: binding(\.reducedMotion))
                 Toggle(L("settings.clock"), isOn: binding(\.showClock))
-                Picker(L("settings.filter"), selection: binding(\.filter)) {
-                    ForEach(PhotoFilter.allCases, id: \.self) { filter in
-                        Text(filterName(filter)).tag(filter)
+                if advanced(\.filter) {
+                    Picker(L("settings.filter"), selection: binding(\.filter)) {
+                        ForEach(PhotoFilter.allCases, id: \.self) { filter in
+                            Text(filterName(filter)).tag(filter)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.panoramas)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.panoramas"))
-                        Text(L("settings.panoramas_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.panoramas) {
+                    Toggle(isOn: binding(\.panoramas)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.panoramas"))
+                            Text(L("settings.panoramas_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.rivalParty)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.rival_party"))
-                        Text(L("settings.rival_party_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.rivalParty) {
+                    Toggle(isOn: binding(\.rivalParty)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.rival_party"))
+                            Text(L("settings.rival_party_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.boredScreen)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.bored"))
-                        Text(L("settings.bored_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.boredScreen) {
+                    Toggle(isOn: binding(\.boredScreen)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.bored"))
+                            Text(L("settings.bored_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.confetti)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.confetti"))
-                        Text(L("settings.confetti_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.confetti) {
+                    Toggle(isOn: binding(\.confetti)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.confetti"))
+                            Text(L("settings.confetti_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.newsMode)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.news"))
-                        Text(L("settings.news_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.newsMode) {
+                    Toggle(isOn: binding(\.newsMode)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.news"))
+                            Text(L("settings.news_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.openingTitles)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.opening"))
-                        Text(L("settings.opening_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.openingTitles) {
+                    Toggle(isOn: binding(\.openingTitles)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.opening"))
+                            Text(L("settings.opening_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: binding(\.portrait)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.portrait"))
-                        Text(L("settings.portrait_body")).font(.caption).foregroundStyle(.secondary)
+                if advanced(\.portrait) {
+                    Toggle(isOn: binding(\.portrait)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.portrait"))
+                            Text(L("settings.portrait_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Picker(L("settings.sleep_timer"), selection: binding(\.sleepTimerMinutes)) {
@@ -184,10 +210,12 @@ struct SettingsView: View {
                 }
                 Toggle(L("guests.qr_in_slideshow"), isOn: Binding(get: { guests.qrInSlideshow }, set: { guests.setQRInSlideshow($0) }))
                 Toggle(L("guests.approval"), isOn: Binding(get: { guests.approval }, set: { guests.setApproval($0) }))
-                Toggle(isOn: Binding(get: { guests.reactionsEnabled }, set: { guests.setReactionsEnabled($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.phone_reactions"))
-                        Text(L("settings.phone_reactions_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("reactions") {
+                    Toggle(isOn: Binding(get: { guests.reactionsEnabled }, set: { guests.setReactionsEnabled($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.phone_reactions"))
+                            Text(L("settings.phone_reactions_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Toggle(isOn: Binding(get: { guests.hostEnabled }, set: { guests.setHostEnabled($0) })) {
@@ -196,16 +224,20 @@ struct SettingsView: View {
                         Text(L("settings.phone_host_body")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle(isOn: Binding(get: { guests.messagesEnabled }, set: { guests.setMessagesEnabled($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.phone_messages"))
-                        Text(L("settings.phone_messages_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("messages") {
+                    Toggle(isOn: Binding(get: { guests.messagesEnabled }, set: { guests.setMessagesEnabled($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.phone_messages"))
+                            Text(L("settings.phone_messages_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: Binding(get: { guests.songsEnabled }, set: { guests.setSongsEnabled($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.song_requests"))
-                        Text(L("settings.song_requests_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("songs") {
+                    Toggle(isOn: Binding(get: { guests.songsEnabled }, set: { guests.setSongsEnabled($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.song_requests"))
+                            Text(L("settings.song_requests_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Toggle(isOn: Binding(get: { guests.albumEnabled }, set: { guests.setAlbumEnabled($0) })) {
@@ -214,26 +246,32 @@ struct SettingsView: View {
                         Text(L("settings.guest_album_body")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle(isOn: Binding(get: { guests.videosEnabled }, set: { guests.setVideosEnabled($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.guest_videos"))
-                        Text(L("settings.guest_videos_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("videos") {
+                    Toggle(isOn: Binding(get: { guests.videosEnabled }, set: { guests.setVideosEnabled($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.guest_videos"))
+                            Text(L("settings.guest_videos_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Picker(selection: Binding(get: { guests.photoLimit }, set: { guests.setPhotoLimit($0) })) {
-                    ForEach(PhotoLimit.allCases, id: \.self) { limit in
-                        Text(limit.label).tag(limit)
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.photo_limit"))
-                        Text(L("settings.photo_limit_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("limit") {
+                    Picker(selection: Binding(get: { guests.photoLimit }, set: { guests.setPhotoLimit($0) })) {
+                        ForEach(PhotoLimit.allCases, id: \.self) { limit in
+                            Text(limit.label).tag(limit)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.photo_limit"))
+                            Text(L("settings.photo_limit_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Toggle(isOn: Binding(get: { guests.agingPhotos }, set: { guests.setAgingPhotos($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.aging"))
-                        Text(L("settings.aging_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("aging") {
+                    Toggle(isOn: Binding(get: { guests.agingPhotos }, set: { guests.setAgingPhotos($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.aging"))
+                            Text(L("settings.aging_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Toggle(isOn: Binding(get: { guests.noTraces }, set: { guests.setNoTraces($0) })) {
@@ -242,17 +280,21 @@ struct SettingsView: View {
                         Text(L("settings.no_traces_body")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle(isOn: Binding(get: { guests.resumeParty }, set: { guests.setResumeParty($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.resume"))
-                        Text(L("settings.resume_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("resume") {
+                    Toggle(isOn: Binding(get: { guests.resumeParty }, set: { guests.setResumeParty($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.resume"))
+                            Text(L("settings.resume_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 #if os(macOS)
-                Toggle(isOn: Binding(get: { guests.backupCopy }, set: { guests.setBackupCopy($0) })) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.backup"))
-                        Text(L("settings.backup_body")).font(.caption).foregroundStyle(.secondary)
+                if advancedParty("backup") {
+                    Toggle(isOn: Binding(get: { guests.backupCopy }, set: { guests.setBackupCopy($0) })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("settings.backup"))
+                            Text(L("settings.backup_body")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 #endif
@@ -269,6 +311,14 @@ struct SettingsView: View {
             }
 
             venueSection(settings)
+
+            if settings.essential {
+                Section {
+                    Button { model.updateSettings { $0.essential = false } } label: {
+                        described(L("settings.show_all"), L("settings.show_all_body"))
+                    }
+                }
+            }
 
             Section {
                 Button(L("settings.google_disconnect"), role: .destructive) {
@@ -306,61 +356,89 @@ struct SettingsView: View {
     @ViewBuilder
     private func venueSection(_ settings: SlideshowSettings) -> some View {
         Section(L("settings.cat_venue")) {
-            NavigationLink(value: Route.devices) {
-                described(L("devices.title"), L("settings.devices_body"))
+            Toggle(isOn: binding(\.essential)) {
+                described(L("settings.essential"), L("settings.essential_body"))
             }
-            Toggle(isOn: binding(\.livePhotos)) {
-                described(L("settings.live_photos"), L("settings.live_photos_body"))
+            Button { model.startGuide() } label: {
+                described(L("settings.guide"), L("settings.guide_body"))
             }
-            Toggle(isOn: binding(\.hdrPhotos)) {
-                described(L("settings.hdr"), L("settings.hdr_body"))
-            }
-            Picker(selection: binding(\.frameStyle)) {
-                Text(L("settings.frame_none")).tag(FrameStyle.none)
-                Text(L("settings.frame_band")).tag(FrameStyle.band)
-                Text(L("settings.frame_border")).tag(FrameStyle.border)
-            } label: {
-                described(L("settings.frame"), L("settings.frame_body"))
-            }
-            Picker(selection: binding(\.sponsorEvery)) {
-                ForEach(SlideshowSettings.sponsorOptions, id: \.self) { every in
-                    Text(every == 0 ? L("settings.off") : LP("settings.sponsors_every", every)).tag(every)
+            if advanced(changed: false) {
+                NavigationLink(value: Route.devices) {
+                    described(L("devices.title"), L("settings.devices_body"))
                 }
-            } label: {
-                described(L("settings.sponsors"), L("settings.sponsors_body"))
             }
-            Picker(selection: binding(\.screenMargin)) {
-                ForEach(SlideshowSettings.marginOptions, id: \.self) { margin in
-                    Text(margin == 0 ? L("settings.off") : "\(margin)%").tag(margin)
+            if advanced(\.livePhotos) {
+                Toggle(isOn: binding(\.livePhotos)) {
+                    described(L("settings.live_photos"), L("settings.live_photos_body"))
                 }
-            } label: {
-                described(L("settings.margin"), L("settings.margin_body"))
             }
-            Toggle(isOn: binding(\.speakAnnouncements)) {
-                described(L("settings.speak"), L("settings.speak_body"))
-            }
-            Toggle(isOn: Binding(get: { settings.kiosk && model.kioskLock.hasPin }, set: { _ in model.toggleKiosk() })) {
-                described(L("settings.kiosk"), L("settings.kiosk_body"))
-            }
-            Toggle(isOn: binding(\.alwaysParty)) {
-                described(L("settings.always_party"), L("settings.always_party_body"))
-            }
-            Picker(selection: binding(\.nightlyReset)) {
-                ForEach(SlideshowSettings.resetOptions, id: \.self) { hour in
-                    Text(hour < 0 ? L("settings.off") : String(format: "%02d:00", hour)).tag(hour)
+            if advanced(\.hdrPhotos) {
+                Toggle(isOn: binding(\.hdrPhotos)) {
+                    described(L("settings.hdr"), L("settings.hdr_body"))
                 }
-            } label: {
-                described(L("settings.nightly_reset"), L("settings.nightly_reset_body"))
+            }
+            if advanced(\.frameStyle) {
+                Picker(selection: binding(\.frameStyle)) {
+                    Text(L("settings.frame_none")).tag(FrameStyle.none)
+                    Text(L("settings.frame_band")).tag(FrameStyle.band)
+                    Text(L("settings.frame_border")).tag(FrameStyle.border)
+                } label: {
+                    described(L("settings.frame"), L("settings.frame_body"))
+                }
+            }
+            if advanced(\.sponsorEvery) {
+                Picker(selection: binding(\.sponsorEvery)) {
+                    ForEach(SlideshowSettings.sponsorOptions, id: \.self) { every in
+                        Text(every == 0 ? L("settings.off") : LP("settings.sponsors_every", every)).tag(every)
+                    }
+                } label: {
+                    described(L("settings.sponsors"), L("settings.sponsors_body"))
+                }
+            }
+            if advanced(\.screenMargin) {
+                Picker(selection: binding(\.screenMargin)) {
+                    ForEach(SlideshowSettings.marginOptions, id: \.self) { margin in
+                        Text(margin == 0 ? L("settings.off") : "\(margin)%").tag(margin)
+                    }
+                } label: {
+                    described(L("settings.margin"), L("settings.margin_body"))
+                }
+            }
+            if advanced(\.speakAnnouncements) {
+                Toggle(isOn: binding(\.speakAnnouncements)) {
+                    described(L("settings.speak"), L("settings.speak_body"))
+                }
+            }
+            if advanced(\.kiosk) {
+                Toggle(isOn: Binding(get: { settings.kiosk && model.kioskLock.hasPin }, set: { _ in model.toggleKiosk() })) {
+                    described(L("settings.kiosk"), L("settings.kiosk_body"))
+                }
+            }
+            if advanced(\.alwaysParty) {
+                Toggle(isOn: binding(\.alwaysParty)) {
+                    described(L("settings.always_party"), L("settings.always_party_body"))
+                }
+            }
+            if advanced(\.nightlyReset) {
+                Picker(selection: binding(\.nightlyReset)) {
+                    ForEach(SlideshowSettings.resetOptions, id: \.self) { hour in
+                        Text(hour < 0 ? L("settings.off") : String(format: "%02d:00", hour)).tag(hour)
+                    }
+                } label: {
+                    described(L("settings.nightly_reset"), L("settings.nightly_reset_body"))
+                }
             }
             #if os(macOS)
-            Button {
-                exportDocument = ConfigDocument(data: model.exportConfig() ?? Data())
-                exporting = true
-            } label: {
-                described(L("settings.export"), L("settings.export_body"))
-            }
-            Button { importing = true } label: {
-                described(L("settings.import"), L("settings.import_body"))
+            if advanced(changed: false) {
+                Button {
+                    exportDocument = ConfigDocument(data: model.exportConfig() ?? Data())
+                    exporting = true
+                } label: {
+                    described(L("settings.export"), L("settings.export_body"))
+                }
+                Button { importing = true } label: {
+                    described(L("settings.import"), L("settings.import_body"))
+                }
             }
             #endif
         }
@@ -375,6 +453,33 @@ struct SettingsView: View {
             if let data = try? Data(contentsOf: url) { _ = model.importConfig(data) } else { model.showMessage(L("message.import_failed")) }
         }
         #endif
+    }
+
+    /// Con la modalità Essenziale le opzioni avanzate restano nascoste, salvo quelle già modificate:
+    /// niente resta acceso di nascosto. Una voce riportata al valore iniziale non sparisce finché la
+    /// schermata è aperta.
+    private func advanced<Value: Equatable>(_ keyPath: KeyPath<SlideshowSettings, Value>) -> Bool {
+        let initial = SlideshowSettings()[keyPath: keyPath]
+        return advanced(changed: model.settings[keyPath: keyPath] != initial || opened.map { $0[keyPath: keyPath] != initial } ?? false)
+    }
+
+    private func advanced(changed: Bool) -> Bool { !model.settings.essential || changed }
+
+    /// Come sopra, per le opzioni della festa, che stanno in `GuestParty`.
+    private func advancedParty(_ key: String) -> Bool { advanced(changed: partyChanges.contains(key) || openedParty.contains(key)) }
+
+    private var partyChanges: Set<String> {
+        let guests = model.guests
+        var changes: Set<String> = []
+        if !guests.reactionsEnabled { changes.insert("reactions") }
+        if !guests.messagesEnabled { changes.insert("messages") }
+        if !guests.songsEnabled { changes.insert("songs") }
+        if !guests.videosEnabled { changes.insert("videos") }
+        if guests.agingPhotos { changes.insert("aging") }
+        if !guests.resumeParty { changes.insert("resume") }
+        if guests.backupCopy { changes.insert("backup") }
+        if guests.photoLimit != .unlimited { changes.insert("limit") }
+        return changes
     }
 
     private func described(_ title: String, _ body: String) -> some View {

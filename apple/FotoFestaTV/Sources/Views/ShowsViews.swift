@@ -14,22 +14,28 @@ private struct ShowTile: Identifiable {
 struct ShowsView: View {
     @Environment(AppModel.self) private var model
 
-    private var tiles: [ShowTile] {
+    /// Spettacoli mostrati per primi, e da soli nella modalità Essenziale.
+    private var mainTiles: [ShowTile] {
         [
             ShowTile(id: .rewind, title: L("show.rewind"), body: L("show.rewind_body"), systemImage: "backward.fill"),
-            ShowTile(id: .barcode, title: L("show.barcode"), body: L("show.barcode_body"), systemImage: "barcode"),
             ShowTile(id: .photoMosaic, title: L("show.mosaic"), body: L("show.mosaic_body"), systemImage: "square.grid.3x3.fill"),
             ShowTile(id: .credits, title: L("show.credits"), body: L("show.credits_body"), systemImage: "film.fill"),
-            ShowTile(id: .teletext, title: L("show.teletext"), body: L("show.teletext_body"), systemImage: "tv.fill"),
-            ShowTile(id: .sky, title: L("show.sky"), body: L("show.sky_body"), systemImage: "sparkles"),
             ShowTile(id: .stats, title: L("show.stats"), body: L("show.stats_body"), systemImage: "chart.bar.xaxis"),
+            ShowTile(id: .museum, title: L("show.museum"), body: L("show.museum_body"), systemImage: "building.columns.fill"),
+            ShowTile(id: .chapters, title: L("show.chapters"), body: L("show.chapters_body"), systemImage: "book.fill"),
+            ShowTile(id: .sky, title: L("show.sky"), body: L("show.sky_body"), systemImage: "sparkles"),
+        ]
+    }
+
+    private var otherTiles: [ShowTile] {
+        [
+            ShowTile(id: .barcode, title: L("show.barcode"), body: L("show.barcode_body"), systemImage: "barcode"),
+            ShowTile(id: .teletext, title: L("show.teletext"), body: L("show.teletext_body"), systemImage: "tv.fill"),
             ShowTile(id: .absent, title: L("show.absent"), body: L("show.absent_body"), systemImage: "person.fill.questionmark"),
             ShowTile(id: .artwork, title: L("show.artwork"), body: L("show.artwork_body"), systemImage: "paintpalette.fill"),
             ShowTile(id: .soundShow, title: L("show.sound"), body: L("show.sound_body"), systemImage: "music.note"),
             ShowTile(id: .livingQR, title: L("show.living_qr"), body: L("show.living_qr_body"), systemImage: "qrcode"),
             ShowTile(id: .dream, title: L("show.dream"), body: L("show.dream_body"), systemImage: "cloud.fill"),
-            ShowTile(id: .museum, title: L("show.museum"), body: L("show.museum_body"), systemImage: "building.columns.fill"),
-            ShowTile(id: .chapters, title: L("show.chapters"), body: L("show.chapters_body"), systemImage: "book.fill"),
             ShowTile(id: .onThisDay, title: L("show.on_this_day"), body: L("show.on_this_day_body"), systemImage: "clock.arrow.circlepath"),
         ]
     }
@@ -42,13 +48,19 @@ struct ShowsView: View {
                 ScreenTitle(title: L("games.shows_title"), subtitle: L("games.shows_body"))
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 4), spacing: 32) {
-                        ForEach(tiles) { tile in
+                        ForEach(model.showsEverything ? mainTiles + otherTiles : mainTiles) { tile in
                             NavigationLink(value: tile.id) {
                                 HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
                             }
                             .cardButtonStyle()
                             // Le foto servono a tutti tranne Televideo, cielo, numeri e titoli di coda.
                             .disabled(!enoughPhotos && [.rewind, .barcode, .photoMosaic, .artwork, .soundShow, .dream, .museum].contains(tile.id))
+                        }
+                        if !model.showsEverything {
+                            Button { model.showAllHubs = true } label: {
+                                HubTileLabel(title: L("hub.show_all"), text: L("hub.show_all_shows"), systemImage: "square.grid.2x2")
+                            }
+                            .cardButtonStyle()
                         }
                     }
                     .padding(.vertical, 30)

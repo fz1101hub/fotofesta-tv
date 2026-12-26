@@ -58,6 +58,7 @@ import it.fotofesta.tv.files.StoragePermissions
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.Destination
 import it.fotofesta.tv.model.GoogleConnectState
+import it.fotofesta.tv.model.GuideStep
 import it.fotofesta.tv.model.PartyAwards
 import it.fotofesta.tv.model.SourceType
 import it.fotofesta.tv.model.WhoTookIt
@@ -69,6 +70,7 @@ import it.fotofesta.tv.ui.FotoFestaTheme
 import it.fotofesta.tv.ui.GamesScreen
 import it.fotofesta.tv.ui.GoogleConnectScreen
 import it.fotofesta.tv.ui.GuestReviewScreen
+import it.fotofesta.tv.ui.GuideScreen
 import it.fotofesta.tv.ui.GuestWifiScreen
 import it.fotofesta.tv.ui.AnnounceScreen
 import it.fotofesta.tv.ui.GuestbookScreen
@@ -258,6 +260,8 @@ class MainActivity : ComponentActivity() {
                         state.google !is GoogleConnectState.Error && state.google !is GoogleConnectState.Complete
                     // Durante la festa il QR deve restare visibile mentre gli invitati lo inquadrano.
                     Destination.GUESTS -> state.guests.active
+                    // L'ultimo passo della guida mostra il QR da inquadrare.
+                    Destination.GUIDE -> state.guide == GuideStep.QR
                     Destination.GUEST_REVIEW, Destination.AWARDS, Destination.GUESTBOOK, Destination.ANNOUNCE -> true
                     Destination.POLL, Destination.LOTTERY -> true
                     Destination.PARTY_GAMES, Destination.PLAY, Destination.TOURNAMENT, Destination.BETS,
@@ -299,6 +303,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val showAll = !state.settings.essential || state.showAllHubs
                 CompositionLocalProvider(LocalReducedMotion provides state.settings.reducedMotion) {
                     Box(
                         Modifier.fillMaxSize()
@@ -318,8 +323,21 @@ class MainActivity : ComponentActivity() {
                                 onSettings = { viewModel.navigate(Destination.SETTINGS) },
                                 onGames = { viewModel.navigate(Destination.GAMES) },
                             )
+                            Destination.GUIDE -> GuideScreen(
+                                step = state.guide ?: GuideStep.PHOTOS,
+                                guests = state.guests,
+                                essential = state.settings.essential,
+                                showGoogle = viewModel.showGoogle,
+                                onGuests = { viewModel.guideTo(GuideStep.PARTY) },
+                                onFolder = { openBrowser(BrowserKind.PHOTOS) },
+                                onGoogle = viewModel::startGoogleConnect,
+                                onStartParty = viewModel::guideStartParty,
+                                onBack = viewModel::back,
+                                onFinish = viewModel::finishGuide,
+                            )
                             Destination.SETTINGS -> SettingsScreen(
                                 state = state,
+                                onGuide = viewModel::startGuide,
                                 onCategory = viewModel::setSettingsCategory,
                                 onChange = viewModel::updateSettings,
                                 onPickMusic = { openBrowser(BrowserKind.MUSIC) },
@@ -378,6 +396,8 @@ class MainActivity : ComponentActivity() {
                                 onSilentDisco = viewModel::toggleSilentDisco,
                                 onPhoneWall = viewModel::startPhoneWall,
                                 onMoreGame = { viewModel.navigate(it) },
+                                showAll = showAll,
+                                onShowAll = viewModel::showAllHubs,
                             )
                             Destination.DEVICES -> DevicesScreen(
                                 devices = state.devices,
@@ -431,6 +451,8 @@ class MainActivity : ComponentActivity() {
                                 onMore = { viewModel.navigate(it) },
                                 enoughPhotos = state.photos.count { !it.video } >= 2,
                                 onBack = { viewModel.navigate(Destination.GAMES) },
+                                showAll = showAll,
+                                onShowAll = viewModel::showAllHubs,
                             )
                             Destination.REWIND -> RewindScreen(remember { state.photos }, onBack = viewModel::back)
                             Destination.BARCODE -> BarcodeScreen(remember { state.photos }, onBack = viewModel::back)
@@ -501,6 +523,8 @@ class MainActivity : ComponentActivity() {
                                 onTreasure = viewModel::startTreasure,
                                 onLights = viewModel::setLights,
                                 onBack = { viewModel.navigate(Destination.GAMES) },
+                                showAll = showAll,
+                                onShowAll = viewModel::showAllHubs,
                             )
                             Destination.PLAY -> PlayScreen(
                                 play = state.play,
@@ -570,6 +594,8 @@ class MainActivity : ComponentActivity() {
                                 onDoor = { viewModel.navigate(Destination.DOOR) },
                                 onExtraScreen = { viewModel.navigate(Destination.EXTRA_SCREEN) },
                                 onAnywhere = { viewModel.navigate(Destination.ANYWHERE) },
+                                showAll = showAll,
+                                onShowAll = viewModel::showAllHubs,
                             )
                             Destination.ANYWHERE -> AnywhereScreen(
                                 hotspot = state.guests.hotspot,

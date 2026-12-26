@@ -116,6 +116,7 @@ fun SettingsScreen(
     /** Impostazioni e preparazione della festa su un file della chiavetta, e ritorno. */
     onExport: () -> Unit = {},
     onImport: () -> Unit = {},
+    onGuide: () -> Unit = {},
 ) {
     val selected = state.settingsCategory
     val context = LocalContext.current
@@ -163,6 +164,10 @@ fun SettingsScreen(
     // Dalla colonna destra, la freccia a sinistra torna sempre alla sezione aperta.
     val toCategory = Modifier.focusProperties { left = categoryFocus.getValue(selected) }
     val settings = state.settings
+    // In Essenziale le voci avanzate si vedono solo se sono state cambiate: niente resta acceso di
+    // nascosto. Quelle viste all'apertura restano fino all'uscita, anche riportate al valore iniziale.
+    val pinned = remember(settings.essential) { mutableMapOf<Int, Boolean>() }
+    fun advanced(@StringRes key: Int, changed: Boolean): Boolean = !settings.essential || pinned.getOrPut(key) { changed }
 
     Row(Modifier.fillMaxSize().background(Background)) {
         Column(
@@ -261,7 +266,8 @@ fun SettingsScreen(
                         VOLUME_OPTIONS.indexOf(settings.musicVolume),
                         toCategory,
                     ) { index -> choose { onChange(settings.copy(musicVolume = VOLUME_OPTIONS[index])) } }
-                    null -> when (selected) {
+                    null -> {
+                    when (selected) {
                         SettingsCategory.SLIDESHOW -> {
                             SettingsItem(
                                 stringResource(R.string.settings_interval),
@@ -311,7 +317,7 @@ fun SettingsScreen(
                                 toCategory,
                                 checked = settings.shuffle,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_ken_burns, settings.kenBurns)) SettingsItem(
                                 stringResource(R.string.settings_ken_burns),
                                 { onChange(settings.copy(kenBurns = !settings.kenBurns)) },
                                 toCategory,
@@ -319,7 +325,7 @@ fun SettingsScreen(
                                 checked = settings.kenBurns && !settings.reducedMotion,
                                 enabled = !settings.reducedMotion,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_panoramas, !settings.panoramas)) SettingsItem(
                                 stringResource(R.string.settings_panoramas),
                                 { onChange(settings.copy(panoramas = !settings.panoramas)) },
                                 toCategory,
@@ -327,7 +333,7 @@ fun SettingsScreen(
                                 checked = settings.panoramas && !settings.reducedMotion,
                                 enabled = !settings.reducedMotion,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_motion_photos, !settings.motionPhotos)) SettingsItem(
                                 stringResource(R.string.settings_motion_photos),
                                 { onChange(settings.copy(motionPhotos = !settings.motionPhotos)) },
                                 toCategory,
@@ -335,7 +341,7 @@ fun SettingsScreen(
                                 checked = settings.motionPhotos,
                             )
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                SettingsItem(
+                                if (advanced(R.string.settings_hdr, settings.hdrPhotos)) SettingsItem(
                                     stringResource(R.string.settings_hdr),
                                     { onChange(settings.copy(hdrPhotos = !settings.hdrPhotos)) },
                                     toCategory,
@@ -343,7 +349,7 @@ fun SettingsScreen(
                                     checked = settings.hdrPhotos,
                                 )
                             }
-                            SettingsItem(
+                            if (advanced(R.string.settings_hot_folder, settings.hotFolder)) SettingsItem(
                                 stringResource(R.string.settings_hot_folder),
                                 { onChange(settings.copy(hotFolder = !settings.hotFolder)) },
                                 toCategory,
@@ -363,34 +369,34 @@ fun SettingsScreen(
                                 toCategory,
                                 checked = settings.showClock,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_filter, settings.filter != PhotoFilter.NONE)) SettingsItem(
                                 stringResource(R.string.settings_filter),
                                 { open(Picker.FILTER) },
                                 Modifier.focusRequester(pickerFocus.getValue(Picker.FILTER)).then(toCategory),
                                 value = stringResource(settings.filter.labelRes),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_confetti, settings.confetti)) SettingsItem(
                                 stringResource(R.string.settings_confetti),
                                 { onChange(settings.copy(confetti = !settings.confetti)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_confetti_body),
                                 checked = settings.confetti,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_news, settings.newsMode)) SettingsItem(
                                 stringResource(R.string.settings_news),
                                 { onChange(settings.copy(newsMode = !settings.newsMode)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_news_body),
                                 checked = settings.newsMode,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_opening, settings.openingTitles)) SettingsItem(
                                 stringResource(R.string.settings_opening),
                                 { onChange(settings.copy(openingTitles = !settings.openingTitles)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_opening_body),
                                 checked = settings.openingTitles,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_portrait, settings.portrait)) SettingsItem(
                                 stringResource(R.string.settings_portrait),
                                 { onChange(settings.copy(portrait = !settings.portrait)) },
                                 toCategory,
@@ -452,7 +458,7 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_volume_body),
                                 value = stringResource(R.string.settings_volume_value, (settings.musicVolume * 100).roundToInt()),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_beat_sync, settings.beatSync)) SettingsItem(
                                 stringResource(R.string.settings_beat_sync),
                                 { onChange(settings.copy(beatSync = !settings.beatSync)) },
                                 toCategory,
@@ -482,21 +488,21 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.guests_approval_body),
                                 checked = state.guests.approval,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_phone_reactions, !settings.phoneReactions)) SettingsItem(
                                 stringResource(R.string.settings_phone_reactions),
                                 { onChange(state.settings.copy(phoneReactions = !state.settings.phoneReactions)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_phone_reactions_body),
                                 checked = state.settings.phoneReactions,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_phone_messages, !settings.phoneMessages)) SettingsItem(
                                 stringResource(R.string.settings_phone_messages),
                                 { onChange(state.settings.copy(phoneMessages = !state.settings.phoneMessages)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_phone_messages_body),
                                 checked = state.settings.phoneMessages,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_song_requests, !settings.songRequests)) SettingsItem(
                                 stringResource(R.string.settings_song_requests),
                                 { onChange(state.settings.copy(songRequests = !state.settings.songRequests)) },
                                 toCategory,
@@ -510,14 +516,14 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_guest_album_body),
                                 checked = state.settings.guestAlbum,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_guest_videos, !settings.guestVideos)) SettingsItem(
                                 stringResource(R.string.settings_guest_videos),
                                 { onChange(state.settings.copy(guestVideos = !state.settings.guestVideos)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_guest_videos_body),
                                 checked = state.settings.guestVideos,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_frame, settings.frameStyle != FrameStyle.NONE)) SettingsItem(
                                 stringResource(R.string.settings_frame),
                                 {
                                     val styles = FrameStyle.entries
@@ -533,7 +539,7 @@ fun SettingsScreen(
                                     }
                                 ),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_sponsors, settings.sponsorEvery != 0)) SettingsItem(
                                 stringResource(R.string.settings_sponsors),
                                 {
                                     val next = SPONSOR_OPTIONS[(SPONSOR_OPTIONS.indexOf(state.settings.sponsorEvery) + 1) % SPONSOR_OPTIONS.size]
@@ -544,14 +550,14 @@ fun SettingsScreen(
                                 value = if (state.settings.sponsorEvery == 0) stringResource(R.string.settings_off)
                                 else quantityStringResource(R.plurals.settings_sponsors_every, state.settings.sponsorEvery),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_rival_party, settings.rivalParty)) SettingsItem(
                                 stringResource(R.string.settings_rival_party),
                                 { onChange(state.settings.copy(rivalParty = !state.settings.rivalParty)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_rival_party_body),
                                 checked = state.settings.rivalParty,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_bored_tv, settings.boredTv)) SettingsItem(
                                 stringResource(R.string.settings_bored_tv),
                                 { onChange(state.settings.copy(boredTv = !state.settings.boredTv)) },
                                 toCategory,
@@ -564,20 +570,20 @@ fun SettingsScreen(
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_network_check_body),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.devices_title, false)) SettingsItem(
                                 stringResource(R.string.devices_title),
                                 onDevices,
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_devices_body),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_nas_copy, settings.nasCopy)) SettingsItem(
                                 stringResource(R.string.settings_nas_copy),
                                 { onChange(state.settings.copy(nasCopy = !state.settings.nasCopy)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_nas_copy_body),
                                 checked = state.settings.nasCopy,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_fixed_address, settings.fixedAddress)) SettingsItem(
                                 stringResource(R.string.settings_fixed_address),
                                 { onChange(state.settings.copy(fixedAddress = !state.settings.fixedAddress)) },
                                 toCategory,
@@ -592,7 +598,7 @@ fun SettingsScreen(
                                 checked = state.settings.phoneHost,
                             )
                             // Un clic passa al valore successivo: senza limite, una a testa, rullino.
-                            SettingsItem(
+                            if (advanced(R.string.settings_photo_limit, settings.photoLimit != PhotoLimit.NONE)) SettingsItem(
                                 stringResource(R.string.settings_photo_limit),
                                 {
                                     val values = PhotoLimit.entries
@@ -602,7 +608,7 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_photo_limit_body),
                                 value = stringResource(state.settings.photoLimit.labelRes),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_aging, settings.agingPhotos)) SettingsItem(
                                 stringResource(R.string.settings_aging),
                                 { onChange(state.settings.copy(agingPhotos = !state.settings.agingPhotos)) },
                                 toCategory,
@@ -616,7 +622,7 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_no_traces_body),
                                 checked = state.settings.noTraces,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_resume, !settings.resumeParty)) SettingsItem(
                                 stringResource(R.string.settings_resume),
                                 { onChange(state.settings.copy(resumeParty = !state.settings.resumeParty)) },
                                 toCategory,
@@ -624,7 +630,7 @@ fun SettingsScreen(
                                 checked = state.settings.resumeParty,
                             )
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                                SettingsItem(
+                                if (advanced(R.string.settings_backup, settings.backupCopy)) SettingsItem(
                                     stringResource(R.string.settings_backup),
                                     { onChange(state.settings.copy(backupCopy = !state.settings.backupCopy)) },
                                     toCategory,
@@ -659,6 +665,19 @@ fun SettingsScreen(
                                 checked = settings.lightMode,
                             )
                             SettingsItem(
+                                stringResource(R.string.settings_essential),
+                                { onChange(settings.copy(essential = !settings.essential)) },
+                                toCategory,
+                                subtitle = stringResource(R.string.settings_essential_body),
+                                checked = settings.essential,
+                            )
+                            SettingsItem(
+                                stringResource(R.string.settings_guide),
+                                onGuide,
+                                toCategory,
+                                subtitle = stringResource(R.string.settings_guide_body),
+                            )
+                            if (advanced(R.string.settings_projector, settings.projectorMode)) SettingsItem(
                                 stringResource(R.string.settings_projector),
                                 { onChange(settings.copy(projectorMode = !settings.projectorMode)) },
                                 toCategory,
@@ -672,61 +691,61 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_margin_body),
                                 value = if (settings.screenMargin == 0) stringResource(R.string.settings_off) else "${settings.screenMargin}%",
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_keystone, settings.keystone != 0)) SettingsItem(
                                 stringResource(R.string.settings_keystone),
                                 { onChange(settings.copy(keystone = KEYSTONE_OPTIONS[(KEYSTONE_OPTIONS.indexOf(settings.keystone) + 1) % KEYSTONE_OPTIONS.size])) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_keystone_body),
                                 value = if (settings.keystone == 0) stringResource(R.string.settings_off) else "%+d".format(settings.keystone),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_table_button, settings.tableButton)) SettingsItem(
                                 stringResource(R.string.settings_table_button),
                                 { onChange(settings.copy(tableButton = !settings.tableButton)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_table_button_body),
                                 checked = settings.tableButton,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_speak, settings.speakAnnouncements)) SettingsItem(
                                 stringResource(R.string.settings_speak),
                                 { onChange(settings.copy(speakAnnouncements = !settings.speakAnnouncements)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_speak_body),
                                 checked = settings.speakAnnouncements,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_kiosk, settings.kiosk)) SettingsItem(
                                 stringResource(R.string.settings_kiosk),
                                 onKiosk,
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_kiosk_body),
                                 checked = settings.kiosk,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_always_party, settings.alwaysParty)) SettingsItem(
                                 stringResource(R.string.settings_always_party),
                                 { onChange(settings.copy(alwaysParty = !settings.alwaysParty)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_always_party_body),
                                 checked = settings.alwaysParty,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_nightly_reset, settings.nightlyReset >= 0)) SettingsItem(
                                 stringResource(R.string.settings_nightly_reset),
                                 { onChange(settings.copy(nightlyReset = RESET_OPTIONS[(RESET_OPTIONS.indexOf(settings.nightlyReset) + 1) % RESET_OPTIONS.size])) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_nightly_reset_body),
                                 value = if (settings.nightlyReset < 0) stringResource(R.string.settings_off) else "%02d:00".format(settings.nightlyReset),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_export, false)) SettingsItem(
                                 stringResource(R.string.settings_export),
                                 onExport,
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_export_body),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_import, false)) SettingsItem(
                                 stringResource(R.string.settings_import),
                                 onImport,
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_import_body),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_auto_start, settings.autoStart)) SettingsItem(
                                 stringResource(R.string.settings_auto_start),
                                 { onChange(settings.copy(autoStart = !settings.autoStart)) },
                                 toCategory,
@@ -734,7 +753,7 @@ fun SettingsScreen(
                                 checked = settings.autoStart,
                             )
                             if (!fireTv || StoreHome.SUPPORTED) {
-                                SettingsItem(
+                                if (advanced(R.string.settings_home_channel, !settings.homeChannel)) SettingsItem(
                                     stringResource(if (fireTv) R.string.settings_fire_recommendations else R.string.settings_home_channel),
                                     { onChange(settings.copy(homeChannel = !settings.homeChannel)) },
                                     toCategory,
@@ -742,21 +761,21 @@ fun SettingsScreen(
                                     checked = settings.homeChannel,
                                 )
                             }
-                            SettingsItem(
+                            if (advanced(R.string.settings_dlna, settings.dlnaReceiver)) SettingsItem(
                                 stringResource(R.string.settings_dlna),
                                 { onChange(settings.copy(dlnaReceiver = !settings.dlnaReceiver)) },
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_dlna_body),
                                 checked = settings.dlnaReceiver,
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_usb_backup, state.usbBackupName != null)) SettingsItem(
                                 stringResource(R.string.settings_usb_backup),
                                 onPickUsbBackup,
                                 toCategory,
                                 subtitle = stringResource(R.string.settings_usb_backup_body),
                                 value = state.usbBackupName ?: stringResource(R.string.settings_wifi_none),
                             )
-                            SettingsItem(
+                            if (advanced(R.string.settings_usb_storage, settings.usbStorage)) SettingsItem(
                                 stringResource(R.string.settings_usb_storage),
                                 { onChange(settings.copy(usbStorage = !settings.usbStorage)) },
                                 toCategory,
@@ -771,13 +790,13 @@ fun SettingsScreen(
                                     toCategory,
                                     subtitle = stringResource(R.string.settings_alexa_body),
                                 )
-                                SettingsItem(
+                                if (advanced(R.string.settings_alexa_dj, false)) SettingsItem(
                                     stringResource(R.string.settings_alexa_dj),
                                     {},
                                     toCategory,
                                     subtitle = stringResource(R.string.settings_alexa_dj_body),
                                 )
-                                SettingsItem(
+                                if (advanced(R.string.settings_alexa_routine, false)) SettingsItem(
                                     stringResource(R.string.settings_alexa_routine),
                                     {},
                                     toCategory,
@@ -849,6 +868,19 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                    if (settings.essential && selected != SettingsCategory.SCREENSAVER && selected != SettingsCategory.PRIVACY) {
+                        SettingsItem(
+                            stringResource(R.string.settings_show_all),
+                            {
+                                // La voce sparisce: il fuoco passa prima alla prima della sezione.
+                                runCatching { firstItem.requestFocus() }
+                                onChange(settings.copy(essential = false))
+                            },
+                            toCategory,
+                            subtitle = stringResource(R.string.settings_show_all_body),
+                        )
+                    }
                     }
                 }
             }

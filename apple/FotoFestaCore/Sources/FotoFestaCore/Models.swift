@@ -195,6 +195,8 @@ public struct SlideshowSettings: Codable, Equatable, Sendable {
     public var livePhotos = true
     /// Foto HDR con la luminosità piena sugli schermi che la supportano.
     public var hdrPhotos = false
+    /// Modalità Essenziale: si vedono solo le voci principali e quelle già modificate.
+    public var essential = false
 
     public init() {}
 
@@ -204,6 +206,7 @@ public struct SlideshowSettings: Codable, Equatable, Sendable {
         case filter, confetti, newsMode, openingTitles, portrait, template
         case frameStyle, sponsorEvery, screenMargin, speakAnnouncements, kiosk, alwaysParty, nightlyReset
         case panoramas, rivalParty, boredScreen, partyLights, autoPrint, autoReceipt, ftpServer, livePhotos, hdrPhotos
+        case essential
     }
 
     public init(from decoder: Decoder) throws {
@@ -248,6 +251,7 @@ public struct SlideshowSettings: Codable, Equatable, Sendable {
         if let ftp = value(Bool.self, .ftpServer) { ftpServer = ftp }
         if let live = value(Bool.self, .livePhotos) { livePhotos = live }
         if let hdr = value(Bool.self, .hdrPhotos) { hdrPhotos = hdr }
+        if let essential = value(Bool.self, .essential) { self.essential = essential }
     }
 
     /// Il movimento lento è attivo solo se non è stata chiesta la riduzione del movimento.

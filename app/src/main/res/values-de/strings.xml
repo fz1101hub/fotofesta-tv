@@ -1231,4 +1231,35 @@
     <string name="startup_error_retry">Erneut versuchen</string>
     <string name="message_tts_unavailable">Auf diesem Fernseher ist keine Stimme installiert: Durchsagen werden angezeigt, aber nicht vorgelesen.</string>
     <string name="message_hotspot_stopped">Das eigene WLAN des Fernsehers wurde vom System abgeschaltet: Telefone brauchen das Heimnetz.</string>
+    <string name="guide_step">Schritt %1$d von %2$d</string>
+    <string name="guide_photos_title">Willkommen! Welche Fotos möchtest du zeigen?</string>
+    <string name="guide_photos_body">Du kannst sie jederzeit auf der Startseite ändern.</string>
+    <string name="guide_guests_title">Nur die der Gäste</string>
+    <string name="guide_guests_body">Sie kommen während der Party von den Handys</string>
+    <string name="guide_folder_body">USB-Laufwerk, NAS oder Computer zu Hause</string>
+    <string name="guide_party_title">Starte die Party</string>
+    <string name="guide_party_body">Gäste schicken Fotos vom Handy: ohne App, ohne Konto.</string>
+    <string name="guide_party_running">Die Party läuft bereits.</string>
+    <string name="guide_qr_title">Zeig den QR-Code</string>
+    <string name="guide_qr_body">Probier es gleich aus: mit dem Handy scannen und ein Foto schicken. In der Diashow bleibt er in der Ecke.</string>
+    <string name="guide_qr_waiting">Warten auf das erste Foto …</string>
+    <string name="guide_qr_received">Es klappt: Das Foto ist da!</string>
+    <string name="guide_essential_note">Die App zeigt nur die wichtigsten Optionen. Die übrigen findest du in den Einstellungen unter „Alle Optionen anzeigen“.</string>
+    <string name="guide_skip">Anleitung überspringen</string>
+    <string name="guide_next">Weiter</string>
+    <string name="guide_later">Später</string>
+    <string name="guide_home">Zur Startseite</string>
+    <string name="settings_essential">Einfacher Modus</string>
+    <string name="settings_essential_body">Zeigt nur die wichtigsten Optionen und Spiele sowie die Optionen, die du geändert hast</string>
+    <string name="settings_show_all">Alle Optionen anzeigen</string>
+    <string name="settings_show_all_body">Im Bereich TV kannst du zum einfachen Modus zurückkehren</string>
+    <string name="settings_guide">Startanleitung</string>
+    <string name="settings_guide_body">Fotos wählen, Party starten und QR-Code zeigen, Schritt für Schritt</string>
+    <string name="hub_show_all">Alle anzeigen</string>
+    <string name="hub_show_all_games">Die übrigen Spiele und Aktivitäten</string>
+    <string name="hub_show_all_shows">Die übrigen Shows</string>
+    <string name="guests_more_options">Weitere Party-Optionen</string>
+    <string name="guests_more_options_body">Ohne WLAN, mit dem Netz des Fernsehers oder als zweiter Bildschirm</string>
+
+
 </resources>

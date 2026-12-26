@@ -8,8 +8,21 @@ import Network
 extension AppModel {
     func applyScreenshotScenario() {
         guard let scenario = ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] else { return }
+        // La prima apertura mostrerebbe la guida in Essenziale: qui servono tutte le voci, salvo in "guide_*" ed "essential_*".
+        if guide != nil { finishGuide() }
+        updateSettings { $0.essential = scenario.hasPrefix("guide_") || scenario.hasPrefix("essential_") }
         switch scenario {
         case "slideshow": startDemo()
+        case "guide_photos": startGuide()
+        case "guide_party":
+            startGuide()
+            guideTo(.party)
+        case "guide_qr":
+            startGuide()
+            guideStartParty()
+        case "essential_games": path = [.games]
+        case "essential_party_games": path = [.partyGames]
+        case "essential_settings": path = [.settings]
         case "settings": path = [.settings]
         case "games": path = [.games]
         case "memory": path = [.games, .memory]

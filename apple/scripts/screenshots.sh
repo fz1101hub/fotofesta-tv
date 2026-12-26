@@ -197,6 +197,11 @@ for screen in guests settings games guestbook announce guest_wifi awards poll lo
   launch "wave_$screen"
   capture "wave_$screen" 9
 done
+# Guida iniziale e modalità Essenziale (l'ultimo passo accende la festa, che qui è già in corso).
+for screen in guide_photos guide_party guide_qr essential_games essential_party_games essential_settings; do
+  launch "$screen"
+  capture "$screen" 6
+done
 # Mosaico alla fine: cambia l'impostazione salvata. Dopo due cambi di foto le caselle sono piene.
 launch mosaic
 capture mosaic 20

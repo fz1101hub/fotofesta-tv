@@ -53,6 +53,7 @@ import it.fotofesta.tv.model.Destination
 import it.fotofesta.tv.model.FreshPhotos
 import it.fotofesta.tv.model.GoogleConnectState
 import it.fotofesta.tv.model.GuestsUiState
+import it.fotofesta.tv.model.GuideStep
 import it.fotofesta.tv.model.PhotoItem
 import it.fotofesta.tv.model.PartyShows
 import it.fotofesta.tv.model.PartyUiState
@@ -306,6 +307,13 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             combine(guests.state, guests.store.photos, guests.ready, guests.videos.videos) { party, photos, ready, videos ->
                 GuestChange(party, photos, ready, videos)
             }.collect { change -> onGuestsChanged(change.party, change.photos, change.ready, change.videos) }
+        }
+        // Prima apertura: guida iniziale, finché non si finisce o si salta.
+        if (settingsRepository.guidePending() && !_state.value.settings.alwaysParty) {
+            _state.update { it.copy(guide = GuideStep.PHOTOS, destination = Destination.GUIDE) }
+        }
+        viewModelScope.launch {
+            state.map { it.destination }.distinctUntilChanged().collect { if (it == Destination.HOME) resumeGuide() }
         }
         services.screen = this
         partyHub.onChange = ::refreshParty
@@ -1589,10 +1597,43 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         engine.speak(announcement.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
     }
 
+    /** Dalla guida si va a scegliere le foto: al ritorno nella home la guida riprende dal passo giusto. */
+    private fun resumeGuide() = _state.update {
+        if (it.guide == null) return@update it
+        val chosen = it.guide == GuideStep.PHOTOS && it.collection.source != SourceType.DEMO && it.collection.source != SourceType.GUESTS
+        it.copy(guide = if (chosen) GuideStep.PARTY else it.guide, destination = Destination.GUIDE)
+    }
+
+    /** Guida iniziale dall'inizio, dalle impostazioni. */
+    fun startGuide() = _state.update { it.copy(guide = GuideStep.PHOTOS, destination = Destination.GUIDE) }
+
+    /** "Solo quelle degli invitati" e gli altri passi avanti. */
+    fun guideTo(step: GuideStep) = _state.update { if (it.guide == null) it else it.copy(guide = step) }
+
+    fun guideStartParty() {
+        if (!_state.value.guests.active) startGuestParty()
+        guideTo(GuideStep.QR)
+    }
+
+    /** Fine della guida, o saltata: non torna più da sola. [play]: parte lo slideshow con il QR. */
+    fun finishGuide(play: Boolean = false) {
+        settingsRepository.markGuideDone()
+        _state.update { it.copy(guide = null, destination = if (it.destination == Destination.GUIDE) Destination.HOME else it.destination) }
+        if (play) startPartyAndPlay()
+    }
+
+    /** "Mostra tutto" in giochi, spettacoli e festa: resta così fino alla chiusura dell'app. */
+    fun showAllHubs() = _state.update { it.copy(showAllHubs = true) }
+
     /** Azione del tasto Indietro, coerente con i pulsanti "Indietro" delle singole schermate. */
     fun back() {
         when (_state.value.destination) {
             Destination.HOME -> Unit
+            Destination.GUIDE -> when (_state.value.guide) {
+                GuideStep.PARTY -> guideTo(GuideStep.PHOTOS)
+                GuideStep.QR -> guideTo(GuideStep.PARTY)
+                GuideStep.PHOTOS, null -> finishGuide()
+            }
             Destination.SLIDESHOW -> {
                 pause()
                 navigate(Destination.HOME)
@@ -1651,6 +1692,11 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         // Durante la festa lo slideshow parte anche vuoto: mostra il QR in attesa della prima foto.
         if (_state.value.photos.isEmpty() && !_state.value.guests.active) {
             showMessage(context.getString(R.string.message_choose_source))
+            return
+        }
+        // Foto di Google scelte durante la guida: prima i passi che mancano, poi lo slideshow.
+        if (_state.value.guide != null && _state.value.destination == Destination.GOOGLE_CONNECT) {
+            navigate(Destination.HOME)
             return
         }
         _state.update { it.copy(destination = Destination.SLIDESHOW, isPlaying = true) }

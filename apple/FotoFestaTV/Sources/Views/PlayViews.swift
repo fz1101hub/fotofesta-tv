@@ -74,17 +74,29 @@ struct PartyGamesView: View {
 
     private var partyOn: Bool { model.guests.active && model.guests.url != nil }
 
-    private var tiles: [PlayTile] {
-        PartyPlay.Kind.allCases.map { kind in
-            PlayTile(id: kind.rawValue, title: kind.title, body: kind.summary, systemImage: kind.systemImage) { _ = model.startPlay(kind) }
-        } + [
-            PlayTile(id: "tournament", title: L("play.title_tournament"), body: L("play.body_tournament"), systemImage: "trophy.fill") { model.path.append(.tournament) },
-            PlayTile(id: "bets", title: L("play.title_bets"), body: L("play.body_bets"), systemImage: "banknote.fill") { model.path.append(.bets) },
-            PlayTile(id: "toast", title: L("play.title_toast"), body: L("play.body_toast"), systemImage: "wineglass.fill") { model.path.append(.toast) },
-            PlayTile(id: "treasure", title: L("play.title_treasure"), body: L("play.body_treasure"), systemImage: "qrcode") { model.startTreasure() },
-            PlayTile(id: "coins", title: L("play.title_coins"), body: L("play.body_coins"), systemImage: "dollarsign.circle.fill") { model.path.append(.coins) },
-        ]
+    /// Giochi mostrati per primi, e da soli nella modalità Essenziale.
+    private static let mainKinds: [PartyPlay.Kind] = [.drawGuess, .drawingWall, .missions, .story]
+
+    private func tile(_ kind: PartyPlay.Kind) -> PlayTile {
+        PlayTile(id: kind.rawValue, title: kind.title, body: kind.summary, systemImage: kind.systemImage) { _ = model.startPlay(kind) }
     }
+
+    private var tiles: [PlayTile] {
+        var tiles = Self.mainKinds.map { tile($0) }
+        tiles.append(PlayTile(id: "tournament", title: L("play.title_tournament"), body: L("play.body_tournament"), systemImage: "trophy.fill") { model.path.append(.tournament) })
+        tiles.append(PlayTile(id: "toast", title: L("play.title_toast"), body: L("play.body_toast"), systemImage: "wineglass.fill") { model.path.append(.toast) })
+        tiles.append(PlayTile(id: "treasure", title: L("play.title_treasure"), body: L("play.body_treasure"), systemImage: "qrcode") { model.startTreasure() })
+        guard model.showsEverything else {
+            tiles.append(PlayTile(id: Self.showAllID, title: L("hub.show_all"), body: L("hub.show_all_games"), systemImage: "square.grid.2x2") { model.showAllHubs = true })
+            return tiles
+        }
+        tiles += PartyPlay.Kind.allCases.filter { !Self.mainKinds.contains($0) }.map { tile($0) }
+        tiles.append(PlayTile(id: "bets", title: L("play.title_bets"), body: L("play.body_bets"), systemImage: "banknote.fill") { model.path.append(.bets) })
+        tiles.append(PlayTile(id: "coins", title: L("play.title_coins"), body: L("play.body_coins"), systemImage: "dollarsign.circle.fill") { model.path.append(.coins) })
+        return tiles
+    }
+
+    private static let showAllID = "show_all"
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -98,7 +110,7 @@ struct PartyGamesView: View {
                                 HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
                             }
                             .cardButtonStyle()
-                            .disabled(!partyOn)
+                            .disabled(!partyOn && tile.id != Self.showAllID)
                         }
                     }
                     .padding(.vertical, 30)

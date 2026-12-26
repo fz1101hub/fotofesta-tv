@@ -102,6 +102,9 @@ elif [ "$SET" = waves ]; then
   for section in music tv screensaver privacy; do
     shoot "settings_$section" 2
   done
+  for screen in guide_photos guide_party guide_qr essential_games essential_shows essential_settings; do
+    shoot "$screen" 2
+  done
   # Per ultimo: cambia le impostazioni salvate dello slideshow.
   shoot event_frame 4
 else

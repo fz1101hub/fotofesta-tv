@@ -31,10 +31,6 @@ struct GamesView: View {
                             .whoTookIt,
                             enabled: whoTookItPlayable
                         )
-                        gameCard(L("booth.title"), L("booth.subtitle"), "camera.on.rectangle.fill", .photoBooth, enabled: true)
-                        gameCard(L("games.differences_title"), L("games.differences_body"), "magnifyingglass", .differences, enabled: playable)
-                        gameCard(L("games.quiz_hosts_title"), L("games.quiz_hosts_body"), "questionmark.bubble.fill", .quizHosts, enabled: true)
-                        gameCard(L("games.quiz_kids_title"), L("games.quiz_kids_body"), "figure.and.child.holdinghands", .quizKids, enabled: true)
                         gameCard(L("games.shows_title"), L("games.shows_body"), "theatermasks.fill", .shows, enabled: true)
                         gameCard(
                             L("games.party_title"),
@@ -50,27 +46,43 @@ struct GamesView: View {
                             .poll,
                             enabled: partyOn
                         )
-                        Button { model.startDirector() } label: {
-                            GameCardLabel(
-                                title: L("games.director_title"),
-                                subtitle: partyOn ? L("games.director_body") : L("games.poll_unavailable"),
-                                systemImage: "video.fill",
-                                artwork: "demo_birthday.jpg"
-                            )
-                        }
-                        .cardButtonStyle()
-                        .disabled(!partyOn)
-                        Button { model.startQuiet() } label: {
-                            GameCardLabel(
-                                title: L("games.quiet_title"),
-                                subtitle: partyOn ? L("games.quiet_body") : L("games.poll_unavailable"),
-                                systemImage: "iphone.slash",
-                                artwork: "demo_mountains.jpg"
-                            )
-                        }
-                        .cardButtonStyle()
-                        .disabled(!partyOn)
                         gameCard(L("games.lottery_title"), L("games.lottery_body"), "dice.fill", .lottery, enabled: true)
+                        if model.showsEverything {
+                            gameCard(L("booth.title"), L("booth.subtitle"), "camera.on.rectangle.fill", .photoBooth, enabled: true)
+                            gameCard(L("games.differences_title"), L("games.differences_body"), "magnifyingglass", .differences, enabled: playable)
+                            gameCard(L("games.quiz_hosts_title"), L("games.quiz_hosts_body"), "questionmark.bubble.fill", .quizHosts, enabled: true)
+                            gameCard(L("games.quiz_kids_title"), L("games.quiz_kids_body"), "figure.and.child.holdinghands", .quizKids, enabled: true)
+                            Button { model.startDirector() } label: {
+                                GameCardLabel(
+                                    title: L("games.director_title"),
+                                    subtitle: partyOn ? L("games.director_body") : L("games.poll_unavailable"),
+                                    systemImage: "video.fill",
+                                    artwork: "demo_birthday.jpg"
+                                )
+                            }
+                            .cardButtonStyle()
+                            .disabled(!partyOn)
+                            Button { model.startQuiet() } label: {
+                                GameCardLabel(
+                                    title: L("games.quiet_title"),
+                                    subtitle: partyOn ? L("games.quiet_body") : L("games.poll_unavailable"),
+                                    systemImage: "iphone.slash",
+                                    artwork: "demo_mountains.jpg"
+                                )
+                            }
+                            .cardButtonStyle()
+                            .disabled(!partyOn)
+                        } else {
+                            Button { model.showAllHubs = true } label: {
+                                GameCardLabel(
+                                    title: L("hub.show_all"),
+                                    subtitle: L("hub.show_all_games"),
+                                    systemImage: "square.grid.2x2",
+                                    artwork: "demo_mountains.jpg"
+                                )
+                            }
+                            .cardButtonStyle()
+                        }
                     }
                     // Spazio per il sollevamento delle schede con il fuoco.
                     .padding(.vertical, 40)

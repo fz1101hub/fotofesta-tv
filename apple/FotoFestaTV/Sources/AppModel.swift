@@ -20,6 +20,11 @@ enum CollectionSource: Equatable {
     case demo, google, guests, library, network
 }
 
+/// Passi della guida iniziale.
+enum GuideStep: Int, CaseIterable {
+    case photos, party, qr
+}
+
 /// Cartella di un server di rete aperta nel browser, con il percorso dalla cartella principale.
 struct NetworkBrowse: Equatable {
     struct Crumb: Equatable {
@@ -82,6 +87,15 @@ final class AppModel {
         Photo(id: "demo:birthday", title: L("demo.birthday"), source: .bundled(fileName: "demo_birthday.jpg")),
     ]
 
+    /// Passo della guida iniziale, al posto della home; nil quando non è aperta.
+    private(set) var guide: GuideStep?
+    /// "Mostra tutto" in giochi e spettacoli: vale fino alla chiusura dell'app.
+    var showAllHubs = false
+    var showsEverything: Bool { !settings.essential || showAllHubs }
+
+    /// Prima apertura dopo l'installazione. Va letta prima di `google`, che segna il Portachiavi.
+    private let firstLaunch = ["slideshowSettings", "lastSource", "keychainOwnedByThisInstall", "guidePending"]
+        .allSatisfy { UserDefaults.standard.object(forKey: $0) == nil }
     private let defaults = UserDefaults.standard
     private let order = PlaybackOrder()
     private let google = GoogleServices.shared
@@ -166,6 +180,7 @@ final class AppModel {
     private static let libraryAlbumKey = "libraryAlbumID"
     private static let libraryTitleKey = "libraryAlbumTitle"
     private static let networkFolderKey = "networkFolder"
+    private static let guideKey = "guidePending"
 
     init() {
         let storedSettings = Self.storedSettings()
@@ -231,6 +246,11 @@ final class AppModel {
         if UserDefaults.standard.string(forKey: Self.sourceKey) == "library" { restoreLibraryAlbum() }
         networkSaved = UserDefaults.standard.data(forKey: Self.networkFolderKey).flatMap { try? JSONDecoder().decode(NetworkFolder.self, from: $0) }
         if UserDefaults.standard.string(forKey: Self.sourceKey) == "network", let folder = networkSaved { restoreNetworkFolder(folder) }
+        if firstLaunch {
+            defaults.set(true, forKey: Self.guideKey)
+            updateSettings { $0.essential = true }
+        }
+        if defaults.bool(forKey: Self.guideKey), !settings.alwaysParty { guide = .photos }
         startVenueClock()
         IntentTarget.model = self
         // Festa sempre attiva (locali, uso fisso): parte da sola all'apertura dell'app.
@@ -292,6 +312,30 @@ final class AppModel {
         return url
     }()
 
+    // MARK: - Guida iniziale
+
+    /// Dalle impostazioni: la guida dall'inizio.
+    func startGuide() {
+        guide = .photos
+        path = []
+    }
+
+    func guideTo(_ step: GuideStep) {
+        if guide != nil { guide = step }
+    }
+
+    func guideStartParty() {
+        if !guests.active { startGuestParty() }
+        guideTo(.qr)
+    }
+
+    /// Fine della guida, o saltata: non torna più da sola. `thenPlay`: parte lo slideshow con il QR.
+    func finishGuide(thenPlay: Bool = false) {
+        defaults.set(false, forKey: Self.guideKey)
+        guide = nil
+        if thenPlay { startPartyAndPlay() }
+    }
+
     // MARK: - Riproduzione
 
     func startDemo() {
@@ -308,6 +352,11 @@ final class AppModel {
         // Durante la festa lo slideshow parte anche vuoto: mostra il QR in attesa della prima foto.
         guard !photos.isEmpty || guests.active else {
             showMessage(L("message.choose_source"))
+            return
+        }
+        // Foto di Google scelte durante la guida: prima i passi che mancano, poi lo slideshow.
+        if guide != nil, path.last == .googleConnect {
+            path = []
             return
         }
         isPlaying = true
@@ -1319,6 +1368,8 @@ final class AppModel {
         baseIsDemo = isDemo
         baseSource = source ?? (isDemo ? .demo : .google)
         baseTitle = title ?? (isDemo ? L("collection.demo") : L("home.google_title"))
+        // Foto scelte dal primo passo della guida: si passa al secondo.
+        if guide == .photos, !isDemo, !path.isEmpty { guide = .party }
         // Fuori dalla libreria Foto non serve sapere quando cambia.
         if baseSource != .library {
             libraryReload?.cancel()

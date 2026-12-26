@@ -1232,4 +1232,35 @@
     <string name="startup_error_retry">Try again</string>
     <string name="message_tts_unavailable">This TV has no voice installed: announcements are shown but not read aloud.</string>
     <string name="message_hotspot_stopped">The TV\'s own Wi‑Fi has been switched off by the system: phones need the home network.</string>
+    <string name="guide_step">Step %1$d of %2$d</string>
+    <string name="guide_photos_title">Welcome! Which photos do you want to show?</string>
+    <string name="guide_photos_body">You can change them whenever you like from the home screen.</string>
+    <string name="guide_guests_title">Only the guests’ photos</string>
+    <string name="guide_guests_body">They arrive during the party, from their phones</string>
+    <string name="guide_folder_body">USB drive, NAS or computer at home</string>
+    <string name="guide_party_title">Start the party</string>
+    <string name="guide_party_body">Guests send photos from their phones: no app, no account.</string>
+    <string name="guide_party_running">The party is already on.</string>
+    <string name="guide_qr_title">Show the QR code</string>
+    <string name="guide_qr_body">Try it now: scan it with your phone and send a photo. During the slideshow it stays in the corner.</string>
+    <string name="guide_qr_waiting">Waiting for the first photo…</string>
+    <string name="guide_qr_received">It works: the photo has arrived!</string>
+    <string name="guide_essential_note">The app shows only the main options. You’ll find the others in Settings, under “Show all options”.</string>
+    <string name="guide_skip">Skip the guide</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_later">Not now</string>
+    <string name="guide_home">Go to the home screen</string>
+    <string name="settings_essential">Essential mode</string>
+    <string name="settings_essential_body">Shows only the main options and games, plus the options you have changed</string>
+    <string name="settings_show_all">Show all options</string>
+    <string name="settings_show_all_body">You can go back to Essential mode from the TV section</string>
+    <string name="settings_guide">Starting guide</string>
+    <string name="settings_guide_body">Choose the photos, start the party and show the QR code, step by step</string>
+    <string name="hub_show_all">Show all</string>
+    <string name="hub_show_all_games">The other games and activities</string>
+    <string name="hub_show_all_shows">The other shows</string>
+    <string name="guests_more_options">Other ways to party</string>
+    <string name="guests_more_options_body">Without Wi‑Fi, with the TV’s own network, or as a second screen</string>
+
+
 </resources>

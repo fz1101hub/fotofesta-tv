@@ -52,6 +52,15 @@ final class VenueTests: XCTestCase {
         XCTAssertEqual(old.nightlyReset, -1)
         XCTAssertTrue(old.livePhotos)
     }
+
+    /// Chi aggiorna l'app continua a vedere tutte le voci: Essenziale vale solo per le nuove installazioni.
+    func testEssentialModeStaysOffForExistingSettings() throws {
+        let old = try JSONDecoder().decode(SlideshowSettings.self, from: Data(#"{"intervalSeconds":5}"#.utf8))
+        XCTAssertFalse(old.essential)
+        var settings = SlideshowSettings()
+        settings.essential = true
+        XCTAssertTrue(try JSONDecoder().decode(SlideshowSettings.self, from: JSONEncoder().encode(settings)).essential)
+    }
 }
 
 final class VenueConfigTests: XCTestCase {

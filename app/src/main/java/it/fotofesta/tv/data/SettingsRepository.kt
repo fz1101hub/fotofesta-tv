@@ -21,6 +21,7 @@ import it.fotofesta.tv.tv.BootReceiver
 import it.fotofesta.tv.tv.TvFeatures
 
 private const val KEY_NIGHTLY_CHOSEN = "nightly_reset_chosen_at"
+private const val KEY_GUIDE_PENDING = "guide_pending"
 
 /**
  * Preferenze dell'app, divise in due file:
@@ -104,8 +105,19 @@ class SettingsRepository(context: Context) {
     data class SavedMusic(val uri: String, val name: String, val folder: Boolean = false)
 
     init {
+        // Prima installazione: guida iniziale e modalità Essenziale. A chi aggiorna l'app, che ha già
+        // qualcosa di salvato, non sparisce niente.
+        if (prefs.all.isEmpty() && sources.all.isEmpty()) {
+            prefs.edit().putBoolean("essential", true).apply()
+            sources.edit().putBoolean(KEY_GUIDE_PENDING, true).apply()
+        }
         migrateSourcesOutOfBackup()
     }
+
+    /** La guida iniziale non è ancora stata vista. */
+    fun guidePending(): Boolean = sources.getBoolean(KEY_GUIDE_PENDING, false)
+
+    fun markGuideDone() = sources.edit().putBoolean(KEY_GUIDE_PENDING, false).apply()
 
     fun load(): SlideshowSettings = SlideshowSettings(
         intervalSeconds = prefs.getInt("interval", 8).coerceIn(2, 600),
@@ -173,6 +185,7 @@ class SettingsRepository(context: Context) {
         autoStart = prefs.getBoolean(BootReceiver.KEY_AUTO_START, false),
         dlnaReceiver = prefs.getBoolean("dlna_receiver", false),
         homeChannel = prefs.getBoolean("home_channel", true),
+        essential = prefs.getBoolean("essential", false),
     )
 
     /** Quando è stata scelta l'ora dell'azzeramento notturno; 0 se non si sa. */
@@ -242,6 +255,7 @@ class SettingsRepository(context: Context) {
             .putBoolean(BootReceiver.KEY_AUTO_START, value.autoStart)
             .putBoolean("dlna_receiver", value.dlnaReceiver)
             .putBoolean("home_channel", value.homeChannel)
+            .putBoolean("essential", value.essential)
             .apply()
     }
 

@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -101,11 +102,14 @@ fun GuestsScreen(
     onExtraScreen: () -> Unit = {},
     /** Festa ovunque: senza la Wi‑Fi di casa, con proiettore e powerbank. */
     onAnywhere: () -> Unit = {},
+    /** In Essenziale rete della TV, secondo schermo e festa ovunque stanno dietro una voce. */
+    showAll: Boolean = true,
+    onShowAll: () -> Unit = {},
 ) {
     if (guests.active) {
         PartyInProgress(guests, recent, onEnd, onPlay, onReview, onAwards, messageCount, pendingMessageCount, onGuestbook, hostPin, onAnnounce, undevelopedShots, onDevelop, onHotspot, onDoor)
     } else {
-        PartyIntro(guests, onStart, onApproval, onWifi, onRehearsal, onHotspot, onExtraScreen, onAnywhere)
+        PartyIntro(guests, onStart, onApproval, onWifi, onRehearsal, onHotspot, onExtraScreen, onAnywhere, showAll, onShowAll)
     }
 }
 
@@ -119,7 +123,10 @@ private fun PartyIntro(
     onHotspot: () -> Unit,
     onExtraScreen: () -> Unit,
     onAnywhere: () -> Unit,
+    showAll: Boolean,
+    onShowAll: () -> Unit,
 ) {
+    val expandFocus = rememberExpandFocus(showAll)
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp)) {
         BrandMark()
         Row(Modifier.fillMaxSize().padding(top = 36.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
@@ -142,7 +149,7 @@ private fun PartyIntro(
                 }
                 Text(stringResource(R.string.guests_same_network), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                 // Senza la Wi‑Fi di casa (spiaggia, campeggio): rete della TV, proiettore e modalità leggera.
-                TvButton(stringResource(R.string.anywhere_button), onAnywhere, icon = Icons.Rounded.Luggage, ghost = true)
+                if (showAll) TvButton(stringResource(R.string.anywhere_button), onAnywhere, icon = Icons.Rounded.Luggage, ghost = true)
                 Text(stringResource(R.string.guests_intro), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             Column(Modifier.width(380.dp).padding(top = 34.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,16 +165,21 @@ private fun PartyIntro(
                     subtitle = stringResource(R.string.guests_wifi_body),
                     value = guests.wifiName ?: stringResource(R.string.settings_wifi_none),
                 )
-                SettingsItem(
+                if (showAll || guests.hotspot) SettingsItem(
                     stringResource(R.string.guests_hotspot),
                     onHotspot,
+                    Modifier.focusRequester(expandFocus),
                     subtitle = stringResource(R.string.guests_hotspot_body),
                     checked = guests.hotspot,
                 )
-                SettingsItem(
+                if (showAll) SettingsItem(
                     stringResource(R.string.guests_extra_screen),
                     onExtraScreen,
                     subtitle = stringResource(R.string.guests_extra_screen_body),
+                ) else SettingsItem(
+                    stringResource(R.string.guests_more_options),
+                    onShowAll,
+                    subtitle = stringResource(R.string.guests_more_options_body),
                 )
             }
         }
@@ -176,7 +188,7 @@ private fun PartyIntro(
 
 /** Passo numerato di come funziona la festa. */
 @Composable
-private fun Step(number: Int, text: String) {
+internal fun Step(number: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(26.dp).background(SurfaceRaised, CircleShape), contentAlignment = Alignment.Center) {
             Text(number.toString(), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold), color = TextPrimary)
@@ -363,7 +375,7 @@ private fun QrWithLabel(value: String, description: String, label: String, size:
 
 /** La TV si sta collegando alla rete, oppure il motivo per cui non può ricevere foto. */
 @Composable
-private fun WaitingOrProblem(guests: GuestsUiState, align: TextAlign, modifier: Modifier = Modifier) {
+internal fun WaitingOrProblem(guests: GuestsUiState, align: TextAlign, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val problem = guests.problem
         if (problem == null) {

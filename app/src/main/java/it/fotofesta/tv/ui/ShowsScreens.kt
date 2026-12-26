@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.History
@@ -61,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -117,24 +119,31 @@ fun ShowsScreen(
     onMore: (Destination) -> Unit = {},
     enoughPhotos: Boolean,
     onBack: () -> Unit,
+    /** In Essenziale si vedono gli spettacoli principali e una scheda per mostrare gli altri. */
+    showAll: Boolean = true,
+    onShowAll: () -> Unit = {},
 ) {
-    val tiles = listOf(
+    val main = listOf(
         ShowTile(R.string.show_rewind, R.string.show_rewind_body, Icons.Rounded.FastRewind, onRewind),
-        ShowTile(R.string.show_barcode, R.string.show_barcode_body, Icons.Rounded.ViewWeek, onBarcode),
         ShowTile(R.string.show_mosaic, R.string.show_mosaic_body, Icons.Rounded.GridOn, onMosaic),
         ShowTile(R.string.show_credits, R.string.show_credits_body, Icons.Rounded.Movie, onCredits),
-        ShowTile(R.string.show_teletext, R.string.show_teletext_body, Icons.Rounded.Tv, onTeletext),
-        ShowTile(R.string.show_sky, R.string.show_sky_body, Icons.Rounded.AutoAwesome, onSky),
         ShowTile(R.string.show_stats, R.string.show_stats_body, Icons.Rounded.BarChart, onStats),
+        ShowTile(R.string.show_museum, R.string.show_museum_body, Icons.Rounded.Museum) { onMore(Destination.MUSEUM) },
+        ShowTile(R.string.show_chapters, R.string.show_chapters_body, Icons.AutoMirrored.Rounded.MenuBook) { onMore(Destination.CHAPTERS) },
+        ShowTile(R.string.show_sky, R.string.show_sky_body, Icons.Rounded.AutoAwesome, onSky),
+    )
+    val others = listOf(
+        ShowTile(R.string.show_barcode, R.string.show_barcode_body, Icons.Rounded.ViewWeek, onBarcode),
+        ShowTile(R.string.show_teletext, R.string.show_teletext_body, Icons.Rounded.Tv, onTeletext),
         ShowTile(R.string.show_absent, R.string.show_absent_body, Icons.Rounded.PersonSearch) { onMore(Destination.ABSENT) },
         ShowTile(R.string.show_artwork, R.string.show_artwork_body, Icons.Rounded.Palette) { onMore(Destination.ARTWORK) },
         ShowTile(R.string.show_sound, R.string.show_sound_body, Icons.Rounded.MusicNote) { onMore(Destination.SOUND_SHOW) },
         ShowTile(R.string.show_living_qr, R.string.show_living_qr_body, Icons.Rounded.QrCode2) { onMore(Destination.LIVING_QR) },
         ShowTile(R.string.show_dream, R.string.show_dream_body, Icons.Rounded.Cloud) { onMore(Destination.DREAM) },
-        ShowTile(R.string.show_museum, R.string.show_museum_body, Icons.Rounded.Museum) { onMore(Destination.MUSEUM) },
-        ShowTile(R.string.show_chapters, R.string.show_chapters_body, Icons.AutoMirrored.Rounded.MenuBook) { onMore(Destination.CHAPTERS) },
         ShowTile(R.string.show_on_this_day, R.string.show_on_this_day_body, Icons.Rounded.History) { onMore(Destination.ON_THIS_DAY) },
     )
+    val tiles = main + if (showAll) others else listOf(ShowTile(R.string.hub_show_all, R.string.hub_show_all_shows, Icons.Rounded.Apps, onShowAll))
+    val expandFocus = rememberExpandFocus(showAll)
     Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.shows_kicker), stringResource(R.string.games_shows_title), stringResource(R.string.games_shows_body), modifier = Modifier.weight(1f))
@@ -151,9 +160,14 @@ fun ShowsScreen(
                 // Le foto servono a tutti tranne Televideo, cielo e numeri.
                 val enabled = enoughPhotos || tile.title in setOf(
                     R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
-                    R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day,
+                    R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
                 )
-                FocusSurface(onClick = tile.onClick, modifier = Modifier.height(130.dp).then(if (index == 0) Modifier.initialFocus() else Modifier), enabled = enabled) {
+                val focus = when (index) {
+                    0 -> Modifier.initialFocus()
+                    main.size -> Modifier.focusRequester(expandFocus)
+                    else -> Modifier
+                }
+                FocusSurface(onClick = tile.onClick, modifier = Modifier.height(130.dp).then(focus), enabled = enabled) {
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(tile.icon, contentDescription = null, tint = if (it) OnFocus else Accent, modifier = Modifier.size(30.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -12,6 +12,7 @@ import it.fotofesta.tv.model.AppState
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.CountdownEvent
 import it.fotofesta.tv.model.FrameStyle
+import it.fotofesta.tv.model.GuideStep
 import it.fotofesta.tv.model.Destination
 import it.fotofesta.tv.model.SettingsCategory
 import it.fotofesta.tv.model.SlideshowLayout
@@ -80,7 +81,38 @@ object ScreenshotScenario {
         private var uploads = 0
 
         suspend fun play(scenario: String) {
+            // La prima apertura mostrerebbe la guida in Essenziale: qui servono tutte le voci, salvo in "guide_*" ed "essential_*".
+            if (vm.state.value.guide != null) vm.finishGuide()
+            setEssential(scenario.startsWith("guide_") || scenario.startsWith("essential_"))
             when (scenario) {
+                "guide_photos" -> {
+                    fresh()
+                    vm.startGuide()
+                }
+                "guide_party" -> {
+                    fresh()
+                    vm.startGuide()
+                    vm.guideTo(GuideStep.PARTY)
+                }
+                "guide_qr" -> {
+                    fresh()
+                    vm.startGuide()
+                    vm.guideStartParty()
+                    until("QR della guida", 30_000) { it.guests.url != null }
+                }
+                "essential_games" -> {
+                    party(listOf("Giulia", "Marco", "Sara"))
+                    vm.navigate(Destination.GAMES)
+                }
+                "essential_shows" -> {
+                    party(listOf("Giulia", "Marco", "Sara"))
+                    vm.navigate(Destination.SHOWS)
+                }
+                "essential_settings" -> {
+                    fresh()
+                    vm.setSettingsCategory(SettingsCategory.TV)
+                    vm.navigate(Destination.SETTINGS)
+                }
                 "home" -> {
                     demo()
                     vm.back()
@@ -241,6 +273,11 @@ object ScreenshotScenario {
             // Messaggi e avanzamento in sovrimpressione non devono finire nelle schermate.
             until("fine caricamento") { !it.busy }
             vm.clearMessage()
+        }
+
+        private fun setEssential(value: Boolean) {
+            val settings = vm.state.value.settings
+            if (settings.essential != value) vm.updateSettings(settings.copy(essential = value))
         }
 
         /** Nessuna festa in corso e nessun messaggio, come all'apertura dell'app. */

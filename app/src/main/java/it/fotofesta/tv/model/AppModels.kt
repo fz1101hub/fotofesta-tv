@@ -10,7 +10,7 @@ enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZ
     SHOWS, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
     BUZZER, CAMERA, DOOR, EXTRA_SCREEN, ANYWHERE, PHONE_WALL, NETWORK_CHECK,
     ABSENT, ARTWORK, SOUND_SHOW, LIVING_QR, DREAM, MUSEUM, CHAPTERS, ON_THIS_DAY,
-    DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES }
+    DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES, GUIDE }
 
 enum class TransitionType(@StringRes val labelRes: Int) {
     FADE(R.string.transition_fade),
@@ -210,6 +210,8 @@ data class SlideshowSettings(
     val dlnaReceiver: Boolean = false,
     /** Scorciatoie di FotoFesta nella schermata Home della TV. */
     val homeChannel: Boolean = true,
+    /** Modalità Essenziale: opzioni e giochi principali, più le opzioni già cambiate. Accesa alla prima installazione. */
+    val essential: Boolean = false,
 ) {
     /**
      * Impostazioni come le usa lo schermo: la modalità leggera toglie ciò che pesa sulle TV più
@@ -404,8 +406,15 @@ data class MemoryCard(
     val matched: Boolean = false,
 )
 
+/** Passi della guida iniziale. */
+enum class GuideStep { PHOTOS, PARTY, QR }
+
 data class AppState(
     val destination: Destination = Destination.HOME,
+    /** Guida iniziale in corso, con il passo; null quando è finita. */
+    val guide: GuideStep? = null,
+    /** In Essenziale: "Mostra tutto" premuto in giochi, spettacoli o festa, fino alla chiusura dell'app. */
+    val showAllHubs: Boolean = false,
     val photos: List<PhotoItem> = emptyList(),
     val sourceLabel: String = "",
     val collection: CollectionInfo = CollectionInfo(),

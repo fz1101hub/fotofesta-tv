@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.ChildCare
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -42,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
@@ -82,7 +84,11 @@ fun GamesScreen(
     onPhoneWall: () -> Unit = {},
     /** Giochi dell'ondata 11: trova le differenze e i quiz sui festeggiati, da piccoli e delle canzoni. */
     onMoreGame: (Destination) -> Unit = {},
+    /** In Essenziale si vedono i giochi principali e una scheda per mostrare gli altri. */
+    showAll: Boolean = true,
+    onShowAll: () -> Unit = {},
 ) {
+    val expandFocus = rememberExpandFocus(showAll)
     val playable = photoCount >= MIN_GAME_PHOTOS
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -181,113 +187,125 @@ fun GamesScreen(
             }
             item {
                 GameTile(
-                    stringResource(R.string.games_director_title),
-                    stringResource(if (partyActive) R.string.games_director_body else R.string.games_poll_unavailable),
-                    Icons.Rounded.Videocam,
-                    onDirector,
-                    Modifier.width(GAME_TILE_WIDTH),
-                    enabled = partyActive,
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_quiet_title),
-                    stringResource(if (partyActive) R.string.games_quiet_body else R.string.games_poll_unavailable),
-                    Icons.Rounded.PhoneDisabled,
-                    onQuiet,
-                    Modifier.width(GAME_TILE_WIDTH),
-                    enabled = partyActive,
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(if (silentDisco) R.string.games_disco_title_on else R.string.games_disco_title),
-                    stringResource(
-                        when {
-                            silentDisco -> R.string.games_disco_body_on
-                            partyActive -> R.string.games_disco_body
-                            else -> R.string.games_poll_unavailable
-                        }
-                    ),
-                    Icons.Rounded.Headphones,
-                    onSilentDisco,
-                    Modifier.width(GAME_TILE_WIDTH),
-                    enabled = partyActive || silentDisco,
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_phone_wall_title),
-                    stringResource(if (partyActive) R.string.games_phone_wall_body else R.string.games_poll_unavailable),
-                    Icons.Rounded.ViewColumn,
-                    onPhoneWall,
-                    Modifier.width(GAME_TILE_WIDTH),
-                    enabled = partyActive,
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_buzzer_title),
-                    stringResource(R.string.games_buzzer_body),
-                    Icons.Rounded.SportsEsports,
-                    onBuzzer,
-                    Modifier.width(GAME_TILE_WIDTH),
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_camera_title),
-                    stringResource(R.string.games_camera_body),
-                    Icons.Rounded.CameraAlt,
-                    onCamera,
-                    Modifier.width(GAME_TILE_WIDTH),
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_differences_title),
-                    stringResource(R.string.games_differences_body),
-                    Icons.Rounded.Search,
-                    { onMoreGame(Destination.DIFFERENCES) },
-                    Modifier.width(GAME_TILE_WIDTH),
-                    enabled = playable,
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_quiz_hosts_title),
-                    stringResource(R.string.games_quiz_hosts_body),
-                    Icons.Rounded.Quiz,
-                    { onMoreGame(Destination.QUIZ_HOSTS) },
-                    Modifier.width(GAME_TILE_WIDTH),
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_quiz_kids_title),
-                    stringResource(R.string.games_quiz_kids_body),
-                    Icons.Rounded.ChildCare,
-                    { onMoreGame(Destination.QUIZ_KIDS) },
-                    Modifier.width(GAME_TILE_WIDTH),
-                )
-            }
-            item {
-                GameTile(
-                    stringResource(R.string.games_quiz_songs_title),
-                    stringResource(R.string.games_quiz_songs_body),
-                    Icons.Rounded.LibraryMusic,
-                    { onMoreGame(Destination.QUIZ_SONGS) },
-                    Modifier.width(GAME_TILE_WIDTH),
-                )
-            }
-            item {
-                GameTile(
                     stringResource(R.string.games_lottery_title),
                     stringResource(R.string.games_lottery_body),
                     Icons.Rounded.Casino,
                     onLottery,
                     Modifier.width(GAME_TILE_WIDTH),
                 )
+            }
+            if (showAll) {
+                item {
+                    GameTile(
+                        stringResource(R.string.games_director_title),
+                        stringResource(if (partyActive) R.string.games_director_body else R.string.games_poll_unavailable),
+                        Icons.Rounded.Videocam,
+                        onDirector,
+                        Modifier.width(GAME_TILE_WIDTH).focusRequester(expandFocus),
+                        enabled = partyActive,
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_quiet_title),
+                        stringResource(if (partyActive) R.string.games_quiet_body else R.string.games_poll_unavailable),
+                        Icons.Rounded.PhoneDisabled,
+                        onQuiet,
+                        Modifier.width(GAME_TILE_WIDTH),
+                        enabled = partyActive,
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(if (silentDisco) R.string.games_disco_title_on else R.string.games_disco_title),
+                        stringResource(
+                            when {
+                                silentDisco -> R.string.games_disco_body_on
+                                partyActive -> R.string.games_disco_body
+                                else -> R.string.games_poll_unavailable
+                            }
+                        ),
+                        Icons.Rounded.Headphones,
+                        onSilentDisco,
+                        Modifier.width(GAME_TILE_WIDTH),
+                        enabled = partyActive || silentDisco,
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_phone_wall_title),
+                        stringResource(if (partyActive) R.string.games_phone_wall_body else R.string.games_poll_unavailable),
+                        Icons.Rounded.ViewColumn,
+                        onPhoneWall,
+                        Modifier.width(GAME_TILE_WIDTH),
+                        enabled = partyActive,
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_buzzer_title),
+                        stringResource(R.string.games_buzzer_body),
+                        Icons.Rounded.SportsEsports,
+                        onBuzzer,
+                        Modifier.width(GAME_TILE_WIDTH),
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_camera_title),
+                        stringResource(R.string.games_camera_body),
+                        Icons.Rounded.CameraAlt,
+                        onCamera,
+                        Modifier.width(GAME_TILE_WIDTH),
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_differences_title),
+                        stringResource(R.string.games_differences_body),
+                        Icons.Rounded.Search,
+                        { onMoreGame(Destination.DIFFERENCES) },
+                        Modifier.width(GAME_TILE_WIDTH),
+                        enabled = playable,
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_quiz_hosts_title),
+                        stringResource(R.string.games_quiz_hosts_body),
+                        Icons.Rounded.Quiz,
+                        { onMoreGame(Destination.QUIZ_HOSTS) },
+                        Modifier.width(GAME_TILE_WIDTH),
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_quiz_kids_title),
+                        stringResource(R.string.games_quiz_kids_body),
+                        Icons.Rounded.ChildCare,
+                        { onMoreGame(Destination.QUIZ_KIDS) },
+                        Modifier.width(GAME_TILE_WIDTH),
+                    )
+                }
+                item {
+                    GameTile(
+                        stringResource(R.string.games_quiz_songs_title),
+                        stringResource(R.string.games_quiz_songs_body),
+                        Icons.Rounded.LibraryMusic,
+                        { onMoreGame(Destination.QUIZ_SONGS) },
+                        Modifier.width(GAME_TILE_WIDTH),
+                    )
+                }
+            } else {
+                item {
+                    GameTile(
+                        stringResource(R.string.hub_show_all),
+                        stringResource(R.string.hub_show_all_games),
+                        Icons.Rounded.Apps,
+                        onShowAll,
+                        Modifier.width(GAME_TILE_WIDTH),
+                    )
+                }
             }
         }
         Text(

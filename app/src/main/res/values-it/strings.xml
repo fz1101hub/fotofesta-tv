@@ -1280,4 +1280,35 @@
     <string name="startup_error_retry">Riprova</string>
     <string name="message_tts_unavailable">Questa TV non ha una voce installata: gli annunci si vedono ma non si leggono ad alta voce.</string>
     <string name="message_hotspot_stopped">La rete Wi‑Fi della TV è stata spenta dal sistema: per i telefoni serve la rete di casa.</string>
+    <string name="guide_step">Passo %1$d di %2$d</string>
+    <string name="guide_photos_title">Benvenuto! Quali foto vuoi mostrare?</string>
+    <string name="guide_photos_body">Puoi cambiarle quando vuoi dalla schermata iniziale.</string>
+    <string name="guide_guests_title">Solo quelle degli invitati</string>
+    <string name="guide_guests_body">Arrivano durante la festa, dai telefoni</string>
+    <string name="guide_folder_body">Disco USB, NAS o computer di casa</string>
+    <string name="guide_party_title">Accendi la festa</string>
+    <string name="guide_party_body">Gli invitati mandano le foto dal telefono: niente app, niente account.</string>
+    <string name="guide_party_running">La festa è già accesa.</string>
+    <string name="guide_qr_title">Mostra il QR</string>
+    <string name="guide_qr_body">Prova subito: inquadralo con il tuo telefono e manda una foto. Durante lo slideshow resta nell’angolo.</string>
+    <string name="guide_qr_waiting">In attesa della prima foto…</string>
+    <string name="guide_qr_received">Funziona: la foto è arrivata!</string>
+    <string name="guide_essential_note">L’app mostra solo le opzioni principali. Le altre sono nelle Impostazioni, in «Mostra tutte le opzioni».</string>
+    <string name="guide_skip">Salta la guida</string>
+    <string name="guide_next">Avanti</string>
+    <string name="guide_later">Più tardi</string>
+    <string name="guide_home">Vai alla schermata iniziale</string>
+    <string name="settings_essential">Modalità Essenziale</string>
+    <string name="settings_essential_body">Mostra solo le opzioni e i giochi principali, più le opzioni che hai cambiato</string>
+    <string name="settings_show_all">Mostra tutte le opzioni</string>
+    <string name="settings_show_all_body">Puoi tornare alla modalità Essenziale dalla sezione TV</string>
+    <string name="settings_guide">Guida iniziale</string>
+    <string name="settings_guide_body">Scegli le foto, accendi la festa e mostra il QR, passo per passo</string>
+    <string name="hub_show_all">Mostra tutto</string>
+    <string name="hub_show_all_games">Gli altri giochi e le altre attività</string>
+    <string name="hub_show_all_shows">Gli altri spettacoli</string>
+    <string name="guests_more_options">Altri modi di fare festa</string>
+    <string name="guests_more_options_body">Senza Wi‑Fi, con la rete della TV o come secondo schermo</string>
+
+
 </resources>

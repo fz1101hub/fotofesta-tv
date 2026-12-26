@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CameraAlt
@@ -60,6 +61,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -133,6 +135,9 @@ private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
 
 private class PlayTile(val title: Int, val body: Int, val icon: ImageVector, val onClick: () -> Unit)
 
+/** Giochi mostrati per primi, e da soli nella modalità Essenziale. */
+private val MAIN_KINDS = listOf(PartyPlay.Kind.DRAW_GUESS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.MISSIONS, PartyPlay.Kind.STORY)
+
 /** Tutti i giochi con i telefoni, in una griglia; in fondo i telefoni come luci. */
 @Composable
 fun PartyGamesScreen(
@@ -146,14 +151,21 @@ fun PartyGamesScreen(
     onTreasure: () -> Unit,
     onLights: (PartyPlay.Lights?) -> Unit,
     onBack: () -> Unit,
+    showAll: Boolean = true,
+    onShowAll: () -> Unit = {},
 ) {
-    val tiles = PartyPlay.Kind.entries.map { kind -> PlayTile(kindTitle(kind), kindBody(kind), kindIcon(kind)) { onStart(kind) } } + listOf(
+    val kinds = { list: List<PartyPlay.Kind> -> list.map { kind -> PlayTile(kindTitle(kind), kindBody(kind), kindIcon(kind)) { onStart(kind) } } }
+    val main = kinds(MAIN_KINDS) + listOf(
         PlayTile(R.string.play_title_tournament, R.string.play_body_tournament, Icons.Rounded.EmojiEvents, onTournament),
-        PlayTile(R.string.play_title_bets, R.string.play_body_bets, Icons.Rounded.Payments, onBets),
         PlayTile(R.string.play_title_toast, R.string.play_body_toast, Icons.Rounded.WineBar, onToast),
         PlayTile(R.string.play_title_treasure, R.string.play_body_treasure, Icons.Rounded.QrCode2, onTreasure),
+    )
+    val others = kinds(PartyPlay.Kind.entries - MAIN_KINDS.toSet()) + listOf(
+        PlayTile(R.string.play_title_bets, R.string.play_body_bets, Icons.Rounded.Payments, onBets),
         PlayTile(R.string.play_title_coins, R.string.play_body_coins, Icons.Rounded.Savings, onCoins),
     )
+    val tiles = main + if (showAll) others else listOf(PlayTile(R.string.hub_show_all, R.string.hub_show_all_games, Icons.Rounded.Apps, onShowAll))
+    val expandFocus = rememberExpandFocus(showAll)
     Box(Modifier.fillMaxSize().background(Background)) {
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(Modifier.fillMaxWidth()) {
@@ -176,8 +188,14 @@ fun PartyGamesScreen(
                 itemsIndexed(tiles) { index, tile ->
                     FocusSurface(
                         onClick = tile.onClick,
-                        modifier = Modifier.height(130.dp).then(if (index == 0) Modifier.initialFocus() else Modifier),
-                        enabled = partyActive,
+                        modifier = Modifier.height(130.dp).then(
+                            when (index) {
+                                0 -> Modifier.initialFocus()
+                                main.size -> Modifier.focusRequester(expandFocus)
+                                else -> Modifier
+                            },
+                        ),
+                        enabled = partyActive || tile.title == R.string.hub_show_all,
                     ) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(tile.icon, contentDescription = null, tint = if (it) OnFocus else Accent, modifier = Modifier.size(30.dp))

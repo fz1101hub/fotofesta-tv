@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.offset
@@ -491,6 +492,24 @@ fun Modifier.initialFocus(key: Any? = Unit): Modifier {
     val requester = remember { FocusRequester() }
     LaunchedEffect(key) { runCatching { requester.requestFocus() } }
     return this.focusRequester(requester)
+}
+
+/**
+ * Fuoco sulla prima scheda comparsa dopo "Mostra tutto": quella premuta non c'è più, e senza un
+ * elemento a fuoco il telecomando non risponderebbe.
+ */
+@Composable
+fun rememberExpandFocus(expanded: Boolean): FocusRequester {
+    val requester = remember { FocusRequester() }
+    val alreadyExpanded = remember { expanded }
+    LaunchedEffect(expanded) {
+        if (expanded && !alreadyExpanded) {
+            // Le schede nuove si dispongono al fotogramma dopo.
+            repeat(2) { withFrameNanos { } }
+            runCatching { requester.requestFocus() }
+        }
+    }
+    return requester
 }
 
 /**
