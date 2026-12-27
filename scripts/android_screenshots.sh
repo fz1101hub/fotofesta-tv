@@ -49,26 +49,50 @@ launch() {
     --es fotofesta.dlna "http://$HOST:8200/rootDesc.xml" >/dev/null
 }
 
-# Schermata quando lo scenario è pronto, dopo qualche secondo per le immagini.
-capture() {
-  local scenario=$1 settle=$2 timeout=$3 state=""
-  for _ in $(seq $((timeout * 2))); do
-    state=$(status)
-    [[ "$state" == ready* || "$state" == error* ]] && break
+# La home della TV, con un suo suggerimento, può mettersi davanti all'app; dietro, la festa si ferma.
+covered() {
+  local front
+  front=$(adb shell dumpsys activity activities 2>/dev/null | grep -i "resumedActivity" || true)
+  [[ -n "$front" && "$front" != *"$PACKAGE/"* ]]
+}
+
+# settled <secondi massimi> <secondi di attesa dopo>: aspetta lo scenario e lascia il suo stato in STATE.
+settled() {
+  STATE=""
+  for _ in $(seq $(($1 * 2))); do
+    STATE=$(status)
+    [[ "$STATE" == ready* || "$STATE" == error* ]] && break
     alive || break
     sleep 0.5
   done
-  sleep "$settle"
+  sleep "$2"
+}
+
+# Schermata quando lo scenario è pronto, dopo qualche secondo per le immagini.
+capture() {
+  local scenario=$1 settle=$2 timeout=$3
+  settled "$timeout" "$settle"
+  if alive && covered; then
+    echo "::warning::$scenario: davanti all'app c'era un'altra schermata della TV, si riprova"
+    adb shell input keyevent KEYCODE_BACK
+    sleep 2
+    launch "$scenario"
+    settled "$timeout" "$settle"
+    if alive && covered; then
+      echo "::error::Scenario $scenario: l'app è rimasta coperta"
+      FAILED=1
+    fi
+  fi
   if ! alive; then
     echo "::error::L'app si è chiusa nello scenario $scenario"
     adb logcat -d -b crash | tail -80 || true
     FAILED=1
     return
   fi
-  case "$state" in
+  case "$STATE" in
     ready*) echo "$scenario: pronto" ;;
-    error*) echo "::error::Scenario $scenario: ${state#error: }"; FAILED=1 ;;
-    *) echo "::error::Scenario $scenario non pronto dopo ${timeout}s (stato: ${state:-nessuno})"; FAILED=1 ;;
+    error*) echo "::error::Scenario $scenario: ${STATE#error: }"; FAILED=1 ;;
+    *) echo "::error::Scenario $scenario non pronto dopo ${timeout}s (stato: ${STATE:-nessuno})"; FAILED=1 ;;
   esac
   adb exec-out screencap -p > "$OUT/$scenario.png"
   SHOTS+=("$scenario")
@@ -119,8 +143,9 @@ elif [ "$SET" = waves ]; then
   adb exec-out run-as it.fotofesta.tv cat cache/recap/video.mp4 > "$OUT/recap.mp4" || true
   # Per ultimo: cambia le impostazioni salvate dello slideshow.
   shoot event_frame 4
-  shoot theme_halloween 4
-  shoot theme_christmas 4
+  # Dopo la sigla d'apertura, che copre cornice e simboli.
+  shoot theme_halloween 9
+  shoot theme_christmas 9
 else
   shoot home 4
   shoot slideshow 5

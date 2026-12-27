@@ -173,6 +173,7 @@ private func lightsName(_ lights: PartyPlay.Lights) -> String {
 /// Gioco in corso: cosa succede sui telefoni, con il QR della festa e le monete a lato.
 struct PlayView: View {
     @Environment(AppModel.self) private var model
+    @FocusState private var againFocused: Bool
 
     var body: some View {
         let game = model.guests.play
@@ -201,6 +202,10 @@ struct PlayView: View {
                 model.playTick()
                 try? await Task.sleep(for: .milliseconds(250))
             }
+        }
+        // Finito il gioco il pulsante premuto sparisce, e tvOS sceglierebbe una riga dei risultati, che non si illumina.
+        .onChange(of: game?.revealed) { _, revealed in
+            if revealed == true { againFocused = true }
         }
         .onDisappear { model.stopPlay() }
     }
@@ -235,6 +240,7 @@ struct PlayView: View {
             case .none: EmptyView()
             }
             Button(L("play.new_round")) { model.playAgain() }
+                .focused($againFocused)
             if game.kind == .dare, model.adultDaresAllowed {
                 Button(L(model.adultDares ? "play.dare_level_adult" : "play.dare_level_all")) { model.toggleAdultDares() }
             }

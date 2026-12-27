@@ -150,9 +150,11 @@ object ScreenshotScenario {
                         it.souvenir.ready != null
                     }
                 }
-                // Fotolibro impaginato davvero, aperto su una pagina di foto.
+                // Fotolibro impaginato davvero, con abbastanza foto per più pagine e le dediche.
                 "book_ready" -> {
-                    party(listOf("Giulia", "Marco", "Sara"))
+                    fullParty()
+                    repeat(6) { upload(PEOPLE[it % PEOPLE.size], portrait = it % 2 == 1) }
+                    until("altre foto") { it.guests.shown >= PEOPLE.size + 6 }
                     vm.navigate(Destination.BOOK)
                     vm.createBook()
                     until("fotolibro", 60_000) {

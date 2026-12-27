@@ -9,8 +9,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,8 +88,9 @@ fun FocusSurface(
     role: Role = Role.Button,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+    // Non da collectIsFocusedAsState: se il pulsante è l'unico della schermata, Android gli dà il
+    // fuoco mentre quella di prima sparisce, prima che qualcuno ascolti, e non diventerebbe mai bianco.
+    var focused by remember { mutableStateOf(false) }
     // Con "Riduci movimento" il fuoco cambia di colpo: resta il bianco pieno a segnalarlo.
     val scale by animateFloatAsState(
         if (focused) focusScale else 1f,
@@ -117,7 +116,8 @@ fun FocusSurface(
         base
             .graphicsLayer { alpha = if (enabled) 1f else .45f }
             // Nessun effetto "ripple": su TV il fuoco bianco è già il segnale.
-            .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, role = role, onClick = onClick),
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(interactionSource = null, indication = null, enabled = enabled, role = role, onClick = onClick),
         propagateMinConstraints = true,
     ) {
         CompositionLocalProvider(LocalContentColor provides if (focused) OnFocus else contentColor) {
@@ -532,8 +532,7 @@ fun TvTextField(
 ) {
     var editing by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
-    val interactionSource = remember { MutableInteractionSource() }
-    val selected by interactionSource.collectIsFocusedAsState()
+    var selected by remember { mutableStateOf(false) }
     LaunchedEffect(editing) { if (editing) runCatching { field.requestFocus() } }
     // Con il fuoco sulla cornice il campo appare selezionato come quando si scrive.
     val colors = OutlinedTextFieldDefaults.colors(
@@ -547,7 +546,7 @@ fun TvTextField(
         unfocusedContainerColor = SurfaceDark,
         cursorColor = Accent,
     )
-    Box(modifier.clickable(interactionSource = interactionSource, indication = null) { editing = true }) {
+    Box(modifier.onFocusChanged { selected = it.isFocused }.clickable(interactionSource = null, indication = null) { editing = true }) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,

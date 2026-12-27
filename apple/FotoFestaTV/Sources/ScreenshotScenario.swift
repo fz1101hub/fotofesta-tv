@@ -240,7 +240,8 @@ extension AppModel {
                 path = [.souvenir]
                 createSouvenir(name == "souvenir_comic" ? .comic : .cover)
             } else if name == "book_ready" {
-                // Impagina davvero un fotolibro: prova il PDF sul simulatore.
+                // Impagina davvero un fotolibro: prova il PDF sul simulatore. Ci vanno solo le dediche approvate.
+                hub.approveAllMessages()
                 path = [.book]
                 createBook()
             } else if name == "event_frame" {
