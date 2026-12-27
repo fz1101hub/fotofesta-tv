@@ -1,6 +1,5 @@
 package it.fotofesta.tv.media
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -12,20 +11,11 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
-import android.graphics.text.LineBreaker
 import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
-import androidx.core.content.res.ResourcesCompat
-import it.fotofesta.tv.R
 import it.fotofesta.tv.model.SouvenirPlan
-import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** Disegna la pagina di fumetto e la copertina di rivista. Le stesse misure di `SouvenirViews.swift`. */
-class SouvenirArtist(context: Context) {
+class SouvenirArtist(context: Context) : PagePencil(context) {
     sealed interface Page {
         val photoIds: Set<String>
 
@@ -49,9 +39,6 @@ class SouvenirArtist(context: Context) {
             override val photoIds = setOf(photoId)
         }
     }
-
-    private val heavy = font(context, R.font.figtree_extrabold)
-    private val medium = font(context, R.font.figtree_semibold)
 
     /** [photo] apre una foto alla volta: più insieme, su una TV, sarebbero troppe. */
     fun draw(page: Page, photo: (id: String) -> Bitmap?): Bitmap = when (page) {
@@ -218,91 +205,8 @@ class SouvenirArtist(context: Context) {
         canvas.drawRect(box, paint)
     }
 
-    // ---- Attrezzi ----
-
     /** "Numero unico · 26 dicembre 2026": la data sta intera sulla sua riga. */
     private fun twoLines(text: String) = text.replace(" · ", "\n")
-
-    /** La foto riempie il riquadro; se avanza in altezza si tiene la parte alta, dove stanno i visi. */
-    private fun Canvas.fillWith(photo: Bitmap, box: RectF, paint: Paint) {
-        val scale = max(box.width() / photo.width, box.height() / photo.height)
-        val left = box.centerX() - photo.width * scale / 2
-        val top = box.top - (photo.height * scale - box.height()) * .35f
-        drawBitmap(photo, null, RectF(left, top, left + photo.width * scale, top + photo.height * scale), paint)
-    }
-
-    /** Una riga sola, larga quanto [width] (ma non più alta di [size]). */
-    private fun widest(text: String, width: Float, size: Float, color: Int): StaticLayout {
-        val paint = TextPaint().apply { typeface = heavy; textSize = 100f }
-        val fit = minOf(size, 100f * width / paint.measureText(text) * .985f)
-        return layout(text, heavy, fit, width, color, 1, Layout.Alignment.ALIGN_NORMAL)
-    }
-
-    /** Testo nella misura più grande che sta nello spazio. */
-    private fun fitted(
-        text: String,
-        typeface: Typeface,
-        size: Float,
-        maxWidth: Float,
-        maxHeight: Float,
-        color: Int,
-        maxLines: Int,
-        align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
-    ): StaticLayout {
-        var current = size
-        while (true) {
-            val result = layout(text, typeface, current, maxWidth, color, Int.MAX_VALUE, align)
-            if (result.lineCount <= maxLines && result.height <= maxHeight && !splitsWords(result)) return result
-            if (current <= MIN_TEXT) return if (result.lineCount <= maxLines) result else layout(text, typeface, current, maxWidth, color, maxLines, align)
-            current *= .93f
-        }
-    }
-
-    /** Una parola più larga dello spazio andrebbe a capo a metà: meglio più piccola. */
-    private fun splitsWords(layout: StaticLayout): Boolean = (0 until layout.lineCount - 1).any { line ->
-        val end = layout.getLineEnd(line)
-        end in 1 until layout.text.length && layout.text[end - 1].isLetterOrDigit() && layout.text[end].isLetterOrDigit() && layout.text[end].code < 0x2E80
-    }
-
-    // La costante ha lo stesso valore da Android 6, prima che LineBreaker esistesse.
-    @SuppressLint("InlinedApi")
-    private fun layout(text: String, typeface: Typeface, size: Float, maxWidth: Float, color: Int, maxLines: Int, align: Layout.Alignment): StaticLayout {
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.typeface = typeface
-            textSize = size
-            this.color = color
-        }
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, maxWidth.roundToInt())
-            .setAlignment(align)
-            .setIncludePad(false)
-            // Righe di lunghezza simile: niente parola sola in fondo al fumetto.
-            .setBreakStrategy(LineBreaker.BREAK_STRATEGY_BALANCED)
-            .setLineSpacing(0f, 1.02f)
-            .setMaxLines(maxLines)
-            .setEllipsize(android.text.TextUtils.TruncateAt.END)
-            .build()
-    }
-
-    /** Quanto è largo davvero il testo, non lo spazio che aveva. */
-    private fun StaticLayout.inkWidth(): Float = ceil((0 until lineCount).maxOf { getLineWidth(it) })
-
-    private fun Canvas.draw(layout: StaticLayout, left: Float, top: Float) {
-        save()
-        translate(left, top)
-        layout.draw(this)
-        restore()
-    }
-
-    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-
-    private fun stroke(width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = INK
-        style = Paint.Style.STROKE
-        strokeWidth = width
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    private fun font(context: Context, id: Int): Typeface = runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.DEFAULT_BOLD
 
     companion object {
         /** Colori della testata: giallo, corallo, menta e bianco. */
@@ -310,9 +214,7 @@ class SouvenirArtist(context: Context) {
         private const val PAPER = 0xFFFFF8E7.toInt()
         private const val YELLOW = 0xFFFFD83D.toInt()
         private const val ORANGE = 0xFFFF8A3D.toInt()
-        private const val INK = 0xFF16161A.toInt()
         private const val SOFT = 0xFFE3E6EC.toInt()
-        private const val MIN_TEXT = 18f
         private val BARS = intArrayOf(1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1)
 
         /** Colori accesi e contrasto, come in una stampa a fumetti. */

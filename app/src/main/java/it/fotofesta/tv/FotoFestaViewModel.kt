@@ -44,6 +44,8 @@ import it.fotofesta.tv.media.BackgroundMusicPlayer
 import it.fotofesta.tv.media.BeatAnalyzer
 import it.fotofesta.tv.media.BeatMath
 import it.fotofesta.tv.media.Fanfare
+import it.fotofesta.tv.media.BookArtist
+import it.fotofesta.tv.media.PartyBook
 import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.media.SouvenirArtist
 import it.fotofesta.tv.model.AppState
@@ -71,6 +73,7 @@ import it.fotofesta.tv.model.CheckStatus
 import it.fotofesta.tv.model.NetworkCheck
 import it.fotofesta.tv.model.PlaybackOrder
 import it.fotofesta.tv.model.PrizeDraw
+import it.fotofesta.tv.model.BookPlan
 import it.fotofesta.tv.model.RecapPlan
 import it.fotofesta.tv.model.SouvenirPlan
 import it.fotofesta.tv.model.SettingsCategory
@@ -333,6 +336,15 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             services.souvenir.state.collect { souvenir -> _state.update { it.copy(souvenir = souvenir) } }
         }
+        viewModelScope.launch {
+            services.book.state.collect { book ->
+                val before = _state.value.book
+                _state.update { it.copy(book = book) }
+                if (book is PartyBook.State.Ready && before is PartyBook.State.Working && _state.value.destination != Destination.BOOK) {
+                    showMessage(context.getString(R.string.book_ready_message))
+                }
+            }
+        }
         services.screen = this
         partyHub.onChange = ::refreshParty
         viewModelScope.launch {
@@ -477,6 +489,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         // Niente tracce: anche un video già fatto sparisce.
         if (settings.noTraces && services.recap.state.value != PartyRecap.State.None) services.recap.clear()
         if (settings.noTraces) services.souvenir.clear()
+        if (settings.noTraces && services.book.state.value != PartyBook.State.None) services.book.clear()
         guests.saveHubSoon()
         val gallery = settings.backupCopy && !settings.noTraces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         // "Festa senza tracce" vale anche per la chiavetta.
@@ -1629,7 +1642,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     /** Foto o dediche tolte (anche da chi le ha mandate): spariscono anche dal video e dal fumetto. */
     private fun keepRecapCurrent() {
         val photos = guests.store.photos.value.filter { it.approved }.mapTo(HashSet()) { it.id }
-        services.recap.keepOnly(photos, partyHub.messages().mapTo(HashSet()) { it.id })
+        val quotes = partyHub.messages().mapTo(HashSet()) { it.id }
+        services.recap.keepOnly(photos, quotes)
+        services.book.keepOnly(photos, quotes)
         services.souvenir.keepOnly(photos)
     }
 
@@ -1691,6 +1706,59 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         }
         services.souvenir.start(kind, page, guests.store::read)
     }
+
+    /** Perché adesso non si può fare il fotolibro; null se si può. */
+    fun bookObstacle(): String? = souvenirObstacle()
+        ?: context.getString(R.string.recap_need_photos, BookPlan.MIN_PHOTOS).takeIf { bookPhotos().size < BookPlan.MIN_PHOTOS }
+
+    /** Senza le mosse e le doppie, se ne restano abbastanza. */
+    private fun bookPhotos(): List<GuestPhotoStore.Photo> {
+        val shots = guests.visiblePhotos()
+        val skipped = services.curator.skipped.value
+        return shots.filter { it.id !in skipped }.takeIf { it.size >= BookPlan.MIN_PHOTOS } ?: shots
+    }
+
+    /** Impagina il fotolibro con le foto approvate, le dediche e i nomi di questo momento. */
+    fun createBook() {
+        if (bookObstacle() != null) return
+        val shots = bookPhotos()
+        val reactions = partyHub.reactionCounts()
+        val names = lotteryCandidates()
+        val template = _state.value.settings.template
+        val resources = context.resources
+        services.book.start(
+            PartyBook.Request(
+                photos = shots.map {
+                    val item = it.toPhotoItem(context).id
+                    BookPlan.Photo(it.id, it.sender, it.receivedAtMillis, reactions[item] ?: 0, 1f, partyPlay.caption(item)?.text)
+                },
+                quotes = partyHub.messages().map { BookPlan.Quote(it.id, it.text, it.name) }.takeLast(BookPlan.MAX_QUOTES),
+                words = BookArtist.Words(
+                    title = receiptTitle(),
+                    headline = context.getString(template.headlinesRes ?: R.string.souvenir_headlines).split('|').random(),
+                    date = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date()),
+                    kicker = context.getString(R.string.book_kicker),
+                    quotes = context.getString(R.string.book_quotes),
+                    signatures = context.getString(R.string.book_signatures),
+                    thanks = context.getString(R.string.recap_thanks),
+                    names = names,
+                    numbers = listOfNotNull(
+                        resources.getQuantityString(R.plurals.recap_photos, shots.size, shots.size),
+                        names.size.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.recap_guests, it, it) },
+                    ).joinToString(" · "),
+                    theme = template.theme,
+                    accent = services.partySetup.state.value.brand.accent?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() },
+                ),
+                read = guests.store::read,
+            )
+        )
+    }
+
+    /** Pagina [index] del fotolibro pronto, in JPEG. Legge dal disco: da chiamare fuori dal thread principale. */
+    fun bookPage(index: Int): ByteArray? = services.book.page(index)
+
+    /** Ferma l'impaginazione, o cancella il fotolibro. */
+    fun discardBook() = services.book.clear()
 
     /** Modello di festa: applica titolo, transizione, disposizione, filtro ed effetti. */
     fun applyTemplate(template: it.fotofesta.tv.model.PartyTemplate) {
@@ -1912,7 +1980,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             }
             Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> navigate(Destination.PARTY_GAMES)
             Destination.SHOWS, Destination.BUZZER, Destination.CAMERA -> navigate(Destination.GAMES)
-            Destination.RECAP, Destination.SOUVENIR, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
+            Destination.RECAP, Destination.SOUVENIR, Destination.BOOK, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
             Destination.TELETEXT, Destination.SKY, Destination.STATS,
             Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR,
             Destination.DREAM, Destination.MUSEUM, Destination.CHAPTERS, Destination.ON_THIS_DAY -> navigate(Destination.SHOWS)

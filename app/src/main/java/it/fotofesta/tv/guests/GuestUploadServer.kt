@@ -424,7 +424,7 @@ class GuestUploadServer(
                 val wall = extras?.phoneWallJson(player) ?: "null"
                 val setup = extras?.setupJson() ?: "null"
                 val theme = extras?.themeJson() ?: "null"
-                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"theme":$theme,"recap":${extras?.recapVideo() != null},"souvenir":${extras?.souvenirImage() != null}}""")
+                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"theme":$theme,"recap":${extras?.recapVideo() != null},"souvenir":${extras?.souvenirImage() != null},"book":${extras?.bookFile() != null}}""")
             }
             "/party/logo" -> {
                 if (request.method != "GET") throw HttpError(405, "method")
@@ -523,7 +523,25 @@ class GuestUploadServer(
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
                 if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
                 val file = extras?.recapVideo() ?: throw HttpError(404, "not_found")
-                sendVideo(file, request, download = request.query["dl"] == "1")
+                sendFile(file, FILM_TYPE, "FotoFesta.mp4", request)
+            }
+            "/book" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                val pages = extras ?: throw HttpError(404, "not_found")
+                if (!keyMatches(request.query["k"])) Response.html(403, EXPIRED_PAGE)
+                else Response.html(200, pages.bookPage(), request.method == "HEAD")
+            }
+            "/party/book.pdf" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
+                val file = extras?.bookFile() ?: throw HttpError(404, "not_found")
+                sendFile(file, "application/pdf", "FotoFesta.pdf", request)
+            }
+            "/party/book.jpg" -> {
+                if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
+                if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
+                val bytes = extras?.bookCover() ?: throw HttpError(404, "not_found")
+                Response(200, "image/jpeg", bytes, listOf("Cache-Control" to "no-store"), request.method == "HEAD")
             }
             "/souvenir" -> {
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
@@ -606,7 +624,8 @@ class GuestUploadServer(
      * Un file video, intero o l'intervallo chiesto. Come per l'album, pochi telefoni alla volta: gli
      * altri aspettano e la festa continua a rispondere.
      */
-    private fun sendVideo(file: File, request: Request, download: Boolean): Response {
+    /** Video ricordo e fotolibro: interi, o a pezzi per chi li apre nel telefono; con `dl=1` si salvano come [name]. */
+    private fun sendFile(file: File, type: String, name: String, request: Request): Response {
         val length = file.length()
         val header = request.headers["range"]
         val range = discoRange(header, length, if (header == null) length else VIDEO_CHUNK)
@@ -617,10 +636,10 @@ class GuestUploadServer(
         val headers = buildList {
             add("Accept-Ranges" to "bytes")
             if (header != null) add("Content-Range" to "bytes ${range.first}-${range.last}/$length")
-            if (download) add("Content-Disposition" to "attachment; filename=\"FotoFesta.mp4\"")
+            if (request.query["dl"] == "1") add("Content-Disposition" to "attachment; filename=\"$name\"")
         }
         return Response.stream(
-            if (header != null) 206 else 200, FILM_TYPE, range.last - range.first + 1, headers, request.method == "HEAD",
+            if (header != null) 206 else 200, type, range.last - range.first + 1, headers, request.method == "HEAD",
             done = { if (whole) albumSlots.release() },
         ) { output ->
             java.io.RandomAccessFile(file, "r").use { input ->

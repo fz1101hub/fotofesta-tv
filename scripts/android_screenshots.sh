@@ -111,6 +111,9 @@ elif [ "$SET" = waves ]; then
   shoot recap_setup 2
   shoot souvenir_comic 3
   shoot souvenir_cover 3
+  shoot book_ready 3
+  # Il PDF fatto dall'emulatore, da sfogliare insieme alle schermate.
+  adb exec-out run-as it.fotofesta.tv cat cache/book/book.pdf > "$OUT/book.pdf" || true
   shoot recap_ready 3 200
   # Il video fatto dall'emulatore, da guardare insieme alle schermate.
   adb exec-out run-as it.fotofesta.tv cat cache/recap/video.mp4 > "$OUT/recap.mp4" || true

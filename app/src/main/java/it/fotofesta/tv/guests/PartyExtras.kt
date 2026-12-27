@@ -60,6 +60,15 @@ interface PartyExtras {
     /** Fumetto o copertina di adesso, in JPEG; null se non c'è. */
     fun souvenirImage(): ByteArray? = null
 
+    /** Pagina per scaricare il fotolibro. */
+    fun bookPage(): String = ""
+
+    /** Fotolibro pronto, in PDF; null se non c'è. */
+    fun bookFile(): java.io.File? = null
+
+    /** Copertina del fotolibro, in JPEG; null se non c'è. */
+    fun bookCover(): ByteArray? = null
+
     /** Muro di telefoni per il telefono [player], in JSON; "null" se è spento. */
     fun phoneWallJson(player: String?): String = "null"
 

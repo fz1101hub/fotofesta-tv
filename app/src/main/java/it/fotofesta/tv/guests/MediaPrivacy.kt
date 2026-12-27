@@ -128,6 +128,9 @@ object CameraPhoto {
         return sample
     }
 
+    /** La foto va girata di un quarto per vederla dritta: larghezza e altezza si scambiano. */
+    fun isSideways(bytes: ByteArray): Boolean = orientation(bytes) in ExifInterface.ORIENTATION_TRANSPOSE..ExifInterface.ORIENTATION_ROTATE_270
+
     private fun orientation(bytes: ByteArray): Int = runCatching {
         ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
     }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)

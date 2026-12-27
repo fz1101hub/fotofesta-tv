@@ -54,6 +54,9 @@ class GuestUploadServerTest {
         override fun recapVideo() = film
         override fun souvenirPage() = "<html>ricordo in carta</html>"
         override fun souvenirImage() = souvenir
+        override fun bookPage() = "<html>fotolibro</html>"
+        override fun bookFile() = book
+        override fun bookCover() = book?.let { "copertina".toByteArray() }
         override fun phoneWallJson(player: String?) = phoneWall.phoneJson(player)
         override fun phoneWallAction(form: Map<String, String>) = phoneWall.handle(form)
         override fun discoTrack(id: String) =
@@ -61,6 +64,7 @@ class GuestUploadServerTest {
     }
     private var film: java.io.File? = null
     private var souvenir: ByteArray? = null
+    private var book: java.io.File? = null
     private val phoneWall = PhoneWall()
     private val song = ByteArray(3_000) { (it % 251).toByte() }
 
@@ -633,6 +637,35 @@ class GuestUploadServerTest {
         assertEquals("no-store", shown.headers["cache-control"])
         assertFalse(shown.headers.containsKey("content-disposition"))
         assertTrue(get("/party/souvenir.jpg?dl=1&k=$KEY").headers.getValue("content-disposition").contains("FotoFesta.jpg"))
+    }
+
+    @Test
+    fun `guests open and download the photo book`() {
+        assertEquals(403, get("/book?k=sbagliata").status)
+        assertTrue(get("/book?k=$KEY").body.contains("fotolibro"))
+        fun offered() = JSONObject(send("GET /party HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nX-FotoFesta-Key: $KEY\r\n\r\n".toByteArray()).body).getBoolean("book")
+        assertFalse(offered())
+        for (path in listOf("/party/book.pdf", "/party/book.jpg")) assertEquals(404, get("$path?k=$KEY").status)
+        val file = java.io.File.createTempFile("libro", ".pdf")
+        try {
+            file.writeText("%PDF-1.4 libro")
+            book = file
+            assertTrue(offered())
+            for (path in listOf("/party/book.pdf", "/party/book.jpg")) assertEquals(401, get(path).status)
+            val opened = get("/party/book.pdf?k=$KEY")
+            assertEquals("%PDF-1.4 libro", opened.body)
+            assertEquals("application/pdf", opened.headers["content-type"])
+            assertEquals("no-store", opened.headers["cache-control"])
+            assertFalse(opened.headers.containsKey("content-disposition"))
+            assertTrue(get("/party/book.pdf?dl=1&k=$KEY").headers.getValue("content-disposition").contains("FotoFesta.pdf"))
+            // Il lettore di PDF del telefono può chiederlo a pezzi.
+            val part = send("GET /party/book.pdf?k=$KEY HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nRange: bytes=0-3\r\n\r\n".toByteArray())
+            assertEquals(206, part.status)
+            assertEquals("%PDF", part.body)
+            assertEquals("copertina", get("/party/book.jpg?k=$KEY").body)
+        } finally {
+            file.delete()
+        }
     }
 
     @Test

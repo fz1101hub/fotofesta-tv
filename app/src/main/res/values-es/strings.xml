@@ -1536,4 +1536,23 @@
     <string name="souvenir_headlines_christmas">Por Navidad quiero esta foto|Papá Noel ha pasado por aquí|El mejor regalo: nosotros|Exclusiva: quién ha espiado los regalos</string>
     <string name="souvenir_balloons_halloween">¡Buuu!|Esto no es un disfraz|Algo me ha tocado el pie…|¿Truco o trato? ¡Trato!|La calabaza se ha movido, lo juro|¿Habéis visto mi escoba?</string>
     <string name="souvenir_headlines_halloween">La noche más terrorífica del año|Vinieron por los dulces|Los monstruos solo quieren bailar|No miréis atrás</string>
+    <string name="book_title">Fotolibro</string>
+    <string name="book_tile_body">Fotos, mensajes y pies de foto maquetados en un PDF para descargar e imprimir</string>
+    <string name="book_body">La pantalla maqueta toda la velada: en la portada la foto más querida, mensajes y pies de foto ganadores entre las fotos, y al final los nombres de todos. Es un PDF en A4 horizontal, listo para tu impresora o la copistería.</string>
+    <string name="book_create">Crear el fotolibro</string>
+    <string name="book_working">Maquetando el fotolibro…</string>
+    <string name="book_working_body">La fiesta sigue: puedes usar las otras pantallas. En las TV menos potentes tarda unos minutos.</string>
+    <string name="book_ready_message">El fotolibro está listo: está en Espectáculos</string>
+    <string name="book_qr">Escanea para descargar el PDF</string>
+    <string name="book_details">%1$d páginas · %2$d MB</string>
+    <string name="book_page">Página %1$d de %2$d</string>
+    <string name="book_again">Hacerlo de nuevo</string>
+    <string name="book_failed">Esta vez no se ha podido crear el fotolibro: inténtalo de nuevo.</string>
+    <string name="book_failed_space">No hay suficiente espacio libre para el fotolibro.</string>
+    <string name="book_removed">Se ha quitado una foto o un mensaje del fotolibro, así que se ha borrado. Puedes hacerlo de nuevo.</string>
+    <string name="book_kicker">El álbum de la fiesta</string>
+    <string name="book_quotes">Los mensajes</string>
+    <string name="book_signatures">Firmas de quienes estuvieron</string>
+    <string name="book_previous">Anterior</string>
+    <string name="book_next">Siguiente</string>
 </resources>

@@ -1536,4 +1536,23 @@
     <string name="souvenir_headlines_christmas">À Noël, je veux cette photo|Le Père Noël est passé par ici|Le plus beau cadeau : nous|Exclusif : qui a regardé les cadeaux en cachette</string>
     <string name="souvenir_balloons_halloween">Bouh !|Ce n’est pas un déguisement|Quelque chose m’a touché le pied…|Un bonbon ou un sort ? Un bonbon !|La citrouille a bougé, je le jure|Vous avez vu mon balai ?</string>
     <string name="souvenir_headlines_halloween">La nuit la plus effrayante de l’année|Ils sont venus pour les bonbons|Les monstres veulent juste danser|Ne vous retournez pas</string>
+    <string name="book_title">Livre photo</string>
+    <string name="book_tile_body">Photos, mots doux et légendes mis en page dans un PDF à télécharger et imprimer</string>
+    <string name="book_body">L’écran met en page toute la soirée : la photo la plus aimée en couverture, les mots doux et les légendes gagnantes parmi les photos, les noms de tous à la fin. C’est un PDF A4 paysage, prêt pour votre imprimante ou un imprimeur.</string>
+    <string name="book_create">Créer le livre photo</string>
+    <string name="book_working">Mise en page du livre photo…</string>
+    <string name="book_working_body">La fête continue : vous pouvez utiliser les autres écrans. Sur les TV moins puissantes, il faut quelques minutes.</string>
+    <string name="book_ready_message">Le livre photo est prêt : il est dans les Spectacles</string>
+    <string name="book_qr">Scannez pour télécharger le PDF</string>
+    <string name="book_details">%1$d pages · %2$d Mo</string>
+    <string name="book_page">Page %1$d sur %2$d</string>
+    <string name="book_again">Le refaire</string>
+    <string name="book_failed">Le livre photo n’a pas pu être créé cette fois : réessayez.</string>
+    <string name="book_failed_space">Il n’y a pas assez d’espace libre pour le livre photo.</string>
+    <string name="book_removed">Une photo ou un mot doux du livre a été retiré : le livre a été effacé. Vous pouvez le refaire.</string>
+    <string name="book_kicker">L’album de la fête</string>
+    <string name="book_quotes">Les mots doux</string>
+    <string name="book_signatures">Signatures de ceux qui étaient là</string>
+    <string name="book_previous">Précédente</string>
+    <string name="book_next">Suivante</string>
 </resources>

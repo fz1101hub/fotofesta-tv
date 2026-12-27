@@ -18,7 +18,7 @@ function freshTv() {
     actions: [], commands: [], commandStatus: 200, requests: {}, photoRequests: 0, parallel: 0, maxParallel: 0,
     party: { features: { reactions: true, messages: true, songs: true, wall: true }, game: { round: null }, party: {}, play: null, setup: null, disco: null, phoneWall: null, host: true },
     host: { slideshow: true, playing: true, title: "Festa", pendingPhotos: [], pendingMessages: [], songs: [], setup: { name: "", schedule: [], guests: [], kids: [], sponsors: [] } },
-    wall: { count: 0, photos: [], messages: [], title: "Festa" }, wallStatus: 200, actionStatus: 200, recapStatus: 200, souvenirStatus: 200,
+    wall: { count: 0, photos: [], messages: [], title: "Festa" }, wallStatus: 200, actionStatus: 200, recapStatus: 200, souvenirStatus: 200, bookStatus: 200,
   };
 }
 
@@ -72,6 +72,14 @@ const tvServer = (tv) => http.createServer((request, response) => {
         if (tv.souvenirStatus !== 200) return json(tv.souvenirStatus, { error: "x" });
         response.writeHead(200, Object.assign({ "Content-Type": "image/jpeg" }, url.searchParams.get("dl") === "1" ? { "Content-Disposition": 'attachment; filename="FotoFesta.jpg"' } : {}));
         return response.end(request.method === "HEAD" ? undefined : JPEG);
+      case "/book": return page("book.html");
+      case "/party/book.jpg":
+        if (tv.bookStatus !== 200) return json(tv.bookStatus, { error: "x" });
+        return jpeg();
+      case "/party/book.pdf":
+        if (tv.bookStatus !== 200) return json(tv.bookStatus, { error: "x" });
+        response.writeHead(200, Object.assign({ "Content-Type": "application/pdf" }, url.searchParams.get("dl") === "1" ? { "Content-Disposition": 'attachment; filename="FotoFesta.pdf"' } : {}));
+        return response.end(request.method === "HEAD" ? undefined : "%PDF-1.4");
       case "/wall/state": return json(tv.wallStatus, tv.wall);
       case "/wall/photo": return jpeg();
       case "/party/qr.svg": response.writeHead(200, { "Content-Type": "image/svg+xml" }); return response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9H0z"/></svg>');
@@ -241,6 +249,29 @@ test("ricordo della festa: pulsante, immagine, salvataggio e quando non c'è pi�
   await page.click("#save");
   await until(async () => (await text(page, "status")).includes("non c’è più"), "tolto");
   equal(await visible(page, "picture"), false, "immagine tolta");
+});
+
+test("fotolibro: pulsante, copertina, PDF da salvare e quando non c'è più", async (page, tv) => {
+  tv.party.features.album = false;
+  await until(() => visible(page, "react"), "reazioni");
+  equal(await visible(page, "bookLink"), false, "prima");
+  tv.party.book = true;
+  await until(() => visible(page, "bookLink"), "pulsante");
+  // TV occupata: la copertina arriva da sola appena si libera.
+  tv.bookStatus = 503;
+  await page.click("#bookLink");
+  await until(() => visible(page, "save"), "pagina");
+  tv.bookStatus = 200;
+  await until(() => page.evaluate(() => { const i = document.getElementById("picture"); return !!i && i.complete && i.naturalWidth > 0; }), "copertina");
+  equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "larghezza");
+  equal(await page.getAttribute("#open", "href"), "/party/book.pdf?k=chiave", "apertura");
+  const download = page.waitForEvent("download");
+  await page.click("#save");
+  equal((await download).suggestedFilename(), "FotoFesta.pdf", "file");
+  tv.bookStatus = 404;
+  await page.click("#save");
+  await until(async () => (await text(page, "status")).includes("non c’è più"), "tolto");
+  equal(await visible(page, "open"), false, "apertura tolta");
 });
 
 test("cabina: nessun nome, un ospite nuovo a ogni foto, errori visibili, regia chiusa", async (page, tv) => {
@@ -694,7 +725,7 @@ test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) 
   await page.goto(root + "/door?k=chiave");
   await sameTexts(page, "TEXTS");
   await sameTexts(page, "CARD_TEXTS");
-  for (const path of ["/recap?k=chiave", "/souvenir?k=chiave", "/wall?k=chiave"]) { await page.goto(root + path); await sameTexts(page, "TEXTS"); }
+  for (const path of ["/recap?k=chiave", "/souvenir?k=chiave", "/book?k=chiave", "/wall?k=chiave"]) { await page.goto(root + path); await sameTexts(page, "TEXTS"); }
 });
 
 // Ogni lingua sul suo telefono: la pagina la riconosce e nessun testo esce dallo schermo più stretto.
@@ -703,8 +734,9 @@ for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"],
     tv.party.features.arrivals = true;
     tv.party.recap = true;
     tv.party.souvenir = true;
+    tv.party.book = true;
     const root = page.url().split("/?")[0];
-    for (const path of ["/?k=chiave", "/door?k=chiave", "/door?k=chiave&cartoncini=1", "/recap?k=chiave", "/souvenir?k=chiave", "/wall?k=chiave"]) {
+    for (const path of ["/?k=chiave", "/door?k=chiave", "/door?k=chiave&cartoncini=1", "/recap?k=chiave", "/souvenir?k=chiave", "/book?k=chiave", "/wall?k=chiave"]) {
       await page.goto(root + path);
       equal(await page.evaluate("document.documentElement.lang"), code, path);
       await page.waitForTimeout(700);

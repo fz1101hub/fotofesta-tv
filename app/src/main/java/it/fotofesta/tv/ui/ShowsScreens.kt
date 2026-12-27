@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Museum
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhotoAlbum
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.BarChart
@@ -128,6 +129,7 @@ fun ShowsScreen(
     val main = listOf(
         ShowTile(R.string.recap_title, R.string.recap_tile_body, Icons.Rounded.VideoLibrary) { onMore(Destination.RECAP) },
         ShowTile(R.string.show_souvenir, R.string.show_souvenir_body, Icons.Rounded.AutoStories) { onMore(Destination.SOUVENIR) },
+        ShowTile(R.string.book_title, R.string.book_tile_body, Icons.Rounded.PhotoAlbum) { onMore(Destination.BOOK) },
         ShowTile(R.string.show_rewind, R.string.show_rewind_body, Icons.Rounded.FastRewind, onRewind),
         ShowTile(R.string.show_mosaic, R.string.show_mosaic_body, Icons.Rounded.GridOn, onMosaic),
         ShowTile(R.string.show_credits, R.string.show_credits_body, Icons.Rounded.Movie, onCredits),
@@ -163,8 +165,8 @@ fun ShowsScreen(
             itemsIndexed(tiles) { index, tile ->
                 // Le foto servono a tutti tranne Televideo, cielo e numeri.
                 val enabled = enoughPhotos || tile.title in setOf(
-                    // Il video ricordo e il fumetto spiegano da sé cosa manca.
-                    R.string.recap_title, R.string.show_souvenir, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
+                    // Il video ricordo, il fumetto e il fotolibro spiegano da sé cosa manca.
+                    R.string.recap_title, R.string.show_souvenir, R.string.book_title, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
                     R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
                 )
                 val focus = when (index) {

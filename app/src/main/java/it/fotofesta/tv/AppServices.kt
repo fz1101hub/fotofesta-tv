@@ -21,6 +21,7 @@ import it.fotofesta.tv.guests.PhotoCurator
 import it.fotofesta.tv.icloud.ICloudAlbumClient
 import it.fotofesta.tv.icloud.ICloudAlbumStream
 import it.fotofesta.tv.guests.GuestPhotoStore
+import it.fotofesta.tv.media.PartyBook
 import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.media.PartySouvenir
 import it.fotofesta.tv.media.VideoDataSources
@@ -124,12 +125,16 @@ class AppServices(context: Context) {
     /** Fumetto o copertina di rivista della festa. */
     val souvenir = PartySouvenir(context.applicationContext)
 
+    /** Fotolibro della festa in PDF. */
+    val book = PartyBook(context.applicationContext)
+
     /** Foto degli invitati: in RAM finché c'è posto, poi in una cartella temporanea con un limite. */
     val guests = GuestParty(context, guestStore(context), phoneGame, partyHub, hostRemote, partyPlay).apply {
         phoneWall = this@AppServices.phoneWall
         setup = this@AppServices.partySetup
         recap = this@AppServices.recap
         souvenir = this@AppServices.souvenir
+        book = this@AppServices.book
         history = this@AppServices.history
         // Schermo DLNA: le foto mandate dai telefoni con "Riproduci su" entrano nella festa.
         val appContext = context.applicationContext

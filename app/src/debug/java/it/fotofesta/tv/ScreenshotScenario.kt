@@ -11,6 +11,7 @@ import it.fotofesta.tv.guests.PartyHistory
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.guestPhotoId
+import it.fotofesta.tv.media.PartyBook
 import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.model.RecapPlan
 import it.fotofesta.tv.model.SouvenirPlan
@@ -146,6 +147,16 @@ object ScreenshotScenario {
                     until("fumetto o copertina", 30_000) {
                         check(it.souvenir.problem == null) { "ricordo: ${it.souvenir.problem}" }
                         it.souvenir.ready != null
+                    }
+                }
+                // Fotolibro impaginato davvero, aperto su una pagina di foto.
+                "book_ready" -> {
+                    party(listOf("Giulia", "Marco", "Sara"))
+                    vm.navigate(Destination.BOOK)
+                    vm.createBook()
+                    until("fotolibro", 60_000) {
+                        check(it.book !is PartyBook.State.Failed) { "fotolibro: ${it.book}" }
+                        it.book is PartyBook.State.Ready
                     }
                 }
                 "essential_settings" -> {

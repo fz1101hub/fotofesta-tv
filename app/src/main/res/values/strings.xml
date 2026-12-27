@@ -1479,4 +1479,23 @@
     <string name="souvenir_headlines_christmas">All I want is this photo|Santa was here|The most beautiful gift: us|Exclusive: who peeked at the presents</string>
     <string name="souvenir_balloons_halloween">Boo!|This isn’t a costume|Something touched my foot…|Trick or treat? Treat!|The pumpkin moved, I swear|Have you seen my broom?</string>
     <string name="souvenir_headlines_halloween">The scariest night of the year|They came for the sweets|Monsters just want to dance|Do not look behind you</string>
+    <string name="book_title">Photo book</string>
+    <string name="book_tile_body">Photos, messages and captions laid out in a PDF to download and print</string>
+    <string name="book_body">The screen lays out the whole evening: the most loved photo on the cover, messages and winning captions among the photos, everyone’s names at the end. It is an A4 landscape PDF, ready for your printer or a print shop.</string>
+    <string name="book_create">Make the photo book</string>
+    <string name="book_working">Laying out the photo book…</string>
+    <string name="book_working_body">The party goes on: you can use the other screens. On less powerful TVs it takes a few minutes.</string>
+    <string name="book_ready_message">The photo book is ready: find it in Shows</string>
+    <string name="book_qr">Scan to download the PDF</string>
+    <string name="book_details">%1$d pages · %2$d MB</string>
+    <string name="book_page">Page %1$d of %2$d</string>
+    <string name="book_again">Make it again</string>
+    <string name="book_failed">The photo book couldn’t be made this time: try again.</string>
+    <string name="book_failed_space">There isn’t enough free space for the photo book.</string>
+    <string name="book_removed">A photo or message in the book was removed, so the book was deleted. You can make it again.</string>
+    <string name="book_kicker">The party album</string>
+    <string name="book_quotes">Messages from the guests</string>
+    <string name="book_signatures">Signed by those who were there</string>
+    <string name="book_previous">Previous</string>
+    <string name="book_next">Next</string>
 </resources>

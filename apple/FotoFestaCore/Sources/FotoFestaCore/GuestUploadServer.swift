@@ -378,23 +378,19 @@ public final class GuestUploadServer: @unchecked Sendable {
                 return .html(200, extras.recapPage(), head: request.method == "HEAD")
             case "/party/recap.mp4":
                 // Il video ricordo: il lettore del telefono lo chiede a pezzi, "Scarica" tutto intero.
+                return try sendFile(extras?.recapVideo(), type: "video/mp4", name: "FotoFesta.mp4", request: request)
+            case "/book":
+                guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
+                guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
+                guard keyMatches(request.query["k"]) else { return .html(403, Self.expiredPage) }
+                return .html(200, extras.bookPage(), head: request.method == "HEAD")
+            case "/party/book.pdf":
+                return try sendFile(extras?.bookFile(), type: "application/pdf", name: "FotoFesta.pdf", request: request)
+            case "/party/book.jpg":
                 guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
                 guard keyMatches(request.query["k"]) else { throw GuestHTTPError(status: 401, code: "key") }
-                guard let url = extras?.recapVideo(), let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
-                    throw GuestHTTPError(status: 404, code: "not_found")
-                }
-                let header = request.headers["range"]
-                guard let range = Self.byteRange(header, size: size, chunk: Self.videoChunk) else {
-                    var response = GuestHTTPResponse.json(416, #"{"error":"range"}"#)
-                    response.extraHeaders = [("Content-Range", "bytes */\(size)")]
-                    return response
-                }
-                let part = header != nil && range.count < size
-                var headers = [("Accept-Ranges", "bytes")]
-                if part { headers.append(("Content-Range", "bytes \(range.lowerBound)-\(range.upperBound - 1)/\(size)")) }
-                if request.query["dl"] == "1" { headers.append(("Content-Disposition", #"attachment; filename="FotoFesta.mp4""#)) }
-                return GuestHTTPResponse(status: part ? 206 : 200, contentType: "video/mp4", body: Data(), extraHeaders: headers,
-                                         head: request.method == "HEAD", file: AlbumFile(url: url, size: size, temporary: false), range: range)
+                guard let image = extras?.bookCover() else { throw GuestHTTPError(status: 404, code: "not_found") }
+                return GuestHTTPResponse(status: 200, contentType: "image/jpeg", body: image, extraHeaders: [("Cache-Control", "no-store")], head: request.method == "HEAD")
             case "/souvenir":
                 guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
                 guard let extras else { throw GuestHTTPError(status: 404, code: "not_found") }
@@ -477,7 +473,7 @@ public final class GuestUploadServer: @unchecked Sendable {
                 let wall = extras?.phoneWallJSON(player: player) ?? "null"
                 let setup = extras?.setupJSON() ?? "null"
                 let theme = extras?.themeJSON() ?? "null"
-                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"theme":\#(theme),"recap":\#(extras?.recapVideo() != nil),"souvenir":\#(extras?.souvenirImage() != nil)}"#)
+                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"theme":\#(theme),"recap":\#(extras?.recapVideo() != nil),"souvenir":\#(extras?.souvenirImage() != nil),"book":\#(extras?.bookFile() != nil)}"#)
             case "/party/host/login":
                 guard keyMatches(request.headers["x-fotofesta-key"]) else { throw GuestHTTPError(status: 401, code: "key") }
                 guard let host else { throw GuestHTTPError(status: 404, code: "not_found") }
@@ -691,6 +687,27 @@ public final class GuestUploadServer: @unchecked Sendable {
     /// Archivio con le foto della festa per una connessione: `done` arriva sulla coda del server.
     func album(_ entries: [ZipStream.Entry], done: @escaping (AlbumFile?) -> Void) {
         albums.file(for: entries, on: queue, done: done)
+    }
+
+    /// Video ricordo e fotolibro: interi, o a pezzi per chi li apre nel telefono; con `dl=1` si salvano come `name`.
+    private func sendFile(_ url: URL?, type: String, name: String, request: GuestHTTPRequest) throws -> GuestHTTPResponse {
+        guard request.method == "GET" || request.method == "HEAD" else { throw GuestHTTPError(status: 405, code: "method") }
+        guard keyMatches(request.query["k"]) else { throw GuestHTTPError(status: 401, code: "key") }
+        guard let url, let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
+            throw GuestHTTPError(status: 404, code: "not_found")
+        }
+        let header = request.headers["range"]
+        guard let range = Self.byteRange(header, size: size, chunk: Self.videoChunk) else {
+            var response = GuestHTTPResponse.json(416, #"{"error":"range"}"#)
+            response.extraHeaders = [("Content-Range", "bytes */\(size)")]
+            return response
+        }
+        let part = header != nil && range.count < size
+        var headers = [("Accept-Ranges", "bytes")]
+        if part { headers.append(("Content-Range", "bytes \(range.lowerBound)-\(range.upperBound - 1)/\(size)")) }
+        if request.query["dl"] == "1" { headers.append(("Content-Disposition", #"attachment; filename="\#(name)""#)) }
+        return GuestHTTPResponse(status: part ? 206 : 200, contentType: type, body: Data(), extraHeaders: headers,
+                                 head: request.method == "HEAD", file: AlbumFile(url: url, size: size, temporary: false), range: range)
     }
 
     /// Byte chiesti con l'intestazione Range, al massimo `chunk`; il file intero senza intestazione o con

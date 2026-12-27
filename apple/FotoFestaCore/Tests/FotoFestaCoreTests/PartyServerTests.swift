@@ -21,6 +21,10 @@ final class PartyServerTests: XCTestCase {
         var souvenir: Data?
         func souvenirPage() -> String { "ricordo in carta" }
         func souvenirImage() -> Data? { souvenir }
+        var book: URL?
+        func bookPage() -> String { "fotolibro" }
+        func bookFile() -> URL? { book }
+        func bookCover() -> Data? { book == nil ? nil : Data("copertina".utf8) }
         func album() -> [ZipStream.Entry]? {
             photos.enumerated().map { index, data in ZipStream.Entry(name: "foto-\(index).jpg") { data } }
         }
@@ -119,6 +123,37 @@ final class PartyServerTests: XCTestCase {
         let (head, headResponse) = try await get(base + "/party/souvenir.jpg?k=chiave", method: "HEAD")
         XCTAssertEqual(headResponse.statusCode, 200)
         XCTAssertTrue(head.isEmpty)
+    }
+
+    func testPhonesDownloadThePhotoBook() async throws {
+        let extras = Extras(photos: 0)
+        let (server, base) = try await start(extras)
+        defer { server.stop() }
+        let page = try await get(base + "/book?k=chiave")
+        XCTAssertEqual(String(decoding: page.0, as: UTF8.self), "fotolibro")
+        let expired = try await get(base + "/book?k=sbagliata")
+        XCTAssertEqual(expired.1.statusCode, 403)
+        for path in ["/party/book.pdf", "/party/book.jpg"] {
+            let missing = try await get(base + path + "?k=chiave")
+            XCTAssertEqual(missing.1.statusCode, 404)
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".pdf")
+        try Data("%PDF-1.4 libro".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        extras.book = file
+        for path in ["/party/book.pdf", "/party/book.jpg"] {
+            let refused = try await get(base + path)
+            XCTAssertEqual(refused.1.statusCode, 401)
+        }
+        let opened = try await get(base + "/party/book.pdf?k=chiave")
+        XCTAssertEqual(String(decoding: opened.0, as: UTF8.self), "%PDF-1.4 libro")
+        XCTAssertEqual(opened.1.value(forHTTPHeaderField: "Content-Type"), "application/pdf")
+        XCTAssertEqual(opened.1.value(forHTTPHeaderField: "Cache-Control"), "no-store")
+        XCTAssertNil(opened.1.value(forHTTPHeaderField: "Content-Disposition"))
+        let saved = try await get(base + "/party/book.pdf?dl=1&k=chiave")
+        XCTAssertTrue(saved.1.value(forHTTPHeaderField: "Content-Disposition")?.contains("FotoFesta.pdf") ?? false)
+        let cover = try await get(base + "/party/book.jpg?k=chiave")
+        XCTAssertEqual(String(decoding: cover.0, as: UTF8.self), "copertina")
     }
 
     func testABigPhotoArrivesWholeAndIsCachedOnce() async throws {

@@ -106,6 +106,7 @@ import it.fotofesta.tv.ui.Outline
 import it.fotofesta.tv.ui.PuzzleGameScreen
 import it.fotofesta.tv.ui.SettingsScreen
 import it.fotofesta.tv.ui.SlideshowScreen
+import it.fotofesta.tv.ui.BookScreen
 import it.fotofesta.tv.ui.SouvenirScreen
 import it.fotofesta.tv.ui.SmbLoginScreen
 import it.fotofesta.tv.ui.SurfaceRaised
@@ -273,7 +274,7 @@ class MainActivity : ComponentActivity() {
                     Destination.POLL, Destination.LOTTERY -> true
                     Destination.PARTY_GAMES, Destination.PLAY, Destination.TOURNAMENT, Destination.BETS,
                     Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> true
-                    Destination.SHOWS, Destination.RECAP, Destination.SOUVENIR, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
+                    Destination.SHOWS, Destination.RECAP, Destination.SOUVENIR, Destination.BOOK, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
                     Destination.TELETEXT, Destination.SKY, Destination.STATS -> true
                     Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR, Destination.DREAM,
                     Destination.MUSEUM, Destination.CHAPTERS, Destination.ON_THIS_DAY, Destination.DIFFERENCES,
@@ -477,6 +478,15 @@ class MainActivity : ComponentActivity() {
                                 obstacle = viewModel.souvenirObstacle(),
                                 url = state.guests.url?.replace("/?k=", "/souvenir?k="),
                                 onCreate = viewModel::createSouvenir,
+                                onBack = viewModel::back,
+                            )
+                            Destination.BOOK -> BookScreen(
+                                book = state.book,
+                                obstacle = viewModel.bookObstacle(),
+                                url = state.guests.url?.replace("/?k=", "/book?k="),
+                                loadPage = viewModel::bookPage,
+                                onCreate = viewModel::createBook,
+                                onCancel = viewModel::discardBook,
                                 onBack = viewModel::back,
                             )
                             Destination.REWIND -> RewindScreen(remember { state.photos }, onBack = viewModel::back)

@@ -489,6 +489,7 @@
     <div class="take-actions">
       <a id="recapLink" hidden></a>
       <a id="souvenirLink" hidden></a>
+      <a id="bookLink" hidden></a>
       <a id="albumLink" download="FotoFesta.zip"></a>
       <button type="button" id="memoryMake"></button>
     </div>
@@ -957,6 +958,7 @@ const IT = {
   dareFailed: "%s: stavolta non è andata.",
   decorFrameTheme: "A tema",
   themeStickers: ["Cappello di Babbo Natale", "Corna di renna", "Cappello da strega", "Orecchie da gatto", "Corona di fiori", "Tocco da laurea"],
+  bookWatch: "📖 Scarica il fotolibro (PDF)",
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1287,6 +1289,7 @@ const EN = {
   dareFailed: "%s: not this time.",
   decorFrameTheme: "Theme",
   themeStickers: ["Santa hat", "Reindeer antlers", "Witch hat", "Cat ears", "Flower crown", "Graduation cap"],
+  bookWatch: "📖 Download the photo book (PDF)",
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1617,6 +1620,7 @@ const FR = {
   dareFailed: "%s : pas cette fois.",
   decorFrameTheme: "Thème",
   themeStickers: ["Bonnet de Père Noël", "Bois de renne", "Chapeau de sorcière", "Oreilles de chat", "Couronne de fleurs", "Toque de diplômé"],
+  bookWatch: "📖 Télécharger le livre photo (PDF)",
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -1947,6 +1951,7 @@ const ES = {
   dareFailed: "%s: esta vez no.",
   decorFrameTheme: "Temático",
   themeStickers: ["Gorro de Papá Noel", "Cuernos de reno", "Sombrero de bruja", "Orejas de gato", "Corona de flores", "Birrete"],
+  bookWatch: "📖 Descargar el fotolibro (PDF)",
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -2277,6 +2282,7 @@ const DE = {
   dareFailed: "%s: Diesmal nicht.",
   decorFrameTheme: "Motto",
   themeStickers: ["Weihnachtsmannmütze", "Rentiergeweih", "Hexenhut", "Katzenohren", "Blumenkranz", "Doktorhut"],
+  bookWatch: "📖 Fotobuch laden (PDF)",
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2612,6 +2618,7 @@ const PT = {
   dareFailed: "%s: desta vez não deu.",
   decorFrameTheme: "Tema",
   themeStickers: ["Gorro de Papai Noel", "Chifres de rena", "Chapéu de bruxa", "Orelhas de gato", "Coroa de flores", "Capelo de formatura"],
+  bookWatch: "📖 Baixar o fotolivro (PDF)",
 };
 const RO = {
   announceKicker: "Anunț",
@@ -2942,6 +2949,7 @@ const RO = {
   dareFailed: "%s: de data asta nu.",
   decorFrameTheme: "Tematică",
   themeStickers: ["Căciulă de Moș Crăciun", "Coarne de ren", "Pălărie de vrăjitoare", "Urechi de pisică", "Coroniță de flori", "Tocă de absolvent"],
+  bookWatch: "📖 Descarcă albumul foto (PDF)",
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -3272,6 +3280,7 @@ const PL = {
   dareFailed: "%s: tym razem nie wyszło.",
   decorFrameTheme: "Tematyczna",
   themeStickers: ["Czapka Mikołaja", "Rogi renifera", "Kapelusz czarownicy", "Kocie uszy", "Wianek z kwiatów", "Biret"],
+  bookWatch: "📖 Pobierz fotoksiążkę (PDF)",
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -3602,6 +3611,7 @@ const UK = {
   dareFailed: "%s: цього разу не вийшло.",
   decorFrameTheme: "Тематична",
   themeStickers: ["Шапка Санти", "Роги оленя", "Капелюх відьми", "Котячі вушка", "Вінок із квітів", "Шапка випускника"],
+  bookWatch: "📖 Завантажити фотокнигу (PDF)",
 };
 const ZH = {
   announceKicker: "通知",
@@ -3932,6 +3942,7 @@ const ZH = {
   dareFailed: "%s：这次没成功。",
   decorFrameTheme: "主题",
   themeStickers: ["圣诞帽", "驯鹿角", "女巫帽", "猫耳朵", "花环", "学士帽"],
+  bookWatch: "📖 下载照片书（PDF）",
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -4041,6 +4052,7 @@ async function pollGame() {
     tvAnswered();
     recapOn = !!state.recap;
     souvenirOn = !!state.souvenir;
+    bookOn = !!state.book;
     showFeatures(state.features || {});
     showGame(state.game);
     showParty(state.party || {});
@@ -6269,7 +6281,7 @@ const SENT_KEY = "fotofesta.sent." + KEY.slice(0, 12);
 // Cabina per un tablet ("...&cabina=1"): il tablet passa di mano in mano, quindi niente ricevute.
 const BOOTH = new URLSearchParams(location.search).get("cabina") === "1";
 let albumOn = false;
-let recapOn = false, souvenirOn = false;
+let recapOn = false, souvenirOn = false, bookOn = false;
 let videoOn = false;
 function loadSent() {
   try { return JSON.parse(localStorage.getItem(SENT_KEY) || "[]").filter((entry) => entry && entry.id && entry.receipt); }
@@ -6341,6 +6353,8 @@ $("recapLink").textContent = T.recapWatch;
 $("recapLink").href = "/recap?k=" + encodeURIComponent(KEY);
 $("souvenirLink").textContent = T.souvenirWatch;
 $("souvenirLink").href = "/souvenir?k=" + encodeURIComponent(KEY);
+$("bookLink").textContent = T.bookWatch;
+$("bookLink").href = "/book?k=" + encodeURIComponent(KEY);
 $("albumLink").textContent = T.albumDownload;
 $("albumLink").href = "/party/album.zip?k=" + encodeURIComponent(KEY);
 // La TV manda l'album a pochi telefoni alla volta: prima si chiede se c'è posto, così chi arriva dopo lo sa.
@@ -6357,12 +6371,13 @@ $("albumLink").addEventListener("click", async (event) => {
 $("memoryMake").textContent = T.memoryMake;
 function showTakeHome() {
   const mine = BOOTH ? 0 : loadSent().length;
-  $("takeHome").hidden = !albumOn && !recapOn && !souvenirOn && !mine;
+  $("takeHome").hidden = !albumOn && !recapOn && !souvenirOn && !bookOn && !mine;
   $("recapLink").hidden = !recapOn;
   $("souvenirLink").hidden = !souvenirOn;
+  $("bookLink").hidden = !bookOn;
   $("albumLink").hidden = !albumOn;
   $("memoryMake").hidden = !mine;
-  $("takeBody").textContent = albumOn || recapOn || souvenirOn ? T.takeBody : T.memoryBody;
+  $("takeBody").textContent = albumOn || recapOn || souvenirOn || bookOn ? T.takeBody : T.memoryBody;
 }
 showTakeHome();
 

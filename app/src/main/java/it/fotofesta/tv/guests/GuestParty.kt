@@ -184,6 +184,9 @@ class GuestParty(
     /** Fumetto o copertina della festa: come il video, si salva dai telefoni e si cancella con le foto. */
     @Volatile var souvenir: it.fotofesta.tv.media.PartySouvenir? = null
 
+    /** Fotolibro in PDF, da scaricare con il telefono. */
+    @Volatile var book: it.fotofesta.tv.media.PartyBook? = null
+
     /** Storico delle feste: ci va la festa che finisce, se l'impostazione è accesa. */
     @Volatile var history: PartyHistory? = null
     private var hubSave: ScheduledFuture<*>? = null
@@ -309,6 +312,14 @@ class GuestParty(
         override fun souvenirPage(): String = souvenirHtml
 
         override fun souvenirImage(): ByteArray? = souvenir?.image()
+
+        private val bookHtml by lazy { asset("guest/book.html") }
+
+        override fun bookPage(): String = bookHtml
+
+        override fun bookFile(): java.io.File? = book?.file()
+
+        override fun bookCover(): ByteArray? = book?.page(0)
 
         override fun setupJson(): String = setup?.publicJson() ?: "null"
 
@@ -564,6 +575,7 @@ class GuestParty(
         val kept = keepHistory(startedAt, endedAtMillis)
         recap?.clear()
         souvenir?.clear()
+        book?.clear()
         store.clear()
         videos.clear()
         crcs.clear()

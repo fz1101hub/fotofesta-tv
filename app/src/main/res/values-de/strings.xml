@@ -1478,4 +1478,23 @@
     <string name="souvenir_headlines_christmas">Zu Weihnachten wünsche ich mir dieses Foto|Der Weihnachtsmann war hier|Das schönste Geschenk: wir|Exklusiv: Wer hat die Geschenke ausgespäht?</string>
     <string name="souvenir_balloons_halloween">Buh!|Das ist kein Kostüm|Etwas hat meinen Fuß berührt …|Süßes oder Saures? Süßes!|Der Kürbis hat sich bewegt, ich schwör’s|Habt ihr meinen Besen gesehen?</string>
     <string name="souvenir_headlines_halloween">Die gruseligste Nacht des Jahres|Sie kamen wegen der Süßigkeiten|Monster wollen nur tanzen|Dreht euch nicht um</string>
+    <string name="book_title">Fotobuch</string>
+    <string name="book_tile_body">Fotos, Grüße und Bildtexte als PDF zum Laden und Drucken</string>
+    <string name="book_body">Der Bildschirm gestaltet den ganzen Abend: das beliebteste Foto auf dem Titel, Grüße und Gewinner-Bildtexte zwischen den Fotos, am Ende alle Namen. Ein PDF in A4 quer, bereit für den Drucker oder den Copyshop.</string>
+    <string name="book_create">Fotobuch erstellen</string>
+    <string name="book_working">Das Fotobuch wird gestaltet …</string>
+    <string name="book_working_body">Die Party geht weiter: Du kannst die anderen Bildschirme nutzen. Auf schwächeren Fernsehern dauert es ein paar Minuten.</string>
+    <string name="book_ready_message">Das Fotobuch ist fertig: Du findest es unter Shows</string>
+    <string name="book_qr">Scannen und PDF laden</string>
+    <string name="book_details">%1$d Seiten · %2$d MB</string>
+    <string name="book_page">Seite %1$d von %2$d</string>
+    <string name="book_again">Neu erstellen</string>
+    <string name="book_failed">Das Fotobuch hat diesmal nicht geklappt: Versuch es noch einmal.</string>
+    <string name="book_failed_space">Für das Fotobuch ist nicht genug Speicher frei.</string>
+    <string name="book_removed">Ein Foto oder Gruß aus dem Buch wurde entfernt, deshalb wurde das Buch gelöscht. Du kannst es neu erstellen.</string>
+    <string name="book_kicker">Das Partyalbum</string>
+    <string name="book_quotes">Grüße der Gäste</string>
+    <string name="book_signatures">Unterschriften aller, die dabei waren</string>
+    <string name="book_previous">Vorherige</string>
+    <string name="book_next">Nächste</string>
 </resources>

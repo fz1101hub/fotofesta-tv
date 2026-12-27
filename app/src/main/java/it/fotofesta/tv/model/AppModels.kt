@@ -7,7 +7,7 @@ import it.fotofesta.tv.guests.PartyHub
 
 enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZLE, WHO_TOOK_IT, POLL, LOTTERY, GOOGLE_CONNECT, GUESTS, GUEST_REVIEW, AWARDS, GUESTBOOK, ANNOUNCE, GUEST_WIFI, FILE_BROWSER, ICLOUD_LINK, SMB_LOGIN,
     PARTY_GAMES, PLAY, TOURNAMENT, BETS, TOAST, COINS, BINGO, TEAMS,
-    SHOWS, RECAP, SOUVENIR, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
+    SHOWS, RECAP, SOUVENIR, BOOK, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
     BUZZER, CAMERA, DOOR, EXTRA_SCREEN, ANYWHERE, PHONE_WALL, NETWORK_CHECK,
     ABSENT, ARTWORK, SOUND_SHOW, LIVING_QR, DREAM, MUSEUM, CHAPTERS, ON_THIS_DAY,
     DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES, GUIDE,
@@ -471,6 +471,8 @@ data class AppState(
     val recap: it.fotofesta.tv.media.PartyRecap.State = it.fotofesta.tv.media.PartyRecap.State.None,
     /** Fumetto o copertina di rivista fatti con le foto della festa. */
     val souvenir: it.fotofesta.tv.media.PartySouvenir.State = it.fotofesta.tv.media.PartySouvenir.State(),
+    /** Fotolibro in PDF. */
+    val book: it.fotofesta.tv.media.PartyBook.State = it.fotofesta.tv.media.PartyBook.State.None,
     /** PIN del chiosco da scrivere, con il motivo; null se non serve. */
     val pinRequest: PinPurpose? = null,
     val networkCheck: NetworkCheck = NetworkCheck(),
