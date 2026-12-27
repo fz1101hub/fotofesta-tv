@@ -213,6 +213,8 @@ final class GuestParty {
     let recap = PartyRecap()
     /// Fumetto o copertina di rivista fatti con le foto della festa.
     let souvenir = PartySouvenir()
+    /// Fotolibro della festa in PDF.
+    let book = PartyBook()
     /// Pagine e funzioni in più del server (ingresso, parete, album, video, muro di telefoni).
     let pages: PartyPages
     private(set) var songsEnabled: Bool
@@ -247,7 +249,7 @@ final class GuestParty {
         partyPlay = PartyPlay(hub: sharedHub)
         let wall = PhoneWall()
         phoneWall = wall
-        pages = PartyPages(store: GuestStorage.store, videos: GuestStorage.videos, hub: sharedHub, phoneWall: wall, setup: GuestStorage.setup, film: recap.file, keepsake: souvenir.image)
+        pages = PartyPages(store: GuestStorage.store, videos: GuestStorage.videos, hub: sharedHub, phoneWall: wall, setup: GuestStorage.setup, film: recap.file, keepsake: souvenir.image, shelf: book.shelf)
         let defaults = UserDefaults.standard
         songsEnabled = defaults.object(forKey: Keys.songs) as? Bool ?? true
         albumEnabled = defaults.object(forKey: Keys.album) as? Bool ?? true
@@ -424,6 +426,7 @@ final class GuestParty {
         #endif
         recap.clear()
         souvenir.clear()
+        book.clear()
         if keepsHistory { moveToHistory(endedAt: endedAt) }
         // Subito, non in background: una festa ricominciata un attimo dopo non deve perdere le foto nuove.
         store.clear()
@@ -529,6 +532,7 @@ final class GuestParty {
         if enabled {
             recap.clear()
             souvenir.clear()
+            book.clear()
         }
         forgetHubIfNeeded()
         syncPartyRules()
@@ -748,6 +752,7 @@ final class GuestParty {
         messageRevision = revision
         messages = partyHub.approvedMessages()
         recap.keepOnly(photos: store.photos, messages: messages)
+        book.keepOnly(photos: store.photos, messages: messages)
         pendingMessages = partyHub.pendingMessages()
         let previousAnnouncement = announcement?.serial
         announcement = partyHub.currentAnnouncement()
@@ -842,7 +847,9 @@ final class GuestParty {
 
     private func photosChanged() {
         photos = store.photos
-        recap.keepOnly(photos: photos, messages: partyHub.approvedMessages())
+        let approved = partyHub.approvedMessages()
+        recap.keepOnly(photos: photos, messages: approved)
+        book.keepOnly(photos: photos, messages: approved)
         souvenir.keepOnly(photos: photos)
         onChange?()
     }

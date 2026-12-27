@@ -1132,6 +1132,7 @@ STRINGS = {
     "book.kicker": ("The party album", "L’album della festa"),
     "book.quotes": ("Messages from the guests", "Le dediche"),
     "book.signatures": ("Signed by those who were there", "Le firme di chi c’era"),
+    "book.saved": ("PDF saved.", "PDF salvato."),
     "book.previous": ("Previous", "Precedente"),
     "book.next": ("Next", "Successiva"),
 }

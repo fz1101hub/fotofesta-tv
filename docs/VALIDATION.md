@@ -60,6 +60,9 @@ Per le funzioni aggiunte per ultime servono in più queste prove:
 | Video ricordo | Montaggio sulla TV vera (il codificatore cambia da modello a modello, e serve qualche minuto), visione sulla TV, download da un iPhone e da un Android |
 | Giochi di gruppo | Didascalia, due verità, patata bollente, bingo e squadre con almeno quattro telefoni veri (iPhone e Android): tempi della patata, vibrazione (assente su iPhone), punti alle squadre |
 | Fumetto e copertina | Con foto vere, verticali e orizzontali: visi non coperti dai fumetti, salvataggio da un iPhone e da un Android; sul Mac anche con il pannello di sistema |
+| Giochi di gruppo nuovi | Chi è più probabile, nomi cose città (con parole contestate), mimo (la parola si vede solo sul telefono di chi mima) e obbligo o verità con almeno quattro telefoni veri |
+| Fotolibro | Con una festa di 50–150 foto vere: tempo e memoria sulla TV, sfogliare le pagine con il telecomando, PDF scaricato e aperto da un iPhone e da un Android, stampa fronte e retro in A4 |
+| Feste a tema | Natale e Halloween sulla TV e sui telefoni: colori leggibili, cornice con i simboli, coriandoli, battute giuste nel fumetto |
 | Adesivi e cornici | Trascinare, ingrandire e girare gli adesivi con le dita su un iPhone e su un Android |
 | Storico delle feste | Fine della festa con lo storico acceso, riavvio della TV, slideshow di una festa passata, eliminazione; su Apple TV anche dopo qualche giorno, perché il sistema può svuotare la cache |
 | Musica sul Mac | Cartella e brani scelti, riavvio dell’app, pausa durante i video con l’audio, volume più basso durante gli annunci |

@@ -1086,5 +1086,6 @@
 "book.kicker" = "El álbum de la fiesta";
 "book.quotes" = "Los mensajes";
 "book.signatures" = "Firmas de quienes estuvieron";
+"book.saved" = "PDF guardado.";
 "book.previous" = "Anterior";
 "book.next" = "Siguiente";

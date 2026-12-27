@@ -106,5 +106,6 @@ jobs:
           path: |
             apple/build/screenshots/*.png
             apple/build/screenshots/*.mp4
+            apple/build/screenshots/*.pdf
           retention-days: 14
           if-no-files-found: ignore

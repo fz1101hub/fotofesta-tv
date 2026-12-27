@@ -13,6 +13,7 @@ import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.media.PartyBook
 import it.fotofesta.tv.media.PartyRecap
+import it.fotofesta.tv.model.PartyTemplate
 import it.fotofesta.tv.model.RecapPlan
 import it.fotofesta.tv.model.SouvenirPlan
 import it.fotofesta.tv.model.AppState
@@ -308,6 +309,12 @@ object ScreenshotScenario {
                             countdownEvent = CountdownEvent.CAKE,
                         )
                     )
+                    vm.startPartyAndPlay()
+                }
+                // Slideshow di una festa a tema: cornice, simboli e colori.
+                "theme_halloween", "theme_christmas" -> {
+                    fullParty()
+                    vm.applyTemplate(PartyTemplate.valueOf(scenario.removePrefix("theme_").uppercase()))
                     vm.startPartyAndPlay()
                 }
                 else -> when {

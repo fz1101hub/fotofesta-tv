@@ -1,40 +1,30 @@
 import CoreGraphics
 import CoreImage
-import CoreText
 import FotoFestaCore
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
 /// Disegna la pagina di fumetto e la copertina di rivista, con le stesse misure di `SouvenirArtist.kt`.
 /// Core Graphics e Core Text, come il video ricordo: uguale su Apple TV e Mac e fuori dal thread principale.
-struct SouvenirArtist {
-    private let context: CGContext
-    private let width: CGFloat
-    private let height: CGFloat
+struct SouvenirArtist: PagePencil {
+    let context: CGContext
+    let width: CGFloat
+    let height: CGFloat
 
     private static let effects = CIContext()
     private static let photoSide = 1600
     private static let quality = 0.9
     private static let paper = color(0xFFF8E7)
-    private static let ink = color(0x16161A)
-    private static let white = color(0xFFFFFF)
-    private static let minText: CGFloat = 18
     private static let bars: [CGFloat] = [1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1]
 
     static func draw(_ page: SouvenirPage, read: (String) -> Data?) -> (image: CGImage, jpeg: Data)? {
         let size = page.kind == .comic ? SouvenirPlan.comicSize : SouvenirPlan.coverSize
-        guard let context = CGContext(
-            data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: RecapArtist.colors,
-            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-        ) else { return nil }
-        context.interpolationQuality = .high
+        guard let context = Self.canvas(size) else { return nil }
         let artist = SouvenirArtist(context: context, width: size.width, height: size.height)
         switch page {
         case let .comic(comic): artist.comic(comic, read: read)
         case let .cover(cover): artist.cover(cover, read: read)
         }
-        guard let image = context.makeImage(), let jpeg = encode(image) else { return nil }
+        guard let image = context.makeImage(), let jpeg = encode(image, quality: quality) else { return nil }
         return (image, jpeg)
     }
 
@@ -78,7 +68,7 @@ struct SouvenirArtist {
             autoreleasepool {
                 let box = CGRect(x: panel.box.minX * width, y: panel.box.minY * height, width: panel.box.width * width, height: panel.box.height * height)
                 fill(box, Self.color(0x6FC7E8))
-                if let photo = read(panel.photoID).flatMap(Self.decode) { draw(Self.vivid(photo), filling: box) }
+                if let photo = read(panel.photoID).flatMap({ Self.decode($0, side: Self.photoSide) }) { draw(Self.vivid(photo), filling: box) }
                 stroke(box, 7)
                 if let text = panel.narration { narration(text, in: box, paint: Self.color(page.paint)) }
                 if let text = panel.balloon { balloon(text, in: box, right: panel.onRight) }
@@ -125,7 +115,7 @@ struct SouvenirArtist {
     private func cover(_ page: SouvenirPage.Cover, read: (String) -> Data?) {
         let whole = CGRect(x: 0, y: 0, width: width, height: height)
         fill(whole, Self.color(0x7A2450))
-        if let photo = read(page.photoID).flatMap(Self.decode) { draw(photo, filling: whole) }
+        if let photo = read(page.photoID).flatMap({ Self.decode($0, side: Self.photoSide) }) { draw(photo, filling: whole) }
         shade(CGRect(x: 0, y: 0, width: width, height: 460), from: 0.8, to: 0, vertical: true)
         shade(CGRect(x: 0, y: height * 0.5, width: width, height: height * 0.5), from: 0, to: 0.9, vertical: true)
         // Su tutta l'altezza: se partisse a metà si vedrebbe il bordo.
@@ -135,8 +125,8 @@ struct SouvenirArtist {
         let margin: CGFloat = 60
         let inner = width - margin * 2
         // Testata larga quanto la pagina.
-        let trial = Block(page.masthead, size: 100, bold: true, color: ink, alignment: .left, maxWidth: .greatestFiniteMagnitude)
-        let masthead = Block(page.masthead, size: min(250, 100 * inner / trial.size.width), bold: true, color: ink, alignment: .left, maxWidth: inner + 20)
+        let trial = PageText(page.masthead, size: 100, bold: true, color: ink, alignment: .left, maxWidth: .greatestFiniteMagnitude)
+        let masthead = PageText(page.masthead, size: min(250, 100 * inner / trial.size.width), bold: true, color: ink, alignment: .left, maxWidth: inner + 20)
         draw(masthead, x: margin, y: 40)
         let under = 40 + masthead.size.height + 6
         let name = fitted(page.title, size: 32, bold: false, maxWidth: inner * 0.55, maxHeight: 90, color: Self.white)
@@ -190,150 +180,13 @@ struct SouvenirArtist {
         context.restoreGState()
     }
 
-    // MARK: - Attrezzi
-
-    // Le misure partono dall'alto, come su Android; Core Graphics conta dal basso.
-    private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: height - y) }
-
-    private func flipped(_ box: CGRect) -> CGRect { CGRect(x: box.minX, y: height - box.maxY, width: box.width, height: box.height) }
-
-    private func fill(_ box: CGRect, _ color: CGColor) {
-        context.setFillColor(color)
-        context.fill(flipped(box))
-    }
-
-    private func stroke(_ box: CGRect, _ lineWidth: CGFloat) {
-        context.setStrokeColor(Self.ink)
-        context.setLineJoin(.round)
-        context.stroke(flipped(box), width: lineWidth)
-    }
-
-    private func draw(_ block: Block, x: CGFloat, y: CGFloat) {
-        block.draw(in: context, origin: CGPoint(x: x, y: height - y - block.size.height))
-    }
-
-    /// La foto riempie il riquadro; se avanza in altezza si tiene la parte alta, dove stanno i visi.
-    private func draw(_ photo: CGImage, filling box: CGRect) {
-        let scale = max(box.width / CGFloat(photo.width), box.height / CGFloat(photo.height))
-        let size = CGSize(width: CGFloat(photo.width) * scale, height: CGFloat(photo.height) * scale)
-        let shown = CGRect(x: box.midX - size.width / 2, y: box.minY - (size.height - box.height) * 0.35, width: size.width, height: size.height)
-        context.saveGState()
-        context.clip(to: flipped(box))
-        context.draw(photo, in: flipped(shown))
-        context.restoreGState()
-    }
-
-    /// Testo nella misura più grande che sta nello spazio, senza spezzare le parole.
-    private func fitted(
-        _ text: String, size: CGFloat, bold: Bool = true, maxWidth: CGFloat, maxHeight: CGFloat, color: CGColor,
-        alignment: CTTextAlignment = .left, balanced: Bool = false
-    ) -> Block {
-        var current = size
-        while true {
-            let block = Block(text, size: current, bold: bold, color: color, alignment: alignment, maxWidth: maxWidth, maxHeight: maxHeight)
-            if (block.fits && block.longestWord <= maxWidth) || current <= Self.minText {
-                return balanced && block.fits ? narrowed(block, maxHeight: maxHeight) : block
-            }
-            current *= 0.93
-        }
-    }
-
-    /// Lo stesso testo nello spazio più stretto con le stesse righe: niente parola sola in fondo al fumetto.
-    private func narrowed(_ block: Block, maxHeight: CGFloat) -> Block {
-        var best = block
-        while true {
-            let next = best.resized(maxWidth: best.size.width * 0.95, maxHeight: maxHeight)
-            if next.size.height > block.size.height || next.longestWord > next.maxWidth { return best }
-            best = next
-        }
-    }
-
     /// "Numero unico · 26 dicembre 2026": la data sta intera sulla sua riga.
     private static func twoLines(_ text: String) -> String { text.replacingOccurrences(of: " · ", with: "\n") }
-
-    private static func color(_ rgb: UInt32) -> CGColor {
-        CGColor(srgbRed: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255, blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
-    }
-
-    /// La foto dritta e ridotta.
-    private static func decode(_ data: Data) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: photoSide,
-        ] as CFDictionary)
-    }
 
     /// Colori accesi e contrasto, come in una stampa a fumetti.
     private static func vivid(_ photo: CGImage) -> CGImage {
         let image = CIImage(cgImage: photo)
         let strong = image.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.4, kCIInputContrastKey: 1.15, kCIInputBrightnessKey: 0.02])
         return effects.createCGImage(strong, from: image.extent, format: .RGBA8, colorSpace: RecapArtist.colors) ?? photo
-    }
-
-    private static func encode(_ image: CGImage) -> Data? {
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
-        return CGImageDestinationFinalize(destination) ? data as Data : nil
-    }
-
-    /// Testo già misurato: `size` è lo spazio che occupa davvero.
-    private struct Block {
-        let size: CGSize
-        let fits: Bool
-        let maxWidth: CGFloat
-        /// La parola più larga: se non sta nella riga Core Text la spezzerebbe a metà.
-        let longestWord: CGFloat
-        private let framesetter: CTFramesetter
-
-        init(_ text: String, size fontSize: CGFloat, bold: Bool, color: CGColor, alignment: CTTextAlignment, maxWidth: CGFloat,
-             maxHeight: CGFloat = .greatestFiniteMagnitude) {
-            let font = CTFontCreateUIFontForLanguage(bold ? .emphasizedSystem : .system, fontSize, nil)
-                ?? CTFontCreateWithName("Helvetica-Bold" as CFString, fontSize, nil)
-            var alignment = alignment
-            let paragraph = withUnsafePointer(to: &alignment) { pointer in
-                CTParagraphStyleCreate([CTParagraphStyleSetting(spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: pointer)], 1)
-            }
-            let attributes: [NSAttributedString.Key: Any] = [
-                NSAttributedString.Key(kCTFontAttributeName as String): font,
-                NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
-                NSAttributedString.Key(kCTParagraphStyleAttributeName as String): paragraph,
-            ]
-            // Cinese e giapponese vanno a capo ovunque: lì le "parole" non contano.
-            let words = text.split(whereSeparator: \.isWhitespace).filter { word in word.unicodeScalars.allSatisfy { $0.value < 0x2E80 } }
-            let longest = words.map { word -> CGFloat in
-                let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(word), attributes: attributes) as CFAttributedString)
-                return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
-            }.max() ?? 0
-            self.init(CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes) as CFAttributedString),
-                      longestWord: longest, maxWidth: maxWidth, maxHeight: maxHeight)
-        }
-
-        private init(_ framesetter: CTFramesetter, longestWord: CGFloat, maxWidth: CGFloat, maxHeight: CGFloat) {
-            self.framesetter = framesetter
-            self.longestWord = longestWord
-            self.maxWidth = maxWidth
-            let wanted = CTFramesetterSuggestFrameSizeWithConstraints(
-                framesetter, CFRange(location: 0, length: 0), nil, CGSize(width: maxWidth, height: .greatestFiniteMagnitude), nil
-            )
-            fits = wanted.height <= maxHeight
-            // Un punto in più: con la misura esatta Core Text a volte va a capo lo stesso.
-            size = CGSize(width: min(maxWidth, wanted.width.rounded(.up) + 2), height: min(maxHeight, wanted.height.rounded(.up) + 2))
-        }
-
-        func resized(maxWidth: CGFloat, maxHeight: CGFloat) -> Block {
-            Block(framesetter, longestWord: longestWord, maxWidth: maxWidth, maxHeight: maxHeight)
-        }
-
-        func draw(in context: CGContext, origin: CGPoint) {
-            let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), CGPath(rect: CGRect(origin: origin, size: size), transform: nil), nil)
-            context.saveGState()
-            context.textMatrix = .identity
-            CTFrameDraw(frame, context)
-            context.restoreGState()
-        }
     }
 }

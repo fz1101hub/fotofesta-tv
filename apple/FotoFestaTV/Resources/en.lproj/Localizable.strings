@@ -1086,5 +1086,6 @@
 "book.kicker" = "The party album";
 "book.quotes" = "Messages from the guests";
 "book.signatures" = "Signed by those who were there";
+"book.saved" = "PDF saved.";
 "book.previous" = "Previous";
 "book.next" = "Next";

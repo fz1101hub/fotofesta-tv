@@ -119,6 +119,8 @@ elif [ "$SET" = waves ]; then
   adb exec-out run-as it.fotofesta.tv cat cache/recap/video.mp4 > "$OUT/recap.mp4" || true
   # Per ultimo: cambia le impostazioni salvate dello slideshow.
   shoot event_frame 4
+  shoot theme_halloween 4
+  shoot theme_christmas 4
 else
   shoot home 4
   shoot slideshow 5

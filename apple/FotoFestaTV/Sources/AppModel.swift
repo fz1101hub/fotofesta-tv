@@ -9,7 +9,7 @@ private let slideshowSettingsKey = "slideshowSettings"
 enum Route: Hashable {
     case slideshow, settings, games, memory, mystery, puzzle, whoTookIt, poll, lottery, googleConnect, guests, guestReview, guestWifi, awards, guestbook, announce, library, network
     case partyGames, play, tournament, bets, toast, coins, bingo, teams
-    case shows, recap, souvenir, rewind, barcode, photoMosaic, credits, teletext, sky, stats
+    case shows, recap, souvenir, book, rewind, barcode, photoMosaic, credits, teletext, sky, stats
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
     case devices, photoBooth
@@ -251,6 +251,9 @@ final class AppModel {
         guests.onAnnouncement = { [weak self] announcement in self?.announcementArrived(announcement) }
         guests.recap.onReady = { [weak self] in
             if self?.path.last != .recap { self?.showMessage(L("recap.ready_message")) }
+        }
+        guests.book.onReady = { [weak self] in
+            if self?.path.last != .book { self?.showMessage(L("book.ready_message")) }
         }
         guestsChanged()
         // Regia dal telefono e regista di turno: i comandi arrivano dalla coda del server.
@@ -1353,7 +1356,6 @@ final class AppModel {
         showMessage(L("message.director_started", director.name))
     }
 
-    /// Chi può vincere all'estrazione: nomi scritti con foto, giochi, reazioni e dediche.
     /// Perché il video ricordo adesso non si può fare; nil se si può.
     var recapObstacle: String? {
         if !guests.active { return L("recap.need_party") }
@@ -1452,6 +1454,56 @@ final class AppModel {
         guests.souvenir.start(page) { store.read($0) }
     }
 
+    /// Perché adesso non si può fare il fotolibro; nil se si può.
+    var bookObstacle: String? {
+        if let obstacle = souvenirObstacle { return obstacle }
+        return bookPhotos().count < BookPlan.minPhotos ? L("recap.need_photos", BookPlan.minPhotos) : nil
+    }
+
+    /// Senza le mosse e le doppie, se ne restano abbastanza.
+    private func bookPhotos() -> [GuestPhoto] {
+        let shots = guests.photos.filter(\.approved)
+        let good = shots.filter { !guests.skippedPhotos.contains($0.id) }
+        return good.count >= BookPlan.minPhotos ? good : shots
+    }
+
+    /// Impagina il fotolibro con le foto approvate, le dediche e i nomi di questo momento.
+    func createBook() {
+        guard bookObstacle == nil else { return }
+        let shots = bookPhotos()
+        let reactions = guests.partyHub.allReactionCounts()
+        let names = lotteryCandidates()
+        let template = settings.template
+        let brand = guests.setup.brand
+        let title = brand.name.isEmpty ? Self.partyTitle(for: template) : brand.name
+        let accent = brand.accent.flatMap { PartySetup.validColor($0) ? UInt32($0.dropFirst(), radix: 16) : nil }
+        let photos = shots.map { shot -> BookPlan.Photo in
+            let id = Self.photo(for: shot).id
+            return BookPlan.Photo(id: shot.id, sender: shot.sender, receivedAt: shot.receivedAt, reactions: reactions[id] ?? 0,
+                                  caption: guests.partyPlay.caption(id)?.text)
+        }
+        let store = guests.store
+        guests.book.start(BookRequest(
+            photos: photos,
+            quotes: guests.partyHub.approvedMessages().suffix(BookPlan.maxQuotes).map { BookPlan.Quote(id: $0.id, text: $0.text, name: $0.name) },
+            words: BookArtist.Words(
+                title: title,
+                headline: Self.headlines(for: template).components(separatedBy: "|").randomElement() ?? title,
+                date: Date().formatted(date: .long, time: .omitted),
+                kicker: L("book.kicker"),
+                quotes: L("book.quotes"),
+                signatures: L("book.signatures"),
+                thanks: L("recap.thanks"),
+                names: names,
+                numbers: ([LP("recap.photos", shots.count)] + (names.isEmpty ? [] : [LP("recap.guests", names.count)])).joined(separator: " · "),
+                colors: [accent ?? template.theme.colors[0]] + template.theme.colors.dropFirst(),
+                symbols: template.theme.symbols
+            ),
+            read: { store.read($0) }
+        ))
+    }
+
+    /// Chi può vincere all'estrazione: nomi scritti con foto, giochi, reazioni e dediche.
     func lotteryCandidates() -> [String] {
         PrizeDraw.candidates(
             guests.partyHub.participants().map(\.name),

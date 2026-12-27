@@ -181,7 +181,7 @@ extension AppModel {
             "guestbook": .guestbook, "announce": .announce, "guest_wifi": .guestWifi, "poll": .poll, "lottery": .lottery,
             "party_games": .partyGames, "tournament": .tournament, "bets": .bets, "toast": .toast, "coins": .coins,
             "bingo": .bingo, "teams": .teams,
-            "shows": .shows, "recap": .recap, "souvenir": .souvenir, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
+            "shows": .shows, "recap": .recap, "souvenir": .souvenir, "book": .book, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
             "teletext": .teletext, "sky": .sky, "stats": .stats, "door": .door, "phone_wall": .phoneWall,
             "absent": .absent, "artwork": .artwork, "sound_show": .soundShow, "living_qr": .livingQR, "dream": .dream,
             "museum": .museum, "chapters": .chapters, "on_this_day": .onThisDay, "differences": .differences,
@@ -239,6 +239,10 @@ extension AppModel {
                 // Fumetto e copertina disegnati davvero, con le foto della festa di prova.
                 path = [.souvenir]
                 createSouvenir(name == "souvenir_comic" ? .comic : .cover)
+            } else if name == "book_ready" {
+                // Impagina davvero un fotolibro: prova il PDF sul simulatore.
+                path = [.book]
+                createBook()
             } else if name == "event_frame" {
                 // Slideshow con nome e logo dell'evento in alto.
                 if let logo = pictures.first { _ = setup.setLogo(logo) }
@@ -246,6 +250,10 @@ extension AppModel {
                     $0.layout = .single
                     $0.frameStyle = .band
                 }
+                play()
+            } else if let template = PartyTemplate(rawValue: name.replacingOccurrences(of: "theme_", with: "")), name.hasPrefix("theme_") {
+                // Slideshow di una festa a tema: cornice, simboli e colori.
+                applyTemplate(template)
                 play()
             } else if name == "caption_slideshow" {
                 path = [.partyGames]
