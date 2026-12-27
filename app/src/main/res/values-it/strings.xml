@@ -749,7 +749,7 @@
     <string name="settings_portrait">Schermo verticale (totem)</string>
     <string name="settings_portrait_body">Per una TV montata in verticale: lo slideshow ruota di 90°.</string>
     <string name="settings_template">Modello di festa</string>
-    <string name="settings_template_body">Titolo, transizioni, disposizione ed effetti adatti all’occasione, con un clic.</string>
+    <string name="settings_template_body">Titolo, colori, cornice, adesivi, battute ed effetti adatti all’occasione, con un clic.</string>
     <string name="template_none">Festa generica</string>
     <string name="template_birthday">Compleanno</string>
     <string name="template_wedding">Matrimonio</string>
@@ -1515,4 +1515,25 @@
         <item quantity="many">%d parole indovinate</item>
         <item quantity="other">%d parole indovinate</item>
     </plurals>
+    <string name="settings_frame_theme">A tema</string>
+    <string name="template_christmas">Natale</string>
+    <string name="template_halloween">Halloween</string>
+    <string name="template_title_christmas">Buon Natale!</string>
+    <string name="template_title_halloween">Dolcetto o scherzetto?</string>
+    <string name="souvenir_balloons_birthday">Un anno in più, saggezza uguale!|Chi ha contato le candeline?|Io avevo chiesto un pony|Prima la torta, poi gli auguri!|La mia età? Domanda di riserva!|Ho soffiato così forte che ho perso la voce</string>
+    <string name="souvenir_headlines_birthday">Una candelina in più, stesso stile|La torta che ricorderanno tutti|Esclusivo: il desiderio che nessuno doveva sapere|Il compleanno dell’anno</string>
+    <string name="souvenir_balloons_wedding">Non piango, è la cipolla|Chi ha preso il bouquet?|Hanno detto sì!|Ma quando si mangia?|Le scarpe hanno ceduto prima della torta|Il discorso è durato più della cerimonia</string>
+    <string name="souvenir_headlines_wedding">Hanno detto sì. E noi abbiamo ballato|La storia d’amore di cui parlano tutti|Il matrimonio dell’anno|E vissero felici e contenti: si comincia stasera</string>
+    <string name="souvenir_balloons_new_year">È già mezzanotte?|Anno nuovo, stessi passi di danza|Buon proposito numero uno: più feste|Chi ha le lenticchie?|Dormirò l’anno prossimo|Tre, due… aspetta, il bicchiere!</string>
+    <string name="souvenir_headlines_new_year">L’anno comincia da qui|Mezzanotte: c’eravamo tutti|Buoni propositi già dimenticati|Il conto alla rovescia dell’anno</string>
+    <string name="souvenir_balloons_graduation">Mai più esami! Mai più!|Da oggi datemi del lei|La tesi? Non chiedete|Mamma, l’hai già incorniciata?|E adesso?|Ho dormito tre ore. In un mese</string>
+    <string name="souvenir_headlines_graduation">Il massimo dei voti, zero ore di sonno|Il cervello dell’anno|Addio libri, benvenuta pista|Missione compiuta, con lode</string>
+    <string name="souvenir_balloons_kids">Giochiamo ancora?|Io sono un dinosauro!|Altri cinque minuti!|La torta mi ha fatto l’occhiolino|Io non c’entro, è stato il palloncino|I supereroi non fanno il pisolino</string>
+    <string name="souvenir_headlines_kids">I supereroi sono tra noi|Nessuno voleva andare a casa|Palloncini, torta e grandi avventure|La banda più felice del mondo</string>
+    <string name="souvenir_balloons_reunion">Ma tu non invecchi mai!|Ti ricordi quella volta…|Scusa, tu chi sei?|Una volta facevamo l’alba|Le stesse battute di vent’anni fa|Le mie ginocchia ricordano tutto</string>
+    <string name="souvenir_headlines_reunion">Come se il tempo non fosse passato|Di nuovo insieme, più rumorosi di prima|La banda è tornata|Vecchi amici, nuovi guai</string>
+    <string name="souvenir_balloons_christmas">Oh oh oh!|Quest’anno niente marachelle. Quasi|Ancora panettone? È Natale!|Chi ha mangiato i biscotti di Babbo Natale?|Ancora calzini. Li adoro!|Le renne sono in doppia fila</string>
+    <string name="souvenir_headlines_christmas">A Natale voglio questa foto|Babbo Natale è passato di qui|Il regalo più bello: noi|Esclusivo: chi ha sbirciato i regali</string>
+    <string name="souvenir_balloons_halloween">Buuu!|Questo non è un costume|Qualcosa mi ha toccato il piede…|Dolcetto o scherzetto? Dolcetto!|La zucca si è mossa, giuro|Avete visto la mia scopa?</string>
+    <string name="souvenir_headlines_halloween">La notte più spaventosa dell’anno|Sono venuti per i dolci|I mostri vogliono solo ballare|Non voltatevi</string>
 </resources>

@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import it.fotofesta.tv.model.PartyTheme
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -161,26 +163,38 @@ private class Confetto(val x: Float, val speed: Float, val drift: Float, val spi
 
 private val ConfettiColors = listOf(Color(0xFFFF7A59), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFFFFFFF))
 
-/** Coriandoli che cadono per qualche secondo a ogni [trigger] (foto nuova degli invitati, reazione 🎉). */
+/**
+ * Coriandoli che cadono per qualche secondo a ogni [trigger] (foto nuova degli invitati, reazione 🎉); con
+ * un [theme] hanno i suoi colori, e uno su tre è un suo simbolo.
+ */
 @Composable
-fun BoxScope.ConfettiOverlay(trigger: Int) {
+fun BoxScope.ConfettiOverlay(trigger: Int, theme: PartyTheme? = null) {
     if (trigger == 0 || LocalReducedMotion.current) return
     val progress = remember(trigger) { Animatable(0f) }
+    val colors = theme?.colors?.map { Color(it) } ?: ConfettiColors
+    val symbols = theme?.symbols.orEmpty()
+    val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER } }
     val pieces = remember(trigger) {
         val random = Random(trigger)
         List(CONFETTI_PIECES) {
-            Confetto(random.nextFloat(), .6f + random.nextFloat() * .8f, random.nextFloat() * .2f - .1f, random.nextFloat() * 720f, ConfettiColors[random.nextInt(ConfettiColors.size)], 8f + random.nextFloat() * 10f)
+            Confetto(random.nextFloat(), .6f + random.nextFloat() * .8f, random.nextFloat() * .2f - .1f, random.nextFloat() * 720f, colors[random.nextInt(colors.size)], 8f + random.nextFloat() * 10f)
         }
     }
     LaunchedEffect(trigger) { progress.animateTo(1f, tween(CONFETTI_MS, easing = LinearEasing)) }
     if (progress.value >= 1f) return
     Canvas(Modifier.fillMaxSize()) {
         val t = progress.value
-        pieces.forEach { piece ->
+        pieces.forEachIndexed { index, piece ->
             val y = -40f + (size.height + 80f) * (t * piece.speed * 1.4f)
-            if (y > size.height + 40f) return@forEach
+            if (y > size.height + 40f) return@forEachIndexed
             val x = size.width * (piece.x + piece.drift * t)
             val side = piece.size.dp.toPx() / 2
+            if (symbols.isNotEmpty() && index % 3 == 0) {
+                // I simboli dondolano invece di girare: a testa in giù non si riconoscono.
+                paint.textSize = side * 3.4f
+                rotate(kotlin.math.sin(piece.spin * t / 40f) * 24f, Offset(x, y)) { drawContext.canvas.nativeCanvas.drawText(symbols[index / 3 % symbols.size], x, y + side, paint) }
+                return@forEachIndexed
+            }
             rotate(piece.spin * t, Offset(x, y)) {
                 drawRect(piece.color, Offset(x - side, y - side / 2), Size(side * 2, side))
             }

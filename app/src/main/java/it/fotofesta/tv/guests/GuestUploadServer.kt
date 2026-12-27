@@ -423,7 +423,8 @@ class GuestUploadServer(
                 val disco = extras?.discoJson() ?: "null"
                 val wall = extras?.phoneWallJson(player) ?: "null"
                 val setup = extras?.setupJson() ?: "null"
-                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"recap":${extras?.recapVideo() != null},"souvenir":${extras?.souvenirImage() != null}}""")
+                val theme = extras?.themeJson() ?: "null"
+                Response.json(200, """{"features":$features,"game":${gameJson(game?.current(), player)},"party":$party,"host":$hostOn,"play":$playJson,"disco":$disco,"phoneWall":$wall,"setup":$setup,"theme":$theme,"recap":${extras?.recapVideo() != null},"souvenir":${extras?.souvenirImage() != null}}""")
             }
             "/party/logo" -> {
                 if (request.method != "GET") throw HttpError(405, "method")

@@ -253,7 +253,7 @@ struct SlideshowView: View {
             if settings.transition == .zapping, !settings.reducedMotion, model.currentPhoto != nil {
                 ZappingOverlay(key: model.currentPhoto?.id, channel: model.currentIndex + 1)
             }
-            if settings.confetti { ConfettiOverlay(trigger: confetti) }
+            if settings.confetti { ConfettiOverlay(trigger: confetti, theme: settings.template == .none ? nil : settings.template.theme) }
             if settings.newsMode, let photo = model.currentPhoto {
                 NewsOverlay(title: model.partyTitle, headline: model.photoCaption(photo)?.text ?? model.photoTag(photo) ?? photo.sender.map { L("guest.photo_from", $0) }, ticker: newsTicker)
             }
@@ -261,7 +261,7 @@ struct SlideshowView: View {
                 OpeningTitles(title: model.partyTitle, subtitle: openedAt.formatted(date: .complete, time: .omitted))
             }
             // Cornice con nome e logo dell'evento, e gli sponsor ogni tante foto.
-            EventFrameOverlay(style: settings.frameStyle, brand: model.guests.setup.brand) { model.guests.partySetup.logo() }
+            EventFrameOverlay(style: settings.frameStyle, brand: model.guests.setup.brand, theme: settings.template.theme) { model.guests.partySetup.logo() }
             SponsorOverlay(tick: photoChanges, every: settings.sponsorEvery, sponsors: model.guests.setup.sponsors) {
                 model.guests.partySetup.sponsor($0)
             }

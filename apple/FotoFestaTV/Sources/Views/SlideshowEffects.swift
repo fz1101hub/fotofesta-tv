@@ -89,9 +89,11 @@ struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-/// Coriandoli che cadono per qualche secondo a ogni `trigger` (foto nuova degli invitati, reazione 🎉).
+/// Coriandoli che cadono per qualche secondo a ogni `trigger` (foto nuova degli invitati, reazione 🎉);
+/// con un `theme` hanno i suoi colori, e uno su tre è un suo simbolo.
 struct ConfettiOverlay: View {
     let trigger: Int
+    var theme: PartyTheme?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date.distantPast
 
@@ -99,23 +101,32 @@ struct ConfettiOverlay: View {
     private static let colors: [Color] = [Theme.highlight, .yellow, .green, .blue, .purple, .white]
 
     var body: some View {
+        let colors = theme?.colors.map { Color(hex: $0) } ?? Self.colors
+        let symbols = theme?.symbols ?? []
         TimelineView(.animation) { context in
             let elapsed = context.date.timeIntervalSince(start)
             if trigger > 0, !reduceMotion, elapsed < Self.duration {
                 Canvas { graphics, size in
                     var generator = SeededGenerator(seed: UInt64(trigger))
                     let t = elapsed / Self.duration
-                    for _ in 0..<90 {
+                    let drawings = symbols.map { graphics.resolve(Text($0).font(.system(size: 54))) }
+                    for index in 0..<90 {
                         let x = Double.random(in: 0...1, using: &generator)
                         let speed = Double.random(in: 0.6...1.4, using: &generator)
                         let drift = Double.random(in: -0.1...0.1, using: &generator)
                         let spin = Double.random(in: 0...720, using: &generator)
                         let side = Double.random(in: 10...22, using: &generator)
-                        let color = Self.colors[Int.random(in: 0..<Self.colors.count, using: &generator)]
+                        let color = colors[Int.random(in: 0..<colors.count, using: &generator)]
                         let y = -40 + (size.height + 80) * t * speed * 1.4
                         guard y < size.height + 40 else { continue }
                         var piece = graphics
                         piece.translateBy(x: size.width * (x + drift * t), y: y)
+                        if !drawings.isEmpty, index.isMultiple(of: 3) {
+                            // I simboli dondolano invece di girare: a testa in giù non si riconoscono.
+                            piece.rotate(by: .degrees(sin(spin * t / 40) * 24))
+                            piece.draw(drawings[index / 3 % drawings.count], at: .zero)
+                            continue
+                        }
                         piece.rotate(by: .degrees(spin * t))
                         piece.fill(Path(CGRect(x: -side / 2, y: -side / 4, width: side, height: side / 2)), with: .color(color))
                     }

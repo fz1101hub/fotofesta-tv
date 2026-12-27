@@ -300,8 +300,8 @@ enum class CheckStatus { WAITING, OK, WARN, FAIL }
 /** Perché si chiede il PIN del chiosco. */
 enum class PinPurpose { SET, DISABLE, SETTINGS, END_PARTY, EXIT }
 
-/** Cornice dell'evento: nessuna, fascia in alto con nome e logo, bordo nei colori della festa. */
-enum class FrameStyle { NONE, BAND, BORDER }
+/** Cornice dell'evento: nessuna, fascia in alto con nome e logo, bordo nei colori della festa, bordo con i simboli del tema. */
+enum class FrameStyle { NONE, BAND, BORDER, THEME }
 
 data class PartyUiState(
     val messages: List<PartyHub.Message> = emptyList(),

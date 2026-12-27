@@ -155,16 +155,26 @@ enum class PhotoFilter(val labelRes: Int) {
 
 /**
  * Modelli di festa: un clic sceglie titolo, transizione, disposizione, filtro ed effetti adatti
- * all'occasione. Le altre impostazioni restano come sono.
+ * all'occasione, e con loro colori, cornice, adesivi e battute ([theme]). Le altre impostazioni restano
+ * come sono.
  */
-enum class PartyTemplate(val labelRes: Int, val titleRes: Int) {
-    NONE(it.fotofesta.tv.R.string.template_none, it.fotofesta.tv.R.string.template_title_none),
-    BIRTHDAY(it.fotofesta.tv.R.string.template_birthday, it.fotofesta.tv.R.string.template_title_birthday),
-    WEDDING(it.fotofesta.tv.R.string.template_wedding, it.fotofesta.tv.R.string.template_title_wedding),
-    NEW_YEAR(it.fotofesta.tv.R.string.template_new_year, it.fotofesta.tv.R.string.template_title_new_year),
-    GRADUATION(it.fotofesta.tv.R.string.template_graduation, it.fotofesta.tv.R.string.template_title_graduation),
-    KIDS(it.fotofesta.tv.R.string.template_kids, it.fotofesta.tv.R.string.template_title_kids),
-    REUNION(it.fotofesta.tv.R.string.template_reunion, it.fotofesta.tv.R.string.template_title_reunion);
+enum class PartyTemplate(
+    val labelRes: Int,
+    val titleRes: Int,
+    val theme: PartyTheme,
+    /** Battute a tema per i fumetti e titoli per la copertina, separati da "|". */
+    val balloonsRes: Int? = null,
+    val headlinesRes: Int? = null,
+) {
+    NONE(it.fotofesta.tv.R.string.template_none, it.fotofesta.tv.R.string.template_title_none, PartyTheme.NONE),
+    BIRTHDAY(it.fotofesta.tv.R.string.template_birthday, it.fotofesta.tv.R.string.template_title_birthday, PartyTheme.BIRTHDAY, it.fotofesta.tv.R.string.souvenir_balloons_birthday, it.fotofesta.tv.R.string.souvenir_headlines_birthday),
+    WEDDING(it.fotofesta.tv.R.string.template_wedding, it.fotofesta.tv.R.string.template_title_wedding, PartyTheme.WEDDING, it.fotofesta.tv.R.string.souvenir_balloons_wedding, it.fotofesta.tv.R.string.souvenir_headlines_wedding),
+    NEW_YEAR(it.fotofesta.tv.R.string.template_new_year, it.fotofesta.tv.R.string.template_title_new_year, PartyTheme.NEW_YEAR, it.fotofesta.tv.R.string.souvenir_balloons_new_year, it.fotofesta.tv.R.string.souvenir_headlines_new_year),
+    GRADUATION(it.fotofesta.tv.R.string.template_graduation, it.fotofesta.tv.R.string.template_title_graduation, PartyTheme.GRADUATION, it.fotofesta.tv.R.string.souvenir_balloons_graduation, it.fotofesta.tv.R.string.souvenir_headlines_graduation),
+    KIDS(it.fotofesta.tv.R.string.template_kids, it.fotofesta.tv.R.string.template_title_kids, PartyTheme.KIDS, it.fotofesta.tv.R.string.souvenir_balloons_kids, it.fotofesta.tv.R.string.souvenir_headlines_kids),
+    REUNION(it.fotofesta.tv.R.string.template_reunion, it.fotofesta.tv.R.string.template_title_reunion, PartyTheme.REUNION, it.fotofesta.tv.R.string.souvenir_balloons_reunion, it.fotofesta.tv.R.string.souvenir_headlines_reunion),
+    CHRISTMAS(it.fotofesta.tv.R.string.template_christmas, it.fotofesta.tv.R.string.template_title_christmas, PartyTheme.CHRISTMAS, it.fotofesta.tv.R.string.souvenir_balloons_christmas, it.fotofesta.tv.R.string.souvenir_headlines_christmas),
+    HALLOWEEN(it.fotofesta.tv.R.string.template_halloween, it.fotofesta.tv.R.string.template_title_halloween, PartyTheme.HALLOWEEN, it.fotofesta.tv.R.string.souvenir_balloons_halloween, it.fotofesta.tv.R.string.souvenir_headlines_halloween);
 
     /** Impostazioni con il modello applicato. */
     fun apply(settings: SlideshowSettings): SlideshowSettings = applyTo(
@@ -172,7 +182,14 @@ enum class PartyTemplate(val labelRes: Int, val titleRes: Int) {
         if (settings.template == NEW_YEAR && this != NEW_YEAR && settings.countdownMinutes == 0 && settings.countdownEvent == CountdownEvent.MIDNIGHT) {
             settings.copy(countdown = false)
         } else settings
-    )
+    ).let {
+        // La cornice a tema arriva con il tema e se ne va con lui; una scelta a mano resta.
+        when {
+            this == NONE && it.frameStyle == FrameStyle.THEME -> it.copy(frameStyle = FrameStyle.NONE)
+            this != NONE && it.frameStyle == FrameStyle.NONE -> it.copy(frameStyle = FrameStyle.THEME)
+            else -> it
+        }
+    }
 
     private fun applyTo(settings: SlideshowSettings): SlideshowSettings = when (this) {
         NONE -> settings.copy(template = this)
@@ -190,5 +207,7 @@ enum class PartyTemplate(val labelRes: Int, val titleRes: Int) {
         GRADUATION -> settings.copy(template = this, transition = TransitionType.SLIDE, layout = SlideshowLayout.SINGLE, newsMode = true, confetti = true)
         KIDS -> settings.copy(template = this, transition = TransitionType.ZOOM, layout = SlideshowLayout.STACK, filter = PhotoFilter.NONE, confetti = true, newsMode = false)
         REUNION -> settings.copy(template = this, transition = TransitionType.FADE, layout = SlideshowLayout.STACK, filter = PhotoFilter.VINTAGE, newsMode = true)
+        CHRISTMAS -> settings.copy(template = this, transition = TransitionType.FADE, layout = SlideshowLayout.SINGLE, filter = PhotoFilter.WARM, confetti = true, openingTitles = true, kenBurns = true)
+        HALLOWEEN -> settings.copy(template = this, transition = TransitionType.ZAPPING, layout = SlideshowLayout.SINGLE, filter = PhotoFilter.COOL, confetti = true, openingTitles = true)
     }
 }

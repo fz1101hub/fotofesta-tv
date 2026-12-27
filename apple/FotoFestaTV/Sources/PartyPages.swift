@@ -115,6 +115,11 @@ final class PartyPages: PartyExtras, @unchecked Sendable {
 
     func setupJSON() -> String { setup.publicJSON() }
 
+    func themeJSON() -> String {
+        let template = AppModel.storedSettings().template
+        return template == .none ? "null" : template.theme.json
+    }
+
     func setupHostJSON() -> String { setup.json() }
 
     func logo() -> Data? { setup.logo() }

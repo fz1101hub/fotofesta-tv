@@ -77,4 +77,42 @@ final class PartyShowsTests: XCTestCase {
         let decoded = try JSONDecoder().decode(SlideshowSettings.self, from: JSONEncoder().encode(newYear))
         XCTAssertEqual(decoded, newYear)
     }
+
+    func testAThemeBringsItsFrameAndTakesItAway() {
+        let start = SlideshowSettings()
+        let christmas = PartyTemplate.christmas.apply(to: start)
+        XCTAssertEqual(christmas.frameStyle, .theme)
+        XCTAssertTrue(christmas.confetti)
+        XCTAssertEqual(PartyTemplate.halloween.apply(to: christmas).frameStyle, .theme)
+        XCTAssertEqual(PartyTemplate.none.apply(to: christmas).frameStyle, .none)
+        // Una cornice scelta a mano resta com'è.
+        var band = start
+        band.frameStyle = .band
+        XCTAssertEqual(PartyTemplate.birthday.apply(to: band).frameStyle, .band)
+        XCTAssertEqual(PartyTemplate.none.apply(to: band).frameStyle, .band)
+    }
+
+    func testEveryThemeHasItsOwnReadableColorsAndSymbols() {
+        for template in PartyTemplate.allCases {
+            let theme = template.theme
+            XCTAssertEqual(theme.colors.count, 3, theme.key)
+            XCTAssertEqual(theme.symbols.count, 4, theme.key)
+            // Testo scuro sopra: ogni colore deve essere abbastanza chiaro.
+            for color in theme.colors { XCTAssertGreaterThan(Self.contrast(color, 0x1A0B06), 4.5, theme.key) }
+        }
+        XCTAssertEqual(Set(PartyTemplate.allCases.map(\.theme.key)).count, PartyTemplate.allCases.count)
+        XCTAssertEqual(PartyTemplate.newYear.theme.json, ##"{"key":"new_year","colors":["#ffd54a","#ff9550","#92a2ff"]}"##)
+    }
+
+    private static func contrast(_ first: UInt32, _ second: UInt32) -> Double {
+        func light(_ color: UInt32) -> Double {
+            let parts = [16, 8, 0].map { shift -> Double in
+                let value = Double((color >> UInt32(shift)) & 0xFF) / 255
+                return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        }
+        let values = [light(first), light(second)].sorted()
+        return (values[1] + 0.05) / (values[0] + 0.05)
+    }
 }

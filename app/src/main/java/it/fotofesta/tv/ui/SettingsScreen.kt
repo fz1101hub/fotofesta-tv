@@ -537,6 +537,7 @@ fun SettingsScreen(
                                         FrameStyle.NONE -> R.string.settings_frame_none
                                         FrameStyle.BAND -> R.string.settings_frame_band
                                         FrameStyle.BORDER -> R.string.settings_frame_border
+                                        FrameStyle.THEME -> R.string.settings_frame_theme
                                     }
                                 ),
                             )

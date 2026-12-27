@@ -11,6 +11,7 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import android.os.SystemClock
 import android.util.Log
+import it.fotofesta.tv.model.PartyTemplate
 import it.fotofesta.tv.data.KeystoreStrings
 import it.fotofesta.tv.data.SettingsRepository
 import it.fotofesta.tv.media.BackgroundMusicPlayer
@@ -207,6 +208,7 @@ class GuestParty(
     private val pages = object : PartyExtras {
         private val door by lazy { asset("guest/door.html") }
         private val wall by lazy { asset("guest/wall.html") }
+        private val settings by lazy { SettingsRepository(context) }
 
         override fun doorPage(): String = door
 
@@ -214,7 +216,7 @@ class GuestParty(
 
         override fun wallState(): String {
             val approved = visiblePhotos().sortedByDescending { it.receivedAtMillis }
-            val title = runCatching { context.getString(SettingsRepository(context).load().template.titleRes) }.getOrDefault("")
+            val title = runCatching { context.getString(settings.loadTemplate().titleRes) }.getOrDefault("")
             return buildString {
                 append("""{"title":""").append(GuestUploadServer.jsonString(title))
                 append(""","count":""").append(approved.size)
@@ -309,6 +311,8 @@ class GuestParty(
         override fun souvenirImage(): ByteArray? = souvenir?.image()
 
         override fun setupJson(): String = setup?.publicJson() ?: "null"
+
+        override fun themeJson(): String = settings.loadTemplate().takeIf { it != PartyTemplate.NONE }?.theme?.json() ?: "null"
 
         override fun setupHostJson(): String = setup?.json() ?: "null"
 

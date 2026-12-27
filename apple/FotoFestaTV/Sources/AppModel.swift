@@ -1055,6 +1055,38 @@ final class AppModel {
         case .graduation: L("template.title_graduation")
         case .kids: L("template.title_kids")
         case .reunion: L("template.title_reunion")
+        case .christmas: L("template.title_christmas")
+        case .halloween: L("template.title_halloween")
+        }
+    }
+
+    /// Battute a tema per i fumetti; vuoto senza un tema.
+    nonisolated static func balloons(for template: PartyTemplate) -> String {
+        switch template {
+        case .none: ""
+        case .birthday: L("souvenir.balloons_birthday")
+        case .wedding: L("souvenir.balloons_wedding")
+        case .newYear: L("souvenir.balloons_new_year")
+        case .graduation: L("souvenir.balloons_graduation")
+        case .kids: L("souvenir.balloons_kids")
+        case .reunion: L("souvenir.balloons_reunion")
+        case .christmas: L("souvenir.balloons_christmas")
+        case .halloween: L("souvenir.balloons_halloween")
+        }
+    }
+
+    /// Titoli di copertina e fotolibro, a tema se c'è un tema.
+    nonisolated static func headlines(for template: PartyTemplate) -> String {
+        switch template {
+        case .none: L("souvenir.headlines")
+        case .birthday: L("souvenir.headlines_birthday")
+        case .wedding: L("souvenir.headlines_wedding")
+        case .newYear: L("souvenir.headlines_new_year")
+        case .graduation: L("souvenir.headlines_graduation")
+        case .kids: L("souvenir.headlines_kids")
+        case .reunion: L("souvenir.headlines_reunion")
+        case .christmas: L("souvenir.headlines_christmas")
+        case .halloween: L("souvenir.headlines_halloween")
         }
     }
 
@@ -1382,6 +1414,9 @@ final class AppModel {
                                       caption: guests.partyPlay.caption(id)?.text)
         }
         func pool(_ key: String) -> [String] { L(key).components(separatedBy: "|") }
+        let template = settings.template
+        let themed = template != .none
+        let colors = template.theme.colors
         var random = SystemRandomNumberGenerator()
         let name = guests.setup.brand.name
         let title = name.isEmpty ? Self.partyTitle(for: settings.template) : name
@@ -1389,14 +1424,18 @@ final class AppModel {
         let page: SouvenirPage
         switch kind {
         case .comic:
-            let panels = SouvenirPlan.comic(photos: photos, lines: pool("souvenir.balloons"), narrations: pool("souvenir.narrations"),
+            // Con un tema le sue battute sono la maggioranza, non le uniche.
+            let general = pool("souvenir.balloons")
+            let lines = themed ? Self.balloons(for: template).components(separatedBy: "|") + general.shuffled().prefix(3) : general
+            let panels = SouvenirPlan.comic(photos: photos, lines: lines, narrations: pool("souvenir.narrations"),
                                             skipped: guests.skippedPhotos, using: &random)
-            page = .comic(SouvenirPage.Comic(title: title, issue: L("souvenir.issue", date), panels: panels))
+            page = .comic(SouvenirPage.Comic(title: title, issue: L("souvenir.issue", date), panels: panels,
+                                             paint: themed ? colors[0] : 0xFFD83D, dots: themed ? colors[1] : 0xFF8A3D))
         case .cover:
             guard let photo = SouvenirPlan.cover(photos: photos, previous: guests.souvenir.coverPhoto, skipped: guests.skippedPhotos, using: &random) else { return }
             let sender = (photo.sender ?? "").trimmingCharacters(in: .whitespaces)
             // La didascalia votata da tutti è il titolo migliore.
-            let headline = photo.caption ?? pool("souvenir.headlines").randomElement() ?? title
+            let headline = photo.caption ?? Self.headlines(for: template).components(separatedBy: "|").randomElement() ?? title
             page = .cover(SouvenirPage.Cover(
                 title: title,
                 issue: L("souvenir.issue", date),
@@ -1406,7 +1445,7 @@ final class AppModel {
                 price: L("souvenir.price"),
                 credit: sender.isEmpty ? nil : L("souvenir.credit", sender),
                 photoID: photo.id,
-                ink: SouvenirPage.inks.randomElement() ?? 0xFFFFFF
+                ink: (themed ? colors : SouvenirPage.inks).randomElement() ?? 0xFFFFFF
             ))
         }
         let store = guests.store

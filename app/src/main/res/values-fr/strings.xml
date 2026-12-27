@@ -749,7 +749,7 @@
     <string name="settings_portrait">Écran vertical (totem)</string>
     <string name="settings_portrait_body">Pour un téléviseur monté à la verticale : le diaporama pivote de 90°.</string>
     <string name="settings_template">Modèle de fête</string>
-    <string name="settings_template_body">Titre, transitions, disposition et effets adaptés à l’occasion, en un clic.</string>
+    <string name="settings_template_body">Titre, couleurs, cadre, autocollants, blagues et effets adaptés à l’occasion, en un clic.</string>
     <string name="template_none">Fête générique</string>
     <string name="template_birthday">Anniversaire</string>
     <string name="template_wedding">Mariage</string>
@@ -1515,4 +1515,25 @@
         <item quantity="many">%d mots devinés</item>
         <item quantity="other">%d mots devinés</item>
     </plurals>
+    <string name="settings_frame_theme">Au thème</string>
+    <string name="template_christmas">Noël</string>
+    <string name="template_halloween">Halloween</string>
+    <string name="template_title_christmas">Joyeux Noël !</string>
+    <string name="template_title_halloween">Des bonbons ou un sort !</string>
+    <string name="souvenir_balloons_birthday">Un an de plus, pas plus sage !|Qui a compté les bougies ?|Moi, j’avais demandé un poney|D’abord le gâteau, ensuite les vœux !|Mon âge ? Question suivante !|J’ai soufflé si fort que j’ai perdu la voix</string>
+    <string name="souvenir_headlines_birthday">Une bougie de plus, le même style|Le gâteau dont tout le monde se souviendra|Exclusif : le vœu que personne ne devait connaître|L’anniversaire de l’année</string>
+    <string name="souvenir_balloons_wedding">Je ne pleure pas, ce sont les oignons|Qui a attrapé le bouquet ?|Ils ont dit oui !|On mange quand ?|Mes chaussures ont lâché avant le gâteau|Le discours a duré plus que la cérémonie</string>
+    <string name="souvenir_headlines_wedding">Ils ont dit oui. Et nous avons dansé|L’histoire d’amour dont tout le monde parle|Le mariage de l’année|Ils vécurent heureux : ça commence ce soir</string>
+    <string name="souvenir_balloons_new_year">Il est déjà minuit ?|Nouvelle année, mêmes pas de danse|Résolution numéro un : plus de fêtes|Qui a les cotillons ?|Je dormirai l’année prochaine|Trois, deux… attends, mon verre !</string>
+    <string name="souvenir_headlines_new_year">L’année commence ici|Minuit : nous étions tous là|Résolutions déjà oubliées|Le compte à rebours de l’année</string>
+    <string name="souvenir_balloons_graduation">Plus jamais d’examens !|Appelez-moi docteur|Le mémoire ? Ne posez pas la question|Maman, tu l’as déjà encadré ?|Et maintenant ?|J’ai dormi trois heures. En un mois</string>
+    <string name="souvenir_headlines_graduation">Mention très bien, zéro sommeil|Le cerveau de l’année|Adieu les livres, bonjour la piste|Mission accomplie, avec les félicitations</string>
+    <string name="souvenir_balloons_kids">On rejoue ?|Je suis un dinosaure !|Encore cinq minutes !|Le gâteau m’a fait un clin d’œil|C’est pas moi, c’est le ballon|Les super-héros ne font pas la sieste</string>
+    <string name="souvenir_headlines_kids">Les super-héros sont parmi nous|Personne ne voulait rentrer|Ballons, gâteau et grandes aventures|La bande la plus heureuse du monde</string>
+    <string name="souvenir_balloons_reunion">Tu n’as pas changé !|Tu te souviens de la fois où…|Pardon, tu es qui déjà ?|Avant, on tenait jusqu’à l’aube|Les mêmes blagues qu’il y a vingt ans|Mes genoux se souviennent de tout</string>
+    <string name="souvenir_headlines_reunion">Comme si le temps n’avait pas passé|De nouveau ensemble, plus bruyants que jamais|La bande est de retour|Vieux amis, nouvelles bêtises</string>
+    <string name="souvenir_balloons_christmas">Ho ho ho !|J’ai été sage. Presque toujours|Encore de la bûche ? C’est Noël !|Qui a mangé les biscuits du Père Noël ?|Encore des chaussettes. J’adore !|Les rennes sont garés en double file</string>
+    <string name="souvenir_headlines_christmas">À Noël, je veux cette photo|Le Père Noël est passé par ici|Le plus beau cadeau : nous|Exclusif : qui a regardé les cadeaux en cachette</string>
+    <string name="souvenir_balloons_halloween">Bouh !|Ce n’est pas un déguisement|Quelque chose m’a touché le pied…|Un bonbon ou un sort ? Un bonbon !|La citrouille a bougé, je le jure|Vous avez vu mon balai ?</string>
+    <string name="souvenir_headlines_halloween">La nuit la plus effrayante de l’année|Ils sont venus pour les bonbons|Les monstres veulent juste danser|Ne vous retournez pas</string>
 </resources>

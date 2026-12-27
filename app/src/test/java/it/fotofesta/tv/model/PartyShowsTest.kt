@@ -98,4 +98,40 @@ class PartyShowsTest {
         val cake = newYear.copy(countdownMinutes = 22 * 60, countdownEvent = CountdownEvent.CAKE)
         assertTrue(PartyTemplate.BIRTHDAY.apply(cake).countdown)
     }
+
+    @Test
+    fun aThemeBringsItsFrameAndTakesItAway() {
+        val start = SlideshowSettings()
+        val christmas = PartyTemplate.CHRISTMAS.apply(start)
+        assertEquals(FrameStyle.THEME, christmas.frameStyle)
+        assertTrue(christmas.confetti)
+        assertEquals(FrameStyle.THEME, PartyTemplate.HALLOWEEN.apply(christmas).frameStyle)
+        assertEquals(FrameStyle.NONE, PartyTemplate.NONE.apply(christmas).frameStyle)
+        // Una cornice scelta a mano resta com'è.
+        val band = start.copy(frameStyle = FrameStyle.BAND)
+        assertEquals(FrameStyle.BAND, PartyTemplate.BIRTHDAY.apply(band).frameStyle)
+        assertEquals(FrameStyle.BAND, PartyTemplate.NONE.apply(band).frameStyle)
+    }
+
+    @Test
+    fun everyThemeHasItsOwnReadableColorsAndSymbols() {
+        for (template in PartyTemplate.entries) {
+            val theme = template.theme
+            assertEquals(theme.key, 3, theme.colors.size)
+            assertEquals(theme.key, 4, theme.symbols.size)
+            // Testo scuro sopra: ogni colore deve essere abbastanza chiaro.
+            for (color in theme.colors) assertTrue(theme.key, contrast(color, 0x1A0B06) > 4.5)
+        }
+        assertEquals(PartyTemplate.entries.size, PartyTemplate.entries.map { it.theme.key }.toSet().size)
+        assertEquals("""{"key":"new_year","colors":["#ffd54a","#ff9550","#92a2ff"]}""", PartyTemplate.NEW_YEAR.theme.json())
+    }
+
+    private fun contrast(first: Int, second: Int): Double {
+        fun light(color: Int): Double {
+            val (r, g, b) = listOf(16, 8, 0).map { ((color shr it) and 0xFF) / 255.0 }.map { if (it <= .03928) it / 12.92 else Math.pow((it + .055) / 1.055, 2.4) }
+            return .2126 * r + .7152 * g + .0722 * b
+        }
+        val (dark, bright) = listOf(light(first), light(second)).sorted()
+        return (bright + .05) / (dark + .05)
+    }
 }

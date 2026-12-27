@@ -408,6 +408,7 @@ struct SettingsView: View {
                     Text(L("settings.frame_none")).tag(FrameStyle.none)
                     Text(L("settings.frame_band")).tag(FrameStyle.band)
                     Text(L("settings.frame_border")).tag(FrameStyle.border)
+                    Text(L("settings.frame_theme")).tag(FrameStyle.theme)
                 } label: {
                     described(L("settings.frame"), L("settings.frame_body"))
                 }
@@ -544,6 +545,8 @@ struct SettingsView: View {
         case .graduation: L("template.graduation")
         case .kids: L("template.kids")
         case .reunion: L("template.reunion")
+        case .christmas: L("template.christmas")
+        case .halloween: L("template.halloween")
         }
     }
 

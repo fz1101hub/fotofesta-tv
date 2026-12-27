@@ -37,6 +37,8 @@ public protocol PartyExtras: AnyObject, Sendable {
     func receiveVideo(_ data: Data, sender: String?, player: String?) -> GuestUploadServer.Upload
     /// Nome, colore, logo e scaletta della festa per la pagina dei telefoni, in JSON.
     func setupJSON() -> String
+    /// Tema della festa per la pagina dei telefoni, in JSON; "null" se non ce n'è uno.
+    func themeJSON() -> String
     /// Tutta la preparazione della festa per la regia, in JSON.
     func setupHostJSON() -> String
     func logo() -> Data?
@@ -56,6 +58,7 @@ public extension PartyExtras {
     func deleteByGuest(_ id: String) -> Bool { false }
     func receiveVideo(_ data: Data, sender: String?, player: String?) -> GuestUploadServer.Upload { .init(.unsupported) }
     func setupJSON() -> String { "null" }
+    func themeJSON() -> String { "null" }
     func setupHostJSON() -> String { "null" }
     func logo() -> Data? { nil }
     func sponsor(_ id: String) -> Data? { nil }

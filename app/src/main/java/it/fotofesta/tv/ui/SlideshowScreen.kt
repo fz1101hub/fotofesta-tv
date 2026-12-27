@@ -1,6 +1,7 @@
 package it.fotofesta.tv.ui
 
 import it.fotofesta.tv.model.FrameStyle
+import it.fotofesta.tv.model.PartyTemplate
 import androidx.compose.ui.platform.LocalFocusManager
 import android.content.Context
 import android.media.ExifInterface
@@ -378,7 +379,7 @@ fun SlideshowScreen(
         }
 
         val logo = rememberPartyImage(setup.brand.hasLogo to setup.brand.logoStamp) { if (setup.brand.hasLogo) loadLogo() else null }
-        if (photo != null) EventFrame(state.settings.frameStyle, setup.brand, logo)
+        if (photo != null) EventFrame(state.settings.frameStyle, setup.brand, logo, state.settings.template.theme)
         // La cornice mette in alto al centro nome e logo dell'evento: il resto in alto parte più in basso.
         val framed = photo != null && state.settings.frameStyle != FrameStyle.NONE && (setup.brand.hasLogo || setup.brand.name.isNotBlank())
         val top = if (framed) 84.dp else 27.dp
@@ -439,7 +440,7 @@ fun SlideshowScreen(
         if (photo != null && state.settings.transition == TransitionType.ZAPPING && !state.settings.reducedMotion) {
             ZappingOverlay(photo.id, state.currentIndex + 1)
         }
-        if (state.settings.confetti) ConfettiOverlay(confetti)
+        if (state.settings.confetti) ConfettiOverlay(confetti, state.settings.template.takeIf { it != PartyTemplate.NONE }?.theme)
         if (state.settings.openingTitles) OpeningTitles(partyTitle, rememberTodayText())
         if (photo != null && state.settings.rivalParty) RivalPartyOverlay(state.slideTick)
         // Con il rullino usa e getta le foto arrivano ma non si vedono: la TV non si lamenta.

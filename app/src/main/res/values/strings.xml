@@ -711,7 +711,7 @@
     <string name="settings_portrait">Vertical screen (totem)</string>
     <string name="settings_portrait_body">For a TV mounted vertically: the slideshow turns 90°.</string>
     <string name="settings_template">Party template</string>
-    <string name="settings_template_body">Title, transitions, layout and effects suited to the occasion, in one click.</string>
+    <string name="settings_template_body">Title, colours, frame, stickers, jokes and effects suited to the occasion, in one click.</string>
     <string name="template_none">Generic party</string>
     <string name="template_birthday">Birthday</string>
     <string name="template_wedding">Wedding</string>
@@ -1458,4 +1458,25 @@
         <item quantity="one">%d word guessed</item>
         <item quantity="other">%d words guessed</item>
     </plurals>
+    <string name="settings_frame_theme">Party theme</string>
+    <string name="template_christmas">Christmas</string>
+    <string name="template_halloween">Halloween</string>
+    <string name="template_title_christmas">Merry Christmas!</string>
+    <string name="template_title_halloween">Trick or treat!</string>
+    <string name="souvenir_balloons_birthday">I’m older, not wiser!|Who counted the candles?|I asked for a pony|Cake first, wishes later!|My age? Next question!|I blew so hard I lost my voice</string>
+    <string name="souvenir_headlines_birthday">One more candle, same style|The cake everyone will remember|Exclusive: the wish nobody should know|Birthday of the year</string>
+    <string name="souvenir_balloons_wedding">I’m not crying, it’s the onions|Who caught the bouquet?|They said yes!|When do we eat?|My shoes gave up before the cake|The speech lasted longer than the ceremony</string>
+    <string name="souvenir_headlines_wedding">They said yes. And we danced|The love story everyone is talking about|The wedding of the year|Happily ever after starts tonight</string>
+    <string name="souvenir_balloons_new_year">Is it midnight yet?|New year, same dance moves|Resolution number one: more parties|Who has the grapes?|I’ll sleep next year|Three, two… wait, my glass!</string>
+    <string name="souvenir_headlines_new_year">The year starts here|Midnight: we were all there|Resolutions already broken|The countdown of the year</string>
+    <string name="souvenir_balloons_graduation">No more exams! Ever!|Call me doctor|The thesis? Don’t ask|Mum, did you frame it yet?|Now what?|I slept three hours. In a month</string>
+    <string name="souvenir_headlines_graduation">Full marks, zero sleep|The brains of the year|Goodbye books, hello dance floor|Mission accomplished, with honours</string>
+    <string name="souvenir_balloons_kids">Can we play again?|I’m a dinosaur!|Five more minutes!|The cake winked at me|I didn’t do it. It was the balloon|Superheroes don’t nap</string>
+    <string name="souvenir_headlines_kids">The superheroes are among us|Nobody wanted to go home|Balloons, cake and big adventures|The happiest gang in the world</string>
+    <string name="souvenir_balloons_reunion">You haven’t changed a bit!|Remember that time…|Who are you again?|We used to stay up till dawn|Same jokes as twenty years ago|My knees remember everything</string>
+    <string name="souvenir_headlines_reunion">As if no time had passed|Together again, louder than ever|The gang is back|Old friends, new trouble</string>
+    <string name="souvenir_balloons_christmas">Ho ho ho!|I’ve been good. Mostly|Another slice of cake? It’s Christmas!|Who ate Santa’s cookies?|Socks again. I love them!|The reindeer are double-parked</string>
+    <string name="souvenir_headlines_christmas">All I want is this photo|Santa was here|The most beautiful gift: us|Exclusive: who peeked at the presents</string>
+    <string name="souvenir_balloons_halloween">Boo!|This isn’t a costume|Something touched my foot…|Trick or treat? Treat!|The pumpkin moved, I swear|Have you seen my broom?</string>
+    <string name="souvenir_headlines_halloween">The scariest night of the year|They came for the sweets|Monsters just want to dance|Do not look behind you</string>
 </resources>

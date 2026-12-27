@@ -32,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -44,14 +47,17 @@ import androidx.compose.ui.unit.dp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.PartySetup
 import it.fotofesta.tv.model.FrameStyle
+import it.fotofesta.tv.model.PartyTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-/** Colore dell'evento scelto dalla regia ("#ff4f9a"), o l'arancione dell'app. */
-fun PartySetup.Brand.accentColor(): Color =
-    accent?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: Accent
+/** Colori della festa: quello scelto dalla regia ("#ff4f9a") passa davanti a quelli del tema. */
+fun PartySetup.Brand.colors(theme: PartyTheme): List<Color> {
+    val chosen = accent?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+    return listOf(chosen ?: Color(theme.colors[0])) + theme.colors.drop(1).map { Color(it) }
+}
 
 /** Immagine letta fuori dal thread principale (logo, sponsor); [key] la fa rileggere quando cambia. */
 @Composable
@@ -69,23 +75,35 @@ fun rememberPartyImage(key: Any?, load: () -> ByteArray?): ImageBitmap? {
 }
 
 /**
- * Cornice dell'evento sopra lo slideshow: una fascia in basso con il nome e il logo, oppure un
- * bordo nei colori della festa con il nome in un'etichetta.
+ * Cornice dell'evento sopra lo slideshow: una fascia in alto con il nome e il logo, oppure un bordo
+ * nei colori della festa con il nome in un'etichetta, da solo o con i simboli del tema agli angoli.
  */
 @Composable
-fun BoxScope.EventFrame(style: FrameStyle, brand: PartySetup.Brand, logo: ImageBitmap?) {
+fun BoxScope.EventFrame(style: FrameStyle, brand: PartySetup.Brand, logo: ImageBitmap?, theme: PartyTheme = PartyTheme.NONE) {
     if (style == FrameStyle.NONE) return
-    val accent = brand.accentColor()
+    val colors = brand.colors(theme)
+    val accent = colors[0]
     val name = brand.name
     when (style) {
-        FrameStyle.BORDER -> {
+        FrameStyle.BORDER, FrameStyle.THEME -> {
             Box(
                 Modifier.fillMaxSize().border(
                     14.dp,
-                    Brush.linearGradient(listOf(accent, Color(0xFFFF4F9A), Color(0xFF8B6CFF))),
+                    Brush.linearGradient(colors),
                     RectangleShape,
                 ),
             )
+            if (style == FrameStyle.THEME) {
+                listOf(Alignment.TopStart to -14f, Alignment.TopEnd to 14f, Alignment.BottomEnd to -14f, Alignment.BottomStart to 14f).forEachIndexed { index, (corner, tilt) ->
+                    // Decorazione: non si legge ad alta voce, e non cresce con i caratteri grandi.
+                    Text(
+                        theme.symbols[index % theme.symbols.size],
+                        Modifier.align(corner).padding(8.dp).rotate(tilt).clearAndSetSemantics {},
+                        fontSize = with(LocalDensity.current) { 38.dp.toSp() },
+                        lineHeight = with(LocalDensity.current) { 44.dp.toSp() },
+                    )
+                }
+            }
             if (name.isNotBlank() || logo != null) {
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 14.dp)

@@ -17,7 +17,6 @@ struct SouvenirArtist {
     private static let photoSide = 1600
     private static let quality = 0.9
     private static let paper = color(0xFFF8E7)
-    private static let yellow = color(0xFFD83D)
     private static let ink = color(0x16161A)
     private static let white = color(0xFFFFFF)
     private static let minText: CGFloat = 18
@@ -44,12 +43,12 @@ struct SouvenirArtist {
     private func comic(_ page: SouvenirPage.Comic, read: (String) -> Data?) {
         fill(CGRect(x: 0, y: 0, width: width, height: height), Self.paper)
 
-        // Testata: una striscia gialla con i puntini della stampa di una volta.
+        // Testata: una striscia colorata con i puntini della stampa di una volta.
         let head = CGRect(x: 22, y: 22, width: width - 44, height: 118)
-        fill(head, Self.yellow)
+        fill(head, Self.color(page.paint))
         context.saveGState()
         context.clip(to: flipped(head))
-        context.setFillColor(Self.color(0xFF8A3D))
+        context.setFillColor(Self.color(page.dots))
         let start = head.minX + head.width * 0.45
         var column = 0
         var x = head.maxX
@@ -81,16 +80,16 @@ struct SouvenirArtist {
                 fill(box, Self.color(0x6FC7E8))
                 if let photo = read(panel.photoID).flatMap(Self.decode) { draw(Self.vivid(photo), filling: box) }
                 stroke(box, 7)
-                if let text = panel.narration { narration(text, in: box) }
+                if let text = panel.narration { narration(text, in: box, paint: Self.color(page.paint)) }
                 if let text = panel.balloon { balloon(text, in: box, right: panel.onRight) }
             }
         }
     }
 
-    private func narration(_ text: String, in box: CGRect) {
+    private func narration(_ text: String, in box: CGRect, paint: CGColor) {
         let words = fitted(text, size: 30, bold: false, maxWidth: box.width * 0.72, maxHeight: min(box.height * 0.26, 80), color: Self.ink)
         let area = CGRect(x: box.minX, y: box.minY, width: words.size.width + 40, height: words.size.height + 22)
-        fill(area, Self.yellow)
+        fill(area, paint)
         stroke(area, 5)
         draw(words, x: area.minX + 20, y: area.minY + 11)
     }

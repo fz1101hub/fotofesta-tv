@@ -476,7 +476,8 @@ public final class GuestUploadServer: @unchecked Sendable {
                 let playJSON = play?.phoneJSON(player: player) ?? "null"
                 let wall = extras?.phoneWallJSON(player: player) ?? "null"
                 let setup = extras?.setupJSON() ?? "null"
-                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"recap":\#(extras?.recapVideo() != nil),"souvenir":\#(extras?.souvenirImage() != nil)}"#)
+                let theme = extras?.themeJSON() ?? "null"
+                return .json(200, #"{"features":\#(features),"game":\#(gameJSON(game?.current(), player: player)),"party":\#(party),"host":\#(hostOn),"play":\#(playJSON),"disco":null,"phoneWall":\#(wall),"setup":\#(setup),"theme":\#(theme),"recap":\#(extras?.recapVideo() != nil),"souvenir":\#(extras?.souvenirImage() != nil)}"#)
             case "/party/host/login":
                 guard keyMatches(request.headers["x-fotofesta-key"]) else { throw GuestHTTPError(status: 401, code: "key") }
                 guard let host else { throw GuestHTTPError(status: 404, code: "not_found") }

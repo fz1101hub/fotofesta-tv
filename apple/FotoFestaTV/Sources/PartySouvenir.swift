@@ -8,6 +8,9 @@ enum SouvenirPage: Sendable {
         let title: String
         let issue: String
         let panels: [SouvenirPlan.Panel]
+        /// Colori della testata e delle didascalie, come 0xRRGGBB.
+        let paint: UInt32
+        let dots: UInt32
     }
 
     struct Cover: Sendable {

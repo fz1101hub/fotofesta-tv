@@ -955,6 +955,8 @@ const IT = {
   dareNo: "👎 Non vale",
   darePassed: "%s: prova superata!",
   dareFailed: "%s: stavolta non è andata.",
+  decorFrameTheme: "A tema",
+  themeStickers: ["Cappello di Babbo Natale", "Corna di renna", "Cappello da strega", "Orecchie da gatto", "Corona di fiori", "Tocco da laurea"],
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1283,6 +1285,8 @@ const EN = {
   dareNo: "👎 Doesn’t count",
   darePassed: "%s: challenge passed!",
   dareFailed: "%s: not this time.",
+  decorFrameTheme: "Theme",
+  themeStickers: ["Santa hat", "Reindeer antlers", "Witch hat", "Cat ears", "Flower crown", "Graduation cap"],
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1611,6 +1615,8 @@ const FR = {
   dareNo: "👎 Ça ne compte pas",
   darePassed: "%s : défi réussi !",
   dareFailed: "%s : pas cette fois.",
+  decorFrameTheme: "Thème",
+  themeStickers: ["Bonnet de Père Noël", "Bois de renne", "Chapeau de sorcière", "Oreilles de chat", "Couronne de fleurs", "Toque de diplômé"],
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -1939,6 +1945,8 @@ const ES = {
   dareNo: "👎 No vale",
   darePassed: "%s: ¡prueba superada!",
   dareFailed: "%s: esta vez no.",
+  decorFrameTheme: "Temático",
+  themeStickers: ["Gorro de Papá Noel", "Cuernos de reno", "Sombrero de bruja", "Orejas de gato", "Corona de flores", "Birrete"],
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -2267,6 +2275,8 @@ const DE = {
   dareNo: "👎 Zählt nicht",
   darePassed: "%s: Prüfung bestanden!",
   dareFailed: "%s: Diesmal nicht.",
+  decorFrameTheme: "Motto",
+  themeStickers: ["Weihnachtsmannmütze", "Rentiergeweih", "Hexenhut", "Katzenohren", "Blumenkranz", "Doktorhut"],
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2600,6 +2610,8 @@ const PT = {
   dareNo: "👎 Não valeu",
   darePassed: "%s: prova superada!",
   dareFailed: "%s: desta vez não deu.",
+  decorFrameTheme: "Tema",
+  themeStickers: ["Gorro de Papai Noel", "Chifres de rena", "Chapéu de bruxa", "Orelhas de gato", "Coroa de flores", "Capelo de formatura"],
 };
 const RO = {
   announceKicker: "Anunț",
@@ -2928,6 +2940,8 @@ const RO = {
   dareNo: "👎 Nu se pune",
   darePassed: "%s: probă trecută!",
   dareFailed: "%s: de data asta nu.",
+  decorFrameTheme: "Tematică",
+  themeStickers: ["Căciulă de Moș Crăciun", "Coarne de ren", "Pălărie de vrăjitoare", "Urechi de pisică", "Coroniță de flori", "Tocă de absolvent"],
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -3256,6 +3270,8 @@ const PL = {
   dareNo: "👎 Nie liczy się",
   darePassed: "%s: zadanie wykonane!",
   dareFailed: "%s: tym razem nie wyszło.",
+  decorFrameTheme: "Tematyczna",
+  themeStickers: ["Czapka Mikołaja", "Rogi renifera", "Kapelusz czarownicy", "Kocie uszy", "Wianek z kwiatów", "Biret"],
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -3584,6 +3600,8 @@ const UK = {
   dareNo: "👎 Не рахується",
   darePassed: "%s: випробування пройдено!",
   dareFailed: "%s: цього разу не вийшло.",
+  decorFrameTheme: "Тематична",
+  themeStickers: ["Шапка Санти", "Роги оленя", "Капелюх відьми", "Котячі вушка", "Вінок із квітів", "Шапка випускника"],
 };
 const ZH = {
   announceKicker: "通知",
@@ -3912,6 +3930,8 @@ const ZH = {
   dareNo: "👎 不算",
   darePassed: "%s：挑战成功！",
   dareFailed: "%s：这次没成功。",
+  decorFrameTheme: "主题",
+  themeStickers: ["圣诞帽", "驯鹿角", "女巫帽", "猫耳朵", "花环", "学士帽"],
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -4025,6 +4045,7 @@ async function pollGame() {
     showGame(state.game);
     showParty(state.party || {});
     showPlay(state.play || null);
+    pageTheme = validTheme(state.theme);
     showSetup(state.setup || null);
     showDisco(state.disco || null);
     showPhoneWall(state.phoneWall || null);
@@ -5492,8 +5513,20 @@ const STICKERS = [
   [["M-4 -6L-42 -24Q-50 0 -42 24L-4 6zM4 -6L42 -24Q50 0 42 24L4 6z", "#e53935", "#8e1b19", 2], ["M-36 -12L-12 -3M-36 12L-12 3M36 -12L12 -3M36 12L12 3", null, "#8e1b19", 2], ["M-8 -10Q0 -14 8 -10V10Q0 14 -8 10z", "#ff6b62", "#8e1b19", 2]],
   [["M-8 46C-20 20 -38 -20 -28 -42C-18 -58 -2 -20 -2 44z", "#f7f2ef", "#cfc4bf", 1.5], ["M8 46C20 20 38 -20 28 -42C18 -58 2 -20 2 44z", "#f7f2ef", "#cfc4bf", 1.5], ["M-10 30C-18 8 -29 -16 -24 -34C-17 -42 -7 -12 -6 28z", "#ffb3c7"], ["M10 30C18 8 29 -16 24 -34C17 -42 7 -12 6 28z", "#ffb3c7"]],
 ];
+/** Un fiore a cinque petali. */
+const FLOWER = (x, y, r) => [0, 1, 2, 3, 4].map((i) => ring(x + Math.cos(i * 1.2566 - 1.57) * r, y + Math.sin(i * 1.2566 - 1.57) * r, r * 0.78)).join("");
+// Adesivi delle feste a tema, nell'ordine di T.themeStickers: si vedono solo con il loro tema.
+const THEME_STICKERS = [
+  [["M-40 24C-36 -12 -10 -46 22 -40C40 -36 48 -18 44 -2C36 -14 28 -17 21 -13C31 -3 37 9 40 24Q0 10 -40 24z", "#e53935", "#9c1f1c", 1.5], ["M-46 20Q0 5 46 20Q53 30 45 38Q0 24 -45 38Q-53 30 -46 20z", "#fbf8f3", "#cfc4bf", 1.5], [ring(44, 2, 9), "#fbf8f3", "#cfc4bf", 1.5]],
+  [["M-10 42C-14 22 -30 18 -34 -4C-36 -18 -34 -30 -28 -42M-32 6C-42 4 -47 -6 -47 -18M-34 -10C-26 -14 -20 -22 -18 -32M10 42C14 22 30 18 34 -4C36 -18 34 -30 28 -42M32 6C42 4 47 -6 47 -18M34 -10C26 -14 20 -22 18 -32", null, "#5e3a1e", 9], ["M-10 42C-14 22 -30 18 -34 -4C-36 -18 -34 -30 -28 -42M-32 6C-42 4 -47 -6 -47 -18M-34 -10C-26 -14 -20 -22 -18 -32M10 42C14 22 30 18 34 -4C36 -18 34 -30 28 -42M32 6C42 4 47 -6 47 -18M34 -10C26 -14 20 -22 18 -32", null, "#a8723f", 5]],
+  [["M-50 32Q0 14 50 32Q0 54 -50 32z", "#2a1f3d", "#120c1c", 1.5], ["M-27 30C-19 2 -10 -28 12 -48C9 -37 15 -31 27 -31C15 -25 18 2 27 30Q0 42 -27 30z", "#46306b", "#120c1c", 1.5], ["M-24 18Q0 30 23 17L27 29Q0 42 -27 30z", "#ff9638"], ["M-8 23H8V37H-8z", null, "#ffd76a", 3.5]],
+  [["M-46 34C-46 8 -44 -16 -38 -34C-26 -26 -12 -8 -6 12C-18 14 -34 22 -46 34zM46 34C46 8 44 -16 38 -34C26 -26 12 -8 6 12C18 14 34 22 46 34z", "#1c1a22", "#4a4556", 2], ["M-38 18C-39 2 -38 -10 -35 -20C-27 -13 -20 -2 -16 8C-24 10 -32 13 -38 18zM38 18C39 2 38 -10 35 -20C27 -13 20 -2 16 8C24 10 32 13 38 18z", "#ff9fc0"]],
+  [["M-47 22Q0 -20 47 22", null, "#5a9a57", 5], ["M-28 4L-24 -9L-15 -2zM28 4L24 -9L15 -2zM-44 20L-49 8L-38 12zM44 20L49 8L38 12z", "#7cc278"], [FLOWER(-37, 12, 6.5) + FLOWER(37, 12, 6.5), "#ffb3c7", "#d9799a", 1], [FLOWER(-19, 0, 7) + FLOWER(19, 0, 7), "#fff3e6", "#d8bfa8", 1], [FLOWER(0, -5, 8.5), "#ff86a8", "#c95479", 1], [ring(-37, 12, 4) + ring(37, 12, 4) + ring(-19, 0, 4.5) + ring(19, 0, 4.5) + ring(0, -5, 5.5), "#ffc145"]],
+  [["M-27 2V24Q0 40 27 24V2z", "#262b35", "#0b0d11", 1.5], ["M0 -32L50 -9L0 14L-50 -9z", "#171a21", "#4a5160", 1.5], ["M0 -9L38 3V24", null, "#ffc145", 3], ["M33 22H43L46 40H30z", "#ffc145", "#b97a08", 1]],
+];
 const EMOJI = ["❤️", "⭐", "🎉", "🎈", "😂", "😍", "🥳", "😎", "💋", "🔥", "🍾", "🥂", "🎂", "💍", "🌸", "🦄", "👻", "💯", "👏", "🐶", "🌈"];
-const FRAMES = [null, "party", "white"];
+// In una festa a tema "theme" prende il posto di "party".
+const FRAMES = [null, "party", "theme", "white"];
 const EMOJI_FONT = "\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", system-ui, sans-serif";
 let eventName = "";
 
@@ -5512,20 +5545,41 @@ function frameLayout(w, h, frame) {
 
 /** La foto con la sua cornice e gli adesivi, nell'ordine in cui sono stati messi. */
 function drawDecorated(context, source, layout, decor) {
-  if (layout.frame === "party") partyBackground(context, layout.width, layout.height, layout.foot / 90);
+  const theme = layout.frame === "theme" && decor && decor.theme;
+  if (theme) partyBackground(context, layout.width, layout.height, layout.foot / 90, theme.colors);
+  else if (layout.frame === "party") partyBackground(context, layout.width, layout.height, layout.foot / 90);
   else {
     context.fillStyle = layout.frame ? "#fbf8f3" : "#000";
     context.fillRect(0, 0, layout.width, layout.height);
   }
   context.drawImage(source, layout.x, layout.y, layout.w, layout.h);
+  if (theme) drawCorners(context, layout, theme.corners);
   if (layout.frame) drawFrameText(context, layout);
   if (decor) for (const item of decor.items) drawItem(context, layout, item);
+}
+
+/** I simboli del tema agli angoli della foto, un po' storti; quelli in basso lasciano libera la scritta. */
+function drawCorners(context, layout, symbols) {
+  const size = Math.min(layout.w, layout.h) * 0.12;
+  const right = layout.x + layout.w - size * 0.42, left = layout.x + size * 0.42;
+  const top = layout.y + size * 0.42, bottom = layout.y + layout.h - size * 0.62;
+  [[left, top, -0.22], [right, top, 0.22], [right, bottom, -0.18], [left, bottom, 0.18]].forEach(([x, y, angle], index) => {
+    context.save();
+    context.translate(x, y);
+    context.rotate(angle);
+    context.font = size + "px " + EMOJI_FONT;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = "#fff";
+    context.fillText(symbols[index], 0, size * 0.05);
+    context.restore();
+  });
 }
 
 /** Il nome della festa e la data sotto la foto. */
 function drawFrameText(context, layout) {
   const middle = layout.y + layout.h + layout.foot / 2;
-  const party = layout.frame === "party";
+  const party = layout.frame !== "white";
   const date = new Date().toLocaleDateString(LANG, { day: "numeric", month: "long", year: "numeric" });
   const name = eventName || T.memoryDefaultTitle;
   context.save();
@@ -5598,10 +5652,11 @@ function drawItem(context, layout, item) {
   context.restore();
 }
 
-function drawSticker(context, index) {
+/** [shapes]: una voce di STICKERS o di THEME_STICKERS. */
+function drawSticker(context, shapes) {
   context.lineJoin = "round";
   context.lineCap = "round";
-  for (const [path, fill, stroke, width] of STICKERS[index]) {
+  for (const [path, fill, stroke, width] of shapes) {
     const shape = new Path2D(path);
     if (fill) { context.fillStyle = fill; context.fill(shape); }
     if (stroke) { context.strokeStyle = stroke; context.lineWidth = width; context.stroke(shape); }
@@ -5656,15 +5711,21 @@ $("editorText").placeholder = T.decorTextHint;
 FRAMES.forEach((frame, index) => {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = T.decorFrames[index];
+  button.textContent = frame === "theme" ? T.decorFrameTheme : T.decorFrames[Math.min(index, 2)];
   button.addEventListener("click", () => { editor.frame = frame; drawEditor(); });
   $("editorFrames").appendChild(button);
 });
 
 /** Gli adesivi si disegnano solo quando serve: chi manda foto normali non aspetta nulla. */
-function fillTray() {
+function fillTray(theme) {
   const tray = $("stickerTray");
-  if (tray.childElementCount) return;
+  const key = theme ? theme.key : "none";
+  const frames = $("editorFrames").querySelectorAll("button");
+  frames[1].hidden = Boolean(theme);
+  frames[2].hidden = !theme;
+  if (tray.dataset.theme === key) return;
+  tray.dataset.theme = key;
+  tray.textContent = "";
   const add = (label, content, item) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -5673,14 +5734,19 @@ function fillTray() {
     button.addEventListener("click", () => addItem(Object.assign({ size: 0.36 }, item)));
     tray.appendChild(button);
   };
-  STICKERS.forEach((_, index) => {
+  const addDrawing = (label, sticker) => {
     const small = makeCanvas(138, 138);
     small.context.translate(69, 69);
     small.context.scale(1.25, 1.25);
-    drawSticker(small.context, index);
-    add(T.stickers[index], small.canvas, { sticker: index });
-  });
-  EMOJI.forEach((emoji) => add(emoji, emoji, { emoji, size: 0.26 }));
+    drawSticker(small.context, sticker);
+    add(label, small.canvas, { sticker });
+  };
+  // Quelli della festa davanti a tutti.
+  const own = theme ? theme.emoji : [];
+  if (theme) theme.stickers.forEach((index) => addDrawing(T.themeStickers[index], THEME_STICKERS[index]));
+  own.forEach((emoji) => add(emoji, emoji, { emoji, size: 0.26 }));
+  STICKERS.forEach((sticker, index) => addDrawing(T.stickers[index], sticker));
+  EMOJI.filter((emoji) => !own.includes(emoji)).forEach((emoji) => add(emoji, emoji, { emoji, size: 0.26 }));
 }
 
 $("decorFile").addEventListener("change", async (event) => {
@@ -5701,10 +5767,10 @@ $("decorFile").addEventListener("change", async (event) => {
   const scale = Math.min(1, 1100 / Math.max(image.naturalWidth, image.naturalHeight));
   const photo = makeCanvas(Math.max(1, Math.round(image.naturalWidth * scale)), Math.max(1, Math.round(image.naturalHeight * scale)));
   photo.context.drawImage(image, 0, 0, photo.canvas.width, photo.canvas.height);
-  Object.assign(editor, { file, photo: photo.canvas, items: [], frame: null, selected: null, pinch: null, opener: $("decorFile") });
+  Object.assign(editor, { file, photo: photo.canvas, items: [], frame: null, theme: pageTheme, selected: null, pinch: null, opener: $("decorFile") });
   editor.pointers.clear();
   $("editorText").value = "";
-  fillTray();
+  fillTray(pageTheme);
   $("editor").hidden = false;
   document.body.style.overflow = "hidden";
   drawEditor();
@@ -5725,7 +5791,7 @@ $("editorSend").addEventListener("click", () => {
   if (!editor.file) return;
   // Una scritta battuta e non aggiunta è quasi sempre una dimenticanza: si mette sulla foto.
   if ($("editorText").value.trim()) addCaption(false);
-  enqueue(editor.file, editor.items.length || editor.frame ? { items: editor.items.slice(), frame: editor.frame } : null);
+  enqueue(editor.file, editor.items.length || editor.frame ? { items: editor.items.slice(), frame: editor.frame, theme: editor.theme } : null);
   closeEditor();
   updateSummary();
   resume();
@@ -6317,11 +6383,11 @@ function roundedImage(context, image, x, y, w, h, r) {
 }
 
 /** Sfondo della festa con i coriandoli, grandi [size] volte il normale. */
-function partyBackground(context, width, height, size = 1) {
+function partyBackground(context, width, height, size = 1, tones = ["#ff7a57", "#ff4f9a", "#8b6cff"]) {
   const gradient = context.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, "#ff7a57");
-  gradient.addColorStop(0.55, "#ff4f9a");
-  gradient.addColorStop(1, "#8b6cff");
+  gradient.addColorStop(0, tones[0]);
+  gradient.addColorStop(0.55, tones[1]);
+  gradient.addColorStop(1, tones[2]);
   context.fillStyle = gradient;
   context.fillRect(0, 0, width, height);
   const colors = ["#ffc145", "#ffffff", "#4cd787", "#0d0f13"];
@@ -6588,12 +6654,32 @@ $("inviteMake").addEventListener("click", async () => {
 // ---------------------------------------------------------------------------------------------
 // Evento: nome, colore, logo e scaletta scelti dalla regia; nella regia, la sezione per prepararli.
 // ---------------------------------------------------------------------------------------------
+// Feste a tema: chiave e colori arrivano dalla TV, emoji e adesivi stanno qui con le stesse chiavi.
+const THEMES = {
+  birthday: { emoji: ["🎂", "🎁", "🎈", "🧁", "🥳", "🍰"], stickers: [], corners: ["🎂", "🎈", "🎁", "🥳"] },
+  wedding: { emoji: ["💍", "💐", "👰", "🤵", "🕊️", "💕", "💒"], stickers: [4], corners: ["💍", "🌸", "🥂", "💕"] },
+  new_year: { emoji: ["🎆", "🎇", "🍾", "🥂", "✨", "🕛"], stickers: [], corners: ["🎆", "🥂", "✨", "🍾"] },
+  graduation: { emoji: ["🎓", "📚", "🏆", "🌿", "📜", "🧠"], stickers: [5], corners: ["🎓", "📚", "🏆", "🌿"] },
+  kids: { emoji: ["🦄", "🦖", "🚀", "🧸", "🍭", "🐼", "🤖"], stickers: [3, 4], corners: ["🦄", "🎈", "🚀", "🍭"] },
+  reunion: { emoji: ["📷", "🎶", "🍻", "💛", "🕺", "💃", "🤗"], stickers: [], corners: ["📷", "🎶", "🍻", "💛"] },
+  christmas: { emoji: ["🎄", "🎅", "🤶", "❄️", "🎁", "⛄", "🦌", "🔔", "🌟"], stickers: [0, 1], corners: ["🎄", "❄️", "🎁", "⭐"] },
+  halloween: { emoji: ["🎃", "🦇", "🕸️", "🕷️", "💀", "🧙", "🧛", "🧟", "🍬"], stickers: [2, 3], corners: ["🎃", "🦇", "👻", "🕸️"] },
+};
+let pageTheme = null;
+
+/** Il tema mandato dalla TV, solo se questa pagina lo conosce e i colori sono colori. */
+function validTheme(theme) {
+  if (!theme || !Object.prototype.hasOwnProperty.call(THEMES, theme.key) || !Array.isArray(theme.colors)) return null;
+  const colors = theme.colors.filter((color) => /^#[0-9a-f]{6}$/i.test(color));
+  return colors.length === 3 ? Object.assign({ key: theme.key, colors }, THEMES[theme.key]) : null;
+}
+
 let setupKey = "";
 let logoVersion = 0;
 $("scheduleTitle").textContent = T.scheduleTitle;
 function showSetup(setup) {
   showSchedule((setup && Array.isArray(setup.schedule)) ? setup.schedule : []);
-  const key = JSON.stringify(setup);
+  const key = JSON.stringify([setup, pageTheme && pageTheme.colors]);
   if (key === setupKey) return;
   setupKey = key;
   const name = setup && setup.name;
@@ -6604,8 +6690,13 @@ function showSetup(setup) {
     $("eventLogo").src = "/party/logo?k=" + encodeURIComponent(KEY) + "&v=" + (++logoVersion);
     $("eventLogo").hidden = false;
   } else $("eventLogo").hidden = true;
-  if (setup && setup.accent && /^#[0-9a-f]{6}$/i.test(setup.accent)) document.documentElement.style.setProperty("--accent", setup.accent);
-  else document.documentElement.style.removeProperty("--accent");
+  // Il colore scelto da chi organizza passa davanti a quello del tema.
+  const own = setup && setup.accent && /^#[0-9a-f]{6}$/i.test(setup.accent) ? setup.accent : null;
+  const colors = pageTheme ? pageTheme.colors : [];
+  [["--accent", own || colors[0]], ["--pink", colors[1]], ["--violet", colors[2]]].forEach(([name, color]) => {
+    if (color) document.documentElement.style.setProperty(name, color);
+    else document.documentElement.style.removeProperty(name);
+  });
 }
 
 /** Minuti di ogni momento dall'inizio della serata: un orario più piccolo del precedente è del giorno dopo. */

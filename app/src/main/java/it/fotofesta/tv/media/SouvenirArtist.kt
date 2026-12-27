@@ -29,7 +29,8 @@ class SouvenirArtist(context: Context) {
     sealed interface Page {
         val photoIds: Set<String>
 
-        data class Comic(val title: String, val issue: String, val panels: List<SouvenirPlan.Panel>) : Page {
+        /** [paint] e [dots]: colori della testata e delle didascalie. */
+        data class Comic(val title: String, val issue: String, val panels: List<SouvenirPlan.Panel>, val paint: Int = YELLOW, val dots: Int = ORANGE) : Page {
             override val photoIds = panels.mapTo(HashSet()) { it.photoId }
         }
 
@@ -67,12 +68,12 @@ class SouvenirArtist(context: Context) {
         val canvas = Canvas(result)
         canvas.drawColor(PAPER)
 
-        // Testata: una striscia gialla con i puntini della stampa di una volta.
+        // Testata: una striscia colorata con i puntini della stampa di una volta.
         val head = RectF(22f, 22f, width - 22f, 140f)
-        canvas.drawRect(head, fill(YELLOW))
+        canvas.drawRect(head, fill(page.paint))
         canvas.save()
         canvas.clipRect(head)
-        val dot = fill(0xFFFF8A3D.toInt())
+        val dot = fill(page.dots)
         var column = 0
         var x = head.right
         while (x > head.left + head.width() * .45f) {
@@ -106,16 +107,16 @@ class SouvenirArtist(context: Context) {
             }
             canvas.restore()
             canvas.drawRect(box, stroke(7f))
-            panel.narration?.let { narration(canvas, box, it) }
+            panel.narration?.let { narration(canvas, box, it, page.paint) }
             panel.balloon?.let { balloon(canvas, box, it, panel.onRight) }
         }
         return result
     }
 
-    private fun narration(canvas: Canvas, box: RectF, text: String) {
+    private fun narration(canvas: Canvas, box: RectF, text: String, paint: Int) {
         val label = fitted(text, medium, 30f, box.width() * .72f, box.height() * .26f, INK, maxLines = 2)
         val area = RectF(box.left, box.top, box.left + label.inkWidth() + 40, box.top + label.height + 22)
-        canvas.drawRect(area, fill(YELLOW))
+        canvas.drawRect(area, fill(paint))
         canvas.drawRect(area, stroke(5f))
         canvas.draw(label, area.left + 20, area.top + 11)
     }
@@ -308,6 +309,7 @@ class SouvenirArtist(context: Context) {
         val INKS = listOf(0xFFFFD23F.toInt(), 0xFFFF6B6B.toInt(), 0xFF7CF5C4.toInt(), Color.WHITE)
         private const val PAPER = 0xFFFFF8E7.toInt()
         private const val YELLOW = 0xFFFFD83D.toInt()
+        private const val ORANGE = 0xFFFF8A3D.toInt()
         private const val INK = 0xFF16161A.toInt()
         private const val SOFT = 0xFFE3E6EC.toInt()
         private const val MIN_TEXT = 18f

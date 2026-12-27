@@ -32,6 +32,9 @@ interface PartyExtras {
     /** Nome, colore, logo e scaletta della festa per la pagina dei telefoni, in JSON. */
     fun setupJson(): String = "null"
 
+    /** Tema della festa per la pagina dei telefoni, in JSON; "null" se non ce n'è uno. */
+    fun themeJson(): String = "null"
+
     /** Tutta la preparazione della festa per la regia, in JSON. */
     fun setupHostJson(): String = "null"
 

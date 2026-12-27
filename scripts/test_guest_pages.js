@@ -436,6 +436,42 @@ test("adesivi: due dita ingrandiscono e girano, un telefono in pausa non apre l'
   await until(() => page.isDisabled("#decorFile"), "pulsante spento");
 });
 
+test("festa a tema: colori, adesivi e cornice; il colore di chi organizza passa davanti", async (page, tv) => {
+  const accent = () => page.evaluate(() => ["--accent", "--pink", "--violet"].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
+  const plain = await accent();
+  tv.party.theme = { key: "christmas", colors: ["#ff7f6e", "#ffd76a", "#58c98a"] };
+  await until(async () => (await accent())[0] === "#ff7f6e", "colori del tema");
+  equal((await accent()).slice(1), ["#ffd76a", "#58c98a"], "altri colori");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/tema-pagina.png" });
+  await decorate(page, 1600, 1200);
+  equal(await page.isVisible("#editorFrames button:nth-of-type(3)"), true, "cornice a tema");
+  equal(await page.evaluate(() => Array.from(document.querySelectorAll("#stickerTray button")).slice(0, 3).map((b) => b.getAttribute("aria-label"))), ["Cappello di Babbo Natale", "Corna di renna", "🎄"], "adesivi del tema davanti");
+  await page.click("#stickerTray button:nth-child(1)");
+  await page.click("#editorFrames button:nth-of-type(3)");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/tema-editor.png" });
+  // Il tema cambia mentre si decora: la foto resta con la cornice che si vede.
+  tv.party.theme = null;
+  await until(async () => (await accent())[0] === plain[0], "colori di prima");
+  await page.click("#editorSend");
+  await until(() => tv.uploads.length === 1, "invio");
+  if (process.env.SHOTS) fs.writeFileSync(process.env.SHOTS + "/tema-tv.jpg", tv.uploads[0].body);
+  const sent = await colors(page, tv.uploads[0].body, [[0.004, 0.2], [0.5, 0.15]]);
+  if (sent.at[0][0] < 200 || sent.at[0][1] < 100) throw new Error("cornice a tema assente: " + sent.at[0]);
+  near(sent.at[1], [128, 128, 128], "foto libera");
+  await decorate(page, 1600, 1200);
+  equal(await page.isVisible("#editorFrames button:nth-of-type(3)"), false, "senza tema niente cornice a tema");
+  equal(await page.evaluate(() => document.querySelector("#stickerTray button").getAttribute("aria-label")), await page.evaluate(() => T.stickers[0]), "adesivi di sempre");
+  await page.click("#editorClose");
+  // Un tema sconosciuto o con colori strani non cambia niente; il colore scelto dalla regia vince.
+  tv.party.theme = { key: "constructor", colors: ["red;}", "#ffd76a", "#58c98a"] };
+  tv.party.setup = { name: "Anna", accent: "#00ccff" };
+  await until(async () => (await accent())[0] === "#00ccff", "colore della regia");
+  equal((await accent()).slice(1), plain.slice(1), "tema sconosciuto");
+  tv.party.theme = { key: "halloween", colors: ["#ff9638", "#b98cf5", "#86d66a"] };
+  await until(async () => (await accent())[1] === "#b98cf5", "tema con colore della regia");
+  equal((await accent())[0], "#00ccff", "la regia passa davanti");
+});
+
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png", fullPage: true }); };
 const buttons = (page, id) => page.evaluate((id) => Array.from(document.querySelectorAll("#" + id + " button")).map((b) => b.textContent), id);
 

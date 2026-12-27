@@ -119,6 +119,9 @@ class SettingsRepository(context: Context) {
 
     fun markGuideDone() = sources.edit().putBoolean(KEY_GUIDE_PENDING, false).apply()
 
+    /** Solo il modello di festa: lo chiede la pagina dei telefoni, a ogni giro. */
+    fun loadTemplate(): PartyTemplate = enumValueOrDefault(prefs.getString("template", null), PartyTemplate.NONE)
+
     fun load(): SlideshowSettings = SlideshowSettings(
         intervalSeconds = prefs.getInt("interval", 8).coerceIn(2, 600),
         transition = enumValueOrDefault(prefs.getString("transition", null), TransitionType.FADE),
@@ -180,7 +183,7 @@ class SettingsRepository(context: Context) {
         newsMode = prefs.getBoolean("news_mode", false),
         openingTitles = prefs.getBoolean("opening_titles", false),
         portrait = prefs.getBoolean("portrait", false),
-        template = enumValueOrDefault(prefs.getString("template", null), PartyTemplate.NONE),
+        template = loadTemplate(),
         // Sulle TV con poca memoria la modalità leggera parte già accesa.
         lightMode = prefs.getBoolean("light_mode", lowRam),
         projectorMode = prefs.getBoolean("projector_mode", false),

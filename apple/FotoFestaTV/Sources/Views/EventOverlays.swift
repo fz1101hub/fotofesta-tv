@@ -1,10 +1,11 @@
 import FotoFestaCore
 import SwiftUI
 
-/// Colore dell'evento scelto dalla regia ("#RRGGBB"); senza scelta, l'evidenziazione dell'app.
-func eventAccentColor(_ hex: String?) -> Color {
-    guard let hex, PartySetup.validColor(hex), let value = UInt32(hex.dropFirst(), radix: 16) else { return Theme.highlight }
-    return Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+/// Colori della festa: quello scelto dalla regia ("#RRGGBB") passa davanti a quelli del tema.
+func eventColors(_ hex: String?, theme: PartyTheme) -> [Color] {
+    let colors = theme.colors.map { Color(hex: $0) }
+    guard let hex, PartySetup.validColor(hex), let value = UInt32(hex.dropFirst(), radix: 16) else { return colors }
+    return [Color(hex: value)] + colors.dropFirst()
 }
 
 /// Logo dell'evento come immagine, riletto solo quando cambia (`stamp`).
@@ -25,14 +26,16 @@ struct EventLogo: View {
 }
 
 /// Cornice dell'evento sullo slideshow: una fascia in alto con logo e nome, o un bordo del colore
-/// dell'evento con il nome in basso.
+/// dell'evento con il nome in basso, da solo o con i simboli del tema agli angoli.
 struct EventFrameOverlay: View {
     let style: FrameStyle
     let brand: PartySetup.Brand
+    let theme: PartyTheme
     let loadLogo: () -> Data?
 
     var body: some View {
-        let accent = eventAccentColor(brand.accent)
+        let colors = eventColors(brand.accent, theme: theme)
+        let accent = colors[0]
         switch style {
         case .none:
             EmptyView()
@@ -52,21 +55,40 @@ struct EventFrameOverlay: View {
                 .padding(.top, 40)
                 .allowsHitTesting(false)
             }
-        case .border:
+        case .border, .theme:
             ZStack(alignment: .bottom) {
-                Rectangle().strokeBorder(accent, lineWidth: 28)
-                HStack(spacing: 18) {
-                    if brand.hasLogo { EventLogo(stamp: brand.logoStamp, load: loadLogo).frame(height: 54) }
-                    if !brand.name.isEmpty { Text(brand.name).font(.headline.bold()).lineLimit(1) }
+                Rectangle().strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 28)
+                if style == .theme {
+                    // Decorazione: non si legge ad alta voce.
+                    corners.accessibilityHidden(true)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 10)
-                .background(accent, in: Capsule())
-                .foregroundStyle(.white)
-                .padding(.bottom, 8)
+                if !brand.name.isEmpty || brand.hasLogo {
+                    HStack(spacing: 18) {
+                        if brand.hasLogo { EventLogo(stamp: brand.logoStamp, load: loadLogo).frame(height: 54) }
+                        if !brand.name.isEmpty { Text(brand.name).font(.headline.bold()).lineLimit(1) }
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 10)
+                    .background(accent, in: Capsule())
+                    .foregroundStyle(Theme.onHighlight)
+                    .padding(.bottom, 8)
+                }
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
+        }
+    }
+
+    private var corners: some View {
+        let places: [(Alignment, Double)] = [(.topLeading, -14), (.topTrailing, 14), (.bottomTrailing, -14), (.bottomLeading, 14)]
+        return ZStack {
+            ForEach(places.indices, id: \.self) { index in
+                Text(theme.symbols[index % theme.symbols.count])
+                    .font(.system(size: 76))
+                    .rotationEffect(.degrees(places[index].1))
+                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: places[index].0)
+            }
         }
     }
 }

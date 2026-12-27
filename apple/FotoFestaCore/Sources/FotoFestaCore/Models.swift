@@ -63,9 +63,10 @@ public enum PhotoFilter: String, Codable, CaseIterable, Sendable {
 }
 
 /// Modelli di festa: un clic sceglie titolo, transizione, disposizione, filtro ed effetti adatti
-/// all'occasione. Le altre impostazioni restano come sono.
+/// all'occasione, e con loro colori, cornice, adesivi e battute (`theme`). Le altre impostazioni restano
+/// come sono.
 public enum PartyTemplate: String, Codable, CaseIterable, Sendable {
-    case none, birthday, wedding, newYear, graduation, kids, reunion
+    case none, birthday, wedding, newYear, graduation, kids, reunion, christmas, halloween
 
     public func apply(to settings: SlideshowSettings) -> SlideshowSettings {
         var result = settings
@@ -74,6 +75,9 @@ public enum PartyTemplate: String, Codable, CaseIterable, Sendable {
             result.countdown = false
         }
         result.template = self
+        // La cornice a tema arriva con il tema e se ne va con lui; una scelta a mano resta.
+        if self == .none, settings.frameStyle == .theme { result.frameStyle = .none }
+        if self != .none, settings.frameStyle == .none { result.frameStyle = .theme }
         switch self {
         case .none:
             break
@@ -113,6 +117,19 @@ public enum PartyTemplate: String, Codable, CaseIterable, Sendable {
             result.layout = .stack
             result.filter = .vintage
             result.newsMode = true
+        case .christmas:
+            result.transition = .fade
+            result.layout = .single
+            result.filter = .warm
+            result.confetti = true
+            result.openingTitles = true
+            result.kenBurns = true
+        case .halloween:
+            result.transition = .zapping
+            result.layout = .single
+            result.filter = .cool
+            result.confetti = true
+            result.openingTitles = true
         }
         return result
     }
@@ -120,7 +137,7 @@ public enum PartyTemplate: String, Codable, CaseIterable, Sendable {
 
 /// Cornice dell'evento sullo slideshow, con nome e logo scelti dalla regia.
 public enum FrameStyle: String, Codable, CaseIterable, Sendable {
-    case none, band, border
+    case none, band, border, theme
 }
 
 /// Impostazioni dello slideshow, salvate in UserDefaults come JSON.

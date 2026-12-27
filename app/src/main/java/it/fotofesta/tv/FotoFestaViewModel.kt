@@ -1656,14 +1656,23 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             SouvenirPlan.Photo(it.id, it.sender, it.receivedAtMillis, reactions[item] ?: 0, partyPlay.caption(item)?.text)
         }
         fun pool(id: Int) = context.getString(id).split('|')
+        val template = _state.value.settings.template
+        val themed = template != it.fotofesta.tv.model.PartyTemplate.NONE
+        val colors = template.theme.colors
         val skipped = services.curator.skipped.value
         val issue = context.getString(R.string.souvenir_issue, java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date()))
         val page = when (kind) {
             SouvenirPlan.Kind.COMIC -> SouvenirArtist.Page.Comic(
                 title = receiptTitle(),
                 issue = issue,
-                panels = SouvenirPlan.comic(photos, pool(R.string.souvenir_balloons), pool(R.string.souvenir_narrations), skipped),
-            )
+                // Con un tema le sue battute sono la maggioranza, non le uniche.
+                panels = SouvenirPlan.comic(
+                    photos,
+                    template.balloonsRes?.let { pool(it) + pool(R.string.souvenir_balloons).shuffled().take(3) } ?: pool(R.string.souvenir_balloons),
+                    pool(R.string.souvenir_narrations),
+                    skipped,
+                ),
+            ).let { if (themed) it.copy(paint = colors[0], dots = colors[1]) else it }
             SouvenirPlan.Kind.COVER -> {
                 val photo = SouvenirPlan.cover(photos, services.souvenir.coverPhoto(), skipped) ?: return
                 SouvenirArtist.Page.Cover(
@@ -1671,12 +1680,12 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                     issue = issue,
                     masthead = context.getString(R.string.souvenir_masthead),
                     // La didascalia votata da tutti è il titolo migliore.
-                    headline = photo.caption?.takeIf(String::isNotBlank) ?: pool(R.string.souvenir_headlines).random(),
+                    headline = photo.caption?.takeIf(String::isNotBlank) ?: pool(template.headlinesRes ?: R.string.souvenir_headlines).random(),
                     lines = SouvenirPlan.coverLines(pool(R.string.souvenir_named), pool(R.string.souvenir_plain), lotteryCandidates()),
                     price = context.getString(R.string.souvenir_price),
                     credit = photo.sender?.trim()?.takeIf(String::isNotEmpty)?.let { context.getString(R.string.souvenir_credit, it) },
                     photoId = photo.id,
-                    ink = SouvenirArtist.INKS.random(),
+                    ink = if (themed) colors.random() else SouvenirArtist.INKS.random(),
                 )
             }
         }
