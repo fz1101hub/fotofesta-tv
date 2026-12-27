@@ -28,6 +28,25 @@ public final class PartyPlay: @unchecked Sendable {
         case caption
         case truths
         case potato
+        case likely
+        case cities
+        case mime
+        case dare
+    }
+
+    /// Nomi, cose, città: una risposta, quanti la contestano e i punti che vale.
+    public struct Answer: Equatable, Sendable {
+        public let text: String?
+        public let contested: Int
+        public let valid: Bool
+        public let points: Int
+    }
+
+    /// Nomi, cose, città: il foglio di un invitato, una risposta per categoria.
+    public struct Sheet: Equatable, Sendable {
+        public let name: String
+        public let answers: [Answer]
+        public var points: Int { answers.reduce(0) { $0 + $1.points } }
     }
 
     /// Contributo di un telefono: una frase, un disegno o un tentativo.
@@ -46,9 +65,9 @@ public final class PartyPlay: @unchecked Sendable {
         public let round: String
         /// Testo per tutti, già tradotto dalla TV.
         public let prompt: String
-        /// Chi disegna, la talpa, la star dei paparazzi, chi racconta o chi ha in mano la patata.
+        /// Chi disegna, la talpa, la star dei paparazzi, chi racconta, chi ha in mano la patata, chi mima o chi è di turno.
         public let special: PartyHub.Participant?
-        /// Parola da disegnare, missione della talpa, frase iniziale, foto da rifare o penitenza.
+        /// Parola da disegnare o da mimare, missione della talpa, frase iniziale, foto da rifare, penitenza, domanda o lettera.
         public let secret: String?
         public let entries: [Entry]
         public let open: Bool
@@ -60,7 +79,7 @@ public final class PartyPlay: @unchecked Sendable {
         /// Lo stesso istante: quando scattare.
         public let momentAt: Date?
         public let startedAt: Date
-        /// Chi è la talpa: voti per ogni invitato sospettato, per nome, dal più votato.
+        /// Chi è la talpa e chi è più probabile: voti per ogni invitato, per nome, dal più votato.
         public let votes: [Vote]
         /// Didascalia vincente: i voti di ogni frase, per identificativo.
         public let entryVotes: [String: Int]
@@ -70,6 +89,17 @@ public final class PartyPlay: @unchecked Sendable {
         public let statements: [String]
         public let statementVotes: [Int]
         public let lie: Int?
+        /// Giochi a tempo (nomi cose città, mimo): quando finisce.
+        public let deadline: Date?
+        /// Nomi, cose, città: le categorie e i fogli consegnati, alla fine dal migliore.
+        public let categories: [String]
+        public let sheets: [Sheet]
+        /// Obbligo o verità: true obbligo, false verità, nil finché non ha scelto.
+        public let dare: Bool?
+        /// Obbligo o verità: chi dice che è superata e chi no; dopo `reveal`, com'è finita.
+        public let ayes: Int
+        public let noes: Int
+        public let passed: Bool?
     }
 
     /// Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa.
@@ -130,14 +160,32 @@ public final class PartyPlay: @unchecked Sendable {
     public static let potatoSpread: TimeInterval = 35
     public static let potatoAway: TimeInterval = 5
     public static let potatoChoices = 8
+    /// Nomi, cose, città: un minuto e mezzo; quando il primo finisce, agli altri restano 15 secondi.
+    public static let citiesTime: TimeInterval = 90
+    public static let citiesLast: TimeInterval = 15
+    public static let citiesGrace: TimeInterval = 2.5
+    public static let maxCategories = 6
+    public static let maxAnswerLength = 30
+    public static let maxSheets = 60
+    public static let mimeTime: TimeInterval = 90
+    public static let mimeSkips = 3
+    public static let mimeGap: TimeInterval = 0.8
+    /// Obbligo o verità: superata o no.
+    public static let aye = "yes"
+    public static let nay = "no"
+    /// Giochi in cui la TV chiama `tick` mentre si gioca.
+    public static let timed: Set<Kind> = [.potato, .cities, .mime]
+    private static let needsSpecial: Set<Kind> = [.drawGuess, .mole, .paparazzi, .truths, .potato, .mime, .dare]
+    private static let needsTwo: Set<Kind> = [.compliments, .potato, .likely, .mime, .dare]
 
     private final class Running {
         let kind: Kind
         let round: String
         let prompt: String
         var special: PartyHub.Participant?
-        let secret: String?
+        var secret: String?
         let pool: [String]
+        let more: [String]
         let momentAt: Date?
         let startedAt: Date
         /// Patata bollente: quando scoppia.
@@ -162,14 +210,25 @@ public final class PartyPlay: @unchecked Sendable {
         /// Patata bollente: da quando è in mano a chi la tiene e quante volte l'ha avuta ognuno.
         var heldSince = Date.distantPast
         var received: [String: Int] = [:]
+        /// Nomi, cose, città e mimo: fine del tempo.
+        var deadline: Date?
+        /// Nomi, cose, città: le risposte di ogni telefono, nell'ordine di consegna, e le caselle che ognuno contesta.
+        var sheets: [(player: String, answers: [String?])] = []
+        var contests: [String: Set<String>] = [:]
+        /// Mimo: parole che si possono ancora saltare.
+        var skips = PartyPlay.mimeSkips
+        /// Obbligo o verità: la scelta e com'è finita.
+        var dare: Bool?
+        var passed: Bool?
 
-        init(kind: Kind, round: String, prompt: String, special: PartyHub.Participant?, secret: String?, pool: [String], momentAt: Date?, startedAt: Date, burstAt: Date) {
+        init(kind: Kind, round: String, prompt: String, special: PartyHub.Participant?, secret: String?, pool: [String], more: [String], momentAt: Date?, startedAt: Date, burstAt: Date) {
             self.kind = kind
             self.round = round
             self.prompt = prompt
             self.special = special
             self.secret = secret
             self.pool = pool
+            self.more = more
             self.momentAt = momentAt
             self.startedAt = startedAt
             self.burstAt = burstAt
@@ -193,7 +252,10 @@ public final class PartyPlay: @unchecked Sendable {
     private var captionOrder: [String] = []
     /// Ultima volta che ogni telefono ha chiesto lo stato: chi ha la pagina aperta adesso.
     private var lastSeen: [String: Date] = [:]
-    private var lastTeller: String?
+    /// Chi è stato scelto l'ultima volta in ogni gioco: non tocca due volte di fila alla stessa persona.
+    private var lastChosen: [Kind: String] = [:]
+    /// Domande, parole e sfide già uscite stasera: si ripetono solo quando sono finite.
+    private var used: [Kind: Set<String>] = [:]
     private var coins: [String: Int] = [:]
     private var coinOrder: [String] = []
     private var lastEntry: [String: Date] = [:]
@@ -213,31 +275,37 @@ public final class PartyPlay: @unchecked Sendable {
 
     /// Nuovo gioco. `pool` sono i testi tra cui scegliere (parole da disegnare, missioni, frasi
     /// iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
-    /// della foto. Restituisce nil se servono invitati con il nome e non ce ne sono abbastanza; la patata
-    /// bollente vuole due telefoni con la pagina aperta.
+    /// della foto. "Nomi, cose, città" riceve le categorie e, in `more`, le lettere; "Obbligo o verità" le
+    /// verità e, in `more`, gli obblighi. Restituisce nil se servono invitati con il nome e non ce ne sono
+    /// abbastanza; la patata bollente e il mimo vogliono due telefoni con la pagina aperta.
     @discardableResult
-    public func start(_ kind: Kind, prompt: String, pool: [String] = []) -> State? {
+    public func start(_ kind: Kind, prompt: String, pool: [String] = [], more: [String] = []) -> State? {
         lock.withLock {
             let current = now()
-            let everyone = hub.participants()
-            let people: [PartyHub.Participant]
-            switch kind {
-            case .potato: people = presentLocked(current)
-            case .truths:
-                // Non racconta due volte di fila la stessa persona, se ce n'è un'altra.
-                let others = everyone.filter { $0.player != lastTeller }
-                people = others.isEmpty ? everyone : others
-            default: people = everyone
+            let people = kind == .potato || kind == .mime ? presentLocked(current) : hub.participants()
+            if Self.needsSpecial.contains(kind), people.isEmpty { return nil }
+            if Self.needsTwo.contains(kind), people.count < 2 { return nil }
+            var special: PartyHub.Participant?
+            if Self.needsSpecial.contains(kind) {
+                var candidates = people
+                if [.truths, .mime, .dare].contains(kind) {
+                    // Non tocca due volte di fila alla stessa persona, se ce n'è un'altra.
+                    let others = people.filter { $0.player != lastChosen[kind] }
+                    if !others.isEmpty { candidates = others }
+                }
+                special = candidates[pick(candidates.count)]
+                lastChosen[kind] = special?.player
             }
-            let needsSpecial = [.drawGuess, .mole, .paparazzi, .truths, .potato].contains(kind)
-            if needsSpecial && people.isEmpty { return nil }
-            if (kind == .compliments || kind == .potato) && people.count < 2 { return nil }
-            let special = needsSpecial ? people[pick(people.count)] : nil
-            if kind == .truths { lastTeller = special?.player }
             let secret: String?
             switch kind {
             case .drawGuess, .mole, .whisper, .potato: secret = pool.isEmpty ? nil : pool[pick(pool.count)]
             case .story, .recreate, .caption: secret = pool.first
+            case .likely, .mime:
+                secret = freshLocked(kind, from: pool)
+                if secret == nil { return nil }
+            case .cities:
+                secret = pool.isEmpty ? nil : freshLocked(kind, from: more)
+                if secret == nil { return nil }
             default: secret = nil
             }
             let spread = Self.potatoSpread * Double(pick(1_000)) / 1_000
@@ -247,12 +315,19 @@ public final class PartyPlay: @unchecked Sendable {
                 prompt: GuestSender.clean(prompt, maxLength: Self.maxPromptLength) ?? "",
                 special: special,
                 secret: secret,
-                pool: pool,
+                pool: kind == .cities ? Array(pool.prefix(Self.maxCategories)) : pool,
+                more: more,
                 momentAt: kind == .sameMoment ? current.addingTimeInterval(Self.momentDelay) : nil,
                 startedAt: current,
                 burstAt: kind == .potato ? current.addingTimeInterval(Self.potatoMinimum + spread) : .distantFuture
             )
             if kind == .potato, let special { givePotatoLocked(game, to: special, now: current) }
+            game.voting = kind == .likely
+            switch kind {
+            case .cities: game.deadline = current.addingTimeInterval(Self.citiesTime)
+            case .mime: game.deadline = current.addingTimeInterval(Self.mimeTime)
+            default: break
+            }
             running = game
             revision += 1
             return stateLocked()
@@ -262,7 +337,8 @@ public final class PartyPlay: @unchecked Sendable {
     /// Indice a caso tra `count`, sempre valido anche se il generatore di un test esagera.
     private func pick(_ count: Int) -> Int { min(max(random(count), 0), count - 1) }
 
-    /// Chi è la talpa e didascalia vincente: si smette di giocare e si vota.
+    /// Chi è la talpa e didascalia vincente: si smette di giocare e si vota. In "Nomi, cose, città" è lo
+    /// stop: i telefoni consegnano quello che hanno scritto e un attimo dopo si contesta.
     public func startVoting() {
         lock.withLock {
             guard let current = running, !current.revealed, !current.voting else { return }
@@ -272,6 +348,10 @@ public final class PartyPlay: @unchecked Sendable {
                 guard !current.entries.isEmpty else { return }
                 // Mescolate: l'ordine di arrivo farebbe capire chi le ha scritte.
                 current.entries = shuffledLocked(current.entries)
+            case .cities:
+                current.deadline = min(current.deadline ?? .distantFuture, now())
+                revision += 1
+                return
             default: return
             }
             current.voting = true
@@ -316,7 +396,31 @@ public final class PartyPlay: @unchecked Sendable {
                 let fooled = min(current.votes.count - right.count, 5)
                 if fooled > 0, let special = current.special { addCoins(special.player, fooled) }
             }
+            if current.kind == .likely {
+                let chosen = tiedForFirst(current)
+                // In parità non vince uno solo: sulla TV e sui telefoni ci sono tutti i primi.
+                current.special = chosen.count == 1 ? hub.participants().first { $0.player == chosen[0] } : nil
+                // Indovina chi ha votato come la maggioranza.
+                for vote in current.votes where chosen.contains(vote.suspect) { addCoins(vote.voter, 2) }
+            }
+            if current.kind == .cities { rewardSheetsLocked(current) }
+            if current.kind == .dare, current.dare != nil {
+                let ayes = current.votes.filter { $0.suspect == Self.aye }.count
+                // Senza voti ci si fida.
+                let passed = current.votes.isEmpty || ayes * 2 > current.votes.count
+                current.passed = passed
+                if passed, let special = current.special { addCoins(special.player, 3) }
+            }
             revision += 1
+        }
+    }
+
+    /// Obbligo o verità: la scelta di chi è di turno, dal suo telefono o dalla TV se il telefono non c'è.
+    @discardableResult
+    public func chooseDare(_ dare: Bool) -> Bool {
+        lock.withLock {
+            guard let current = running else { return false }
+            return chooseDareLocked(current, dare: dare)
         }
     }
 
@@ -383,11 +487,12 @@ public final class PartyPlay: @unchecked Sendable {
     /// Didascalia vincente della foto `photoID`, se ha già giocato.
     public func caption(_ photoID: String) -> Caption? { lock.withLock { captions[photoID] } }
 
-    /// Patata bollente: scoppia quando è ora, e salta a un altro se chi la tiene ha chiuso la pagina.
-    /// La TV lo chiama più volte al secondo mentre si gioca; negli altri giochi non fa nulla.
+    /// Giochi a tempo: la patata scoppia quando è ora, e salta a un altro se chi la tiene ha chiuso la
+    /// pagina; "Nomi, cose, città" passa alle contestazioni e il mimo finisce. La TV lo chiama più volte
+    /// al secondo mentre si gioca; negli altri giochi non fa nulla.
     public func tick() {
         lock.withLock {
-            if let current = running { potatoTickLocked(current, now: now()) }
+            if let current = running { tickLocked(current, now: now()) }
         }
     }
 
@@ -462,7 +567,8 @@ public final class PartyPlay: @unchecked Sendable {
             captions = [:]
             captionOrder = []
             lastSeen = [:]
-            lastTeller = nil
+            lastChosen = [:]
+            used = [:]
             coins = [:]
             coinOrder = []
             lastEntry = [:]
@@ -494,7 +600,7 @@ public final class PartyPlay: @unchecked Sendable {
                 json["game"] = NSNull()
                 return json
             }
-            potatoTickLocked(current, now: time)
+            tickLocked(current, now: time)
             if current.kind == .whisper { claimWhisperLocked(current, player: player, now: time) }
             json["game"] = gameJSONLocked(current, player: player, now: time)
             return json
@@ -514,6 +620,11 @@ public final class PartyPlay: @unchecked Sendable {
         case "vote": result = vote(player: player, round: form["round"], target: form["target"])
         case "truths": result = tellTruths(player: player, form: form)
         case "pass": result = passPotato(player: player, round: form["round"], target: form["target"])
+        case "cities": result = handInSheet(player: player, form: form)
+        case "contest": result = contest(player: player, round: form["round"], target: form["target"])
+        case "guessed": result = mimeGuessed(player: player, round: form["round"], target: form["target"])
+        case "skip": result = mimeSkip(player: player, round: form["round"])
+        case "dare": result = pickDare(player: player, round: form["round"], target: form["target"])
         case "team":
             result = teams.join(player, form["target"].flatMap { Int($0) } ?? -1) ? .ok : .invalid
             lock.withLock { revision += 1 }
@@ -556,6 +667,9 @@ public final class PartyPlay: @unchecked Sendable {
             case .truths:
                 let index = target.flatMap { Int($0) } ?? -1
                 choice = player != current.special?.player && current.statements.indices.contains(index) ? String(index) : nil
+            // Qui ci si può anche votare da soli.
+            case .likely: choice = hub.participants().first { $0.name == target }?.player
+            case .dare: choice = player != current.special?.player && (target == Self.aye || target == Self.nay) ? target : nil
             default: return .closed
             }
             guard let choice else { return .invalid }
@@ -595,6 +709,85 @@ public final class PartyPlay: @unchecked Sendable {
             givePotatoLocked(current, to: next, now: time)
             revision += 1
             return .ok
+        }
+    }
+
+    /// Nomi, cose, città: le risposte di un telefono ("c0", "c1"...); valgono le ultime mandate prima dello stop.
+    private func handInSheet(player: String, form: [String: String]) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == form["round"], current.kind == .cities, current.open, !current.voting else { return .closed }
+            let time = now()
+            if let last = lastEntry[player], time.timeIntervalSince(last) < Self.drawLiveGap { return .rateLimited }
+            let index = current.sheets.firstIndex { $0.player == player }
+            guard index != nil || current.sheets.count < Self.maxSheets else { return .closed }
+            let answers = current.pool.indices.map { GuestSender.clean(form["c\($0)"], maxLength: Self.maxAnswerLength) }
+            guard answers.contains(where: { $0 != nil }) else { return .invalid }
+            lastEntry[player] = time
+            if let index { current.sheets[index].answers = answers } else { current.sheets.append((player, answers)) }
+            // Il primo che finisce ferma tutti: agli altri restano pochi secondi.
+            if answers.allSatisfy({ Self.startsWith($0, letter: current.secret) }) {
+                current.deadline = min(current.deadline ?? .distantFuture, time.addingTimeInterval(Self.citiesLast))
+            }
+            revision += 1
+            return .ok
+        }
+    }
+
+    /// Nomi, cose, città: mette o toglie la contestazione alla casella `target` ("foglio-categoria") di un altro.
+    private func contest(player: String, round: String?, target: String?) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == round, current.kind == .cities, current.voting else { return .closed }
+            let parts = (target ?? "").split(separator: "-", omittingEmptySubsequences: false).map { Int($0) ?? -1 }
+            guard parts.count == 2, current.sheets.indices.contains(parts[0]) else { return .invalid }
+            let sheet = current.sheets[parts[0]]
+            guard sheet.player != player, sheet.answers.indices.contains(parts[1]), sheet.answers[parts[1]] != nil else { return .invalid }
+            let cell = "\(parts[0])-\(parts[1])"
+            if current.contests[player, default: []].remove(cell) == nil { current.contests[player, default: []].insert(cell) }
+            revision += 1
+            return .ok
+        }
+    }
+
+    /// Mimo: parola indovinata da `target` (un nome, o nessuno se non si sa chi l'ha detta), e si passa alla prossima.
+    private func mimeGuessed(player: String, round: String?, target: String?) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == round, current.kind == .mime else { return .closed }
+            let time = now()
+            tickLocked(current, now: time)
+            guard current.open, current.special?.player == player else { return .closed }
+            // Un doppio tocco non deve bruciare la parola appena arrivata.
+            if time.timeIntervalSince(current.heldSince) < Self.mimeGap { return .rateLimited }
+            var guesser: PartyHub.Participant?
+            if let target, !target.isEmpty {
+                guesser = hub.participants().first { $0.name == target && $0.player != player }
+                if guesser == nil { return .invalid }
+            }
+            current.entries.append(Entry(id: Self.newID(), player: guesser?.player ?? player, name: guesser?.name, text: current.secret, drawing: nil, date: time))
+            if let guesser { addCoins(guesser.player, 2) }
+            addCoins(player, 2)
+            nextMimeLocked(current, now: time)
+            return .ok
+        }
+    }
+
+    private func mimeSkip(player: String, round: String?) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == round, current.kind == .mime else { return .closed }
+            let time = now()
+            tickLocked(current, now: time)
+            guard current.open, current.special?.player == player, current.skips > 0 else { return .closed }
+            if time.timeIntervalSince(current.heldSince) < Self.mimeGap { return .rateLimited }
+            current.skips -= 1
+            nextMimeLocked(current, now: time)
+            return .ok
+        }
+    }
+
+    private func pickDare(player: String, round: String?, target: String?) -> Result {
+        lock.withLock {
+            guard let current = running, current.round == round, current.special?.player == player else { return .closed }
+            guard target == "dare" || target == "truth" else { return .invalid }
+            return chooseDareLocked(current, dare: target == "dare") ? .ok : .closed
         }
     }
 
@@ -718,12 +911,16 @@ public final class PartyPlay: @unchecked Sendable {
         guard let current = running else { return nil }
         var tally: [String: Int] = [:]
         var order: [String] = []
-        for vote in current.votes where current.kind == .mole {
+        for vote in current.votes where current.kind == .mole || current.kind == .likely {
             let name = hub.nameOf(vote.suspect) ?? PhoneGame.defaultName
             if tally[name] == nil { order.append(name) }
             tally[name, default: 0] += 1
         }
-        let votes = order.map { Vote(name: $0, votes: tally[$0] ?? 0) }.sorted { $0.votes > $1.votes }
+        // A parità resta davanti chi è stato votato prima.
+        let votes = order.enumerated().map { (offset: $0.offset, vote: Vote(name: $0.element, votes: tally[$0.element] ?? 0)) }
+            .sorted { ($0.vote.votes, -$0.offset) > ($1.vote.votes, -$1.offset) }.map(\.vote)
+        let sheets = sheetsLocked(current)
+        let opinions = current.kind == .dare ? current.votes.map(\.suspect) : []
         return State(
             kind: current.kind,
             round: current.round,
@@ -742,7 +939,14 @@ public final class PartyPlay: @unchecked Sendable {
             best: current.best,
             statements: current.statements,
             statementVotes: current.statements.indices.map { index in current.votes.filter { $0.suspect == String(index) }.count },
-            lie: current.revealed && current.lie >= 0 ? current.lie : nil
+            lie: current.revealed && current.lie >= 0 ? current.lie : nil,
+            deadline: current.deadline,
+            categories: current.kind == .cities ? current.pool : [],
+            sheets: current.revealed ? Self.ranked(sheets) : sheets,
+            dare: current.dare,
+            ayes: opinions.filter { $0 == Self.aye }.count,
+            noes: opinions.filter { $0 == Self.nay }.count,
+            passed: current.passed
         )
     }
 
@@ -844,10 +1048,59 @@ public final class PartyPlay: @unchecked Sendable {
                 input = "choice"
                 json["choices"] = potatoChoicesLocked(current, player: player, now: time)
             }
+        case .likely:
+            if let secret = current.secret { json["secret"] = secret }
+            if current.voting {
+                input = "choice"
+                json["choices"] = Self.distinct(hub.participants().map(\.name))
+            }
+            if let voted = current.votes.last(where: { $0.voter == player }), let name = hub.nameOf(voted.suspect) { json["voted"] = name }
+            let winners = current.revealed ? tiedForFirst(current).compactMap { hub.nameOf($0) } : []
+            if !winners.isEmpty { json["winner"] = winners.joined(separator: " · ") }
+        case .cities:
+            if let secret = current.secret { json["letter"] = secret }
+            json["categories"] = current.pool
+            if !current.voting, !current.revealed {
+                input = "cities"
+                json["left"] = Self.millisecondsLeft(current.deadline, now: time)
+                if let mine = current.sheets.first(where: { $0.player == player }) { json["mine"] = mine.answers.map { $0 ?? "" } }
+            } else if current.voting {
+                input = "cells"
+                json["cells"] = cellsLocked(current, player: player)
+            } else {
+                let sheets = sheetsLocked(current)
+                json["entries"] = Self.ranked(sheets).map { "\($0.name) · \($0.points)" }
+                if let index = current.sheets.firstIndex(where: { $0.player == player }) { json["points"] = sheets[index].points }
+            }
+        case .mime:
+            json["left"] = Self.millisecondsLeft(current.deadline, now: time)
+            json["count"] = current.entries.count
+            if current.revealed {
+                if let secret = current.secret { json["answer"] = secret }
+                json["entries"] = current.entries.map { ($0.text ?? "") + ($0.name.map { name in " · \(name)" } ?? "") }
+            } else if you {
+                input = "mime"
+                if let secret = current.secret { json["secret"] = secret }
+                json["skips"] = current.skips
+                // Prima chi ha la pagina aperta: è di sicuro nella stanza.
+                let here = Set(presentLocked(time).map(\.player))
+                let others = hub.participants().filter { $0.player != player }
+                json["choices"] = Self.distinct((others.filter { here.contains($0.player) } + others.filter { !here.contains($0.player) }).map(\.name))
+            }
+        case .dare:
+            if let dare = current.dare {
+                json["choice"] = dare ? "dare" : "truth"
+                if let secret = current.secret { json["secret"] = secret }
+                if !you { input = "choice" }
+                if let voted = current.votes.last(where: { $0.voter == player }) { json["voted"] = voted.suspect }
+                if let passed = current.passed { json["passed"] = passed }
+            } else if you {
+                input = "dare"
+            }
         }
         if !current.open { input = "none" }
         json["input"] = input
-        json["sent"] = current.entries.contains { $0.player == player } || current.rewarded.contains(player)
+        json["sent"] = current.entries.contains { $0.player == player } || current.rewarded.contains(player) || current.sheets.contains { $0.player == player }
         return json
     }
 
@@ -866,9 +1119,16 @@ public final class PartyPlay: @unchecked Sendable {
         let others = presentLocked(time).filter { $0.player != player }.enumerated()
             .sorted { (current.received[$0.element.player] ?? 0, $0.offset) < (current.received[$1.element.player] ?? 0, $1.offset) }
             .map(\.element.name)
-        var names: [String] = []
-        for name in others where !names.contains(name) { names.append(name) }
-        return Array(names.prefix(Self.potatoChoices))
+        return Array(Self.distinct(others).prefix(Self.potatoChoices))
+    }
+
+    private static func distinct(_ list: [String]) -> [String] {
+        var seen = Set<String>()
+        return list.filter { seen.insert($0).inserted }
+    }
+
+    private static func millisecondsLeft(_ deadline: Date?, now time: Date) -> Int {
+        max(Int(((deadline ?? time).timeIntervalSince(time) * 1000).rounded()), 0)
     }
 
     /// Invitati con il nome e la pagina aperta in questo momento.
@@ -880,6 +1140,95 @@ public final class PartyPlay: @unchecked Sendable {
         current.special = person
         current.heldSince = time
         current.received[person.player, default: 0] += 1
+    }
+
+    /// Un testo di `pool` che stasera non è ancora uscito; quando sono finiti si ricomincia.
+    private func freshLocked(_ kind: Kind, from pool: [String]) -> String? {
+        guard !pool.isEmpty else { return nil }
+        if pool.allSatisfy({ used[kind, default: []].contains($0) }) { used[kind]?.subtract(pool) }
+        let left = pool.filter { !used[kind, default: []].contains($0) }
+        let choice = left[pick(left.count)]
+        used[kind, default: []].insert(choice)
+        return choice
+    }
+
+    private func nextMimeLocked(_ current: Running, now time: Date) {
+        current.secret = freshLocked(.mime, from: current.pool)
+        current.heldSince = time
+        revision += 1
+    }
+
+    private func chooseDareLocked(_ current: Running, dare: Bool) -> Bool {
+        guard current.kind == .dare, current.open, current.dare == nil,
+              let text = freshLocked(.dare, from: dare ? current.more : current.pool) else { return false }
+        current.secret = text
+        current.dare = dare
+        current.voting = true
+        revision += 1
+        return true
+    }
+
+    /// I fogli con i punti, nell'ordine in cui sono stati consegnati.
+    private func sheetsLocked(_ current: Running) -> [Sheet] {
+        guard !current.sheets.isEmpty else { return [] }
+        var contested: [String: Int] = [:]
+        for mine in current.contests.values { for cell in mine { contested[cell, default: 0] += 1 } }
+        let answers = Self.score(letter: current.secret, sheets: current.sheets.map(\.answers)) { contested["\($0)-\($1)"] ?? 0 }
+        return current.sheets.enumerated().map { Sheet(name: hub.nameOf($0.element.player) ?? PhoneGame.defaultName, answers: answers[$0.offset]) }
+    }
+
+    /// Dal punteggio più alto; a parità, chi ha consegnato prima.
+    private static func ranked(_ sheets: [Sheet]) -> [Sheet] {
+        sheets.enumerated().sorted { ($0.element.points, -$0.offset) > ($1.element.points, -$1.offset) }.map(\.element)
+    }
+
+    /// Le risposte degli altri da contestare, categoria per categoria.
+    private func cellsLocked(_ current: Running, player: String) -> [[String: Any]] {
+        let mine = current.contests[player] ?? []
+        var cells: [[String: Any]] = []
+        for category in current.pool.indices {
+            for (index, sheet) in current.sheets.enumerated() where sheet.player != player {
+                guard let text = sheet.answers[category], Self.startsWith(text, letter: current.secret) else { continue }
+                let id = "\(index)-\(category)"
+                cells.append(["id": id, "category": category, "text": text, "name": hub.nameOf(sheet.player) ?? PhoneGame.defaultName, "off": mine.contains(id)])
+            }
+        }
+        return cells
+    }
+
+    /// Monete ai primi tre punteggi; a chi ha fatto almeno un punto ne resta comunque una.
+    private func rewardSheetsLocked(_ current: Running) {
+        let points = sheetsLocked(current).map(\.points)
+        let ranking = Set(points.filter { $0 > 0 }).sorted(by: >)
+        for (sheet, score) in zip(current.sheets, points) where score > 0 {
+            let rank = ranking.firstIndex(of: score) ?? ranking.count
+            addCoins(sheet.player, rank < 3 ? [5, 3, 2][rank] : 1)
+        }
+    }
+
+    private func tickLocked(_ current: Running, now time: Date) {
+        guard current.open else { return }
+        switch current.kind {
+        case .potato:
+            potatoTickLocked(current, now: time)
+        case .cities:
+            // Un attimo in più: i telefoni consegnano da soli quando scade il tempo.
+            guard !current.voting, let deadline = current.deadline, time >= deadline.addingTimeInterval(Self.citiesGrace) else { return }
+            if current.sheets.isEmpty {
+                current.open = false
+                current.revealed = true
+            } else {
+                current.voting = true
+            }
+            revision += 1
+        case .mime:
+            guard let deadline = current.deadline, time >= deadline else { return }
+            current.open = false
+            current.revealed = true
+            revision += 1
+        default:
+            break
+        }
     }
 
     private func potatoTickLocked(_ current: Running, now time: Date) {
@@ -912,6 +1261,14 @@ public final class PartyPlay: @unchecked Sendable {
         let mission = current.pool[current.missions.count % current.pool.count]
         current.missions[player] = mission
         return mission
+    }
+
+    /// Chi ha più voti: più di uno se sono in parità, nessuno se non ha votato nessuno.
+    private func tiedForFirst(_ current: Running) -> [String] {
+        var counts: [String: Int] = [:]
+        for vote in current.votes { counts[vote.suspect, default: 0] += 1 }
+        let best = counts.values.max()
+        return Self.distinct(current.votes.map(\.suspect)).filter { counts[$0] == best }
     }
 
     private func mostVoted(_ current: Running) -> String? {
@@ -981,6 +1338,41 @@ public final class PartyPlay: @unchecked Sendable {
         guard !target.isEmpty else { return false }
         let typed = normalize(guess)
         return typed == target || typed.split(separator: " ").contains { String($0) == target }
+    }
+
+    /// "la Spezia" e "l'Aquila" valgono per la S e per la A: un articolo corto davanti non conta, ma vale anche la L.
+    public static func startsWith(_ answer: String?, letter: String?) -> Bool {
+        guard let answer, let first = letter.map(normalize)?.first else { return false }
+        let spaced = answer.replacingOccurrences(of: "'", with: " ").replacingOccurrences(of: "’", with: " ")
+        let words = normalize(spaced).split(separator: " ")
+        guard let head = words.first else { return false }
+        return head.first == first || (words.count > 1 && head.count <= 3 && words[1].first == first)
+    }
+
+    /// Punti di "Nomi, cose, città": 20 se è l'unica risposta buona della categoria, 10 se nessun altro
+    /// l'ha scritta uguale, 5 se è doppia; 0 se la lettera è sbagliata o se la contesta più della metà
+    /// degli altri.
+    public static func score(letter: String?, sheets: [[String?]], contested: (_ sheet: Int, _ category: Int) -> Int) -> [[Answer]] {
+        let against = (sheets.count - 1) / 2 + 1
+        let counts = sheets.enumerated().map { sheet in sheet.element.indices.map { contested(sheet.offset, $0) } }
+        let valid = sheets.enumerated().map { sheet in
+            sheet.element.enumerated().map { startsWith($0.element, letter: letter) && counts[sheet.offset][$0.offset] < against }
+        }
+        return sheets.enumerated().map { sheet, answers in
+            answers.enumerated().map { category, text in
+                let good = sheets.indices.filter { valid[$0][category] }
+                let points: Int
+                if !valid[sheet][category] {
+                    points = 0
+                } else if good.count == 1 {
+                    points = sheets.count > 1 ? 20 : 10
+                } else {
+                    let same = normalize(text ?? "")
+                    points = good.filter { normalize(sheets[$0][category] ?? "") == same }.count > 1 ? 5 : 10
+                }
+                return Answer(text: text, contested: counts[sheet][category], valid: valid[sheet][category], points: points)
+            }
+        }
     }
 
     private static func normalize(_ value: String) -> String {

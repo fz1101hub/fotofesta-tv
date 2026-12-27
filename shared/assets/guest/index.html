@@ -265,6 +265,17 @@
   .truth input[type=text] { flex: 1; min-width: 0; }
   .truth label { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; font: 700 .92rem/1.1 var(--display); color: var(--muted); cursor: pointer; }
   .truth input[type=radio] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+  /* Nomi, cose, città: la lettera con il tempo, una riga per categoria, poi le risposte da contestare */
+  .clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: .5rem 0 .7rem; padding: 6px 18px; border-radius: var(--radius-s); background: var(--raised); font: 900 2.2rem/1.3 var(--display); font-variant-numeric: tabular-nums; }
+  .clock b { color: var(--accent); font-size: 3.2rem; line-height: 1.1; }
+  .clock.late { background: linear-gradient(120deg, rgba(255,193,69,.95), rgba(255,122,87,.95)); color: var(--on-accent); }
+  .clock.late b { color: inherit; }
+  .category { display: block; margin-top: 10px; font: 700 .95rem/1.3 var(--display); }
+  .category input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+  #playCells h3 { margin: 14px 0 6px; font: 800 1rem/1.3 var(--display); }
+  #playCells .choices button small { font: 400 .85rem/1.2 var(--text); color: var(--muted); }
+  #playCells button[aria-pressed=true] { background: var(--err-bg); color: var(--err); }
+  #playCells button[aria-pressed=true] span { text-decoration: line-through; }
   /* Patata bollente in mano: la scheda diventa rovente e pulsa; i pulsanti restano fermi sotto il dito */
   #play.hot { background: linear-gradient(120deg, #ff5a3c, #ffc145); color: var(--on-accent); animation: hot .5s ease-in-out infinite alternate; }
   #play.hot .muted, #play.hot .game-kicker { color: var(--on-accent); }
@@ -378,6 +389,7 @@
     <p id="playPrompt"></p>
     <p class="muted" id="playInfo"></p>
     <div class="secret" id="playSecret" hidden></div>
+    <div class="clock" id="playClock" role="timer" hidden><b id="playLetter"></b><span id="playTime"></span></div>
     <div class="canvas-wrap" id="playPreviousWrap" hidden><canvas id="playPrevious" width="600" height="600"></canvas></div>
     <ol id="playList" hidden></ol>
     <div class="choices" id="playChoices"></div>
@@ -399,6 +411,12 @@
       <div class="truth"><input type="text" maxlength="100"><label><input type="radio" name="lie"><span></span></label></div>
       <button type="button" class="send" id="playTruthsSend"></button>
     </div>
+    <div id="playCities" hidden>
+      <div id="playSheet"></div>
+      <button type="button" class="send" id="playSheetSend"></button>
+    </div>
+    <div id="playCells" hidden></div>
+    <button type="button" class="wide" id="playSkip" hidden></button>
     <p id="playStatus"></p>
     <p class="muted" id="playCoins" hidden></p>
   </section>
@@ -907,6 +925,36 @@ const IT = {
   setupTeamsSave: "Comincia la sfida",
   setupTeamsPlaceholder: "Amici di Giulia\nAmici di Marco",
   souvenirWatch: "🗞️ Salva il ricordo della festa",
+  t_likely: "Chi è più probabile che…",
+  t_cities: "Nomi, cose, città",
+  t_mime: "Mimo",
+  t_dare: "Obbligo o verità",
+  likelyVote: "Tocca chi secondo te lo farebbe: puoi votare anche te.",
+  likelyWon: "Per la festa è: %s",
+  likelyYou: "Per la festa… sei tu!",
+  likelyNone: "Stavolta non ha votato nessuno.",
+  citiesHint: "Una parola per categoria, tutte con questa lettera. Chi le finisce per primo ferma il tempo.",
+  citiesSend: "Consegna",
+  citiesSent: "Consegnato: finché c’è tempo puoi correggere e rimandare.",
+  citiesOver: "Tempo scaduto!",
+  citiesContest: "Tocca le risposte degli altri che secondo te non valgono.",
+  citiesNone: "Niente da contestare: tra poco i punti sulla TV.",
+  citiesPoints: "I tuoi punti: %s",
+  mimeYou: "Tocca a te: mimala senza parlare! Quando la indovinano, tocca chi l’ha detta.",
+  mimeGuess: "Mima %s: indovinate a voce!",
+  mimeOther: "Indovinata, non so da chi",
+  mimeSkip: "Salta la parola (%s)",
+  mimeEnd: "Tempo! Parole indovinate: %s",
+  dareYou: "È uscito il tuo nome: che cosa scegli?",
+  dareWait: "Tocca a %s: obbligo o verità?",
+  dareTruth: "Verità",
+  dareDare: "Obbligo",
+  dareGo: "Forza, ti guardano tutti! Gli altri diranno se l’hai superata.",
+  dareJudge: "Com’è andata con %s?",
+  dareYes: "👍 Superata",
+  dareNo: "👎 Non vale",
+  darePassed: "%s: prova superata!",
+  dareFailed: "%s: stavolta non è andata.",
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1205,6 +1253,36 @@ const EN = {
   setupTeamsSave: "Start the challenge",
   setupTeamsPlaceholder: "Giulia’s friends\nMarco’s friends",
   souvenirWatch: "🗞️ Save the party keepsake",
+  t_likely: "Who’s most likely to…",
+  t_cities: "Names, things, cities",
+  t_mime: "Charades",
+  t_dare: "Truth or dare",
+  likelyVote: "Tap whoever you think would: you can vote for yourself too.",
+  likelyWon: "The party says: %s",
+  likelyYou: "The party says… it’s you!",
+  likelyNone: "Nobody voted this time.",
+  citiesHint: "One word per category, all starting with this letter. Whoever finishes first stops the clock.",
+  citiesSend: "Hand in",
+  citiesSent: "Handed in: you can still correct it and send it again while there’s time.",
+  citiesOver: "Time’s up!",
+  citiesContest: "Tap other people’s answers that you think don’t count.",
+  citiesNone: "Nothing to challenge: the points are coming up on the TV.",
+  citiesPoints: "Your points: %s",
+  mimeYou: "You’re up: act it out without speaking! When they guess it, tap whoever said it.",
+  mimeGuess: "%s is acting: guess out loud!",
+  mimeOther: "Guessed, not sure by whom",
+  mimeSkip: "Skip this word (%s)",
+  mimeEnd: "Time! Words guessed: %s",
+  dareYou: "Your name came up: what will it be?",
+  dareWait: "It’s %s’s turn: truth or dare?",
+  dareTruth: "Truth",
+  dareDare: "Dare",
+  dareGo: "Go on, everyone’s watching! The others decide whether you did it.",
+  dareJudge: "How did %s do?",
+  dareYes: "👍 Done it",
+  dareNo: "👎 Doesn’t count",
+  darePassed: "%s: challenge passed!",
+  dareFailed: "%s: not this time.",
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1503,6 +1581,36 @@ const FR = {
   setupTeamsSave: "Lancer le défi",
   setupTeamsPlaceholder: "Amis de Giulia\nAmis de Marco",
   souvenirWatch: "🗞️ Enregistrer le souvenir de la fête",
+  t_likely: "Qui pourrait bien…",
+  t_cities: "Le petit bac",
+  t_mime: "Mime",
+  t_dare: "Action ou vérité",
+  likelyVote: "Touchez la personne qui le ferait : vous pouvez aussi voter pour vous.",
+  likelyWon: "Pour la fête, c’est : %s",
+  likelyYou: "Pour la fête… c’est vous !",
+  likelyNone: "Personne n’a voté cette fois.",
+  citiesHint: "Un mot par catégorie, tous avec cette lettre. Le premier qui finit arrête le temps.",
+  citiesSend: "Rendre",
+  citiesSent: "C’est rendu : tant qu’il reste du temps, vous pouvez corriger et renvoyer.",
+  citiesOver: "Temps écoulé !",
+  citiesContest: "Touchez les réponses des autres qui, selon vous, ne comptent pas.",
+  citiesNone: "Rien à contester : les points arrivent sur la télé.",
+  citiesPoints: "Vos points : %s",
+  mimeYou: "À vous : mimez-le sans parler ! Quand on devine, touchez la personne qui l’a dit.",
+  mimeGuess: "%s mime : devinez à voix haute !",
+  mimeOther: "Deviné, je ne sais pas par qui",
+  mimeSkip: "Passer ce mot (%s)",
+  mimeEnd: "Terminé ! Mots devinés : %s",
+  dareYou: "C’est tombé sur vous : que choisissez-vous ?",
+  dareWait: "Au tour de %s : action ou vérité ?",
+  dareTruth: "Vérité",
+  dareDare: "Action",
+  dareGo: "Allez, tout le monde vous regarde ! Les autres diront si c’est réussi.",
+  dareJudge: "Alors, %s a réussi ?",
+  dareYes: "👍 Réussi",
+  dareNo: "👎 Ça ne compte pas",
+  darePassed: "%s : défi réussi !",
+  dareFailed: "%s : pas cette fois.",
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -1801,6 +1909,36 @@ const ES = {
   setupTeamsSave: "Empezar el reto",
   setupTeamsPlaceholder: "Amigos de Giulia\nAmigos de Marco",
   souvenirWatch: "🗞️ Guardar el recuerdo de la fiesta",
+  t_likely: "¿Quién sería capaz de…?",
+  t_cities: "Tutti frutti",
+  t_mime: "Mímica",
+  t_dare: "Verdad o reto",
+  likelyVote: "Toca a quien creas que lo haría: también puedes votarte.",
+  likelyWon: "Para la fiesta es: %s",
+  likelyYou: "Para la fiesta… ¡eres tú!",
+  likelyNone: "Esta vez no ha votado nadie.",
+  citiesHint: "Una palabra por categoría, todas con esta letra. Quien termine primero para el tiempo.",
+  citiesSend: "Entregar",
+  citiesSent: "Entregado: mientras quede tiempo puedes corregir y volver a enviar.",
+  citiesOver: "¡Se acabó el tiempo!",
+  citiesContest: "Toca las respuestas de los demás que creas que no valen.",
+  citiesNone: "Nada que impugnar: enseguida salen los puntos en la tele.",
+  citiesPoints: "Tus puntos: %s",
+  mimeYou: "Te toca: ¡represéntala sin hablar! Cuando la adivinen, toca a quien la haya dicho.",
+  mimeGuess: "Hace mímica %s: ¡adivinad en voz alta!",
+  mimeOther: "Adivinada, no sé por quién",
+  mimeSkip: "Saltar la palabra (%s)",
+  mimeEnd: "¡Tiempo! Palabras adivinadas: %s",
+  dareYou: "Ha salido tu nombre: ¿qué eliges?",
+  dareWait: "Le toca a %s: ¿verdad o reto?",
+  dareTruth: "Verdad",
+  dareDare: "Reto",
+  dareGo: "¡Venga, todos te miran! Los demás dirán si lo has conseguido.",
+  dareJudge: "¿Qué tal lo ha hecho %s?",
+  dareYes: "👍 Conseguido",
+  dareNo: "👎 No vale",
+  darePassed: "%s: ¡prueba superada!",
+  dareFailed: "%s: esta vez no.",
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -2099,6 +2237,36 @@ const DE = {
   setupTeamsSave: "Duell starten",
   setupTeamsPlaceholder: "Freunde von Giulia\nFreunde von Marco",
   souvenirWatch: "🗞️ Das Party-Andenken speichern",
+  t_likely: "Wer würde am ehesten …",
+  t_cities: "Stadt, Land, Fluss",
+  t_mime: "Pantomime",
+  t_dare: "Wahrheit oder Pflicht",
+  likelyVote: "Tippe an, wer es tun würde: Du kannst auch für dich stimmen.",
+  likelyWon: "Die Party sagt: %s",
+  likelyYou: "Die Party sagt … du bist es!",
+  likelyNone: "Diesmal hat niemand abgestimmt.",
+  citiesHint: "Ein Wort pro Kategorie, alle mit diesem Buchstaben. Wer zuerst fertig ist, stoppt die Zeit.",
+  citiesSend: "Abgeben",
+  citiesSent: "Abgegeben: Solange Zeit ist, kannst du korrigieren und neu senden.",
+  citiesOver: "Zeit ist um!",
+  citiesContest: "Tippe Antworten der anderen an, die deiner Meinung nach nicht zählen.",
+  citiesNone: "Nichts anzufechten: Gleich kommen die Punkte auf dem Fernseher.",
+  citiesPoints: "Deine Punkte: %s",
+  mimeYou: "Du bist dran: Stell es ohne Worte dar! Wird es erraten, tippe an, wer es gesagt hat.",
+  mimeGuess: "%s spielt vor: Ratet laut!",
+  mimeOther: "Erraten, weiß nicht von wem",
+  mimeSkip: "Wort überspringen (%s)",
+  mimeEnd: "Zeit! Erratene Wörter: %s",
+  dareYou: "Dein Name wurde gezogen: Was nimmst du?",
+  dareWait: "%s ist dran: Wahrheit oder Pflicht?",
+  dareTruth: "Wahrheit",
+  dareDare: "Pflicht",
+  dareGo: "Los, alle schauen zu! Die anderen entscheiden, ob es geklappt hat.",
+  dareJudge: "Wie hat sich %s geschlagen?",
+  dareYes: "👍 Geschafft",
+  dareNo: "👎 Zählt nicht",
+  darePassed: "%s: Prüfung bestanden!",
+  dareFailed: "%s: Diesmal nicht.",
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2402,6 +2570,36 @@ const PT = {
   setupTeamsSave: "Começar o desafio",
   setupTeamsPlaceholder: "Amigos da Giulia\nAmigos do Marco",
   souvenirWatch: "🗞️ Salvar a lembrança da festa",
+  t_likely: "Quem é mais provável que…",
+  t_cities: "Stop! (Adedonha)",
+  t_mime: "Mímica",
+  t_dare: "Verdade ou desafio",
+  likelyVote: "Toque em quem faria isso: você também pode votar em si.",
+  likelyWon: "Para a festa é: %s",
+  likelyYou: "Para a festa… é você!",
+  likelyNone: "Desta vez ninguém votou.",
+  citiesHint: "Uma palavra por categoria, todas com esta letra. Quem terminar primeiro para o tempo.",
+  citiesSend: "Entregar",
+  citiesSent: "Entregue: enquanto houver tempo, você pode corrigir e reenviar.",
+  citiesOver: "O tempo acabou!",
+  citiesContest: "Toque nas respostas dos outros que, para você, não valem.",
+  citiesNone: "Nada para contestar: os pontos já vão aparecer na TV.",
+  citiesPoints: "Seus pontos: %s",
+  mimeYou: "É a sua vez: faça a mímica sem falar! Quando adivinharem, toque em quem disse.",
+  mimeGuess: "Quem faz a mímica é %s: adivinhem em voz alta!",
+  mimeOther: "Adivinaram, não sei quem",
+  mimeSkip: "Pular a palavra (%s)",
+  mimeEnd: "Tempo! Palavras adivinhadas: %s",
+  dareYou: "Saiu o seu nome: o que você escolhe?",
+  dareWait: "É a vez de %s: verdade ou desafio?",
+  dareTruth: "Verdade",
+  dareDare: "Desafio",
+  dareGo: "Vai, todo mundo está olhando! Os outros dirão se você conseguiu.",
+  dareJudge: "Como %s se saiu?",
+  dareYes: "👍 Conseguiu",
+  dareNo: "👎 Não valeu",
+  darePassed: "%s: prova superada!",
+  dareFailed: "%s: desta vez não deu.",
 };
 const RO = {
   announceKicker: "Anunț",
@@ -2700,6 +2898,36 @@ const RO = {
   setupTeamsSave: "Începe întrecerea",
   setupTeamsPlaceholder: "Prietenii Giuliei\nPrietenii lui Marco",
   souvenirWatch: "🗞️ Salvează amintirea petrecerii",
+  t_likely: "Cine ar fi în stare să…",
+  t_cities: "Țară, oraș, munți, ape",
+  t_mime: "Mimă",
+  t_dare: "Adevăr sau provocare",
+  likelyVote: "Atinge persoana care ar face-o: te poți vota și pe tine.",
+  likelyWon: "Petrecerea a ales: %s",
+  likelyYou: "Petrecerea te-a ales pe tine!",
+  likelyNone: "De data asta nu a votat nimeni.",
+  citiesHint: "Un cuvânt la fiecare categorie, toate cu această literă. Cine termină primul oprește timpul.",
+  citiesSend: "Predă",
+  citiesSent: "Predat: cât mai e timp, poți corecta și trimite din nou.",
+  citiesOver: "Timpul a expirat!",
+  citiesContest: "Atinge răspunsurile celorlalți care crezi că nu sunt valabile.",
+  citiesNone: "Nimic de contestat: urmează punctele pe TV.",
+  citiesPoints: "Punctele tale: %s",
+  mimeYou: "E rândul tău: mimează fără să vorbești! Când se ghicește, atinge cine a spus.",
+  mimeGuess: "Mimează %s: ghiciți cu voce tare!",
+  mimeOther: "Ghicit, nu știu de cine",
+  mimeSkip: "Sari peste cuvânt (%s)",
+  mimeEnd: "Timp! Cuvinte ghicite: %s",
+  dareYou: "A ieșit numele tău: ce alegi?",
+  dareWait: "Urmează %s: adevăr sau provocare?",
+  dareTruth: "Adevăr",
+  dareDare: "Provocare",
+  dareGo: "Hai, toți se uită la tine! Ceilalți decid dacă ai reușit.",
+  dareJudge: "Cum s-a descurcat %s?",
+  dareYes: "👍 A reușit",
+  dareNo: "👎 Nu se pune",
+  darePassed: "%s: probă trecută!",
+  dareFailed: "%s: de data asta nu.",
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -2998,6 +3226,36 @@ const PL = {
   setupTeamsSave: "Rozpocznij pojedynek",
   setupTeamsPlaceholder: "Przyjaciele Giulii\nPrzyjaciele Marca",
   souvenirWatch: "🗞️ Zapisz pamiątkę z imprezy",
+  t_likely: "Kto najprędzej…",
+  t_cities: "Państwa-miasta",
+  t_mime: "Kalambury",
+  t_dare: "Prawda czy wyzwanie",
+  likelyVote: "Dotknij osoby, która by to zrobiła: możesz też wskazać siebie.",
+  likelyWon: "Zdaniem imprezy: %s",
+  likelyYou: "Zdaniem imprezy… to ty!",
+  likelyNone: "Tym razem nikt nie zagłosował.",
+  citiesHint: "Jedno słowo na kategorię, wszystkie na tę literę. Kto skończy pierwszy, zatrzymuje czas.",
+  citiesSend: "Oddaj",
+  citiesSent: "Oddane: dopóki jest czas, możesz poprawić i wysłać ponownie.",
+  citiesOver: "Koniec czasu!",
+  citiesContest: "Dotknij odpowiedzi innych, które twoim zdaniem się nie liczą.",
+  citiesNone: "Nie ma czego kwestionować: zaraz punkty na telewizorze.",
+  citiesPoints: "Twoje punkty: %s",
+  mimeYou: "Twoja kolej: pokaż to bez słów! Gdy ktoś zgadnie, dotknij tej osoby.",
+  mimeGuess: "Pokazuje %s: zgadujcie na głos!",
+  mimeOther: "Zgadnięte, nie wiem przez kogo",
+  mimeSkip: "Pomiń słowo (%s)",
+  mimeEnd: "Czas! Odgadnięte słowa: %s",
+  dareYou: "Wylosowano ciebie: co wybierasz?",
+  dareWait: "Kolej na: %s. Prawda czy wyzwanie?",
+  dareTruth: "Prawda",
+  dareDare: "Wyzwanie",
+  dareGo: "Śmiało, wszyscy patrzą! Inni ocenią, czy się udało.",
+  dareJudge: "Jak poszło: %s?",
+  dareYes: "👍 Udało się",
+  dareNo: "👎 Nie liczy się",
+  darePassed: "%s: zadanie wykonane!",
+  dareFailed: "%s: tym razem nie wyszło.",
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -3296,6 +3554,36 @@ const UK = {
   setupTeamsSave: "Почати змагання",
   setupTeamsPlaceholder: "Друзі Джулії\nДрузі Марко",
   souvenirWatch: "🗞️ Зберегти спогад про свято",
+  t_likely: "Хто найімовірніше…",
+  t_cities: "Імена, речі, міста",
+  t_mime: "Крокодил",
+  t_dare: "Правда чи дія",
+  likelyVote: "Торкнись того, хто б це зробив: можна голосувати й за себе.",
+  likelyWon: "Вечірка вирішила: %s",
+  likelyYou: "Вечірка вирішила… це ти!",
+  likelyNone: "Цього разу ніхто не проголосував.",
+  citiesHint: "По одному слову в кожній категорії, усі на цю літеру. Хто закінчить першим, зупиняє час.",
+  citiesSend: "Здати",
+  citiesSent: "Здано: поки є час, можна виправити й надіслати ще раз.",
+  citiesOver: "Час вийшов!",
+  citiesContest: "Торкнись чужих відповідей, які, на твою думку, не рахуються.",
+  citiesNone: "Нема чого оскаржувати: зараз бали на телевізорі.",
+  citiesPoints: "Твої бали: %s",
+  mimeYou: "Твоя черга: покажи без слів! Коли вгадають, торкнись того, хто сказав.",
+  mimeGuess: "Показує %s: вгадуйте вголос!",
+  mimeOther: "Вгадали, не знаю хто",
+  mimeSkip: "Пропустити слово (%s)",
+  mimeEnd: "Час! Вгадані слова: %s",
+  dareYou: "Випало твоє ім’я: що обираєш?",
+  dareWait: "Черга: %s. Правда чи дія?",
+  dareTruth: "Правда",
+  dareDare: "Дія",
+  dareGo: "Уперед, усі дивляться! Інші скажуть, чи вийшло.",
+  dareJudge: "%s: вдалося?",
+  dareYes: "👍 Вийшло",
+  dareNo: "👎 Не рахується",
+  darePassed: "%s: випробування пройдено!",
+  dareFailed: "%s: цього разу не вийшло.",
 };
 const ZH = {
   announceKicker: "通知",
@@ -3594,6 +3882,36 @@ const ZH = {
   setupTeamsSave: "开始挑战",
   setupTeamsPlaceholder: "Giulia 的朋友\nMarco 的朋友",
   souvenirWatch: "🗞️ 保存派对纪念图",
+  t_likely: "谁最有可能……",
+  t_cities: "人名、物品、城市",
+  t_mime: "你比我猜",
+  t_dare: "真心话大冒险",
+  likelyVote: "点选你觉得会这么做的人，也可以选自己。",
+  likelyWon: "大家认为是：%s",
+  likelyYou: "大家认为……就是你！",
+  likelyNone: "这次没有人投票。",
+  citiesHint: "每个类别写一个词，都以这个字母开头。最先写完的人会让计时提前结束。",
+  citiesSend: "交卷",
+  citiesSent: "已交卷：时间结束前还可以修改并重新提交。",
+  citiesOver: "时间到！",
+  citiesContest: "点选你认为别人答得不算数的答案。",
+  citiesNone: "没有可质疑的答案：电视上马上公布分数。",
+  citiesPoints: "你的得分：%s",
+  mimeYou: "轮到你了：不许说话，用动作表演！有人猜中时，点选猜中的人。",
+  mimeGuess: "%s 正在表演：大声猜！",
+  mimeOther: "猜中了，不知道是谁",
+  mimeSkip: "跳过这个词（%s）",
+  mimeEnd: "时间到！猜中的词数：%s",
+  dareYou: "抽到你了：选哪个？",
+  dareWait: "轮到 %s：真心话还是大冒险？",
+  dareTruth: "真心话",
+  dareDare: "大冒险",
+  dareGo: "加油，大家都看着你！由其他人判定你是否完成。",
+  dareJudge: "%s 表现如何？",
+  dareYes: "👍 完成了",
+  dareNo: "👎 不算",
+  darePassed: "%s：挑战成功！",
+  dareFailed: "%s：这次没成功。",
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -3834,12 +4152,16 @@ function showPlay(state) {
     play.strokes = [];
     play.dirty = false;
     play.hot = false;
+    play.handed = "";
+    $("playSheet").textContent = "";
     $("playTextInput").value = "";
     $("playStatus").textContent = "";
     document.querySelectorAll("#playTruths input").forEach((input) => { if (input.type === "radio") input.checked = false; else input.value = ""; });
     drawStrokes($("drawCanvas"), []);
   }
   play.game = game;
+  // Il tempo che manca arriva dalla TV: l'orologio del telefono può essere diverso.
+  play.until = game.left === undefined ? 0 : performance.now() + game.left;
   renderPlay();
 }
 
@@ -3920,15 +4242,44 @@ function renderPlay() {
       } else if (game.you) { info = T.potatoYou; choices = game.choices || []; }
       else info = T.potatoOther.replace("%s", () => game.special || "");
       break;
+    case "likely":
+      secret = game.secret || "";
+      if (game.revealed) info = game.you ? T.likelyYou : game.winner ? T.likelyWon.replace("%s", () => game.winner) : T.likelyNone;
+      else { info = game.voted ? T.moleVoted.replace("%s", () => game.voted) : T.likelyVote; choices = game.choices || []; }
+      break;
+    case "cities":
+      if (game.revealed) {
+        info = game.points === undefined ? "" : T.citiesPoints.replace("%s", () => game.points);
+        list = game.entries || [];
+      } else if (input === "cells") info = (game.cells || []).length ? T.citiesContest : T.citiesNone;
+      else info = T.citiesHint;
+      break;
+    case "mime":
+      if (game.revealed) { info = T.mimeEnd.replace("%s", () => String(game.count | 0)); list = game.entries || []; }
+      else if (game.you) { info = T.mimeYou; secret = game.secret || ""; choices = (game.choices || []).map((name) => ({ id: name, text: name })).concat({ id: "", text: T.mimeOther }); }
+      else info = T.mimeGuess.replace("%s", () => game.special || "");
+      break;
+    case "dare": {
+      const who = game.special || "";
+      if (game.choice) secret = (game.choice === "dare" ? T.dareDare : T.dareTruth) + ": " + (game.secret || "");
+      if (game.revealed) info = (game.passed ? T.darePassed : T.dareFailed).replace("%s", () => who);
+      else if (!game.choice) {
+        info = game.you ? T.dareYou : T.dareWait.replace("%s", () => who);
+        if (game.you) choices = [{ id: "truth", text: T.dareTruth }, { id: "dare", text: T.dareDare }];
+      } else if (game.you) info = T.dareGo;
+      else { info = T.dareJudge.replace("%s", () => who); choices = [{ id: "yes", text: T.dareYes }, { id: "no", text: T.dareNo }]; }
+      break;
+    }
   }
   const hot = kind === "potato" && !game.revealed && !!game.you;
+  const called = hot || input === "mime" || input === "dare";
   $("play").classList.toggle("hot", hot);
-  if (hot && !play.hot) {
+  if (called && !play.hot) {
     // Arriva all'improvviso: il telefono vibra e la scheda viene in vista, ovunque si sia nella pagina.
     try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
     $("play").scrollIntoView({ block: "center" });
   }
-  play.hot = hot;
+  play.hot = called;
   if (kind !== "moment") stopMomentTimer();
   setText("playInfo", info);
   $("playSecret").hidden = !secret;
@@ -3946,6 +4297,12 @@ function renderPlay() {
   $("playText").hidden = input !== "text";
   $("playTextInput").maxLength = kind === "caption" ? 80 : 200;
   $("playTruths").hidden = input !== "truths";
+  $("playCities").hidden = input !== "cities";
+  if (input === "cities") buildSheet(game);
+  renderCells(game, input === "cells" ? game.cells || [] : []);
+  $("playSkip").hidden = !(input === "mime" && game.skips > 0);
+  if (input === "mime") setText("playSkip", T.mimeSkip.replace("%s", () => String(game.skips | 0)));
+  showClock();
   $("playTextInput").placeholder = kind === "draw_guess" ? T.drawGuess.replace("%s", () => game.special || "").replace(/[:：]\s*$/, "") : "";
   // Chi disegna in "Disegna e indovina" manda il disegno da solo, mentre lo fa.
   $("drawSend").hidden = kind === "draw_guess";
@@ -3955,7 +4312,8 @@ function renderPlay() {
 function renderChoices(kind, choices, game) {
   const box = $("playChoices");
   const options = choices.map((choice) => typeof choice === "string" ? { id: choice, text: choice } : choice);
-  const chosen = kind === "compliments" ? play.target : game.voted;
+  // Nel mimo tutti i pulsanti si possono premere più volte: nessuno resta scelto.
+  const chosen = kind === "compliments" ? play.target : kind === "mime" ? null : game.voted;
   const mark = () => box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b.dataset.id === chosen));
   const names = JSON.stringify(options) + kind + play.round;
   if (box.dataset.names === names && box.childElementCount === options.length) { mark(); return; }
@@ -3970,17 +4328,117 @@ function renderChoices(kind, choices, game) {
       if (kind === "compliments") {
         play.target = id;
         box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b === button));
-      } else sendPlay({ command: kind === "potato" ? "pass" : "vote", target: id });
+      } else sendPlay({ command: kind === "potato" ? "pass" : kind === "mime" ? "guessed" : kind === "dare" && !play.game.choice ? "dare" : "vote", target: id });
     });
     box.appendChild(button);
   });
   mark();
 }
 
-// Durante la patata bollente si chiede alla TV più spesso: chi la riceve deve accorgersene subito.
+// Durante la patata bollente e mentre si scrive "Nomi, cose, città" si chiede alla TV più spesso: chi
+// riceve la patata deve accorgersene subito, e lo stop deve arrivare in tempo per consegnare.
 setInterval(() => {
-  if (play.game && play.game.kind === "potato" && !play.game.revealed && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
+  const game = play.game;
+  if (game && !game.revealed && (game.kind === "potato" || game.input === "cities") && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
 }, 700);
+
+/** Nomi, cose, città: una riga per categoria; chi ricarica la pagina ritrova quello che aveva consegnato. */
+function buildSheet(game) {
+  const box = $("playSheet");
+  if (box.childElementCount) return;
+  (game.categories || []).forEach((category, index) => {
+    const label = document.createElement("label");
+    label.className = "category";
+    label.textContent = category;
+    const field = document.createElement("input");
+    field.type = "text";
+    field.maxLength = 30;
+    field.autocomplete = "off";
+    field.enterKeyHint = "next";
+    field.value = (game.mine || [])[index] || "";
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      const fields = Array.from(box.querySelectorAll("input"));
+      const next = fields.slice(index + 1).find((f) => !f.value.trim());
+      if (next) next.focus(); else handIn();
+    });
+    label.appendChild(field);
+    box.appendChild(label);
+  });
+  play.handed = game.mine ? sheetValues().join("\n") : "";
+}
+
+const sheetValues = () => Array.from(document.querySelectorAll("#playSheet input")).map((field) => field.value.trim());
+
+async function handIn() {
+  const values = sheetValues();
+  if (!values.some(Boolean)) return;
+  const text = values.join("\n");
+  const fields = { command: "cities" };
+  values.forEach((value, index) => { fields["c" + index] = value; });
+  const round = play.round;
+  if (await sendPlay(fields) && play.round === round) {
+    play.handed = text;
+    if (play.game && play.game.input === "cities") $("playStatus").textContent = T.citiesSent;
+  }
+}
+
+/** Le risposte degli altri, divise per categoria: un tocco contesta, un altro tocco ci ripensa. */
+function renderCells(game, cells) {
+  const box = $("playCells");
+  box.hidden = !cells.length;
+  const key = play.round + JSON.stringify(cells.map((cell) => [cell.id, cell.text, cell.name]));
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.textContent = "";
+    let group = null;
+    let last = -1;
+    cells.forEach((cell) => {
+      if (cell.category !== last) {
+        last = cell.category;
+        const title = document.createElement("h3");
+        title.textContent = (game.categories || [])[last] || "";
+        group = document.createElement("div");
+        group.className = "choices";
+        box.append(title, group);
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = cell.id;
+      const answer = document.createElement("span");
+      answer.textContent = cell.text;
+      const author = document.createElement("small");
+      author.textContent = " · " + cell.name;
+      button.append(answer, author);
+      button.addEventListener("click", () => sendPlay({ command: "contest", target: cell.id }));
+      group.appendChild(button);
+    });
+  }
+  const off = new Set(cells.filter((cell) => cell.off).map((cell) => cell.id));
+  box.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(off.has(button.dataset.id))));
+}
+
+/** Lettera e tempo che manca; quando scade, il telefono consegna da solo quello che c'è scritto. */
+function showClock() {
+  const game = play.game;
+  const on = !!game && !game.revealed && (game.kind === "cities" && game.input === "cities" || game.kind === "mime");
+  $("playClock").hidden = !on;
+  if (!on) return;
+  const left = Math.max(0, Math.ceil((play.until - performance.now()) / 1000));
+  $("playLetter").textContent = game.kind === "cities" ? game.letter || "" : "🎭";
+  $("playTime").textContent = left ? formatSeconds(left) : T.citiesOver;
+  $("playClock").classList.toggle("late", left <= 15);
+  if (left === 0 && game.input === "cities" && play.autoRound !== play.round) {
+    play.autoRound = play.round;
+    if (sheetValues().join("\n") !== play.handed) handIn();
+  }
+}
+setInterval(showClock, 250);
+
+$("playSheetSend").textContent = T.citiesSend;
+$("playSheetSend").addEventListener("click", handIn);
+$("playSkip").addEventListener("click", () => sendPlay({ command: "skip" }));
 
 $("playTruthsSend").textContent = T.playSend;
 document.querySelectorAll("#playTruths .truth").forEach((row, index) => {
@@ -4094,14 +4552,17 @@ function stopMomentTimer() {
   if (play.momentTimer) { clearInterval(play.momentTimer); play.momentTimer = null; }
 }
 
+/** Manda una mossa del turno in corso; true se la TV l'ha presa. */
 async function sendPlay(fields) {
-  if (!play.round) return;
+  if (!play.round) return false;
   let status = T.playFailed;
+  let taken = false;
   try {
     const response = await sendAction(Object.assign({ type: "play", round: play.round }, fields));
     let body = null;
     try { body = await response.json(); } catch (e) {}
     if (response.ok) {
+      taken = true;
       if (body && body.status === "correct") celebrate();
       status = body && body.status === "correct" ? T.guessRight : body && body.status === "wrong" ? T.guessWrong : T.playSent;
       if (fields.text !== undefined) $("playTextInput").value = "";
@@ -4111,6 +4572,7 @@ async function sendPlay(fields) {
   } catch (e) {}
   if (fields.command !== "live") $("playStatus").textContent = status;
   pollGame();
+  return taken;
 }
 
 $("playTextSend").addEventListener("click", sendPlayText);

@@ -476,6 +476,14 @@ class PartyPlayTest {
         assertTrue(phone(marco).getJSONObject("game").getBoolean("you"))
         assertEquals(listOf(2, 2, 0), listOf(marco, giulia, sara).map(play::coinsOf))
         assertEquals(409, send(sara, "command" to "vote", "target" to "Marco").first)
+        // In parità vincono tutti i primi, senza sceglierne uno.
+        play.start(PartyPlay.Kind.LIKELY, "Chi è più probabile che…", questions)
+        assertEquals(200, send(giulia, "command" to "vote", "target" to "Sara").first)
+        assertEquals(200, send(sara, "command" to "vote", "target" to "Giulia").first)
+        play.reveal()
+        assertNull(play.current()!!.special)
+        assertEquals(setOf("Sara", "Giulia"), phone(marco).getJSONObject("game").getString("winner").split(" · ").toSet())
+        assertEquals(listOf(2, 4, 2), listOf(marco, giulia, sara).map(play::coinsOf))
     }
 
     @Test

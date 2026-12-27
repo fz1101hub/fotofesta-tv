@@ -505,6 +505,109 @@ test("patata bollente: arriva, si passa, scoppia", async (page, tv) => {
   equal(await page.evaluate(() => document.getElementById("play").classList.contains("hot")), false, "raffreddata");
 });
 
+test("chi è più probabile: si vota un nome, poi vince la festa", async (page, tv) => {
+  const game = { round: "l1", kind: "likely", prompt: "Votate", open: true, voting: true, revealed: false, input: "choice", you: false, secret: "Chi arriverebbe tardi al suo matrimonio?", choices: ["Giulia", "Marco $&", "Sara"] };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await buttons(page, "playChoices")).length === 3, "nomi");
+  equal(await text(page, "playSecret"), game.secret, "domanda");
+  await page.click("#playChoices button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "Marco $&" && a.round === "l1"), "voto");
+  game.voted = "Marco $&";
+  await until(async () => (await text(page, "playInfo")).includes("Marco $&"), "votato");
+  await shot(page, "probabile");
+  Object.assign(game, { voting: false, open: false, revealed: true, input: "none", choices: undefined, winner: "Marco $& · Sara" });
+  await until(async () => (await text(page, "playInfo")).includes("Marco $& · Sara"), "parità");
+  equal((await buttons(page, "playChoices")).length, 0, "pulsanti spariti");
+  delete game.winner;
+  await until(async () => (await text(page, "playInfo")) === await page.evaluate("T.likelyNone"), "nessun voto");
+});
+
+test("nomi cose città: si scrive, si consegna, il tempo scade, si contesta", async (page, tv) => {
+  const game = { round: "c1", kind: "cities", prompt: "Compilate", open: true, voting: false, revealed: false, input: "cities", you: false, letter: "S", left: 80000, categories: ["Nome", "Cosa", "Città"] };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(() => visible(page, "playCities"), "foglio");
+  equal(await page.evaluate(() => document.querySelectorAll("#playSheet input").length), 3, "righe");
+  equal(await text(page, "playLetter"), "S", "lettera");
+  if (!/^1:(20|19|18)$/.test(await text(page, "playTime"))) throw new Error("tempo: " + await text(page, "playTime"));
+  await page.click("#playSheetSend");
+  await page.fill("#playSheet label:nth-child(1) input", "Sara");
+  await page.press("#playSheet label:nth-child(1) input", "Enter");
+  equal(await page.evaluate(() => document.activeElement === document.querySelectorAll("#playSheet input")[1]), true, "Invio passa alla riga dopo");
+  equal(tv.actions.filter((a) => a.command === "cities").length, 0, "niente fogli vuoti");
+  await page.waitForTimeout(1800);
+  equal(await page.inputValue("#playSheet label:nth-child(1) input"), "Sara", "testo dopo un giro");
+  await shot(page, "citta");
+  await page.click("#playSheetSend");
+  const first = await until(() => tv.actions.find((a) => a.command === "cities"), "consegna");
+  equal([first.c0, first.c1, first.c2, first.round], ["Sara", "", "", "c1"], "foglio");
+  await until(async () => (await text(page, "playStatus")) === await page.evaluate("T.citiesSent"), "avviso");
+  // Lo stop della TV: quello che è scritto parte da solo, una volta sola.
+  await page.fill("#playSheet label:nth-child(3) input", "Siena");
+  game.left = 0;
+  await until(() => tv.actions.some((a) => a.command === "cities" && a.c0 === "Sara" && a.c2 === "Siena"), "consegna automatica");
+  await page.waitForTimeout(1200);
+  equal(tv.actions.filter((a) => a.command === "cities").length, 2, "una sola volta");
+  Object.assign(game, { voting: true, input: "cells", left: undefined, cells: [{ id: "1-0", category: 0, text: "Silvio", name: "Marco", off: false }, { id: "1-2", category: 2, text: "<b>Sfizio</b>", name: "Marco", off: false }] });
+  await until(() => visible(page, "playCells"), "risposte degli altri");
+  equal(await visible(page, "playCities"), false, "foglio chiuso");
+  equal(await page.evaluate(() => Array.from(document.querySelectorAll("#playCells h3")).map((h) => h.textContent)), ["Nome", "Città"], "categorie");
+  await page.click("#playCells button[data-id='1-2']");
+  await until(() => tv.actions.some((a) => a.command === "contest" && a.target === "1-2"), "contestata");
+  game.cells[1].off = true;
+  await until(() => page.evaluate(() => document.querySelector("#playCells button[data-id='1-2']").getAttribute("aria-pressed") === "true"), "segnata");
+  await shot(page, "contesta");
+  Object.assign(game, { voting: false, open: false, revealed: true, input: "none", cells: undefined, entries: ["Io · 25", "Marco · 10"], points: 25 });
+  await until(async () => (await text(page, "playInfo")).includes("25") && await visible(page, "playList"), "punti");
+  equal(await visible(page, "playCells"), false, "contestazioni chiuse");
+});
+
+test("mimo: la parola solo a chi mima, indovinata o saltata", async (page, tv) => {
+  const game = { round: "m1", kind: "mime", prompt: "Zitti!", open: true, voting: false, revealed: false, input: "none", you: false, special: "Sara", left: 60000, count: 0 };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await text(page, "playInfo")).includes("Sara"), "chi mima");
+  equal(await visible(page, "playSecret"), false, "nessuna parola");
+  equal(await visible(page, "playSkip"), false, "niente da saltare");
+  Object.assign(game, { round: "m2", you: true, special: "Io", input: "mime", secret: "elefante", skips: 2, choices: ["Sara", "Marco"] });
+  await until(async () => (await text(page, "playSecret")) === "elefante", "parola");
+  equal((await buttons(page, "playChoices")).length, 3, "due nomi e uno sconosciuto");
+  await shot(page, "mimo");
+  await page.click("#playChoices button:nth-child(1)");
+  await until(() => tv.actions.some((a) => a.command === "guessed" && a.target === "Sara" && a.round === "m2"), "indovinata");
+  game.secret = "sciare";
+  await until(async () => (await text(page, "playSecret")) === "sciare", "parola nuova");
+  await page.click("#playChoices button:nth-child(3)");
+  await until(() => tv.actions.some((a) => a.command === "guessed" && a.target === ""), "indovinata da non si sa chi");
+  await page.click("#playSkip");
+  await until(() => tv.actions.some((a) => a.command === "skip"), "saltata");
+  game.skips = 0;
+  await until(async () => !(await visible(page, "playSkip")), "salti finiti");
+  Object.assign(game, { open: false, revealed: true, input: "none", you: true, secret: undefined, count: 2, entries: ["elefante · Sara", "sciare"], answer: "surf" });
+  await until(async () => (await text(page, "playInfo")).includes("2") && await visible(page, "playList"), "fine");
+  equal(await visible(page, "playClock"), false, "orologio");
+});
+
+test("obbligo o verità: chi è di turno sceglie, gli altri giudicano", async (page, tv) => {
+  const game = { round: "d1", kind: "dare", prompt: "Coraggio", open: true, voting: false, revealed: false, input: "dare", you: true, special: "Io" };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await buttons(page, "playChoices")).length === 2, "scelta");
+  await shot(page, "obbligo");
+  await page.click("#playChoices button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "dare" && a.target === "dare" && a.round === "d1"), "obbligo");
+  Object.assign(game, { input: "none", choice: "dare", secret: "Balla $&" });
+  await until(async () => (await text(page, "playSecret")).endsWith("Balla $&"), "sfida");
+  equal((await buttons(page, "playChoices")).length, 0, "non si giudica da soli");
+  Object.assign(game, { round: "d2", you: false, special: "Sara", input: "none", choice: undefined, secret: undefined });
+  await until(async () => (await text(page, "playInfo")).includes("Sara"), "attesa");
+  Object.assign(game, { choice: "truth", secret: "Hai mai mentito?", input: "choice", voting: true });
+  await until(async () => (await buttons(page, "playChoices")).length === 2, "giudizio");
+  await page.click("#playChoices button:nth-child(1)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "yes" && a.round === "d2"), "superata");
+  game.voted = "yes";
+  await until(() => page.evaluate(() => document.querySelector("#playChoices button:nth-child(1)").classList.contains("mine")), "voto segnato");
+  Object.assign(game, { voting: false, open: false, revealed: true, input: "none", passed: false });
+  await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.dareFailed")).replace("%s", "Sara"), "esito");
+});
+
 test("bingo e squadre: insieme agli altri giochi, la TV dice cosa è segnato", async (page, tv) => {
   const cells = ["Qualcuno balla scalzo", "Un brindisi in tre", "Qualcuno chiede la password del Wi-Fi", "Un selfie in cinque", "Una mossa di ballo degli anni Ottanta", "F", "G", "H", "I"];
   const bingo = { cells, marks: cells.map(() => false), line: false, full: false, finished: false };

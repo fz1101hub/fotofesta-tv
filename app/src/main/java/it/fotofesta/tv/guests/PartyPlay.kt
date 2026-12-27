@@ -310,10 +310,11 @@ class PartyPlay(
                 if (fooled > 0) current.special?.let { addCoins(it.player, fooled) }
             }
             if (current.kind == Kind.LIKELY) {
-                val chosen = mostVoted(current)
-                current.special = hub.participants().firstOrNull { it.player == chosen }
+                val chosen = tiedForFirst(current)
+                // In parità non vince uno solo: sulla TV e sui telefoni ci sono tutti i primi.
+                current.special = hub.participants().firstOrNull { it.player == chosen.singleOrNull() }
                 // Indovina chi ha votato come la maggioranza.
-                current.votes.forEach { (voter, target) -> if (target == chosen) addCoins(voter, 2) }
+                current.votes.forEach { (voter, target) -> if (target in chosen) addCoins(voter, 2) }
             }
             if (current.kind == Kind.CITIES) rewardSheetsLocked(current)
             if (current.kind == Kind.DARE && current.dare != null) {
@@ -950,6 +951,7 @@ class PartyPlay(
                     json.put("choices", JSONArray(hub.participants().map { it.name }.distinct()))
                 }
                 current.votes[player]?.let { voted -> hub.nameOf(voted)?.let { json.put("voted", it) } }
+                if (current.revealed) tiedForFirst(current).mapNotNull(hub::nameOf).takeIf { it.isNotEmpty() }?.let { json.put("winner", it.joinToString(" · ")) }
             }
             Kind.CITIES -> {
                 json.put("letter", current.secret)
@@ -1128,6 +1130,12 @@ class PartyPlay(
 
     private fun mostVoted(current: Running): String? =
         current.votes.values.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
+    /** Chi ha più voti: più di uno se sono in parità, nessuno se non ha votato nessuno. */
+    private fun tiedForFirst(current: Running): List<String> {
+        val counts = current.votes.values.groupingBy { it }.eachCount()
+        return counts.filterValues { it == counts.values.max() }.keys.toList()
+    }
 
     private fun addCoins(player: String, amount: Int) {
         if (player !in coins && coins.size >= MAX_PLAYERS) return

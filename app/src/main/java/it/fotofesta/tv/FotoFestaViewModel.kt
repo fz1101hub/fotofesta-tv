@@ -1242,7 +1242,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     fun playReveal() {
         partyPlay.reveal()
         val game = partyPlay.current() ?: return
-        if (game.best != null || game.passed == true || game.kind == PartyPlay.Kind.LIKELY && game.special != null || game.sheets.any { it.points > 0 }) Fanfare.play()
+        if (game.best != null || game.passed == true || game.kind == PartyPlay.Kind.LIKELY && game.votes.isNotEmpty() || game.sheets.any { it.points > 0 }) Fanfare.play()
     }
 
     /** Giochi a tempo: la TV controlla più volte al secondo se la patata scoppia o se il tempo è finito. */

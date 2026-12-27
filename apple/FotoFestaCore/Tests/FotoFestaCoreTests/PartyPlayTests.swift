@@ -376,6 +376,175 @@ final class PartyPlayTests: XCTestCase {
         XCTAssertEqual(pass(first.player, to: secondName), 409)
     }
 
+    func testWhoIsMostLikelyToEveryoneVotesAndTheMajorityWinsCoins() throws {
+        hub.join(player: giulia, name: "Giulia")
+        XCTAssertNil(play.start(.likely, prompt: "Chi è più probabile che…", pool: ["arrivi tardi"]))
+        join()
+        let questions = ["arrivi tardi", "canti a squarciagola", "pianga al film"]
+        let seen = (0..<3).compactMap { _ in play.start(.likely, prompt: "Chi è più probabile che…", pool: questions)?.secret }
+        XCTAssertEqual(Set(seen), Set(questions), "le domande non si ripetono finché non sono uscite tutte")
+        XCTAssertEqual(game(giulia)["input"] as? String, "choice")
+        XCTAssertEqual(game(giulia)["secret"] as? String, seen.last)
+        XCTAssertEqual((game(giulia)["choices"] as? [String])?.count, 3)
+        // Ci si può votare anche da soli; un nome sconosciuto non vale; si può cambiare idea.
+        XCTAssertEqual(send(marco, ["command": "vote", "target": "Marco"]).status, 200)
+        XCTAssertEqual(send(giulia, ["command": "vote", "target": "Nessuno"]).status, 400)
+        XCTAssertEqual(send(giulia, ["command": "vote", "target": "Sara"]).status, 200)
+        XCTAssertEqual(send(giulia, ["command": "vote", "target": "Marco"]).status, 200)
+        XCTAssertEqual(send(sara, ["command": "vote", "target": "Giulia"]).status, 200)
+        XCTAssertEqual(game(giulia)["voted"] as? String, "Marco")
+        XCTAssertEqual(play.current()?.votes.map { "\($0.name) \($0.votes)" }, ["Marco 2", "Giulia 1"])
+        play.reveal()
+        XCTAssertEqual(play.current()?.special?.name, "Marco")
+        XCTAssertEqual(game(marco)["you"] as? Bool, true)
+        XCTAssertEqual([marco, giulia, sara].map { play.coins(of: $0) }, [2, 2, 0])
+        XCTAssertEqual(send(sara, ["command": "vote", "target": "Marco"]).status, 409)
+        // In parità vincono tutti i primi, senza sceglierne uno.
+        play.start(.likely, prompt: "Chi è più probabile che…", pool: questions)
+        XCTAssertEqual(send(giulia, ["command": "vote", "target": "Sara"]).status, 200)
+        XCTAssertEqual(send(sara, ["command": "vote", "target": "Giulia"]).status, 200)
+        play.reveal()
+        XCTAssertNil(play.current()?.special)
+        XCTAssertEqual(game(marco)["winner"] as? String, "Sara · Giulia")
+        XCTAssertEqual([marco, giulia, sara].map { play.coins(of: $0) }, [2, 4, 2])
+    }
+
+    func testNamesThingsCitiesPointsForEachAnswer() {
+        func points(_ sheets: [[String?]], contested: (Int, Int) -> Int = { _, _ in 0 }) -> [[Int]] {
+            PartyPlay.score(letter: "S", sheets: sheets, contested: contested).map { $0.map(\.points) }
+        }
+        // Uguali 5, diverse 10, unica buona 20, lettera sbagliata o vuota 0.
+        XCTAssertEqual(points([["Sara", "Sedia", "Siena"], ["sàra!", "Scopa", "Roma"]]), [[5, 10, 20], [5, 10, 0]])
+        XCTAssertEqual(points([["Sara", nil]]), [[10, 0]])
+        // Contestata da più della metà degli altri: non vale, e le altre salgono.
+        XCTAssertEqual(points([["Sfogliatella"], ["Siena"]]) { sheet, _ in sheet == 0 ? 1 : 0 }, [[0], [20]])
+        XCTAssertEqual(points([["Siena"], ["Savona"], ["Sassari"]]) { sheet, _ in sheet == 0 ? 1 : 0 }, [[10], [10], [10]])
+        for (answer, letter) in [("la Spezia", "S"), ("L'Aquila", "A"), ("L’Aquila", "A"), ("Élite", "E")] {
+            XCTAssertTrue(PartyPlay.startsWith(answer, letter: letter), answer)
+        }
+        for answer in ["Roma", "", "Grande Siena"] { XCTAssertFalse(PartyPlay.startsWith(answer, letter: "S"), answer) }
+    }
+
+    func testNamesThingsCitiesTheFirstToFinishShortensTheTimeThenDoubtfulAnswersAreChallenged() throws {
+        join()
+        XCTAssertNil(play.start(.cities, prompt: "Nomi, cose, città", pool: ["Nome", "Cosa"]))
+        let start = try XCTUnwrap(play.start(.cities, prompt: "Nomi, cose, città", pool: ["Nome", "Cosa"], more: ["S"]))
+        XCTAssertEqual(start.secret, "S")
+        XCTAssertEqual(start.deadline, clock.now.addingTimeInterval(PartyPlay.citiesTime))
+        XCTAssertEqual(game(giulia)["input"] as? String, "cities")
+        XCTAssertEqual(game(giulia)["left"] as? Int, Int(PartyPlay.citiesTime * 1000))
+        XCTAssertEqual(send(giulia, ["command": "cities"]).status, 400)
+        // Un foglio a metà non ferma nessuno; quello completo sì.
+        XCTAssertEqual(send(giulia, ["command": "cities", "c0": "Sara"]).status, 200)
+        XCTAssertEqual(play.current()?.deadline, start.deadline)
+        XCTAssertEqual(send(giulia, ["command": "cities", "c0": "Sara", "c1": "Sedia"]).status, 200)
+        XCTAssertEqual(play.current()?.deadline, clock.now.addingTimeInterval(PartyPlay.citiesLast))
+        XCTAssertEqual((game(giulia)["mine"] as? [String])?.last, "Sedia")
+        XCTAssertEqual(send(marco, ["command": "cities", "c0": "Sara", "c1": "Sfizio"]).status, 200)
+
+        // Lo stop dalla TV: i telefoni hanno ancora un attimo per consegnare.
+        play.startVoting()
+        XCTAssertEqual(play.current()?.voting, false)
+        clock.advance(1)
+        play.tick()
+        XCTAssertEqual(play.handle(["player": sara, "command": "cities", "round": start.round, "c0": "Silvio", "c1": "Tavolo"]).status, 200)
+        clock.advance(PartyPlay.citiesGrace)
+        play.tick()
+        XCTAssertEqual(play.current()?.voting, true)
+        XCTAssertEqual(send(marco, ["command": "cities", "c0": "Sonia"]).status, 409)
+
+        // Si contestano solo le risposte degli altri che cominciano con la lettera giusta.
+        let cells = try XCTUnwrap(game(giulia)["cells"] as? [[String: Any]])
+        XCTAssertEqual(cells.compactMap { $0["text"] as? String }, ["Sara", "Silvio", "Sfizio"])
+        let doubtful = try XCTUnwrap(cells.last?["id"] as? String)
+        XCTAssertEqual(send(marco, ["command": "contest", "target": doubtful]).status, 400)
+        XCTAssertEqual(send(giulia, ["command": "contest", "target": "9-9"]).status, 400)
+        XCTAssertEqual(send(giulia, ["command": "contest", "target": doubtful]).status, 200)
+        XCTAssertEqual(send(sara, ["command": "contest", "target": doubtful]).status, 200)
+        XCTAssertEqual(send(sara, ["command": "contest", "target": doubtful]).status, 200)
+        XCTAssertEqual(play.current()?.sheets[1].answers[1].valid, true)
+        XCTAssertEqual(send(sara, ["command": "contest", "target": doubtful]).status, 200)
+        XCTAssertEqual(play.current()?.sheets[1].answers[1].valid, false)
+
+        play.reveal()
+        let sheets = try XCTUnwrap(play.current()?.sheets)
+        XCTAssertEqual(sheets.map(\.name), ["Giulia", "Sara", "Marco"])
+        XCTAssertEqual(sheets.map(\.points), [25, 10, 5])
+        XCTAssertEqual([giulia, sara, marco].map { play.coins(of: $0) }, [5, 3, 2])
+        XCTAssertEqual(game(giulia)["points"] as? Int, 25)
+    }
+
+    func testNamesThingsCitiesNobodyWritesTheRoundEndsByItself() {
+        join()
+        play.start(.cities, prompt: "Nomi, cose, città", pool: ["Nome"], more: ["S"])
+        clock.advance(PartyPlay.citiesTime + PartyPlay.citiesGrace)
+        play.tick()
+        XCTAssertEqual(play.current()?.revealed, true)
+        XCTAssertEqual(play.current()?.sheets.isEmpty, true)
+    }
+
+    func testTheMimeSeesTheWordAloneAndWordsChangeWhenGuessedOrSkipped() throws {
+        join()
+        let words = ["elefante", "sciare", "dentista", "pizza", "ladro", "surf", "violino"]
+        XCTAssertNil(play.start(.mime, prompt: "Mimo", pool: words), "serve la pagina aperta: la parola arriva solo sul telefono")
+        for player in [giulia, marco, sara] { _ = phone(player) }
+        let start = try XCTUnwrap(play.start(.mime, prompt: "Mimo", pool: words))
+        let mime = try XCTUnwrap(start.special?.player)
+        let other = try XCTUnwrap([giulia, marco, sara].first { $0 != mime })
+        let otherName = try XCTUnwrap(hub.nameOf(other))
+        XCTAssertEqual(game(mime)["secret"] as? String, start.secret)
+        XCTAssertNil(game(other)["secret"])
+        XCTAssertEqual(send(other, ["command": "guessed", "target": hub.nameOf(mime) ?? ""]).status, 409)
+        XCTAssertEqual(send(mime, ["command": "guessed", "target": otherName]).status, 200)
+        // Il doppio tocco non brucia la parola nuova.
+        XCTAssertEqual(play.handle(["player": mime, "command": "skip", "round": start.round]).status, 429)
+        XCTAssertNotEqual(play.current()?.secret, start.secret)
+        XCTAssertEqual(send(mime, ["command": "guessed", "target": ""]).status, 200)
+        for _ in 0..<PartyPlay.mimeSkips { XCTAssertEqual(send(mime, ["command": "skip"]).status, 200) }
+        XCTAssertEqual(send(mime, ["command": "skip"]).status, 409)
+        XCTAssertEqual([mime, other].map { play.coins(of: $0) }, [4, 2])
+        clock.advance(PartyPlay.mimeTime)
+        play.tick()
+        let done = try XCTUnwrap(play.current())
+        XCTAssertTrue(done.revealed)
+        XCTAssertEqual(done.entries.map(\.name), [otherName, nil])
+        XCTAssertEqual(game(other)["answer"] as? String, done.secret)
+        XCTAssertEqual(send(mime, ["command": "guessed", "target": ""]).status, 409)
+        // Al turno dopo tocca a un altro.
+        for player in [giulia, marco, sara] { _ = phone(player) }
+        XCTAssertNotEqual(play.start(.mime, prompt: "Mimo", pool: words)?.special?.player, mime)
+    }
+
+    func testTruthOrDareChoiceJudgementAndCoins() throws {
+        join()
+        let start = try XCTUnwrap(play.start(.dare, prompt: "Obbligo o verità", pool: ["Hai mai mentito?"], more: ["Balla"]))
+        let chosen = try XCTUnwrap(start.special?.player)
+        let others = [giulia, marco, sara].filter { $0 != chosen }
+        XCTAssertEqual(game(chosen)["input"] as? String, "dare")
+        XCTAssertEqual(game(others[0])["input"] as? String, "none")
+        XCTAssertEqual(send(others[0], ["command": "dare", "target": "dare"]).status, 409)
+        XCTAssertEqual(send(chosen, ["command": "dare", "target": "boh"]).status, 400)
+        XCTAssertEqual(send(chosen, ["command": "dare", "target": "dare"]).status, 200)
+        XCTAssertEqual(play.current()?.secret, "Balla")
+        XCTAssertFalse(play.chooseDare(false))
+        XCTAssertEqual(game(others[0])["input"] as? String, "choice")
+        XCTAssertEqual(send(chosen, ["command": "vote", "target": PartyPlay.aye]).status, 400)
+        XCTAssertEqual(send(others[0], ["command": "vote", "target": PartyPlay.aye]).status, 200)
+        XCTAssertEqual(send(others[1], ["command": "vote", "target": PartyPlay.nay]).status, 200)
+        play.reveal()
+        XCTAssertEqual(play.current()?.passed, false, "parità: non è superata")
+        XCTAssertEqual(play.coins(of: chosen), 0)
+
+        // Dalla TV, se il telefono di chi è di turno non c'è; senza voti ci si fida.
+        let next = try XCTUnwrap(play.start(.dare, prompt: "Obbligo o verità", pool: ["Hai mai mentito?"], more: ["Balla"])?.special?.player)
+        XCTAssertNotEqual(next, chosen)
+        XCTAssertTrue(play.chooseDare(false))
+        XCTAssertEqual(play.current()?.secret, "Hai mai mentito?")
+        play.reveal()
+        XCTAssertEqual(game(next)["passed"] as? Bool, true)
+        XCTAssertEqual(play.coins(of: next), 3)
+    }
+
     func testCoinsCountForTheTeamBeforeAndAfterChangingIt() throws {
         join()
         XCTAssertFalse(play.teams.start(["Sposa", "  ", "sposa"]))
