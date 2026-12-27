@@ -256,7 +256,7 @@ extension AppModel {
                 for _ in photos.indices where currentPhoto?.id != captioned { next() }
             } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")) {
                 path = [.partyGames]
-                // La patata gira solo tra i telefoni con la pagina aperta.
+                // La patata e il mimo vogliono i telefoni con la pagina aperta.
                 for index in people.indices { _ = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)") }
                 _ = startPlay(kind)
                 await fillGame(kind, people: people)
@@ -290,6 +290,27 @@ extension AppModel {
             ])
             for (turn, index) in people.indices.filter({ $0 != teller }).enumerated() { phone(index, ["command": "vote", "target": "\(turn % 2)"]) }
             playReveal()
+        } else if kind == .likely {
+            for index in people.indices { phone(index, ["command": "vote", "target": people[index == 0 ? 2 : 1]]) }
+            playReveal()
+        } else if kind == .cities {
+            let letter = guests.partyPlay.current()?.secret ?? "S"
+            // Parole inventate che cominciano con la lettera uscita: contano la tabella e i punti.
+            let words = [["ara", "edia", "iena", "cimmia", "almone"], ["ilvia", "copa", "iena", "erpente", "ushi"], ["ara", "tufa", "avona", "", "alame"], ["imone", "", "assari", "quizzo", "almone"]]
+            for index in people.indices {
+                var form = ["command": "cities"]
+                for (category, end) in words[index % words.count].enumerated() where !end.isEmpty { form["c\(category)"] = letter + end }
+                phone(index, form)
+            }
+            playVoting()
+            try? await Task.sleep(for: .seconds(PartyPlay.citiesGrace + 0.3))
+            playTick()
+            for index in [0, 1] { phone(index, ["command": "contest", "target": "3-3"]) }
+            playReveal()
+        } else if kind == .dare, let name = guests.partyPlay.current()?.special?.name {
+            chooseDare(true)
+            for (turn, index) in people.indices.filter({ people[$0] != name }).enumerated() { phone(index, ["command": "vote", "target": turn == 0 ? PartyPlay.nay : PartyPlay.aye]) }
+            guests.refreshPlay()
         }
     }
 

@@ -1099,6 +1099,7 @@ final class AppModel {
         }
         let prompt: String
         var pool: [String] = []
+        var more: [String] = []
         switch kind {
         case .drawGuess: prompt = L("play.prompt_draw_guess"); pool = texts(L("play.words"))
         case .drawingWall: prompt = texts(L("play.wall_themes")).first ?? ""
@@ -1128,13 +1129,25 @@ final class AppModel {
             pool = [photo.id]
         case .truths: prompt = L("play.prompt_truths")
         case .potato: prompt = L("play.prompt_potato"); pool = texts(L("play.forfeits"))
+        case .likely: prompt = L("play.prompt_likely"); pool = texts(L("play.likely_questions"))
+        case .cities:
+            prompt = L("play.prompt_cities")
+            // Le categorie restano nel loro ordine: è quello della tabella.
+            pool = L("play.cities_categories").components(separatedBy: "|")
+            more = texts(L("play.cities_letters"))
+        case .mime: prompt = L("play.prompt_mime"); pool = texts(L("play.mime_words"))
+        case .dare:
+            let adult = adultDares && adultDaresAllowed
+            prompt = L("play.prompt_dare")
+            pool = texts(adult ? L("play.truths_adult") : L("play.truths_all"))
+            more = texts(adult ? L("play.dares_adult") : L("play.dares_all"))
         }
-        guard guests.partyPlay.start(kind, prompt: prompt, pool: pool) != nil else {
+        guard guests.partyPlay.start(kind, prompt: prompt, pool: pool, more: more) != nil else {
             let people = guests.partyHub.participants()
-            if kind == .potato {
+            if kind == .potato || kind == .mime {
                 showMessage(L("play.need_open"))
             } else {
-                showMessage(kind == .compliments && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
+                showMessage([.compliments, .likely, .dare].contains(kind) && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
             }
             return false
         }
@@ -1153,10 +1166,28 @@ final class AppModel {
     func playReveal() {
         guests.partyPlay.reveal()
         guests.refreshPlay()
-        if guests.play?.best != nil { PartySynth.playFanfare() }
+        guard let game = guests.play else { return }
+        if game.best != nil || game.passed == true || (game.kind == .likely && !game.votes.isEmpty) || game.sheets.contains(where: { $0.points > 0 }) {
+            PartySynth.playFanfare()
+        }
     }
 
-    /// Patata bollente: la TV controlla più volte al secondo se è ora che scoppi.
+    /// "Obbligo o verità": livello per adulti, spento a ogni avvio e mai nelle feste dei bambini.
+    private(set) var adultDares = false
+    var adultDaresAllowed: Bool { settings.template != .kids }
+
+    func toggleAdultDares() {
+        adultDares.toggle()
+        startPlay(.dare)
+    }
+
+    /// "Obbligo o verità" scelto dalla TV, per chi non ha il telefono in mano.
+    func chooseDare(_ dare: Bool) {
+        guests.partyPlay.chooseDare(dare)
+        guests.refreshPlay()
+    }
+
+    /// Giochi a tempo: la TV controlla più volte al secondo se la patata scoppia o se il tempo è finito.
     func playTick() {
         guests.partyPlay.tick()
         guests.refreshPlay()

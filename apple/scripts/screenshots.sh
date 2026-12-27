@@ -193,7 +193,7 @@ for screen in guests settings games guestbook announce guest_wifi awards poll lo
   shows recap souvenir rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
   dream museum chapters on_this_day differences quiz_hosts quiz_kids devices \
   play_draw_guess play_wall play_story play_whisper play_compliments play_missions play_paparazzi play_moment \
-  play_recreate play_mole play_capsule play_caption play_truths play_potato caption_slideshow souvenir_comic souvenir_cover; do
+  play_recreate play_mole play_capsule play_caption play_truths play_potato play_likely play_cities play_mime play_dare caption_slideshow souvenir_comic souvenir_cover; do
   launch "wave_$screen"
   capture "wave_$screen" 9
 done

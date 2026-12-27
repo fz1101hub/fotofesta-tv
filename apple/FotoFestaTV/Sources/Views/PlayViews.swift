@@ -27,6 +27,10 @@ extension PartyPlay.Kind {
         case .caption: L("play.title_caption")
         case .truths: L("play.title_truths")
         case .potato: L("play.title_potato")
+        case .likely: L("play.title_likely")
+        case .cities: L("play.title_cities")
+        case .mime: L("play.title_mime")
+        case .dare: L("play.title_dare")
         }
     }
 
@@ -46,6 +50,10 @@ extension PartyPlay.Kind {
         case .caption: L("play.body_caption")
         case .truths: L("play.body_truths")
         case .potato: L("play.body_potato")
+        case .likely: L("play.body_likely")
+        case .cities: L("play.body_cities")
+        case .mime: L("play.body_mime")
+        case .dare: L("play.body_dare")
         }
     }
 
@@ -65,6 +73,10 @@ extension PartyPlay.Kind {
         case .caption: "text.bubble.fill"
         case .truths: "theatermasks.fill"
         case .potato: "flame.fill"
+        case .likely: "hand.thumbsup.fill"
+        case .cities: "textformat.abc"
+        case .mime: "figure.wave"
+        case .dare: "dice.fill"
         }
     }
 }
@@ -172,17 +184,20 @@ struct PlayView: View {
                     HStack(alignment: .top, spacing: 48) {
                         PlayContent(game: game)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        PlaySidePanel(url: model.guests.url, game: game, coins: model.guests.coins, teams: model.guests.teams)
-                            .frame(width: 460)
+                        // La tabella di "Nomi, cose, città" ha bisogno di tutta la larghezza.
+                        if game.kind != .cities || (!game.voting && !game.revealed) {
+                            PlaySidePanel(url: model.guests.url, game: game, coins: model.guests.coins, teams: model.guests.teams)
+                                .frame(width: 460)
+                        }
                     }
                     actions(game)
                 }
                 Spacer(minLength: 0)
             }
         }
-        // È la TV a far scoppiare la patata, anche se nessun telefono risponde.
+        // È la TV a far scoppiare la patata e a fermare il tempo, anche se nessun telefono risponde.
         .task(id: game?.round) {
-            while !Task.isCancelled, let current = model.guests.play, current.kind == .potato, current.open {
+            while !Task.isCancelled, let current = model.guests.play, PartyPlay.timed.contains(current.kind), current.open {
                 model.playTick()
                 try? await Task.sleep(for: .milliseconds(250))
             }
@@ -191,12 +206,15 @@ struct PlayView: View {
     }
 
     /// Il pulsante che porta avanti il gioco.
-    private enum Step { case vote, reveal, none }
+    private enum Step { case vote, stop, reveal, choose, none }
 
     private func step(_ game: PartyPlay.State) -> Step {
         if game.revealed { return .none }
         switch game.kind {
-        case .compliments, .drawingWall, .potato: return .none
+        case .compliments, .drawingWall, .potato, .mime: return .none
+        case .cities: return game.voting ? .reveal : .stop
+        // Chi non ha il telefono in mano sceglie a voce, e il pulsante lo preme chi ha il telecomando.
+        case .dare: return game.dare == nil ? .choose : .reveal
         case .mole: return game.voting ? .reveal : .vote
         // Senza battute o senza le tre frasi non c'è niente da votare.
         case .caption: return game.entries.isEmpty ? .none : (game.voting ? .reveal : .vote)
@@ -209,10 +227,17 @@ struct PlayView: View {
         HStack(spacing: 24) {
             switch step(game) {
             case .vote: Button(L("play.vote")) { model.playVoting() }
+            case .stop: Button(L("play.cities_stop")) { model.playVoting() }
             case .reveal: Button(L("play.reveal")) { model.playReveal() }
+            case .choose:
+                Button(L("play.dare_truth")) { model.chooseDare(false) }
+                Button(L("play.dare_dare")) { model.chooseDare(true) }
             case .none: EmptyView()
             }
             Button(L("play.new_round")) { model.playAgain() }
+            if game.kind == .dare, model.adultDaresAllowed {
+                Button(L(model.adultDares ? "play.dare_level_adult" : "play.dare_level_all")) { model.toggleAdultDares() }
+            }
         }
     }
 }
@@ -334,6 +359,14 @@ private struct PlayContent: View {
             TruthsContent(game: game)
         case .potato:
             PotatoContent(game: game)
+        case .likely:
+            LikelyContent(game: game)
+        case .cities:
+            CitiesContent(game: game)
+        case .mime:
+            MimeContent(game: game)
+        case .dare:
+            DareContent(game: game)
         }
     }
 }
@@ -507,7 +540,7 @@ private struct PotatoContent: View {
     }
 }
 
-private struct BigText: View {
+struct BigText: View {
     let text: String
 
     init(_ text: String) {
@@ -519,7 +552,7 @@ private struct BigText: View {
     }
 }
 
-private struct Waiting: View {
+struct Waiting: View {
     let text: String
     var large = false
 
@@ -595,7 +628,7 @@ private struct PhotoGrid: View {
     }
 }
 
-private struct VoteBar: View {
+struct VoteBar: View {
     let label: String
     let votes: Int
     let fraction: CGFloat
@@ -648,7 +681,8 @@ private struct PlaySidePanel: View {
                     .font(.callout)
                 }
             }
-            if !game.entries.isEmpty { Text(LP("play.contributions", game.entries.count)).font(.headline) }
+            // Nel mimo le parole indovinate si leggono già a fianco.
+            if !game.entries.isEmpty, game.kind != .mime { Text(LP("play.contributions", game.entries.count)).font(.headline) }
             if !coins.isEmpty {
                 Text(L("play.title_coins")).font(.subheadline).foregroundStyle(Theme.secondaryText)
                 ForEach(Array(coins.prefix(3).enumerated()), id: \.offset) { index, entry in

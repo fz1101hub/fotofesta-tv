@@ -330,7 +330,7 @@ fun PlayScreen(
                 game.kind == PartyPlay.Kind.DARE && game.dare == null -> null
                 game.kind == PartyPlay.Kind.CITIES && !game.voting -> R.string.play_cities_stop to onVote
                 (game.kind == PartyPlay.Kind.MOLE || game.kind == PartyPlay.Kind.CAPTION) && !game.voting -> R.string.play_vote to onVote
-                game.kind in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.POTATO) -> null
+                game.kind in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.POTATO, PartyPlay.Kind.MIME) -> null
                 else -> R.string.play_reveal to onReveal
             }
             if (step != null) {
@@ -349,7 +349,7 @@ fun PlayScreen(
                 icon = Icons.Rounded.Refresh,
             )
             if (game.kind == PartyPlay.Kind.DARE && onLevel != null) {
-                TvButton(stringResource(if (play.adultDares) R.string.play_dare_level_adult else R.string.play_dare_level_all), onLevel, ghost = true)
+                TvButton(stringResource(if (play.adultDares) R.string.play_dare_level_adult else R.string.play_dare_level_all), onLevel)
             }
         }
     }
@@ -696,7 +696,8 @@ private fun PlaySidePanel(play: PlayUiState, url: String?, modifier: Modifier) {
             }
         }
         val count = play.game?.entries?.size ?: 0
-        if (count > 0) Text(quantityStringResource(R.plurals.play_contributions, count), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+        // Nel mimo le parole indovinate si leggono già a fianco.
+        if (count > 0 && play.game?.kind != PartyPlay.Kind.MIME) Text(quantityStringResource(R.plurals.play_contributions, count), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
         if (play.coins.isNotEmpty()) {
             Kicker(stringResource(R.string.play_title_coins))
             play.coins.take(3).forEachIndexed { index, coins ->

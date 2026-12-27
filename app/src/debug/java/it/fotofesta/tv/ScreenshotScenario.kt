@@ -403,7 +403,7 @@ object ScreenshotScenario {
 
         private suspend fun playGame(kind: PartyPlay.Kind) {
             fullParty()
-            // La patata gira solo tra i telefoni con la pagina aperta.
+            // La patata e il mimo vogliono i telefoni con la pagina aperta.
             PEOPLE.indices.forEach { services.partyPlay.phoneJson("telefono-prova-$it") }
             check(vm.startPlay(kind)) { "Il gioco $kind non parte" }
             until("gioco $kind") { it.destination == Destination.PLAY }
@@ -422,6 +422,29 @@ object ScreenshotScenario {
                     phone(teller, "command" to "truths", "s1" to "Ho nuotato con i delfini in Messico", "s2" to "Parlo sei lingue, più il dialetto della nonna", "s3" to "Sono nata in treno tra Bologna e Firenze", "lie" to "2")
                     PEOPLE.indices.filter { it != teller }.forEachIndexed { turn, index -> phone(index, "command" to "vote", "target" to "${turn % 2}") }
                     vm.playReveal()
+                }
+                PartyPlay.Kind.LIKELY -> {
+                    PEOPLE.indices.forEach { phone(it, "command" to "vote", "target" to PEOPLE[if (it == 0) 2 else 1]) }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.CITIES -> {
+                    val letter = services.partyPlay.current()!!.secret.orEmpty()
+                    // Parole inventate che cominciano con la lettera uscita: contano la tabella e i punti.
+                    val words = listOf(listOf("ara", "edia", "iena", "cimmia", "almone"), listOf("ilvia", "copa", "iena", "erpente", "ushi"), listOf("ara", "tufa", "avona", "", "alame"), listOf("imone", "", "assari", "quizzo", "almone"))
+                    PEOPLE.indices.forEach { index ->
+                        val answers = words[index % words.size].mapIndexedNotNull { category, end -> if (end.isEmpty()) null else "c$category" to letter + end }
+                        phone(index, "command" to "cities", *answers.toTypedArray())
+                    }
+                    vm.playVoting()
+                    delay(PartyPlay.CITIES_GRACE_MS + 300)
+                    vm.playTick()
+                    listOf(0, 1).forEach { phone(it, "command" to "contest", "target" to "3-3") }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.DARE -> {
+                    val name = services.partyPlay.current()!!.special!!.name
+                    vm.chooseDare(true)
+                    PEOPLE.indices.filter { PEOPLE[it] != name }.forEachIndexed { turn, index -> phone(index, "command" to "vote", "target" to if (turn == 0) PartyPlay.NAY else PartyPlay.AYE) }
                 }
                 else -> Unit
             }
