@@ -1411,4 +1411,51 @@
     <string name="souvenir_narrations">It all began like this…|Meanwhile, at the buffet…|A little later…|At that very moment…|On the other side of the room…|To be continued!</string>
     <string name="souvenir_balloons">Act natural!|Who finished the crisps?|Is this my good side?|Nobody move: I smell cake!|This one is going on the fridge|I came for the food|Wait, I blinked!|One more photo and I’ll ask for a fee|Best. Night. Ever.|Did someone say dessert?|I’m not dancing. Well, maybe one song|Shh… they still don’t know|We’ll laugh about this for years|My feet are asking for mercy|Play that one again!|I’ll start the diet tomorrow|Is it my turn to give a speech?|Who are all these lovely people?|Don’t tag me!|Can we do this every week?|I’ve practised this pose all day|And the night is still young!</string>
 
+    <string name="play_title_likely">Who’s most likely to…</string>
+    <string name="play_body_likely">A question on screen: everyone votes for a guest.</string>
+    <string name="play_prompt_likely">Vote from your phone. Yes, you can vote for yourself</string>
+    <string name="play_likely_questions">Who would be late to their own wedding?|Who would fall asleep in the middle of the party?|Who would sing at the top of their lungs in the car?|Who would cry at a cartoon?|Who would get lost even with a map app?|Who would eat the last slice without asking?|Who would adopt ten cats?|Who would win a talent show?|Who would forget where they parked?|Who would talk their way out of any fine?|Who would become famous by accident?|Who would survive longest on a desert island?|Who would laugh at the worst possible moment?|Who would spend the whole salary on shoes?|Who would leave everything to travel the world?|Who would dance on the table tonight?|Who would text the wrong person?|Who would start a diet tomorrow, every day?|Who would talk to a stranger for an hour?|Who would burn water while cooking?|Who would take a thousand photos of the same sunset?|Who would win at every board game?|Who would be the last to leave the party?|Who would have an answer for everything?</string>
+    <string name="play_likely_winner">It’s %s!</string>
+    <string name="play_likely_tie">It’s a tie: %s</string>
+    <string name="play_likely_none">Nobody voted this time</string>
+    <string name="play_title_cities">Names, things, cities</string>
+    <string name="play_body_cities">One letter, five categories, a minute and a half.</string>
+    <string name="play_prompt_cities">Fill in the sheet on your phone: whoever finishes first leaves the others 15 seconds</string>
+    <string name="play_cities_categories">Name|Thing|City|Animal|Food</string>
+    <string name="play_cities_letters">A|B|C|D|E|F|G|H|L|M|N|O|P|R|S|T|W</string>
+    <string name="play_cities_stop">Stop!</string>
+    <string name="play_cities_contest">Doubtful answer? Challenge it from your phone</string>
+    <string name="play_cities_nobody">Nobody wrote anything this time</string>
+    <string name="play_cities_winner">%s wins!</string>
+    <string name="play_title_mime">Charades</string>
+    <string name="play_body_mime">The word is only on the phone of whoever is acting.</string>
+    <string name="play_prompt_mime">No talking and no sounds: the others guess out loud</string>
+    <string name="play_mime_words">elephant|kangaroo|penguin|snake|chicken|monkey|cat washing itself|dentist|orchestra conductor|hairdresser|astronaut|waiter|goalkeeper|taking a selfie|playing the violin|skiing|surfing|fishing|changing a nappy|blowing up a balloon|eating spaghetti|threading a needle|walking on the moon|parallel parking|putting on tight jeans|playing tennis|building a snowman|opening a gift you don’t like|flying a kite|brushing your teeth|riding a horse|making pizza|ironing|sunbathing|walking the dog|ghost|vampire|robot|superhero|ballet dancer</string>
+    <string name="play_mime_who">Acting now</string>
+    <string name="play_mime_last">The last word was: %s</string>
+    <string name="play_mime_none">No words guessed this time</string>
+    <string name="play_mime_someone">Somebody</string>
+    <string name="play_title_dare">Truth or dare</string>
+    <string name="play_body_dare">The TV picks a guest: truth or dare? The others judge.</string>
+    <string name="play_prompt_dare">Whoever is picked chooses from their phone, or tells you and you press the button</string>
+    <string name="play_truths_all">What is the most embarrassing thing that happened to you at school?|What are you still afraid of?|What is the last lie you told?|What is your guilty pleasure on TV?|What was your childhood nickname?|What is the strangest food you like?|What is the worst gift you ever received?|Who in this room makes you laugh the most?|What do you sing in the shower?|What would you do with a million euros tomorrow?|What is the silliest thing you ever bought?|What talent do you have that nobody knows about?|What is the longest you have gone without a shower?|What did you want to be when you were little?</string>
+    <string name="play_dares_all">Walk like a penguin to the door and back|Sing the chorus of a song chosen by the others|Do ten squats while counting in another language|Speak only in rhyme until your next turn|Make an animal noise until someone guesses it|Tell a joke: if nobody laughs, tell another|Dance for twenty seconds without music|Imitate someone in the room until they are recognised|Give a compliment to every person near you|Balance on one leg for thirty seconds|Say the alphabet backwards from M to A|Act like a TV weather presenter for thirty seconds|Take a funny photo and send it to the TV|Hold a serious face while the others try to make you laugh</string>
+    <string name="play_truths_adult">What is the craziest thing you have done for love?|What was your worst first date?|Have you ever pretended to be ill to skip work?|What is the most awkward message you sent to the wrong person?|Who was your first crush?|What is something you have never told your parents?|Have you ever snooped on someone’s phone?|What was your most embarrassing evening out?|Which ex would you never go back to, and why?|What do you find irresistible in a person?|What is the worst excuse you used to end a date?|Have you ever been thrown out of somewhere?|What is the biggest amount of money you wasted?|What would you do if you were invisible for a day?</string>
+    <string name="play_dares_adult">Let the others write your next status or message, within reason|Do your best model walk across the room|Say something you admire to the person on your left, looking into their eyes|Call a friend and sing happy birthday, whatever the date|Dance a slow dance with an invisible partner|Declare your love to a piece of furniture|Swap an item of clothing or an accessory with someone|Do your best impression of your boss|Tell the story of your last date as if it were a football match|Read out your last sent message|Let someone restyle your hair for the rest of the party|Do a dramatic soap opera scene with someone of your choice|Show the oldest photo on your phone|Propose a toast to someone you met tonight</string>
+    <string name="play_dare_choose">%s: truth or dare?</string>
+    <string name="play_dare_dare">Dare</string>
+    <string name="play_dare_truth">Truth</string>
+    <string name="play_dare_judge">The others judge from their phones</string>
+    <string name="play_dare_passed">%s did it!</string>
+    <string name="play_dare_failed">%s didn’t pull it off</string>
+    <string name="play_dare_level_all">Level: for everyone</string>
+    <string name="play_dare_level_adult">Level: adults</string>
+    <plurals name="play_cities_sheets">
+        <item quantity="one">%d sheet handed in</item>
+        <item quantity="other">%d sheets handed in</item>
+    </plurals>
+    <plurals name="play_mime_count">
+        <item quantity="one">%d word guessed</item>
+        <item quantity="other">%d words guessed</item>
+    </plurals>
 </resources>

@@ -334,6 +334,8 @@ data class PlayUiState(
     /** Bingo e sfida a squadre: durano tutta la sera, sotto agli altri giochi. */
     val bingo: it.fotofesta.tv.guests.PartyBingo.State? = null,
     val teams: it.fotofesta.tv.guests.PartyTeams.State? = null,
+    /** "Obbligo o verità" con le domande per adulti. */
+    val adultDares: Boolean = false,
 )
 
 /** Cosa si sta scegliendo nel browser di cartelle: una cartella di foto o un brano. */

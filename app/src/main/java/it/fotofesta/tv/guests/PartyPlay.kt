@@ -10,9 +10,9 @@ import kotlin.random.Random
  * Giochi della festa con i telefoni, oltre ai quiz di [PhoneGame]: disegna e indovina, muro dei
  * disegni, romanzo a più mani, telefono senza fili, complimenti segreti, missioni fotografiche,
  * paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia
- * vincente, due verità e una bugia e patata bollente. In più la caccia al QR, i telefoni come luci e le
- * monete della festa, che ogni gioco assegna; [teams] e [bingo] durano invece tutta la sera, sotto
- * agli altri giochi.
+ * vincente, due verità e una bugia, patata bollente, chi è più probabile, nomi cose città, mimo e
+ * obbligo o verità. In più la caccia al QR, i telefoni come luci e le monete della festa, che ogni
+ * gioco assegna; [teams] e [bingo] durano invece tutta la sera, sotto agli altri giochi.
  *
  * La TV sceglie il gioco e i testi (già tradotti: parole da disegnare, missioni, frasi); la pagina dei
  * telefoni legge da [phoneJson] cosa mostrare e manda i contributi con [handle]. I nomi degli
@@ -40,6 +40,10 @@ class PartyPlay(
         CAPTION("caption"),
         TRUTHS("truths"),
         POTATO("potato"),
+        LIKELY("likely"),
+        CITIES("cities"),
+        MIME("mime"),
+        DARE("dare"),
     }
 
     /** Contributo di un telefono: una frase, un disegno o un tentativo. */
@@ -52,15 +56,23 @@ class PartyPlay(
         val atMillis: Long,
     )
 
+    /** Nomi, cose, città: una risposta, quanti la contestano e i punti che vale. */
+    data class Answer(val text: String?, val contested: Int, val valid: Boolean, val points: Int)
+
+    /** Nomi, cose, città: il foglio di un invitato, una risposta per categoria. */
+    data class Sheet(val name: String, val answers: List<Answer>) {
+        val points: Int get() = answers.sumOf { it.points }
+    }
+
     /** Gioco in corso come lo vede la TV. */
     data class State(
         val kind: Kind,
         val round: String,
         /** Testo per tutti, già tradotto dalla TV ("Disegnate il vostro animale preferito"). */
         val prompt: String,
-        /** Chi disegna, la talpa, la star dei paparazzi, chi racconta o chi ha in mano la patata. */
+        /** Chi disegna, la talpa, la star dei paparazzi, chi racconta, chi ha in mano la patata, chi mima o chi è di turno. */
         val special: PartyHub.Participant?,
-        /** Parola da disegnare, missione della talpa, frase iniziale, foto da rifare o penitenza. */
+        /** Parola da disegnare o da mimare, missione della talpa, frase iniziale, foto da rifare, penitenza, domanda o lettera. */
         val secret: String?,
         val entries: List<Entry>,
         val open: Boolean,
@@ -72,7 +84,7 @@ class PartyPlay(
         /** Lo stesso istante: quando scattare (epoch ms). */
         val momentAtMillis: Long,
         val startedAtMillis: Long,
-        /** Chi è la talpa: voti per ogni invitato sospettato, per nome. */
+        /** Chi è la talpa e chi è più probabile: voti per ogni invitato, per nome. */
         val votes: Map<String, Int>,
         /** Didascalia vincente: i voti di ogni frase, per identificativo. */
         val entryVotes: Map<String, Int> = emptyMap(),
@@ -82,6 +94,17 @@ class PartyPlay(
         val statements: List<String> = emptyList(),
         val statementVotes: List<Int> = emptyList(),
         val lie: Int? = null,
+        /** Giochi a tempo (nomi cose città, mimo): quando finisce; 0 negli altri. */
+        val deadlineMillis: Long = 0,
+        /** Nomi, cose, città: le categorie e i fogli consegnati, alla fine dal migliore. */
+        val categories: List<String> = emptyList(),
+        val sheets: List<Sheet> = emptyList(),
+        /** Obbligo o verità: true obbligo, false verità, null finché non ha scelto. */
+        val dare: Boolean? = null,
+        /** Obbligo o verità: chi dice che è superata e chi no; dopo [reveal], com'è finita. */
+        val ayes: Int = 0,
+        val noes: Int = 0,
+        val passed: Boolean? = null,
     )
 
     /** Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa. */
@@ -102,8 +125,9 @@ class PartyPlay(
         val round: String,
         val prompt: String,
         var special: PartyHub.Participant?,
-        val secret: String?,
+        var secret: String?,
         val pool: List<String>,
+        val more: List<String>,
         val momentAtMillis: Long,
         val startedAtMillis: Long,
         /** Patata bollente: quando scoppia. */
@@ -127,6 +151,16 @@ class PartyPlay(
         /** Patata bollente: da quando è in mano a chi la tiene e quante volte l'ha avuta ognuno. */
         var heldSince = 0L
         val received = HashMap<String, Int>()
+        /** Nomi, cose, città e mimo: fine del tempo. */
+        var deadline = 0L
+        /** Nomi, cose, città: le risposte di ogni telefono e le caselle che ognuno contesta. */
+        val sheets = LinkedHashMap<String, List<String?>>()
+        val contests = HashMap<String, MutableSet<String>>()
+        /** Mimo: parole che si possono ancora saltare. */
+        var skips = MIME_SKIPS
+        /** Obbligo o verità: la scelta e com'è finita. */
+        var dare: Boolean? = null
+        var passed: Boolean? = null
     }
 
     /** Sfida a squadre: i punti di ogni gioco si sommano per squadra. */
@@ -141,7 +175,10 @@ class PartyPlay(
     private val coins = LinkedHashMap<String, Int>()
     /** Ultima volta che ogni telefono ha chiesto lo stato: chi ha la pagina aperta adesso. */
     private val lastSeen = HashMap<String, Long>()
-    private var lastTeller: String? = null
+    /** Chi è stato scelto l'ultima volta in ogni gioco: non tocca due volte di fila alla stessa persona. */
+    private val lastChosen = HashMap<Kind, String>()
+    /** Domande, parole e sfide già uscite stasera: si ripetono solo quando sono finite. */
+    private val used = HashMap<Kind, MutableSet<String>>()
     private val lastEntry = HashMap<String, Long>()
     private var treasure: String? = null
     private var treasureUntil = 0L
@@ -156,27 +193,32 @@ class PartyPlay(
     /**
      * Nuovo gioco. [pool] sono i testi tra cui scegliere (parole da disegnare, missioni, frasi
      * iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
-     * della foto. Restituisce null se servono invitati con il nome e non ce ne sono abbastanza; la
-     * patata bollente vuole due telefoni con la pagina aperta.
+     * della foto. "Nomi, cose, città" riceve le categorie e, in [more], le lettere; "Obbligo o verità"
+     * le verità e, in [more], gli obblighi. Restituisce null se servono invitati con il nome e non ce ne
+     * sono abbastanza; la patata bollente e il mimo vogliono due telefoni con la pagina aperta.
      */
-    fun start(kind: Kind, prompt: String, pool: List<String> = emptyList()): State? {
+    fun start(kind: Kind, prompt: String, pool: List<String> = emptyList(), more: List<String> = emptyList()): State? {
         val state = synchronized(this) {
             val now = nowMillis()
             val everyone = hub.participants()
             val people = when (kind) {
-                Kind.POTATO -> presentLocked(now)
-                // Non racconta due volte di fila la stessa persona, se ce n'è un'altra.
-                Kind.TRUTHS -> everyone.filter { it.player != lastTeller }.ifEmpty { everyone }
+                Kind.POTATO, Kind.MIME -> presentLocked(now)
                 else -> everyone
             }
-            val needsSpecial = kind == Kind.DRAW_GUESS || kind == Kind.MOLE || kind == Kind.PAPARAZZI || kind == Kind.TRUTHS || kind == Kind.POTATO
-            if (needsSpecial && people.isEmpty()) return null
-            if ((kind == Kind.COMPLIMENTS || kind == Kind.POTATO) && people.size < 2) return null
-            val special = if (needsSpecial) people[random.nextInt(people.size)] else null
-            if (kind == Kind.TRUTHS) lastTeller = special?.player
+            if (kind in NEEDS_SPECIAL && people.isEmpty()) return null
+            if (kind in NEEDS_TWO && people.size < 2) return null
+            val special = when (kind) {
+                !in NEEDS_SPECIAL -> null
+                // Non tocca due volte di fila alla stessa persona, se ce n'è un'altra.
+                Kind.TRUTHS, Kind.MIME, Kind.DARE -> people.filter { it.player != lastChosen[kind] }.ifEmpty { people }.let { it[random.nextInt(it.size)] }
+                else -> people[random.nextInt(people.size)]
+            }
+            if (special != null) lastChosen[kind] = special.player
             val secret = when (kind) {
                 Kind.DRAW_GUESS, Kind.MOLE, Kind.WHISPER, Kind.POTATO -> pool.takeIf { it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
                 Kind.STORY, Kind.RECREATE, Kind.CAPTION -> pool.firstOrNull()
+                Kind.LIKELY, Kind.MIME -> freshLocked(kind, pool) ?: return null
+                Kind.CITIES -> if (pool.isEmpty()) return null else freshLocked(kind, more) ?: return null
                 else -> null
             }
             running = Running(
@@ -185,11 +227,20 @@ class PartyPlay(
                 prompt = GuestSender.clean(prompt, MAX_PROMPT_LENGTH) ?: "",
                 special = special,
                 secret = secret,
-                pool = pool,
+                pool = if (kind == Kind.CITIES) pool.take(MAX_CATEGORIES) else pool,
+                more = more,
                 momentAtMillis = if (kind == Kind.SAME_MOMENT) now + MOMENT_DELAY_MS else 0,
                 startedAtMillis = now,
                 burstAtMillis = if (kind == Kind.POTATO) now + POTATO_MIN_MS + random.nextLong(POTATO_SPREAD_MS) else 0,
-            ).also { if (kind == Kind.POTATO && special != null) givePotatoLocked(it, special, now) }
+            ).also {
+                if (kind == Kind.POTATO && special != null) givePotatoLocked(it, special, now)
+                it.voting = kind == Kind.LIKELY
+                it.deadline = when (kind) {
+                    Kind.CITIES -> now + CITIES_MS
+                    Kind.MIME -> now + MIME_MS
+                    else -> 0
+                }
+            }
             revision++
             stateLocked()
         }
@@ -197,7 +248,10 @@ class PartyPlay(
         return state
     }
 
-    /** Chi è la talpa e didascalia vincente: si smette di giocare e si vota. */
+    /**
+     * Chi è la talpa e didascalia vincente: si smette di giocare e si vota. In "Nomi, cose, città" è
+     * lo stop: i telefoni consegnano quello che hanno scritto e un attimo dopo si contesta.
+     */
     fun startVoting() {
         synchronized(this) {
             val current = running ?: return
@@ -206,6 +260,11 @@ class PartyPlay(
                 Kind.MOLE -> Unit
                 // Mescolate: l'ordine di arrivo farebbe capire chi le ha scritte.
                 Kind.CAPTION -> if (current.entries.isEmpty()) return else current.entries.shuffle(random)
+                Kind.CITIES -> {
+                    current.deadline = minOf(current.deadline, nowMillis())
+                    revision++
+                    return@synchronized
+                }
                 else -> return
             }
             current.voting = true
@@ -250,9 +309,30 @@ class PartyPlay(
                 val fooled = (current.votes.size - right.size).coerceAtMost(5)
                 if (fooled > 0) current.special?.let { addCoins(it.player, fooled) }
             }
+            if (current.kind == Kind.LIKELY) {
+                val chosen = mostVoted(current)
+                current.special = hub.participants().firstOrNull { it.player == chosen }
+                // Indovina chi ha votato come la maggioranza.
+                current.votes.forEach { (voter, target) -> if (target == chosen) addCoins(voter, 2) }
+            }
+            if (current.kind == Kind.CITIES) rewardSheetsLocked(current)
+            if (current.kind == Kind.DARE && current.dare != null) {
+                val ayes = current.votes.values.count { it == AYE }
+                // Senza voti ci si fida.
+                val passed = current.votes.isEmpty() || ayes * 2 > current.votes.size
+                current.passed = passed
+                if (passed) current.special?.let { addCoins(it.player, 3) }
+            }
             revision++
         }
         onChange?.invoke()
+    }
+
+    /** Obbligo o verità: la scelta di chi è di turno, dal suo telefono o dalla TV se il telefono non c'è. */
+    fun chooseDare(dare: Boolean): Boolean {
+        val done = synchronized(this) { running?.let { chooseDareLocked(it, dare) } ?: false }
+        if (done) onChange?.invoke()
+        return done
     }
 
     /** Nessun gioco in corso; le monete e le foto già etichettate restano. */
@@ -328,11 +408,12 @@ class PartyPlay(
     fun caption(photoId: String): Caption? = captions[photoId]
 
     /**
-     * Patata bollente: scoppia quando è ora, e salta a un altro se chi la tiene ha chiuso la pagina.
-     * La TV lo chiama più volte al secondo mentre si gioca; negli altri giochi non fa nulla.
+     * Giochi a tempo: la patata scoppia quando è ora, e salta a un altro se chi la tiene ha chiuso la
+     * pagina; "Nomi, cose, città" passa alle contestazioni e il mimo finisce. La TV lo chiama più volte
+     * al secondo mentre si gioca; negli altri giochi non fa nulla.
      */
     fun tick() {
-        val changed = synchronized(this) { running?.let { potatoTickLocked(it, nowMillis()) } ?: false }
+        val changed = synchronized(this) { running?.let { tickLocked(it, nowMillis()) } ?: false }
         if (changed) onChange?.invoke()
     }
 
@@ -408,7 +489,8 @@ class PartyPlay(
             coins.clear()
             lastEntry.clear()
             lastSeen.clear()
-            lastTeller = null
+            lastChosen.clear()
+            used.clear()
             treasure = null
             treasureFound.clear()
             lights = null
@@ -438,7 +520,7 @@ class PartyPlay(
                 json.put("game", JSONObject.NULL)
                 return@synchronized false
             }
-            val assigned = current.kind == Kind.WHISPER && claimWhisperLocked(current, player, now) || potatoTickLocked(current, now)
+            val assigned = current.kind == Kind.WHISPER && claimWhisperLocked(current, player, now) || tickLocked(current, now)
             json.put("game", gameJsonLocked(current, player, now))
             assigned
         }
@@ -456,6 +538,11 @@ class PartyPlay(
             "vote" -> vote(player, form["round"], form["target"])
             "truths" -> tellTruths(player, form)
             "pass" -> passPotato(player, form["round"], form["target"])
+            "cities" -> handInSheet(player, form)
+            "contest" -> contest(player, form["round"], form["target"])
+            "guessed" -> mimeGuessed(player, form["round"], form["target"])
+            "skip" -> mimeSkip(player, form["round"])
+            "dare" -> pickDare(player, form["round"], form["target"])
             "team" -> if (teams.join(player, form["target"]?.toIntOrNull() ?: -1)) Result.OK else Result.INVALID
             "bingo" -> markBingo(player, form["target"]?.toIntOrNull() ?: -1)
             else -> contribute(player, form["round"], form["text"], form["drawing"], form["target"])
@@ -493,6 +580,9 @@ class PartyPlay(
             // Nessuno vota la propria didascalia, né indovina la propria bugia.
             Kind.CAPTION -> current.entries.firstOrNull { it.id == target && it.player != player }?.id
             Kind.TRUTHS -> target?.takeIf { player != current.special?.player && it.toIntOrNull() in current.statements.indices }
+            // Qui ci si può anche votare da soli.
+            Kind.LIKELY -> hub.participants().firstOrNull { it.name == target }?.player
+            Kind.DARE -> target?.takeIf { player != current.special?.player && (it == AYE || it == NAY) }
             else -> return Result.CLOSED
         } ?: return Result.INVALID
         revision++
@@ -527,6 +617,82 @@ class PartyPlay(
         givePotatoLocked(current, next, now)
         revision++
         Result.OK
+    }
+
+    /** Nomi, cose, città: le risposte di un telefono ("c0", "c1"...); valgono le ultime mandate prima dello stop. */
+    private fun handInSheet(player: String, form: Map<String, String>): Result = synchronized(this) {
+        val current = running ?: return Result.CLOSED
+        val now = nowMillis()
+        if (current.round != form["round"] || current.kind != Kind.CITIES || !current.open || current.voting) return Result.CLOSED
+        if (now - (lastEntry[player] ?: 0L) < DRAW_LIVE_GAP_MS) return Result.RATE_LIMITED
+        if (player !in current.sheets && current.sheets.size >= MAX_SHEETS) return Result.CLOSED
+        val answers = current.pool.indices.map { GuestSender.clean(form["c$it"], MAX_ANSWER_LENGTH) }
+        if (answers.all { it == null }) return Result.INVALID
+        lastEntry[player] = now
+        current.sheets[player] = answers
+        // Il primo che finisce ferma tutti: agli altri restano pochi secondi.
+        if (answers.all { startsWith(it, current.secret) }) current.deadline = minOf(current.deadline, now + CITIES_LAST_MS)
+        revision++
+        Result.OK
+    }
+
+    /** Nomi, cose, città: mette o toglie la contestazione alla casella [target] ("foglio-categoria") di un altro. */
+    private fun contest(player: String, round: String?, target: String?): Result = synchronized(this) {
+        val current = running ?: return Result.CLOSED
+        if (current.round != round || current.kind != Kind.CITIES || !current.voting) return Result.CLOSED
+        val (sheet, category) = target?.split('-')?.map { it.toIntOrNull() ?: -1 }?.takeIf { it.size == 2 } ?: return Result.INVALID
+        val (writer, answers) = current.sheets.entries.elementAtOrNull(sheet)?.toPair() ?: return Result.INVALID
+        if (writer == player || answers.getOrNull(category) == null) return Result.INVALID
+        val mine = current.contests.getOrPut(player) { HashSet() }
+        if (!mine.add("$sheet-$category")) mine.remove("$sheet-$category")
+        revision++
+        Result.OK
+    }
+
+    /** Mimo: parola indovinata da [target] (un nome, o nessuno se non si sa chi l'ha detta), e si passa alla prossima. */
+    private fun mimeGuessed(player: String, round: String?, target: String?): Result = synchronized(this) {
+        val current = running ?: return Result.CLOSED
+        val now = nowMillis()
+        if (current.round != round || current.kind != Kind.MIME) return Result.CLOSED
+        tickLocked(current, now)
+        if (!current.open || current.special?.player != player) return Result.CLOSED
+        // Un doppio tocco non deve bruciare la parola appena arrivata.
+        if (now - current.heldSince < MIME_GAP_MS) return Result.RATE_LIMITED
+        val guesser = if (target.isNullOrEmpty()) null else hub.participants().firstOrNull { it.name == target && it.player != player } ?: return Result.INVALID
+        current.entries += Entry(newId(), guesser?.player ?: player, guesser?.name, text = current.secret, atMillis = now)
+        guesser?.let { addCoins(it.player, 2) }
+        addCoins(player, 2)
+        nextMimeLocked(current, now)
+        Result.OK
+    }
+
+    private fun mimeSkip(player: String, round: String?): Result = synchronized(this) {
+        val current = running ?: return Result.CLOSED
+        val now = nowMillis()
+        if (current.round != round || current.kind != Kind.MIME) return Result.CLOSED
+        tickLocked(current, now)
+        if (!current.open || current.special?.player != player || current.skips <= 0) return Result.CLOSED
+        if (now - current.heldSince < MIME_GAP_MS) return Result.RATE_LIMITED
+        current.skips--
+        nextMimeLocked(current, now)
+        Result.OK
+    }
+
+    private fun nextMimeLocked(current: Running, now: Long) {
+        current.secret = freshLocked(Kind.MIME, current.pool)
+        current.heldSince = now
+        revision++
+    }
+
+    private fun pickDare(player: String, round: String?, target: String?): Result = synchronized(this) {
+        val current = running ?: return Result.CLOSED
+        if (current.round != round || current.special?.player != player) return Result.CLOSED
+        val dare = when (target) {
+            "dare" -> true
+            "truth" -> false
+            else -> return Result.INVALID
+        }
+        if (chooseDareLocked(current, dare)) Result.OK else Result.CLOSED
     }
 
     private fun markBingo(player: String, cell: Int): Result {
@@ -644,7 +810,7 @@ class PartyPlay(
     private fun stateLocked(): State? {
         val current = running ?: return null
         val tally = LinkedHashMap<String, Int>()
-        if (current.kind == Kind.MOLE) current.votes.values.forEach { suspect ->
+        if (current.kind == Kind.MOLE || current.kind == Kind.LIKELY) current.votes.values.forEach { suspect ->
             val name = hub.nameOf(suspect) ?: PhoneGame.DEFAULT_NAME
             tally[name] = (tally[name] ?: 0) + 1
         }
@@ -667,6 +833,13 @@ class PartyPlay(
             statements = current.statements,
             statementVotes = current.statements.indices.map { index -> current.votes.values.count { it == index.toString() } },
             lie = current.lie.takeIf { current.revealed && it >= 0 },
+            deadlineMillis = current.deadline,
+            categories = if (current.kind == Kind.CITIES) current.pool else emptyList(),
+            sheets = sheetsLocked(current).let { all -> if (current.revealed) all.sortedByDescending { it.points } else all },
+            dare = current.dare,
+            ayes = if (current.kind == Kind.DARE) current.votes.values.count { it == AYE } else 0,
+            noes = if (current.kind == Kind.DARE) current.votes.values.count { it == NAY } else 0,
+            passed = current.passed,
         )
     }
 
@@ -770,10 +943,63 @@ class PartyPlay(
                         .sortedBy { current.received[it.player] ?: 0 }.map { it.name }.distinct().take(POTATO_CHOICES)))
                 }
             }
+            Kind.LIKELY -> {
+                json.put("secret", current.secret)
+                if (current.voting) {
+                    input = "choice"
+                    json.put("choices", JSONArray(hub.participants().map { it.name }.distinct()))
+                }
+                current.votes[player]?.let { voted -> hub.nameOf(voted)?.let { json.put("voted", it) } }
+            }
+            Kind.CITIES -> {
+                json.put("letter", current.secret)
+                json.put("categories", JSONArray(current.pool))
+                if (!current.voting && !current.revealed) {
+                    input = "cities"
+                    json.put("left", (current.deadline - now).coerceAtLeast(0))
+                    current.sheets[player]?.let { mine -> json.put("mine", JSONArray(mine.map { it.orEmpty() })) }
+                } else {
+                    val sheets = sheetsLocked(current)
+                    if (current.voting) {
+                        input = "cells"
+                        json.put("cells", cellsLocked(current, player))
+                    } else {
+                        json.put("entries", JSONArray(sheets.sortedByDescending { it.points }.map { "${it.name} · ${it.points}" }))
+                        current.sheets.keys.indexOf(player).takeIf { it >= 0 }?.let { json.put("points", sheets[it].points) }
+                    }
+                }
+            }
+            Kind.MIME -> {
+                json.put("left", (current.deadline - now).coerceAtLeast(0))
+                json.put("count", current.entries.size)
+                if (current.revealed) {
+                    json.put("answer", current.secret)
+                    json.put("entries", JSONArray(current.entries.map { it.text + (it.name?.let { name -> " · $name" } ?: "") }))
+                } else if (you) {
+                    input = "mime"
+                    json.put("secret", current.secret)
+                    json.put("skips", current.skips)
+                    // Prima chi ha la pagina aperta: è di sicuro nella stanza.
+                    val here = presentLocked(now).map { it.player }.toSet()
+                    json.put("choices", JSONArray(hub.participants().filter { it.player != player }.sortedBy { it.player !in here }.map { it.name }.distinct()))
+                }
+            }
+            Kind.DARE -> {
+                val dare = current.dare
+                if (dare == null) {
+                    if (you) input = "dare"
+                } else {
+                    json.put("choice", if (dare) "dare" else "truth")
+                    json.put("secret", current.secret)
+                    if (!you) input = "choice"
+                    current.votes[player]?.let { json.put("voted", it) }
+                    current.passed?.let { json.put("passed", it) }
+                }
+            }
         }
         if (!current.open) input = "none"
         json.put("input", input)
-        json.put("sent", current.entries.any { it.player == player } || current.rewarded.contains(player))
+        json.put("sent", current.entries.any { it.player == player } || current.rewarded.contains(player) || player in current.sheets)
         return json
     }
 
@@ -799,6 +1025,83 @@ class PartyPlay(
         current.special = to
         current.heldSince = now
         current.received[to.player] = (current.received[to.player] ?: 0) + 1
+    }
+
+    /** Un testo di [pool] che stasera non è ancora uscito; quando sono finiti si ricomincia. */
+    private fun freshLocked(kind: Kind, pool: List<String>): String? {
+        if (pool.isEmpty()) return null
+        val seen = used.getOrPut(kind) { HashSet() }
+        if (pool.all { it in seen }) seen.removeAll(pool.toSet())
+        return pool.filter { it !in seen }.let { it[random.nextInt(it.size)] }.also { seen += it }
+    }
+
+    private fun chooseDareLocked(current: Running, dare: Boolean): Boolean {
+        if (current.kind != Kind.DARE || !current.open || current.dare != null) return false
+        current.secret = freshLocked(Kind.DARE, if (dare) current.more else current.pool) ?: return false
+        current.dare = dare
+        current.voting = true
+        revision++
+        return true
+    }
+
+    /** I fogli con i punti, nell'ordine in cui sono stati consegnati. */
+    private fun sheetsLocked(current: Running): List<Sheet> {
+        if (current.sheets.isEmpty()) return emptyList()
+        val players = current.sheets.keys.toList()
+        val contested = HashMap<String, Int>()
+        current.contests.values.forEach { mine -> mine.forEach { contested[it] = (contested[it] ?: 0) + 1 } }
+        val answers = score(current.secret, current.sheets.values.toList()) { sheet, category -> contested["$sheet-$category"] ?: 0 }
+        return players.mapIndexed { index, player -> Sheet(hub.nameOf(player) ?: PhoneGame.DEFAULT_NAME, answers[index]) }
+    }
+
+    /** Le risposte degli altri da contestare, categoria per categoria. */
+    private fun cellsLocked(current: Running, player: String): JSONArray {
+        val mine = current.contests[player].orEmpty()
+        val cells = JSONArray()
+        current.pool.indices.forEach { category ->
+            current.sheets.entries.forEachIndexed { sheet, (writer, answers) ->
+                val text = answers[category]
+                if (writer != player && text != null && startsWith(text, current.secret)) {
+                    cells.put(JSONObject().put("id", "$sheet-$category").put("category", category).put("text", text)
+                        .put("name", hub.nameOf(writer) ?: PhoneGame.DEFAULT_NAME).put("off", "$sheet-$category" in mine))
+                }
+            }
+        }
+        return cells
+    }
+
+    /** Monete ai primi tre punteggi; a chi ha fatto almeno un punto ne resta comunque una. */
+    private fun rewardSheetsLocked(current: Running) {
+        val points = current.sheets.keys.zip(sheetsLocked(current).map { it.points })
+        val ranking = points.map { it.second }.filter { it > 0 }.distinct().sortedDescending()
+        points.forEach { (player, score) -> if (score > 0) addCoins(player, listOf(5, 3, 2).getOrElse(ranking.indexOf(score)) { 1 }) }
+    }
+
+    private fun tickLocked(current: Running, now: Long): Boolean {
+        if (!current.open) return false
+        return when (current.kind) {
+            Kind.POTATO -> potatoTickLocked(current, now)
+            Kind.CITIES -> {
+                // Un attimo in più: i telefoni consegnano da soli quando scade il tempo.
+                if (current.voting || now < current.deadline + CITIES_GRACE_MS) return false
+                if (current.sheets.isEmpty()) {
+                    current.open = false
+                    current.revealed = true
+                } else {
+                    current.voting = true
+                }
+                revision++
+                true
+            }
+            Kind.MIME -> {
+                if (now < current.deadline) return false
+                current.open = false
+                current.revealed = true
+                revision++
+                true
+            }
+            else -> false
+        }
     }
 
     private fun potatoTickLocked(current: Running, now: Long): Boolean {
@@ -861,6 +1164,55 @@ class PartyPlay(
         const val POTATO_SPREAD_MS = 35_000L
         const val POTATO_AWAY_MS = 5_000L
         const val POTATO_CHOICES = 8
+        /** Nomi, cose, città: un minuto e mezzo; quando il primo finisce, agli altri restano 15 secondi. */
+        const val CITIES_MS = 90_000L
+        const val CITIES_LAST_MS = 15_000L
+        const val CITIES_GRACE_MS = 2_500L
+        const val MAX_CATEGORIES = 6
+        const val MAX_ANSWER_LENGTH = 30
+        const val MAX_SHEETS = 60
+        const val MIME_MS = 90_000L
+        const val MIME_SKIPS = 3
+        const val MIME_GAP_MS = 800L
+        /** Obbligo o verità: superata o no. */
+        const val AYE = "yes"
+        const val NAY = "no"
+        /** Giochi in cui la TV chiama [tick] mentre si gioca. */
+        val TIMED = setOf(Kind.POTATO, Kind.CITIES, Kind.MIME)
+        private val NEEDS_SPECIAL = setOf(Kind.DRAW_GUESS, Kind.MOLE, Kind.PAPARAZZI, Kind.TRUTHS, Kind.POTATO, Kind.MIME, Kind.DARE)
+        private val NEEDS_TWO = setOf(Kind.COMPLIMENTS, Kind.POTATO, Kind.LIKELY, Kind.MIME, Kind.DARE)
+
+        /** "la Spezia" e "l'Aquila" valgono per la S e per la A: un articolo corto davanti non conta, ma vale anche la L. */
+        fun startsWith(answer: String?, letter: String?): Boolean {
+            val first = letter?.let(::normalize)?.firstOrNull() ?: return false
+            val words = normalize((answer ?: return false).replace('\'', ' ').replace('’', ' ')).split(' ').filter(String::isNotEmpty)
+            if (words.isEmpty()) return false
+            return words[0][0] == first || words.size > 1 && words[0].length <= 3 && words[1][0] == first
+        }
+
+        /**
+         * Punti di "Nomi, cose, città": 20 se è l'unica risposta buona della categoria, 10 se nessun
+         * altro l'ha scritta uguale, 5 se è doppia; 0 se la lettera è sbagliata o se la contesta più
+         * della metà degli altri.
+         */
+        fun score(letter: String?, sheets: List<List<String?>>, contested: (sheet: Int, category: Int) -> Int): List<List<Answer>> {
+            val against = (sheets.size - 1) / 2 + 1
+            val valid = sheets.mapIndexed { sheet, answers ->
+                answers.mapIndexed { category, text -> startsWith(text, letter) && contested(sheet, category) < against }
+            }
+            return sheets.mapIndexed { sheet, answers ->
+                answers.mapIndexed { category, text ->
+                    val good = sheets.indices.filter { valid[it][category] }
+                    val points = when {
+                        !valid[sheet][category] -> 0
+                        good.size == 1 -> if (sheets.size > 1) 20 else 10
+                        good.count { normalize(sheets[it][category].orEmpty()) == normalize(text.orEmpty()) } > 1 -> 5
+                        else -> 10
+                    }
+                    Answer(text, contested(sheet, category), valid[sheet][category], points)
+                }
+            }
+        }
 
         /**
          * Disegno valido: tratti separati da ";", ognuno "colore,x,y,x,y..." con colore 0–7 e

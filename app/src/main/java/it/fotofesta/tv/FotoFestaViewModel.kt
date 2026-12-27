@@ -1158,6 +1158,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             coins = partyPlay.leaderboard(),
             bingo = partyPlay.bingo.state(),
             teams = partyPlay.teams.state(),
+            adultDares = adultDares && adultDaresAllowed,
         )
         _state.update { it.copy(play = play) }
         partyPlay.bingo.takeNews().forEach { news ->
@@ -1204,13 +1205,24 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.POTATO -> context.getString(R.string.play_prompt_potato) to texts(R.string.play_forfeits)
             PartyPlay.Kind.MOLE -> context.getString(R.string.play_prompt_mole) to texts(R.string.play_mole_missions)
             PartyPlay.Kind.CAPSULE -> context.getString(R.string.play_prompt_capsule) to emptyList<String>()
+            PartyPlay.Kind.LIKELY -> context.getString(R.string.play_prompt_likely) to texts(R.string.play_likely_questions)
+            // Le categorie restano nel loro ordine: è quello della tabella.
+            PartyPlay.Kind.CITIES -> context.getString(R.string.play_prompt_cities) to context.getString(R.string.play_cities_categories).split('|')
+            PartyPlay.Kind.MIME -> context.getString(R.string.play_prompt_mime) to texts(R.string.play_mime_words)
+            PartyPlay.Kind.DARE -> context.getString(R.string.play_prompt_dare) to
+                texts(if (adultDares && adultDaresAllowed) R.string.play_truths_adult else R.string.play_truths_all)
         }
-        if (partyPlay.start(kind, prompt, pool) == null) {
+        val more = when (kind) {
+            PartyPlay.Kind.CITIES -> texts(R.string.play_cities_letters)
+            PartyPlay.Kind.DARE -> texts(if (adultDares && adultDaresAllowed) R.string.play_dares_adult else R.string.play_dares_all)
+            else -> emptyList()
+        }
+        if (partyPlay.start(kind, prompt, pool, more) == null) {
             showMessage(
                 context.getString(
                     when {
-                        kind == PartyPlay.Kind.POTATO -> R.string.play_need_open
-                        kind == PartyPlay.Kind.COMPLIMENTS && people.isNotEmpty() -> R.string.play_need_two
+                        kind == PartyPlay.Kind.POTATO || kind == PartyPlay.Kind.MIME -> R.string.play_need_open
+                        kind in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.LIKELY, PartyPlay.Kind.DARE) && people.isNotEmpty() -> R.string.play_need_two
                         else -> R.string.play_need_names
                     }
                 )
@@ -1229,11 +1241,27 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun playReveal() {
         partyPlay.reveal()
-        if (partyPlay.current()?.best != null) Fanfare.play()
+        val game = partyPlay.current() ?: return
+        if (game.best != null || game.passed == true || game.kind == PartyPlay.Kind.LIKELY && game.special != null || game.sheets.any { it.points > 0 }) Fanfare.play()
     }
 
-    /** Patata bollente: la TV controlla più volte al secondo se è ora che scoppi. */
+    /** Giochi a tempo: la TV controlla più volte al secondo se la patata scoppia o se il tempo è finito. */
     fun playTick() = partyPlay.tick()
+
+    /** "Obbligo o verità": livello per adulti, spento a ogni avvio e mai nelle feste dei bambini. */
+    private var adultDares = false
+    val adultDaresAllowed: Boolean get() = _state.value.settings.template != it.fotofesta.tv.model.PartyTemplate.KIDS
+
+    fun toggleAdultDares() {
+        adultDares = !adultDares
+        startPlay(PartyPlay.Kind.DARE)
+        refreshPlay()
+    }
+
+    /** "Obbligo o verità" scelto dalla TV, per chi non ha il telefono in mano. */
+    fun chooseDare(dare: Boolean) {
+        partyPlay.chooseDare(dare)
+    }
 
     fun startBingo() {
         if (!_state.value.guests.active) return

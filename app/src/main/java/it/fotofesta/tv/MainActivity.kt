@@ -563,6 +563,8 @@ class MainActivity : ComponentActivity() {
                                 onAgain = viewModel::playAgain,
                                 onBack = viewModel::back,
                                 onTick = viewModel::playTick,
+                                onDare = viewModel::chooseDare,
+                                onLevel = if (viewModel.adultDaresAllowed) viewModel::toggleAdultDares else null,
                             )
                             Destination.TOURNAMENT -> {
                                 val photos = remember { state.photos.filterNot { it.video } }

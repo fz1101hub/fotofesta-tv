@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
@@ -54,7 +55,10 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TheaterComedy
+import androidx.compose.material.icons.rounded.ThumbsUpDown
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.WineBar
@@ -123,6 +127,10 @@ private fun kindTitle(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.CAPTION -> R.string.play_title_caption
     PartyPlay.Kind.TRUTHS -> R.string.play_title_truths
     PartyPlay.Kind.POTATO -> R.string.play_title_potato
+    PartyPlay.Kind.LIKELY -> R.string.play_title_likely
+    PartyPlay.Kind.CITIES -> R.string.play_title_cities
+    PartyPlay.Kind.MIME -> R.string.play_title_mime
+    PartyPlay.Kind.DARE -> R.string.play_title_dare
 }
 
 private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
@@ -140,6 +148,10 @@ private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.CAPTION -> R.string.play_body_caption
     PartyPlay.Kind.TRUTHS -> R.string.play_body_truths
     PartyPlay.Kind.POTATO -> R.string.play_body_potato
+    PartyPlay.Kind.LIKELY -> R.string.play_body_likely
+    PartyPlay.Kind.CITIES -> R.string.play_body_cities
+    PartyPlay.Kind.MIME -> R.string.play_body_mime
+    PartyPlay.Kind.DARE -> R.string.play_body_dare
 }
 
 private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
@@ -157,6 +169,10 @@ private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
     PartyPlay.Kind.CAPTION -> Icons.Rounded.ChatBubble
     PartyPlay.Kind.TRUTHS -> Icons.Rounded.Psychology
     PartyPlay.Kind.POTATO -> Icons.Rounded.Whatshot
+    PartyPlay.Kind.LIKELY -> Icons.Rounded.ThumbsUpDown
+    PartyPlay.Kind.CITIES -> Icons.Rounded.SortByAlpha
+    PartyPlay.Kind.MIME -> Icons.Rounded.TheaterComedy
+    PartyPlay.Kind.DARE -> Icons.Rounded.Casino
 }
 
 private class PlayTile(val title: Int, val body: Int, val icon: ImageVector, val onClick: () -> Unit)
@@ -273,10 +289,13 @@ fun PlayScreen(
     onAgain: () -> Unit,
     onBack: () -> Unit,
     onTick: () -> Unit = {},
+    onDare: (Boolean) -> Unit = {},
+    /** Cambia il livello di "Obbligo o verità"; null se si gioca solo a quello per tutti. */
+    onLevel: (() -> Unit)? = null,
 ) {
     val game = play.game
-    if (game?.kind == PartyPlay.Kind.POTATO && game.open) {
-        // È la TV a far scoppiare la patata, anche se nessun telefono risponde.
+    if (game != null && game.kind in PartyPlay.TIMED && game.open) {
+        // È la TV a far scoppiare la patata e a fermare il tempo, anche se nessun telefono risponde.
         LaunchedEffect(game.round) {
             while (true) {
                 onTick()
@@ -300,13 +319,16 @@ fun PlayScreen(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 PlayContent(game, photos, original)
             }
-            PlaySidePanel(play, url, Modifier.width(320.dp))
+            // La tabella di "Nomi, cose, città" ha bisogno di tutta la larghezza.
+            if (game.kind != PartyPlay.Kind.CITIES || !game.voting && !game.revealed) PlaySidePanel(play, url, Modifier.width(320.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Il pulsante che porta avanti il gioco; senza battute o senza le tre frasi non c'è niente da votare.
             val waiting = game.kind == PartyPlay.Kind.CAPTION && game.entries.isEmpty() || game.kind == PartyPlay.Kind.TRUTHS && game.statements.isEmpty()
             val step = when {
                 game.revealed || waiting -> null
+                game.kind == PartyPlay.Kind.DARE && game.dare == null -> null
+                game.kind == PartyPlay.Kind.CITIES && !game.voting -> R.string.play_cities_stop to onVote
                 (game.kind == PartyPlay.Kind.MOLE || game.kind == PartyPlay.Kind.CAPTION) && !game.voting -> R.string.play_vote to onVote
                 game.kind in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.POTATO) -> null
                 else -> R.string.play_reveal to onReveal
@@ -314,12 +336,21 @@ fun PlayScreen(
             if (step != null) {
                 TvButton(stringResource(step.first), step.second, modifier = Modifier.initialFocus(game.round to step.first), icon = Icons.Rounded.Check, selected = true)
             }
+            // Chi non ha il telefono in mano sceglie a voce, e il pulsante lo preme chi ha il telecomando.
+            val choosing = game.kind == PartyPlay.Kind.DARE && game.dare == null && !game.revealed
+            if (choosing) {
+                TvButton(stringResource(R.string.play_dare_truth), { onDare(false) }, modifier = Modifier.initialFocus(game.round), selected = true)
+                TvButton(stringResource(R.string.play_dare_dare), { onDare(true) }, selected = true)
+            }
             TvButton(
                 stringResource(R.string.play_new_round),
                 onAgain,
-                modifier = if (step == null) Modifier.initialFocus(game.round to game.revealed) else Modifier,
+                modifier = if (step == null && !choosing) Modifier.initialFocus(game.round to game.revealed) else Modifier,
                 icon = Icons.Rounded.Refresh,
             )
+            if (game.kind == PartyPlay.Kind.DARE && onLevel != null) {
+                TvButton(stringResource(if (play.adultDares) R.string.play_dare_level_adult else R.string.play_dare_level_all), onLevel, ghost = true)
+            }
         }
     }
 }
@@ -344,7 +375,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
         }
         PartyPlay.Kind.DRAWING_WALL -> {
             val drawings = game.entries.filter { it.drawing != null }
-            if (drawings.isEmpty()) Waiting(stringResource(R.string.play_waiting)) else LazyVerticalGrid(columns = GridCells.Fixed(5), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (drawings.isEmpty()) PlayWaiting(stringResource(R.string.play_waiting)) else LazyVerticalGrid(columns = GridCells.Fixed(5), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 itemsIndexed(drawings.takeLast(MAX_WALL), key = { _, entry -> entry.id }) { _, entry ->
                     Column(Modifier.readable(RoundedCornerShape(16.dp)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         DrawingCanvas(entry.drawing, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -356,7 +387,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
         PartyPlay.Kind.STORY, PartyPlay.Kind.CAPSULE -> {
             if (!game.revealed) {
                 val plural = if (game.kind == PartyPlay.Kind.STORY) R.plurals.play_sentences else R.plurals.play_capsule_entries
-                Waiting(quantityStringResource(plural, game.entries.size))
+                PlayWaiting(quantityStringResource(plural, game.entries.size))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (game.kind == PartyPlay.Kind.STORY) game.secret?.let { item { StoryLine(it, null) } }
@@ -366,7 +397,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
         }
         PartyPlay.Kind.WHISPER -> {
             if (!game.revealed) {
-                Waiting(stringResource(R.string.play_whisper_steps, game.entries.size, PartyPlay.MAX_WHISPER_STEPS))
+                PlayWaiting(stringResource(R.string.play_whisper_steps, game.entries.size, PartyPlay.MAX_WHISPER_STEPS))
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     game.secret?.let { item { WhisperCard(it, null, null) } }
@@ -374,7 +405,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
                 }
             }
         }
-        PartyPlay.Kind.COMPLIMENTS -> Waiting(stringResource(R.string.play_compliments_hint))
+        PartyPlay.Kind.COMPLIMENTS -> PlayWaiting(stringResource(R.string.play_compliments_hint))
         PartyPlay.Kind.MISSIONS, PartyPlay.Kind.PAPARAZZI -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (game.kind == PartyPlay.Kind.PAPARAZZI) game.special?.let { BigText(stringResource(R.string.play_paparazzi_star, it.name)) }
             PhotoGrid(photos(game.round), stringResource(R.string.play_waiting_photos))
@@ -388,7 +419,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
             }
             val left = ((game.momentAtMillis - now + 999) / 1000).toInt()
             when {
-                left > 0 -> Waiting(stringResource(R.string.play_moment_in, left), large = true)
+                left > 0 -> PlayWaiting(stringResource(R.string.play_moment_in, left), large = true)
                 now < game.momentAtMillis + PartyPlay.MOMENT_WINDOW_MS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     BigText(stringResource(R.string.play_moment_now))
                     PhotoGrid(photos(game.round), null)
@@ -422,12 +453,16 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
                         }
                     }
                 }
-                else -> Waiting(stringResource(R.string.play_mole_playing))
+                else -> PlayWaiting(stringResource(R.string.play_mole_playing))
             }
         }
         PartyPlay.Kind.CAPTION -> CaptionContent(game, original)
         PartyPlay.Kind.TRUTHS -> TruthsContent(game)
         PartyPlay.Kind.POTATO -> PotatoContent(game)
+        PartyPlay.Kind.LIKELY -> LikelyContent(game)
+        PartyPlay.Kind.CITIES -> CitiesContent(game)
+        PartyPlay.Kind.MIME -> MimeContent(game)
+        PartyPlay.Kind.DARE -> DareContent(game)
     }
 }
 
@@ -443,7 +478,7 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!game.voting && !game.revealed) {
-                Waiting(if (game.entries.isEmpty()) stringResource(R.string.play_waiting) else quantityStringResource(R.plurals.play_captions, game.entries.size))
+                PlayWaiting(if (game.entries.isEmpty()) stringResource(R.string.play_waiting) else quantityStringResource(R.plurals.play_captions, game.entries.size))
                 return@Column
             }
             val best = game.best
@@ -500,7 +535,7 @@ fun WinningCaption(text: String, name: String?, modifier: Modifier = Modifier, s
 private fun TruthsContent(game: PartyPlay.State) {
     val teller = game.special?.name ?: "?"
     if (game.statements.isEmpty()) {
-        Waiting(stringResource(R.string.play_truths_writing, teller))
+        PlayWaiting(stringResource(R.string.play_truths_writing, teller))
         return
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -574,12 +609,12 @@ private fun PotatoContent(game: PartyPlay.State) {
 }
 
 @Composable
-private fun BigText(text: String) {
+internal fun BigText(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, color = Accent, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
-private fun Waiting(text: String, large: Boolean = false) {
+internal fun PlayWaiting(text: String, large: Boolean = false) {
     Box(Modifier.fillMaxSize().background(SurfaceDark, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
         Text(
             text,
@@ -616,7 +651,7 @@ private fun WhisperCard(text: String?, drawing: String?, name: String?) {
 @Composable
 private fun PhotoGrid(photos: List<PhotoItem>, empty: String?, columns: Int = 4) {
     if (photos.isEmpty()) {
-        if (empty != null) Waiting(empty)
+        if (empty != null) PlayWaiting(empty)
         return
     }
     LazyVerticalGrid(columns = GridCells.Fixed(columns), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -630,7 +665,7 @@ private fun PhotoGrid(photos: List<PhotoItem>, empty: String?, columns: Int = 4)
 }
 
 @Composable
-private fun VoteBar(label: String, votes: Int, fraction: Float, modifier: Modifier = Modifier) {
+internal fun VoteBar(label: String, votes: Int, fraction: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(54.dp).background(SurfaceDark, RoundedCornerShape(14.dp))) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(SurfaceRaised, RoundedCornerShape(14.dp)))
         Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -992,7 +1027,7 @@ fun CoinsScreen(coins: List<PartyPlay.Coins>, onBack: () -> Unit) {
             TvButton(stringResource(R.string.action_back), onBack, modifier = Modifier.initialFocus(), icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
         if (coins.isEmpty()) {
-            Waiting(stringResource(R.string.coins_empty))
+            PlayWaiting(stringResource(R.string.coins_empty))
             return@Column
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1033,8 +1068,8 @@ fun BingoScreen(partyActive: Boolean, bingo: PartyBingo.State?, url: String?, on
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when {
-                    bingo == null -> Waiting(stringResource(R.string.bingo_intro))
-                    bingo.cards.isEmpty() -> Waiting(stringResource(R.string.bingo_empty))
+                    bingo == null -> PlayWaiting(stringResource(R.string.bingo_intro))
+                    bingo.cards.isEmpty() -> PlayWaiting(stringResource(R.string.bingo_empty))
                     else -> LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),

@@ -449,4 +449,175 @@ class PartyPlayTest {
         play.clear()
         assertFalse(phone(giulia).has("bingo"))
     }
+
+    @Test
+    fun `who is most likely to - everyone votes and the majority wins coins`() {
+        hub.join(giulia, "Giulia")
+        assertNull(play.start(PartyPlay.Kind.LIKELY, "Chi è più probabile che…", listOf("arrivi tardi")))
+        join()
+        val questions = listOf("arrivi tardi", "canti a squarciagola", "pianga al film")
+        val seen = (1..3).map { play.start(PartyPlay.Kind.LIKELY, "Chi è più probabile che…", questions)!!.secret }
+        // Le domande non si ripetono finché non sono uscite tutte.
+        assertEquals(questions.toSet(), seen.toSet())
+        val game = phone(giulia).getJSONObject("game")
+        assertEquals("choice", game.getString("input"))
+        assertEquals(seen.last(), game.getString("secret"))
+        assertEquals(3, game.getJSONArray("choices").length())
+        // Ci si può votare anche da soli; un nome sconosciuto non vale; si può cambiare idea.
+        assertEquals(200, send(marco, "command" to "vote", "target" to "Marco").first)
+        assertEquals(400, send(giulia, "command" to "vote", "target" to "Nessuno").first)
+        assertEquals(200, send(giulia, "command" to "vote", "target" to "Sara").first)
+        assertEquals(200, send(giulia, "command" to "vote", "target" to "Marco").first)
+        assertEquals(200, send(sara, "command" to "vote", "target" to "Giulia").first)
+        assertEquals("Marco", phone(giulia).getJSONObject("game").getString("voted"))
+        assertEquals(mapOf("Marco" to 2, "Giulia" to 1), play.current()!!.votes)
+        play.reveal()
+        assertEquals("Marco", play.current()!!.special!!.name)
+        assertTrue(phone(marco).getJSONObject("game").getBoolean("you"))
+        assertEquals(listOf(2, 2, 0), listOf(marco, giulia, sara).map(play::coinsOf))
+        assertEquals(409, send(sara, "command" to "vote", "target" to "Marco").first)
+    }
+
+    @Test
+    fun `names, things, cities - points for each answer`() {
+        val none = { _: Int, _: Int -> 0 }
+        fun points(vararg sheets: List<String?>, contested: (Int, Int) -> Int = none) =
+            PartyPlay.score("S", sheets.toList(), contested).map { row -> row.map { it.points } }
+        // Uguali 5, diverse 10, unica buona 20, lettera sbagliata o vuota 0.
+        assertEquals(listOf(listOf(5, 10, 20), listOf(5, 10, 0)), points(listOf("Sara", "Sedia", "Siena"), listOf("sàra!", "Scopa", "Roma")))
+        assertEquals(listOf(listOf(10), listOf(0)).flatten(), points(listOf("Sara", null)).flatten())
+        // Contestata da più della metà degli altri: non vale, e le altre salgono.
+        assertEquals(
+            listOf(listOf(0), listOf(20)),
+            points(listOf("Sfogliatella"), listOf("Siena")) { sheet, _ -> if (sheet == 0) 1 else 0 },
+        )
+        assertEquals(listOf(listOf(10), listOf(10), listOf(10)), points(listOf("Siena"), listOf("Savona"), listOf("Sassari")) { sheet, _ -> if (sheet == 0) 1 else 0 })
+        assertTrue(PartyPlay.startsWith("la Spezia", "S") && PartyPlay.startsWith("L'Aquila", "A") && PartyPlay.startsWith("Élite", "E"))
+        assertFalse(PartyPlay.startsWith("Roma", "S") || PartyPlay.startsWith("", "S") || PartyPlay.startsWith("Grande Siena", "S"))
+    }
+
+    @Test
+    fun `names, things, cities - the first to finish shortens the time, then doubtful answers are challenged`() {
+        join()
+        assertNull(play.start(PartyPlay.Kind.CITIES, "Nomi, cose, città", listOf("Nome", "Cosa")))
+        val start = play.start(PartyPlay.Kind.CITIES, "Nomi, cose, città", listOf("Nome", "Cosa"), listOf("S"))!!
+        assertEquals("S", start.secret)
+        assertEquals(now + PartyPlay.CITIES_MS, start.deadlineMillis)
+        val game = phone(giulia).getJSONObject("game")
+        assertEquals("cities", game.getString("input"))
+        assertEquals(PartyPlay.CITIES_MS, game.getLong("left"))
+        assertEquals(400, send(giulia, "command" to "cities").first)
+        // Un foglio a metà non ferma nessuno; quello completo sì.
+        assertEquals(200, send(giulia, "command" to "cities", "c0" to "Sara").first)
+        assertEquals(start.deadlineMillis, play.current()!!.deadlineMillis)
+        assertEquals(200, send(giulia, "command" to "cities", "c0" to "Sara", "c1" to "Sedia").first)
+        assertEquals(now + PartyPlay.CITIES_LAST_MS, play.current()!!.deadlineMillis)
+        assertEquals("Sedia", phone(giulia).getJSONObject("game").getJSONArray("mine").getString(1))
+        assertEquals(200, send(marco, "command" to "cities", "c0" to "Sara", "c1" to "Sfizio").first)
+
+        // Lo stop dalla TV: i telefoni hanno ancora un attimo per consegnare.
+        play.startVoting()
+        assertFalse(play.current()!!.voting)
+        now += 1_000
+        play.tick()
+        assertEquals(200, play.handle(mapOf("player" to sara, "command" to "cities", "round" to start.round, "c0" to "Silvio", "c1" to "Tavolo")).first)
+        now += PartyPlay.CITIES_GRACE_MS
+        play.tick()
+        assertTrue(play.current()!!.voting)
+        assertEquals(409, send(marco, "command" to "cities", "c0" to "Sonia").first)
+
+        // Si contestano solo le risposte degli altri che cominciano con la lettera giusta.
+        val cells = phone(giulia).getJSONObject("game").getJSONArray("cells").let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
+        assertEquals(listOf("Sara", "Silvio", "Sfizio"), cells.map { it.getString("text") })
+        val doubtful = cells.last().getString("id")
+        assertEquals(400, send(marco, "command" to "contest", "target" to doubtful).first)
+        assertEquals(400, send(giulia, "command" to "contest", "target" to "9-9").first)
+        assertEquals(200, send(giulia, "command" to "contest", "target" to doubtful).first)
+        assertEquals(200, send(sara, "command" to "contest", "target" to doubtful).first)
+        assertEquals(200, send(sara, "command" to "contest", "target" to doubtful).first)
+        assertTrue(play.current()!!.sheets[1].answers[1].valid)
+        assertEquals(200, send(sara, "command" to "contest", "target" to doubtful).first)
+        assertFalse(play.current()!!.sheets[1].answers[1].valid)
+
+        play.reveal()
+        val sheets = play.current()!!.sheets
+        assertEquals(listOf("Giulia" to 25, "Sara" to 10, "Marco" to 5), sheets.map { it.name to it.points })
+        assertEquals(listOf(5, 3, 2), listOf(giulia, sara, marco).map(play::coinsOf))
+        assertEquals(25, phone(giulia).getJSONObject("game").getInt("points"))
+    }
+
+    @Test
+    fun `names, things, cities - nobody writes, the round ends by itself`() {
+        join()
+        play.start(PartyPlay.Kind.CITIES, "Nomi, cose, città", listOf("Nome"), listOf("S"))
+        now += PartyPlay.CITIES_MS + PartyPlay.CITIES_GRACE_MS
+        play.tick()
+        assertTrue(play.current()!!.revealed)
+        assertTrue(play.current()!!.sheets.isEmpty())
+    }
+
+    @Test
+    fun `the mime sees the word alone and words change when guessed or skipped`() {
+        join()
+        val words = listOf("elefante", "sciare", "dentista", "pizza", "ladro", "surf", "violino")
+        // Serve la pagina aperta: la parola arriva solo sul telefono.
+        assertNull(play.start(PartyPlay.Kind.MIME, "Mimo", words))
+        listOf(giulia, marco, sara).forEach(::phone)
+        val start = play.start(PartyPlay.Kind.MIME, "Mimo", words)!!
+        val mime = start.special!!.player
+        val other = listOf(giulia, marco, sara).first { it != mime }
+        assertEquals(start.secret, phone(mime).getJSONObject("game").getString("secret"))
+        assertFalse(phone(other).getJSONObject("game").has("secret"))
+        assertEquals(409, send(other, "command" to "guessed", "target" to hub.nameOf(mime)!!).first)
+        assertEquals(200, send(mime, "command" to "guessed", "target" to hub.nameOf(other)!!).first)
+        // Il doppio tocco non brucia la parola nuova.
+        assertEquals(429, play.handle(mapOf("player" to mime, "command" to "skip", "round" to start.round)).first)
+        assertTrue(play.current()!!.secret != start.secret)
+        assertEquals(200, send(mime, "command" to "guessed", "target" to "").first)
+        repeat(PartyPlay.MIME_SKIPS) { assertEquals(200, send(mime, "command" to "skip").first) }
+        assertEquals(409, send(mime, "command" to "skip").first)
+        assertEquals(listOf(4, 2), listOf(mime, other).map(play::coinsOf))
+        now += PartyPlay.MIME_MS
+        play.tick()
+        val done = play.current()!!
+        assertTrue(done.revealed)
+        assertEquals(listOf(hub.nameOf(other), null), done.entries.map { it.name })
+        assertEquals(done.secret, phone(other).getJSONObject("game").getString("answer"))
+        assertEquals(409, send(mime, "command" to "guessed", "target" to "").first)
+        // Al turno dopo tocca a un altro.
+        listOf(giulia, marco, sara).forEach(::phone)
+        assertTrue(play.start(PartyPlay.Kind.MIME, "Mimo", words)!!.special!!.player != mime)
+    }
+
+    @Test
+    fun `truth or dare - choice, judgement and coins`() {
+        join()
+        val start = play.start(PartyPlay.Kind.DARE, "Obbligo o verità", listOf("Hai mai mentito?"), listOf("Balla"))!!
+        val chosen = start.special!!.player
+        val others = listOf(giulia, marco, sara).filter { it != chosen }
+        assertEquals("dare", phone(chosen).getJSONObject("game").getString("input"))
+        assertEquals("none", phone(others[0]).getJSONObject("game").getString("input"))
+        assertEquals(409, send(others[0], "command" to "dare", "target" to "dare").first)
+        assertEquals(400, send(chosen, "command" to "dare", "target" to "boh").first)
+        assertEquals(200, send(chosen, "command" to "dare", "target" to "dare").first)
+        assertEquals("Balla", play.current()!!.secret)
+        assertFalse(play.chooseDare(false))
+        assertEquals("choice", phone(others[0]).getJSONObject("game").getString("input"))
+        assertEquals(400, send(chosen, "command" to "vote", "target" to PartyPlay.AYE).first)
+        assertEquals(200, send(others[0], "command" to "vote", "target" to PartyPlay.AYE).first)
+        assertEquals(200, send(others[1], "command" to "vote", "target" to PartyPlay.NAY).first)
+        play.reveal()
+        // Parità: non è superata.
+        assertEquals(false, play.current()!!.passed)
+        assertEquals(0, play.coinsOf(chosen))
+
+        // Dalla TV, se il telefono di chi è di turno non c'è; senza voti ci si fida.
+        val next = play.start(PartyPlay.Kind.DARE, "Obbligo o verità", listOf("Hai mai mentito?"), listOf("Balla"))!!.special!!.player
+        assertTrue(next != chosen)
+        assertTrue(play.chooseDare(false))
+        assertEquals("Hai mai mentito?", play.current()!!.secret)
+        play.reveal()
+        assertEquals(true, phone(next).getJSONObject("game").getBoolean("passed"))
+        assertEquals(3, play.coinsOf(next))
+    }
 }
