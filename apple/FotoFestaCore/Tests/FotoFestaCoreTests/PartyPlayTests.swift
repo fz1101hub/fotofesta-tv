@@ -6,6 +6,7 @@ final class PartyPlayTests: XCTestCase {
     private let giulia = "player-giulia"
     private let marco = "player-marco"
     private let sara = "player-sara"
+    private let anna = "player-anna"
     private var hub: PartyHub!
     private var play: PartyPlay!
 
@@ -416,6 +417,8 @@ final class PartyPlayTests: XCTestCase {
         // Uguali 5, diverse 10, unica buona 20, lettera sbagliata o vuota 0.
         XCTAssertEqual(points([["Sara", "Sedia", "Siena"], ["sàra!", "Scopa", "Roma"]]), [[5, 10, 20], [5, 10, 0]])
         XCTAssertEqual(points([["Sara", nil]]), [[10, 0]])
+        // Con o senza articolo è la stessa risposta.
+        XCTAssertEqual(points([["la Spezia"], ["Spezia"], ["Siena"]]), [[5], [5], [10]])
         // Contestata da più della metà degli altri: non vale, e le altre salgono.
         XCTAssertEqual(points([["Sfogliatella"], ["Siena"]]) { sheet, _ in sheet == 0 ? 1 : 0 }, [[0], [20]])
         XCTAssertEqual(points([["Siena"], ["Savona"], ["Sassari"]]) { sheet, _ in sheet == 0 ? 1 : 0 }, [[10], [10], [10]])
@@ -465,6 +468,10 @@ final class PartyPlayTests: XCTestCase {
         XCTAssertEqual(play.current()?.sheets[1].answers[1].valid, true)
         XCTAssertEqual(send(sara, ["command": "contest", "target": doubtful]).status, 200)
         XCTAssertEqual(play.current()?.sheets[1].answers[1].valid, false)
+        // Chi non ha consegnato guarda: la maggioranza si conta solo tra chi ha giocato.
+        hub.join(player: anna, name: "Anna")
+        XCTAssertEqual((game(anna)["cells"] as? [[String: Any]])?.count, 0)
+        XCTAssertEqual(send(anna, ["command": "contest", "target": cells[0]["id"] as? String ?? ""]).status, 409)
 
         play.reveal()
         let sheets = try XCTUnwrap(play.current()?.sheets)
@@ -513,6 +520,23 @@ final class PartyPlayTests: XCTestCase {
         // Al turno dopo tocca a un altro.
         for player in [giulia, marco, sara] { _ = phone(player) }
         XCTAssertNotEqual(play.start(.mime, prompt: "Mimo", pool: words)?.special?.player, mime)
+    }
+
+    func testTheMimesListKeepsItsOrderAndCoinsGoToThePhoneInUse() throws {
+        join()
+        for player in [giulia, marco, sara] { _ = phone(player) }
+        let mime = try XCTUnwrap(play.start(.mime, prompt: "Mimo", pool: ["pizza", "surf", "ladro"])?.special?.player)
+        let others = [giulia, marco, sara].filter { $0 != mime }
+        let names = try XCTUnwrap(game(mime)["choices"] as? [String])
+        XCTAssertEqual(names, others.compactMap { hub.nameOf($0) })
+        // Il primo blocca il telefono, e lo stesso nome torna da un'altra pagina: i pulsanti restano fermi.
+        clock.advance(PartyPlay.presentTime + 1)
+        _ = phone(others[1])
+        hub.join(player: anna, name: names[0])
+        _ = phone(anna)
+        XCTAssertEqual(game(mime)["choices"] as? [String], names)
+        XCTAssertEqual(send(mime, ["command": "guessed", "target": names[0]]).status, 200)
+        XCTAssertEqual([anna, others[0]].map { play.coins(of: $0) }, [2, 0])
     }
 
     func testTruthOrDareChoiceJudgementAndCoins() throws {

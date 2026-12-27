@@ -284,7 +284,7 @@ class GuestUploadServer(
                     Response.json(error.status, """{"error":"${error.code}"}""", error.headers)
                 }
                 try {
-                    if (response.contentType == ZIP_TYPE || response.contentType == FILM_TYPE) downloads += socket
+                    if (response.contentType in DOWNLOAD_TYPES) downloads += socket
                     writing[socket] = nowMillis()
                     val output = BufferedOutputStream(WatchedOutput(socket, socket.getOutputStream()))
                     write(output, response)
@@ -535,7 +535,7 @@ class GuestUploadServer(
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
                 if (!keyMatches(request.query["k"])) throw HttpError(401, "key")
                 val file = extras?.bookFile() ?: throw HttpError(404, "not_found")
-                sendFile(file, "application/pdf", "FotoFesta.pdf", request)
+                sendFile(file, PDF_TYPE, "FotoFesta.pdf", request)
             }
             "/party/book.jpg" -> {
                 if (request.method != "GET" && request.method != "HEAD") throw HttpError(405, "method")
@@ -968,6 +968,9 @@ class GuestUploadServer(
         private const val FILM_TYPE = "video/mp4"
         private const val VIDEO_CHUNK = 4L * 1024 * 1024
         private const val ZIP_TYPE = "application/zip"
+        private const val PDF_TYPE = "application/pdf"
+        /** File grandi che un iPhone tiene fermi finché non si risponde a "Scarica". */
+        private val DOWNLOAD_TYPES = setOf(ZIP_TYPE, FILM_TYPE, PDF_TYPE)
         /** Mezzo minuto senza che il telefono riceva un solo pezzo: la connessione è persa. */
         const val WRITE_STALL_MS = 30_000L
         /** L'album aspetta di più: l'iPhone lo tiene fermo finché non si risponde "Scarica" alla sua domanda. */

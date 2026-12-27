@@ -16,6 +16,7 @@ class PartyPlayTest {
     private val giulia = "player-giulia"
     private val marco = "player-marco"
     private val sara = "player-sara"
+    private val anna = "player-anna"
 
     private fun join() {
         hub.join(giulia, "Giulia")
@@ -494,6 +495,8 @@ class PartyPlayTest {
         // Uguali 5, diverse 10, unica buona 20, lettera sbagliata o vuota 0.
         assertEquals(listOf(listOf(5, 10, 20), listOf(5, 10, 0)), points(listOf("Sara", "Sedia", "Siena"), listOf("sàra!", "Scopa", "Roma")))
         assertEquals(listOf(listOf(10), listOf(0)).flatten(), points(listOf("Sara", null)).flatten())
+        // Con o senza articolo è la stessa risposta.
+        assertEquals(listOf(listOf(5), listOf(5), listOf(10)), points(listOf("la Spezia"), listOf("Spezia"), listOf("Siena")))
         // Contestata da più della metà degli altri: non vale, e le altre salgono.
         assertEquals(
             listOf(listOf(0), listOf(20)),
@@ -546,6 +549,10 @@ class PartyPlayTest {
         assertTrue(play.current()!!.sheets[1].answers[1].valid)
         assertEquals(200, send(sara, "command" to "contest", "target" to doubtful).first)
         assertFalse(play.current()!!.sheets[1].answers[1].valid)
+        // Chi non ha consegnato guarda: la maggioranza si conta solo tra chi ha giocato.
+        hub.join(anna, "Anna")
+        assertEquals(0, phone(anna).getJSONObject("game").getJSONArray("cells").length())
+        assertEquals(409, send(anna, "command" to "contest", "target" to cells.first().getString("id")).first)
 
         play.reveal()
         val sheets = play.current()!!.sheets
@@ -595,6 +602,38 @@ class PartyPlayTest {
         // Al turno dopo tocca a un altro.
         listOf(giulia, marco, sara).forEach(::phone)
         assertTrue(play.start(PartyPlay.Kind.MIME, "Mimo", words)!!.special!!.player != mime)
+    }
+
+    @Test
+    fun `the mime's list keeps its order and coins go to the phone in use`() {
+        join()
+        listOf(giulia, marco, sara).forEach(::phone)
+        val mime = play.start(PartyPlay.Kind.MIME, "Mimo", listOf("pizza", "surf", "ladro"))!!.special!!.player
+        val others = listOf(giulia, marco, sara).filter { it != mime }
+        fun choices() = phone(mime).getJSONObject("game").getJSONArray("choices").let { all -> (0 until all.length()).map(all::getString) }
+        val names = choices()
+        assertEquals(others.map { hub.nameOf(it) }, names)
+        // Il primo blocca il telefono, e lo stesso nome torna da un'altra pagina: i pulsanti restano fermi.
+        now += PartyPlay.PRESENT_MS + 1_000
+        phone(others[1])
+        hub.join(anna, hub.nameOf(others[0]))
+        phone(anna)
+        assertEquals(names, choices())
+        assertEquals(200, send(mime, "command" to "guessed", "target" to names[0]).first)
+        assertEquals(listOf(2, 0), listOf(anna, others[0]).map(play::coinsOf))
+    }
+
+    @Test
+    fun `the TV hears that the time is over even from a refused tap`() {
+        join()
+        listOf(giulia, marco, sara).forEach(::phone)
+        val start = play.start(PartyPlay.Kind.MIME, "Mimo", listOf("pizza", "surf"))!!
+        var changes = 0
+        play.onChange = { changes++ }
+        now += PartyPlay.MIME_MS + 1
+        assertEquals(409, play.handle(mapOf("player" to start.special!!.player, "command" to "guessed", "round" to start.round, "target" to "")).first)
+        assertTrue(play.current()!!.revealed)
+        assertEquals(1, changes)
     }
 
     @Test

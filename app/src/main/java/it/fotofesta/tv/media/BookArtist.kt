@@ -39,7 +39,7 @@ class BookArtist(context: Context, private val words: Words) : PagePencil(contex
     private val height = BookPlan.HEIGHT.toFloat()
 
     /** [photo] apre una foto alla volta: più insieme, su una TV, sarebbero troppe. */
-    fun draw(canvas: Canvas, page: BookPlan.Page, number: Int, photo: (id: String) -> Bitmap?) {
+    fun draw(canvas: Canvas, page: BookPlan.Page, number: Int, photo: (id: String) -> Bitmap) {
         canvas.drawColor(Color.WHITE)
         when (page) {
             is BookPlan.Page.Cover -> cover(canvas, page, photo)
@@ -51,13 +51,12 @@ class BookArtist(context: Context, private val words: Words) : PagePencil(contex
         if (page !is BookPlan.Page.Cover && page != BookPlan.Page.Thanks) footer(canvas, number)
     }
 
-    private fun cover(canvas: Canvas, page: BookPlan.Page.Cover, photo: (String) -> Bitmap?) {
+    private fun cover(canvas: Canvas, page: BookPlan.Page.Cover, photo: (String) -> Bitmap) {
         val edge = width * .6f
         party(canvas, RectF(edge, 0f, width, height))
         canvas.save()
         canvas.clipRect(0f, 0f, edge, height)
-        canvas.drawColor(tint(words.colors[2], .3f))
-        photo(page.photo.id)?.let {
+        photo(page.photo.id).let {
             canvas.fillWith(it, RectF(0f, 0f, edge, height), Paint(Paint.FILTER_BITMAP_FLAG))
             it.recycle()
         }
@@ -82,13 +81,12 @@ class BookArtist(context: Context, private val words: Words) : PagePencil(contex
         canvas.draw(date, left, height - 130 - date.height)
     }
 
-    private fun photos(canvas: Canvas, page: BookPlan.Page.Photos, photo: (String) -> Bitmap?) {
+    private fun photos(canvas: Canvas, page: BookPlan.Page.Photos, photo: (String) -> Bitmap) {
         for (print in page.prints) {
             val box = RectF(print.box.left, print.box.top, print.box.right, print.box.bottom)
             canvas.save()
             canvas.clipRect(box)
-            canvas.drawColor(0xFFE9EAEE.toInt())
-            photo(print.photo.id)?.let {
+            photo(print.photo.id).let {
                 canvas.fillWith(it, box, Paint(Paint.FILTER_BITMAP_FLAG))
                 it.recycle()
             }

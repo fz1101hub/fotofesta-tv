@@ -217,6 +217,8 @@ public final class PartyPlay: @unchecked Sendable {
         var contests: [String: Set<String>] = [:]
         /// Mimo: parole che si possono ancora saltare.
         var skips = PartyPlay.mimeSkips
+        /// Mimo: i nomi sul telefono di chi mima, sempre nello stesso ordine.
+        var guessers: [String] = []
         /// Obbligo o verità: la scelta e com'è finita.
         var dare: Bool?
         var passed: Bool?
@@ -704,7 +706,7 @@ public final class PartyPlay: @unchecked Sendable {
             let time = now()
             potatoTickLocked(current, now: time)
             guard current.open, current.special?.player == player else { return .closed }
-            guard let next = presentLocked(time).first(where: { $0.name == target && $0.player != player }) else { return .invalid }
+            guard let next = namedLocked(target, except: player), presentLocked(time).contains(next) else { return .invalid }
             if current.rewarded.insert(player).inserted { addCoins(player, 1) }
             givePotatoLocked(current, to: next, now: time)
             revision += 1
@@ -736,7 +738,8 @@ public final class PartyPlay: @unchecked Sendable {
     /// Nomi, cose, città: mette o toglie la contestazione alla casella `target` ("foglio-categoria") di un altro.
     private func contest(player: String, round: String?, target: String?) -> Result {
         lock.withLock {
-            guard let current = running, current.round == round, current.kind == .cities, current.voting else { return .closed }
+            guard let current = running, current.round == round, current.kind == .cities, current.voting,
+                  current.sheets.contains(where: { $0.player == player }) else { return .closed }
             let parts = (target ?? "").split(separator: "-", omittingEmptySubsequences: false).map { Int($0) ?? -1 }
             guard parts.count == 2, current.sheets.indices.contains(parts[0]) else { return .invalid }
             let sheet = current.sheets[parts[0]]
@@ -759,7 +762,7 @@ public final class PartyPlay: @unchecked Sendable {
             if time.timeIntervalSince(current.heldSince) < Self.mimeGap { return .rateLimited }
             var guesser: PartyHub.Participant?
             if let target, !target.isEmpty {
-                guesser = hub.participants().first { $0.name == target && $0.player != player }
+                guesser = namedLocked(target, except: player)
                 if guesser == nil { return .invalid }
             }
             current.entries.append(Entry(id: Self.newID(), player: guesser?.player ?? player, name: guesser?.name, text: current.secret, drawing: nil, date: time))
@@ -1082,10 +1085,13 @@ public final class PartyPlay: @unchecked Sendable {
                 input = "mime"
                 if let secret = current.secret { json["secret"] = secret }
                 json["skips"] = current.skips
-                // Prima chi ha la pagina aperta: è di sicuro nella stanza.
+                // Prima chi ha la pagina aperta: è di sicuro nella stanza. Poi l'ordine non cambia più, e chi
+                // arriva va in fondo: un pulsante che si sposta sotto il dito darebbe le monete a un altro.
                 let here = Set(presentLocked(time).map(\.player))
                 let others = hub.participants().filter { $0.player != player }
-                json["choices"] = Self.distinct((others.filter { here.contains($0.player) } + others.filter { !here.contains($0.player) }).map(\.name))
+                let names = Self.distinct((others.filter { here.contains($0.player) } + others.filter { !here.contains($0.player) }).map(\.name))
+                current.guessers += names.filter { !current.guessers.contains($0) }
+                json["choices"] = current.guessers.filter(names.contains)
             }
         case .dare:
             if let dare = current.dare {
@@ -1136,6 +1142,14 @@ public final class PartyPlay: @unchecked Sendable {
         hub.participants().filter { time.timeIntervalSince(lastSeen[$0.player] ?? .distantPast) <= Self.presentTime }
     }
 
+    /// Chi si chiama `name`: se due telefoni hanno lo stesso nome (o uno ha due pagine), quello visto per ultimo.
+    private func namedLocked(_ name: String?, except: String) -> PartyHub.Participant? {
+        let same = hub.participants().filter { $0.name == name && $0.player != except }
+        guard let first = same.first else { return nil }
+        func seen(_ person: PartyHub.Participant) -> Date { lastSeen[person.player] ?? .distantPast }
+        return same.dropFirst().reduce(first) { seen($1) > seen($0) ? $1 : $0 }
+    }
+
     private func givePotatoLocked(_ current: Running, to person: PartyHub.Participant, now time: Date) {
         current.special = person
         current.heldSince = time
@@ -1184,6 +1198,7 @@ public final class PartyPlay: @unchecked Sendable {
 
     /// Le risposte degli altri da contestare, categoria per categoria.
     private func cellsLocked(_ current: Running, player: String) -> [[String: Any]] {
+        guard current.sheets.contains(where: { $0.player == player }) else { return [] }
         let mine = current.contests[player] ?? []
         var cells: [[String: Any]] = []
         for category in current.pool.indices {
@@ -1343,10 +1358,23 @@ public final class PartyPlay: @unchecked Sendable {
     /// "la Spezia" e "l'Aquila" valgono per la S e per la A: un articolo corto davanti non conta, ma vale anche la L.
     public static func startsWith(_ answer: String?, letter: String?) -> Bool {
         guard let answer, let first = letter.map(normalize)?.first else { return false }
-        let spaced = answer.replacingOccurrences(of: "'", with: " ").replacingOccurrences(of: "’", with: " ")
-        let words = normalize(spaced).split(separator: " ")
-        guard let head = words.first else { return false }
-        return head.first == first || (words.count > 1 && head.count <= 3 && words[1].first == first)
+        let words = pieces(answer)
+        return words.first?.first == first || hasArticle(words, first)
+    }
+
+    private static func pieces(_ answer: String) -> [Substring] {
+        normalize(answer.replacingOccurrences(of: "'", with: " ").replacingOccurrences(of: "’", with: " ")).split(separator: " ")
+    }
+
+    private static func hasArticle(_ words: [Substring], _ first: Character) -> Bool {
+        words.count > 1 && words[0].count <= 3 && words[1].first == first
+    }
+
+    /// La risposta da confrontare con le altre: "L'Aquila" e "Aquila" sono la stessa.
+    private static func bare(_ answer: String?, letter: String?) -> String {
+        let words = pieces(answer ?? "")
+        guard let first = letter.map(normalize)?.first, hasArticle(words, first) else { return words.joined(separator: " ") }
+        return words.dropFirst().joined(separator: " ")
     }
 
     /// Punti di "Nomi, cose, città": 20 se è l'unica risposta buona della categoria, 10 se nessun altro
@@ -1367,8 +1395,8 @@ public final class PartyPlay: @unchecked Sendable {
                 } else if good.count == 1 {
                     points = sheets.count > 1 ? 20 : 10
                 } else {
-                    let same = normalize(text ?? "")
-                    points = good.filter { normalize(sheets[$0][category] ?? "") == same }.count > 1 ? 5 : 10
+                    let same = bare(text, letter: letter)
+                    points = good.filter { bare(sheets[$0][category], letter: letter) == same }.count > 1 ? 5 : 10
                 }
                 return Answer(text: text, contested: counts[sheet][category], valid: valid[sheet][category], points: points)
             }

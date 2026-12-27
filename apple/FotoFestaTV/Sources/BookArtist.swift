@@ -20,6 +20,11 @@ struct BookArtist: PagePencil {
         let symbols: [String]
     }
 
+    /// Una foto che non si apre: il libro si rifà senza, invece di lasciare un riquadro vuoto.
+    struct Unreadable: Error {
+        let id: String
+    }
+
     let context: CGContext
     let words: Words
     let width = BookPlan.size.width
@@ -31,18 +36,21 @@ struct BookArtist: PagePencil {
     private static let grey = color(0x666B76)
 
     /// Una pagina in JPEG. `read`: byte di una foto della festa; nil se nel frattempo è stata tolta.
-    static func draw(_ page: BookPlan.Page, number: Int, words: Words, read: (String) -> Data?) -> Data? {
+    static func draw(_ page: BookPlan.Page, number: Int, words: Words, read: (String) -> Data?) throws -> Data? {
         guard let context = canvas(BookPlan.size) else { return nil }
-        BookArtist(context: context, words: words).draw(page, number: number, read: read)
+        try BookArtist(context: context, words: words).draw(page, number: number) { id in
+            guard let image = read(id).flatMap({ decode($0, side: photoSide) }) else { throw Unreadable(id: id) }
+            return image
+        }
         return context.makeImage().flatMap { encode($0, quality: quality) }
     }
 
-    private func draw(_ page: BookPlan.Page, number: Int, read: (String) -> Data?) {
+    private func draw(_ page: BookPlan.Page, number: Int, open: (String) throws -> CGImage) throws {
         fill(CGRect(x: 0, y: 0, width: width, height: height), Self.white)
         switch page {
-        case let .cover(photo): cover(photo, read: read)
+        case let .cover(photo): try cover(photo, open: open)
         case let .photos(prints):
-            photos(prints, read: read)
+            try photos(prints, open: open)
             footer(number)
         case let .quotes(quotes):
             self.quotes(quotes)
@@ -54,12 +62,11 @@ struct BookArtist: PagePencil {
         }
     }
 
-    private func cover(_ photo: BookPlan.Photo, read: (String) -> Data?) {
+    private func cover(_ photo: BookPlan.Photo, open: (String) throws -> CGImage) throws {
         let edge = width * 0.6
         party(CGRect(x: edge, y: 0, width: width - edge, height: height))
         let picture = CGRect(x: 0, y: 0, width: edge, height: height)
-        fill(picture, tint(2, white: 0.3))
-        if let image = read(photo.id).flatMap({ Self.decode($0, side: Self.photoSide) }) { draw(image, filling: picture) }
+        draw(try open(photo.id), filling: picture)
         fill(CGRect(x: edge - 7, y: 0, width: 14, height: height), Self.white)
 
         let left = edge + 96
@@ -81,13 +88,12 @@ struct BookArtist: PagePencil {
         draw(date, x: left, y: height - 130 - date.size.height)
     }
 
-    private func photos(_ prints: [BookPlan.Print], read: (String) -> Data?) {
+    private func photos(_ prints: [BookPlan.Print], open: (String) throws -> CGImage) throws {
         for print in prints {
             // Una foto alla volta: più insieme peserebbero troppo.
-            autoreleasepool {
+            try autoreleasepool {
                 let box = print.box
-                fill(box, Self.color(0xE9EAEE))
-                if let image = read(print.photo.id).flatMap({ Self.decode($0, side: Self.photoSide) }) { draw(image, filling: box) }
+                draw(try open(print.photo.id), filling: box)
                 // Un filo intorno: una foto chiara non si perde nel bianco della carta.
                 stroke(box, 2, Self.ink.copy(alpha: 0.19) ?? Self.grey)
                 var y = box.maxY + 12

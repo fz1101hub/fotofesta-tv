@@ -97,8 +97,18 @@ object CameraPhoto {
     fun decode(bytes: ByteArray, maxSide: Int): Bitmap? = try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) null
-        else decode(bytes, sampleFor(maxOf(bounds.outWidth, bounds.outHeight), maxSide), maxSide, orientation(bytes))
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            null
+        } else {
+            val sample = sampleFor(maxOf(bounds.outWidth, bounds.outHeight), maxSide)
+            val turn = orientation(bytes)
+            try {
+                decode(bytes, sample, maxSide, turn)
+            } catch (_: OutOfMemoryError) {
+                // Poca memoria: meglio una foto un po' meno nitida che nessuna.
+                decode(bytes, sample * 2, maxSide, turn)
+            }
+        }
     } catch (_: OutOfMemoryError) {
         null
     } catch (_: RuntimeException) {

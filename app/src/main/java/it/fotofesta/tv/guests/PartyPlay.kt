@@ -158,6 +158,8 @@ class PartyPlay(
         val contests = HashMap<String, MutableSet<String>>()
         /** Mimo: parole che si possono ancora saltare. */
         var skips = MIME_SKIPS
+        /** Mimo: i nomi sul telefono di chi mima, sempre nello stesso ordine. */
+        val guessers = LinkedHashSet<String>()
         /** Obbligo o verità: la scelta e com'è finita. */
         var dare: Boolean? = null
         var passed: Boolean? = null
@@ -534,6 +536,7 @@ class PartyPlay(
         val player = form["player"].orEmpty()
         if (!PhoneGame.validPlayer(player)) return 400 to """{"error":"invalid"}"""
         hub.join(player, form["name"])
+        val before = revision()
         val result = when (form["command"]) {
             "treasure" -> claimTreasure(player, form["token"])
             "vote" -> vote(player, form["round"], form["target"])
@@ -558,7 +561,8 @@ class PartyPlay(
             Result.TOO_LATE -> 410 to """{"error":"late"}"""
             Result.ALREADY -> 409 to """{"error":"already"}"""
         }
-        if (status == 200) onChange?.invoke()
+        // Anche una richiesta rifiutata può aver chiuso il gioco: a tempo scaduto è la prima ad accorgersene.
+        if (status == 200 || revision() != before) onChange?.invoke()
         return status to body
     }
 
@@ -613,7 +617,7 @@ class PartyPlay(
         if (current.round != round || current.kind != Kind.POTATO) return Result.CLOSED
         potatoTickLocked(current, now)
         if (!current.open || current.special?.player != player) return Result.CLOSED
-        val next = presentLocked(now).firstOrNull { it.name == target && it.player != player } ?: return Result.INVALID
+        val next = namedLocked(target, except = player)?.takeIf { it in presentLocked(now) } ?: return Result.INVALID
         if (current.rewarded.add(player)) addCoins(player, 1)
         givePotatoLocked(current, next, now)
         revision++
@@ -637,10 +641,13 @@ class PartyPlay(
         Result.OK
     }
 
-    /** Nomi, cose, città: mette o toglie la contestazione alla casella [target] ("foglio-categoria") di un altro. */
+    /**
+     * Nomi, cose, città: mette o toglie la contestazione alla casella [target] ("foglio-categoria") di un
+     * altro. Contesta solo chi ha giocato: la maggioranza si conta su chi ha consegnato.
+     */
     private fun contest(player: String, round: String?, target: String?): Result = synchronized(this) {
         val current = running ?: return Result.CLOSED
-        if (current.round != round || current.kind != Kind.CITIES || !current.voting) return Result.CLOSED
+        if (current.round != round || current.kind != Kind.CITIES || !current.voting || player !in current.sheets) return Result.CLOSED
         val (sheet, category) = target?.split('-')?.map { it.toIntOrNull() ?: -1 }?.takeIf { it.size == 2 } ?: return Result.INVALID
         val (writer, answers) = current.sheets.entries.elementAtOrNull(sheet)?.toPair() ?: return Result.INVALID
         if (writer == player || answers.getOrNull(category) == null) return Result.INVALID
@@ -659,7 +666,7 @@ class PartyPlay(
         if (!current.open || current.special?.player != player) return Result.CLOSED
         // Un doppio tocco non deve bruciare la parola appena arrivata.
         if (now - current.heldSince < MIME_GAP_MS) return Result.RATE_LIMITED
-        val guesser = if (target.isNullOrEmpty()) null else hub.participants().firstOrNull { it.name == target && it.player != player } ?: return Result.INVALID
+        val guesser = if (target.isNullOrEmpty()) null else namedLocked(target, except = player) ?: return Result.INVALID
         current.entries += Entry(newId(), guesser?.player ?: player, guesser?.name, text = current.secret, atMillis = now)
         guesser?.let { addCoins(it.player, 2) }
         addCoins(player, 2)
@@ -981,9 +988,12 @@ class PartyPlay(
                     input = "mime"
                     json.put("secret", current.secret)
                     json.put("skips", current.skips)
-                    // Prima chi ha la pagina aperta: è di sicuro nella stanza.
+                    // Prima chi ha la pagina aperta: è di sicuro nella stanza. Poi l'ordine non cambia più, e chi
+                    // arriva va in fondo: un pulsante che si sposta sotto il dito darebbe le monete a un altro.
                     val here = presentLocked(now).map { it.player }.toSet()
-                    json.put("choices", JSONArray(hub.participants().filter { it.player != player }.sortedBy { it.player !in here }.map { it.name }.distinct()))
+                    val names = hub.participants().filter { it.player != player }.sortedBy { it.player !in here }.mapTo(LinkedHashSet()) { it.name }
+                    current.guessers += names
+                    json.put("choices", JSONArray(current.guessers.filter { it in names }))
                 }
             }
             Kind.DARE -> {
@@ -1023,6 +1033,10 @@ class PartyPlay(
     private fun presentLocked(now: Long): List<PartyHub.Participant> =
         hub.participants().filter { now - (lastSeen[it.player] ?: Long.MIN_VALUE / 2) <= PRESENT_MS }
 
+    /** Chi si chiama [name]: se due telefoni hanno lo stesso nome (o uno ha due pagine), quello visto per ultimo. */
+    private fun namedLocked(name: String?, except: String): PartyHub.Participant? =
+        hub.participants().filter { it.name == name && it.player != except }.maxByOrNull { lastSeen[it.player] ?: Long.MIN_VALUE }
+
     private fun givePotatoLocked(current: Running, to: PartyHub.Participant, now: Long) {
         current.special = to
         current.heldSince = now
@@ -1058,6 +1072,7 @@ class PartyPlay(
 
     /** Le risposte degli altri da contestare, categoria per categoria. */
     private fun cellsLocked(current: Running, player: String): JSONArray {
+        if (player !in current.sheets) return JSONArray()
         val mine = current.contests[player].orEmpty()
         val cells = JSONArray()
         current.pool.indices.forEach { category ->
@@ -1193,9 +1208,21 @@ class PartyPlay(
         /** "la Spezia" e "l'Aquila" valgono per la S e per la A: un articolo corto davanti non conta, ma vale anche la L. */
         fun startsWith(answer: String?, letter: String?): Boolean {
             val first = letter?.let(::normalize)?.firstOrNull() ?: return false
-            val words = normalize((answer ?: return false).replace('\'', ' ').replace('’', ' ')).split(' ').filter(String::isNotEmpty)
+            val words = words(answer ?: return false)
             if (words.isEmpty()) return false
-            return words[0][0] == first || words.size > 1 && words[0].length <= 3 && words[1][0] == first
+            return words[0][0] == first || hasArticle(words, first)
+        }
+
+        private fun words(answer: String): List<String> =
+            normalize(answer.replace('\'', ' ').replace('’', ' ')).split(' ').filter(String::isNotEmpty)
+
+        private fun hasArticle(words: List<String>, first: Char): Boolean = words.size > 1 && words[0].length <= 3 && words[1][0] == first
+
+        /** La risposta da confrontare con le altre: "L'Aquila" e "Aquila" sono la stessa. */
+        private fun bare(answer: String, letter: String?): String {
+            val words = words(answer)
+            val first = letter?.let(::normalize)?.firstOrNull()
+            return (if (first != null && hasArticle(words, first)) words.drop(1) else words).joinToString(" ")
         }
 
         /**
@@ -1214,7 +1241,7 @@ class PartyPlay(
                     val points = when {
                         !valid[sheet][category] -> 0
                         good.size == 1 -> if (sheets.size > 1) 20 else 10
-                        good.count { normalize(sheets[it][category].orEmpty()) == normalize(text.orEmpty()) } > 1 -> 5
+                        good.count { bare(sheets[it][category].orEmpty(), letter) == bare(text.orEmpty(), letter) } > 1 -> 5
                         else -> 10
                     }
                     Answer(text, contested(sheet, category), valid[sheet][category], points)

@@ -814,6 +814,28 @@ class GuestUploadServerTest {
     }
 
     @Test
+    fun `a phone that waits before saving the photo book still gets it whole`() {
+        val file = java.io.File.createTempFile("libro", ".pdf")
+        try {
+            file.writeBytes(ByteArray(12_000_000))
+            book = file
+            startServer(writeStallMillis = 600)
+            Socket().use { socket ->
+                socket.receiveBufferSize = 4_096
+                socket.connect(InetSocketAddress(loopback, port), 2_000)
+                socket.soTimeout = 5_000
+                socket.getOutputStream().write("GET /party/book.pdf?dl=1&k=$KEY HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n\r\n".toByteArray())
+                assertEquals('H'.code, socket.getInputStream().read())
+                // Come un iPhone che chiede "Scaricare?": la TV aspetta più del solito.
+                Thread.sleep(1_500)
+                assertTrue(socket.getInputStream().readBytes().size > 12_000_000)
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun `query values are decoded`() {
         val request = GuestUploadServer.readRequest("GET /party/host/kid?name=Nonna%20Zo%C3%A8&k=a%2Bb HTTP/1.1\r\n\r\n".byteInputStream())!!
         assertEquals("Nonna Zoè", request.query["name"])

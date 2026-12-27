@@ -41,6 +41,9 @@ class PartyBook(private val context: Context) {
 
     private class Stopped : Exception()
 
+    /** Una foto che non si apre: il libro si rifà senza, invece di lasciare un riquadro vuoto. */
+    private class Unreadable(val id: String) : Exception()
+
     private val _state = MutableStateFlow<State>(State.None)
     val state = _state.asStateFlow()
 
@@ -101,7 +104,17 @@ class PartyBook(private val context: Context) {
         folder.deleteRecursively()
         folder.mkdirs()
         val result = try {
-            write(wanted, mine)
+            val spoiled = HashSet<String>()
+            var book: State? = null
+            while (book == null) {
+                book = try {
+                    write(wanted, spoiled, mine)
+                } catch (photo: Unreadable) {
+                    spoiled += photo.id
+                    null
+                }
+            }
+            book
         } catch (_: Stopped) {
             return
         } catch (error: Exception) {
@@ -117,8 +130,8 @@ class PartyBook(private val context: Context) {
         }
     }
 
-    private fun write(wanted: Request, mine: Int): State {
-        val pages = BookPlan.pages(wanted.photos.mapNotNull { photo -> wanted.read(photo.id)?.let(::ratio)?.let { photo.copy(ratio = it) } }, wanted.quotes)
+    private fun write(wanted: Request, spoiled: Set<String>, mine: Int): State {
+        val pages = BookPlan.pages(wanted.photos.filter { it.id !in spoiled }.mapNotNull { photo -> wanted.read(photo.id)?.let(::ratio)?.let { photo.copy(ratio = it) } }, wanted.quotes)
         if (pages.isEmpty()) return State.Failed(Problem.DRAWING)
         if (folder.usableSpace < pages.size * PAGE_BYTES + FREE_MARGIN) return State.Failed(Problem.SPACE)
         val file = File(folder, "book.pdf")
@@ -129,7 +142,7 @@ class PartyBook(private val context: Context) {
             val jpeg = ByteArrayOutputStream(PAGE_BYTES.toInt())
             pages.forEachIndexed { index, page ->
                 if (!advance(index * 100 / pages.size, mine)) throw Stopped()
-                artist.draw(Canvas(picture), page, index + 1) { id -> wanted.read(id)?.let { CameraPhoto.decode(it, PHOTO_SIDE) } }
+                artist.draw(Canvas(picture), page, index + 1) { id -> wanted.read(id)?.let { CameraPhoto.decode(it, PHOTO_SIDE) } ?: throw Unreadable(id) }
                 jpeg.reset()
                 picture.compress(Bitmap.CompressFormat.JPEG, QUALITY, jpeg)
                 book.page(jpeg.toByteArray(), BookPlan.WIDTH, BookPlan.HEIGHT)

@@ -105,12 +105,12 @@ final class PartyBook {
         return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
     }
 
-    private nonisolated static func write(_ request: BookRequest, progress: @escaping @Sendable (Int) -> Void) -> Result<BookShelf.Book, Failure> {
+    private nonisolated static func write(_ request: BookRequest, without spoiled: Set<String> = [], progress: @escaping @Sendable (Int) -> Void) -> Result<BookShelf.Book, Failure> {
         // Sul Mac l'app in secondo piano rallenterebbe: il libro è un lavoro chiesto da chi organizza.
         let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Fotolibro")
         defer { ProcessInfo.processInfo.endActivity(activity) }
         let photos = request.photos.compactMap { photo -> BookPlan.Photo? in
-            guard let ratio = request.read(photo.id).flatMap(measure) else { return nil }
+            guard !spoiled.contains(photo.id), let ratio = request.read(photo.id).flatMap(measure) else { return nil }
             var photo = photo
             photo.ratio = ratio
             return photo
@@ -133,12 +133,15 @@ final class PartyBook {
                 progress(index * 100 / pages.count)
                 // In memoria c'è una pagina sola.
                 try autoreleasepool {
-                    guard let jpeg = BookArtist.draw(page, number: index + 1, words: request.words, read: request.read) else { throw CocoaError(.fileWriteUnknown) }
+                    guard let jpeg = try BookArtist.draw(page, number: index + 1, words: request.words, read: request.read) else { throw CocoaError(.fileWriteUnknown) }
                     try book.page(jpeg, width: Int(BookPlan.size.width), height: Int(BookPlan.size.height))
                 }
             }
             try book.finish()
             return .success(BookShelf.Book(url: url, pages: book.pages))
+        } catch let photo as BookArtist.Unreadable {
+            try? FileManager.default.removeItem(at: url)
+            return write(request, without: spoiled.union([photo.id]), progress: progress)
         } catch {
             try? FileManager.default.removeItem(at: url)
             #if DEBUG

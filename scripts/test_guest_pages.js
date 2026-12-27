@@ -608,12 +608,17 @@ test("nomi cose città: si scrive, si consegna, il tempo scade, si contesta", as
   const first = await until(() => tv.actions.find((a) => a.command === "cities"), "consegna");
   equal([first.c0, first.c1, first.c2, first.round], ["Sara", "", "", "c1"], "foglio");
   await until(async () => (await text(page, "playStatus")) === await page.evaluate("T.citiesSent"), "avviso");
-  // Lo stop della TV: quello che è scritto parte da solo, una volta sola.
+  // Lo stop della TV: quello che è scritto parte da solo, e se non passa riprova; poi basta.
+  const handed = () => tv.actions.filter((a) => a.command === "cities").length;
   await page.fill("#playSheet label:nth-child(3) input", "Siena");
+  tv.actionStatus = 429;
   game.left = 0;
-  await until(() => tv.actions.some((a) => a.command === "cities" && a.c0 === "Sara" && a.c2 === "Siena"), "consegna automatica");
-  await page.waitForTimeout(1200);
-  equal(tv.actions.filter((a) => a.command === "cities").length, 2, "una sola volta");
+  await until(() => handed() === 2, "consegna automatica");
+  tv.actionStatus = 200;
+  await until(() => handed() === 3, "nuovo tentativo");
+  equal(tv.actions.filter((a) => a.command === "cities").pop().c2, "Siena", "foglio corretto");
+  await page.waitForTimeout(1600);
+  equal(handed(), 3, "poi basta");
   Object.assign(game, { voting: true, input: "cells", left: undefined, cells: [{ id: "1-0", category: 0, text: "Silvio", name: "Marco", off: false }, { id: "1-2", category: 2, text: "<b>Sfizio</b>", name: "Marco", off: false }] });
   await until(() => visible(page, "playCells"), "risposte degli altri");
   equal(await visible(page, "playCities"), false, "foglio chiuso");
