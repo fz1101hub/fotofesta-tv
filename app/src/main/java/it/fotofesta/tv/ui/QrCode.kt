@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -28,7 +29,7 @@ fun QrCode(
     padding: Dp = 12.dp,
 ) {
     val bitmap = remember(value) { createQrBitmap(value) }
-    Box(modifier.background(Color.White).padding(padding)) {
+    Box(modifier.background(Color.White, RoundedCornerShape(padding)).padding(padding)) {
         Image(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = description,

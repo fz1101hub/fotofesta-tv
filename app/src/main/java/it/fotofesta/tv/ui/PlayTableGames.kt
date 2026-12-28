@@ -28,6 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -45,9 +48,9 @@ import it.fotofesta.tv.guests.WolvesState
 import it.fotofesta.tv.media.Fanfare
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PhotoItem
-import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------------------------
 // Giochi con regole loro: preferiresti, chi ci va più vicino, quanto mi conosci, dizionario pazzo,
@@ -68,7 +71,8 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
                 val winner = revealed && total > 0 && side.voters.size == most
                 val color = if (winner) OnAccent else TextPrimary
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().background(if (winner) light else light.unlit(), Card).padding(20.dp),
+                    Modifier.weight(1f).fillMaxHeight().clip(Card).background(if (winner) light else SurfaceDark)
+                        .drawBehind { drawRect(light, size = Size(size.width, 5.dp.toPx())) }.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                 ) {

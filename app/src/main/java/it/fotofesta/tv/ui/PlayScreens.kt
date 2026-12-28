@@ -34,21 +34,27 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.EmojiPeople
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Psychology
@@ -57,18 +63,12 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.EmojiPeople
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.automirrored.rounded.CompareArrows
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.ThumbsUpDown
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.WineBar
 import androidx.compose.material3.Icon
@@ -249,19 +249,17 @@ fun PartyGamesScreen(
     )
     val tiles = main + if (showAll) others else listOf(PlayTile(R.string.hub_show_all, R.string.hub_show_all_games, Icons.Rounded.Apps, onShowAll))
     val grid = rememberLazyGridState()
+    val hint = remember { LampHint() }
     val expandFocus = rememberGridExpandFocus(showAll, grid, main.size)
     Box(Modifier.fillMaxSize().stage()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                SectionTitle(
-                    stringResource(R.string.party_games_kicker),
-                    stringResource(R.string.games_party_title),
-                    stringResource(if (partyActive) R.string.games_party_body else R.string.games_poll_unavailable),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(16.dp))
-                TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
-            }
+            LampHeader(
+                stringResource(R.string.party_games_kicker),
+                stringResource(R.string.games_party_title),
+                stringResource(if (partyActive) R.string.games_party_body else R.string.games_poll_unavailable),
+                hint,
+                onBack,
+            )
             LampGrid(grid, Modifier.weight(1f), bleed = false) {
                 itemsIndexed(tiles, key = { index, _ -> lampKey(index, showAll, main.size) }) { index, tile ->
                     val focus = when (index) {
@@ -269,7 +267,8 @@ fun PartyGamesScreen(
                         main.size -> Modifier.focusRequester(expandFocus)
                         else -> Modifier
                     }
-                    LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(index), tile.onClick, focus, partyActive || tile.title == R.string.hub_show_all)
+                    val available = partyActive || tile.title == R.string.hub_show_all
+                    LampTile(stringResource(tile.title), stringResource(if (available) tile.body else R.string.games_poll_unavailable), tile.icon, Lights.of(index), hint, tile.onClick, focus, available)
                 }
             }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -952,8 +951,9 @@ fun BetsScreen(play: PhonePlay?, candidates: () -> List<String>, onSettle: (Int)
         if (current == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 itemsIndexed(presets) { index, preset ->
-                    TvButton(
+                    ListRow(
                         preset.question,
+                        Icons.Rounded.Payments,
                         onClick = {
                             val options = preset.choices ?: candidates().shuffled().take(4)
                             if (options.size >= 2) {
@@ -965,7 +965,6 @@ fun BetsScreen(play: PhonePlay?, candidates: () -> List<String>, onSettle: (Int)
                             }
                         },
                         modifier = if (index == firstReady) Modifier.initialFocus() else Modifier,
-                        icon = Icons.Rounded.Payments,
                         enabled = preset.choices != null || names.size >= 2,
                     )
                 }

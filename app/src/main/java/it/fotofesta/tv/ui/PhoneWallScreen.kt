@@ -51,7 +51,7 @@ fun PhoneWallScreen(
     val count = wall?.players?.size ?: 0
     val showing = wall?.phase == PhoneWall.Phase.SHOWING
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.phone_wall_kicker),
                 stringResource(R.string.phone_wall_title),

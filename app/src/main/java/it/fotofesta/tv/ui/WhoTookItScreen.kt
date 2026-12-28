@@ -100,7 +100,7 @@ fun WhoTookItScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () -> U
         Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 if (phoneMode) stringResource(R.string.games_who_title) else stringResource(R.string.who_kicker, score, played),
                 title,

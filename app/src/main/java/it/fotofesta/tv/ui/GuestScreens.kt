@@ -22,21 +22,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DoorFront
-import androidx.compose.material.icons.rounded.WifiTethering
-import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Luggage
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.DoorFront
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Luggage
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,8 +49,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -193,8 +193,8 @@ private fun PartyIntro(
 @Composable
 internal fun Step(number: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(26.dp).background(Lights.of(number - 1), CircleShape), contentAlignment = Alignment.Center) {
-            Text(number.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 18.sp), color = OnAccent)
+        Box(Modifier.size(26.dp).background(SurfaceRaised, CircleShape), contentAlignment = Alignment.Center) {
+            Text(number.toString(), style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 18.sp), color = Lights.Amber)
         }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
@@ -255,11 +255,15 @@ private fun PartyInProgress(
                         }
                     }
                     if (recent.isNotEmpty()) {
-                        Row(Modifier.padding(top = 4.dp).wire(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            recent.forEachIndexed { index, photo ->
-                                HangingPrint(100.dp, 60.dp, if (index % 2 == 0) -2.5f else 2f, Lights.of(index), border = 4.dp) {
-                                    PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
-                                }
+                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            recent.forEach { photo ->
+                                PhotoContent(
+                                    photo,
+                                    FitMode.CROP,
+                                    Modifier.size(width = 100.dp, height = 66.dp).clip(RoundedCornerShape(8.dp)).background(SurfaceDark),
+                                    contentDescription = null,
+                                    placeholder = false,
+                                )
                             }
                         }
                     }
@@ -340,9 +344,7 @@ private fun SendPanel(guests: GuestsUiState) {
             QrWithLabel(url, stringResource(R.string.guests_qr_send), stringResource(R.string.guests_qr_step_send), 140.dp)
         }
     } else {
-        HangingPrint(236.dp, 220.dp, 0f, Lights.Coral, string = 60.dp) {
-            QrCode(url, stringResource(R.string.guests_qr_send), size = 196.dp, padding = 12.dp)
-        }
+        QrCode(url, stringResource(R.string.guests_qr_send), Modifier.clip(RoundedCornerShape(16.dp)), size = 204.dp, padding = 16.dp)
     }
     Text(
         stringResource(R.string.guests_send_title),
@@ -593,7 +595,7 @@ fun GuestWifiScreen(
 @Composable
 fun DoorScreen(guestUrl: String?, arrivals: List<String>, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.door_kicker), stringResource(R.string.door_title), stringResource(R.string.door_subtitle), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
             TvButton(stringResource(R.string.action_back), onBack, modifier = Modifier.initialFocus(), icon = Icons.AutoMirrored.Rounded.ArrowBack)

@@ -54,7 +54,7 @@ fun ICloudLinkScreen(
         Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.icloud_kicker),
                 stringResource(R.string.icloud_title),

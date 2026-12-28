@@ -1,7 +1,5 @@
 package it.fotofesta.tv.ui
 
-import java.util.Date
-import it.fotofesta.tv.model.MysteryRound
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +44,9 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import it.fotofesta.tv.R
 import it.fotofesta.tv.model.FitMode
+import it.fotofesta.tv.model.MysteryRound
 import it.fotofesta.tv.model.PhotoItem
+import java.util.Date
 import kotlinx.coroutines.delay
 
 @Composable
@@ -94,7 +94,7 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
     StopPhoneGameOnExit(phones, phoneMode)
 
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.games_mystery_title),
                 if (revealed) stringResource(R.string.mystery_solved, current.answer.label) else stringResource(R.string.mystery_question),

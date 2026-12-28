@@ -67,7 +67,7 @@ class DevicesActions(
 fun DevicesScreen(devices: DevicesUiState, settings: SlideshowSettings, partyActive: Boolean, actions: DevicesActions) {
     val found = rememberFoundServices(SERVICE_TYPES)
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.settings_title), stringResource(R.string.devices_title), stringResource(R.string.devices_subtitle), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
             TvButton(stringResource(R.string.action_back), actions.onBack, modifier = Modifier.initialFocus(), icon = Icons.AutoMirrored.Rounded.ArrowBack)

@@ -181,7 +181,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp, lineHeight = 30.sp), color = TextPrimary)
             Spacer(Modifier.height(12.dp))
-            categories.forEachIndexed { index, category ->
+            categories.forEach { category ->
                 CategoryItem(
                     stringResource(category.label),
                     category.icon,
@@ -192,7 +192,6 @@ fun SettingsScreen(
                     },
                     onFocused = { onCategory(category.value) },
                     modifier = Modifier.focusRequester(categoryFocus.getValue(category.value)),
-                    light = Lights.of(index),
                 )
             }
         }

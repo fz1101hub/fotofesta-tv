@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Cloud
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -120,9 +122,7 @@ fun GuideScreen(
                         Box(Modifier.width(250.dp).height(250.dp), contentAlignment = Alignment.Center) {
                             val url = guests.url
                             if (url != null) {
-                                HangingPrint(244.dp, 228.dp, 0f, Lights.Coral, Modifier.wire()) {
-                                    QrCode(url, stringResource(R.string.guests_qr_send), size = 204.dp, padding = 12.dp)
-                                }
+                                QrCode(url, stringResource(R.string.guests_qr_send), Modifier.clip(RoundedCornerShape(16.dp)), size = 218.dp, padding = 16.dp)
                             } else {
                                 WaitingOrProblem(guests, TextAlign.Center)
                             }

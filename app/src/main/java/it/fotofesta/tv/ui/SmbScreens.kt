@@ -63,7 +63,7 @@ fun SmbLoginScreen(
         Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.smb_kicker),
                 state.name ?: stringResource(R.string.smb_title),

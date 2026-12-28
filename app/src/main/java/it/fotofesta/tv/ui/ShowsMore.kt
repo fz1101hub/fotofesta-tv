@@ -1,7 +1,5 @@
 package it.fotofesta.tv.ui
 
-import androidx.compose.ui.zIndex
-import androidx.compose.runtime.key
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -33,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
@@ -64,8 +64,8 @@ import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PartyGames
 import it.fotofesta.tv.model.PartyShows
 import it.fotofesta.tv.model.PhotoItem
-import kotlinx.coroutines.delay
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------------------------
 // Chi non c'è
@@ -498,9 +498,9 @@ fun DifferencesScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
         revealed = true
     }
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.games_kicker), stringResource(R.string.show_differences), stringResource(R.string.differences_subtitle, differences.size), modifier = Modifier.weight(1f))
-            Text(if (revealed) "" else "$left″", style = MaterialTheme.typography.headlineMedium, color = Accent)
+            Text(if (revealed) "" else "$left″", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineMedium, color = Accent)
             Spacer(Modifier.width(18.dp))
             TvButton(
                 stringResource(if (revealed) R.string.differences_next else R.string.differences_reveal),
@@ -584,7 +584,7 @@ fun QuizScreen(
     StopPhoneGameOnExit(phones, true)
     DisposableEffect(Unit) { onDispose { onStopTrack() } }
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.games_kicker), title, if (items.isEmpty()) null else stringResource(R.string.quiz_progress, index + 1, items.size), modifier = Modifier.weight(1f))
             if (item != null) {
                 TvButton(

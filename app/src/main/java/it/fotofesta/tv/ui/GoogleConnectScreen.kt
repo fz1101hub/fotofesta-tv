@@ -38,7 +38,7 @@ fun GoogleConnectScreen(
     onPlay: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.google_kicker),
                 stringResource(R.string.google_title),

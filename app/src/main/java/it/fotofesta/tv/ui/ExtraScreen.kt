@@ -148,7 +148,7 @@ private fun ExtraScreenSetup(client: ExtraScreenClient, onConnected: (ExtraScree
         Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.extra_kicker), stringResource(R.string.extra_title), stringResource(R.string.extra_subtitle), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
             TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)

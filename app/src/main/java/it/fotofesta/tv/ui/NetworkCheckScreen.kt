@@ -42,7 +42,7 @@ import it.fotofesta.tv.model.NetworkCheck
 @Composable
 fun NetworkCheckScreen(check: NetworkCheck, guests: GuestsUiState, onRetry: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.check_kicker), stringResource(R.string.check_title), stringResource(R.string.check_subtitle), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
             TvButton(stringResource(R.string.check_again), onRetry, icon = Icons.Rounded.Refresh)

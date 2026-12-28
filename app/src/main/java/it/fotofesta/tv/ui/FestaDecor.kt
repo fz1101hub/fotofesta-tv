@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,20 +27,25 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -53,25 +60,29 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.fotofesta.tv.R
 
 /*
  * L'arredo della festa: il cielo della sera dietro a ogni schermata, il filo con le lampadine, le foto
- * appese con le mollette e le schede che si accendono con il fuoco. Tutto disegnato, senza immagini, e
- * fermo: su una chiavetta Fire TV un fondale animato toglierebbe fluidità al telecomando.
+ * appese nella home e le schede che si accendono con il fuoco. Tutto disegnato, senza immagini, e fermo: su una chiavetta Fire TV un fondale animato toglierebbe fluidità al telecomando.
  */
 
 private val SkyTop = Color(0xFF090F26)
-private val SkyLow = Color(0xFF152048)
+private val SkyLow = Color(0xFF111B3E)
 
 /**
  * Il cielo: blu notte in alto, più chiaro all'orizzonte, con il riverbero di una luce in basso a destra.
@@ -89,7 +100,7 @@ fun Modifier.stage(light: Color = Lights.Coral): Modifier = drawWithCache {
     val glow = Paint(Paint.DITHER_FLAG).apply {
         shader = RadialGradient(
             w * .9f, h * 1.12f, (w * .62f).coerceAtLeast(1f),
-            intArrayOf(light.copy(alpha = .34f).toArgb(), light.copy(alpha = .1f).toArgb(), light.copy(alpha = 0f).toArgb()),
+            intArrayOf(light.copy(alpha = .16f).toArgb(), light.copy(alpha = .05f).toArgb(), light.copy(alpha = 0f).toArgb()),
             floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP,
         )
     }
@@ -107,17 +118,11 @@ fun Modifier.halo(light: Color, lit: () -> Boolean): Modifier = drawBehind {
     val step = 2.4.dp.toPx()
     for (i in HALO_STEPS downTo 1) {
         val spread = i * step
-        drawRoundRect(light.copy(alpha = .06f), Offset(-spread, -spread), Size(size.width + 2 * spread, size.height + 2 * spread), CornerRadius(20.dp.toPx() + spread))
+        drawRoundRect(light.copy(alpha = .032f), Offset(-spread, -spread), Size(size.width + 2 * spread, size.height + 2 * spread), CornerRadius(TILE_CORNER.toPx() + spread))
     }
 }
 
 private const val HALO_STEPS = 8
-
-/**
- * Colore di una scheda spenta: la sua luce, molto scurita, mescolata al blu dei pannelli. Non una
- * semplice trasparenza: il giallo sopra al blu diventerebbe grigio.
- */
-fun Color.unlit(): Color = lerp(SurfaceDark, Color(red * .43f, green * .43f, blue * .43f), .8f)
 
 /** Dove passa il filo a [x], tra 0 e 1, con [spans] campate che scendono di 1 al centro. */
 private fun sag(x: Float, spans: Int): Float {
@@ -141,7 +146,7 @@ fun Garland(lit: Boolean, modifier: Modifier = Modifier, spans: Int = 3, drop: D
             val y = top + depth * sag(x, spans)
             if (i == 0) wire.moveTo(0f, y) else wire.lineTo(x * size.width, y)
         }
-        drawPath(wire, Outline, style = Stroke(1.6.dp.toPx()))
+        drawPath(wire, Wire, style = Stroke(1.2.dp.toPx()))
         for (i in 0 until spans * bulbs) {
             val x = (i + .5f) / (spans * bulbs)
             bulb(Offset(x * size.width, top + depth * sag(x, spans)), Lights.of(i), lit)
@@ -149,31 +154,31 @@ fun Garland(lit: Boolean, modifier: Modifier = Modifier, spans: Int = 3, drop: D
     }
 }
 
+private val Wire = Color(0xFF3B4A80)
+
 private fun DrawScope.bulb(at: Offset, color: Color, lit: Boolean) {
-    val r = 4.6.dp.toPx()
-    val center = at + Offset(0f, 9.dp.toPx())
+    val r = 3.8.dp.toPx()
+    val center = at + Offset(0f, 7.5.dp.toPx())
     if (lit) {
         val halo = r * 4.2f
-        drawCircle(Brush.radialGradient(0f to color.copy(alpha = .6f), .4f to color.copy(alpha = .22f), 1f to color.copy(alpha = 0f), center = center, radius = halo), halo, center)
+        drawCircle(Brush.radialGradient(0f to color.copy(alpha = .42f), .4f to color.copy(alpha = .15f), 1f to color.copy(alpha = 0f), center = center, radius = halo), halo, center)
     }
-    drawRect(Outline, at - Offset(r * .5f, 0f), Size(r, 5.dp.toPx()))
-    drawCircle(if (lit) color else color.copy(alpha = .28f).compositeOver(SurfaceRaised), r, center)
+    drawRect(Wire, at - Offset(r * .45f, 0f), Size(r * .9f, 4.dp.toPx()))
+    drawCircle(if (lit) color else color.copy(alpha = .22f).compositeOver(SurfaceRaised), r, center)
     if (lit) drawCircle(Color.White.copy(alpha = .75f), r * .36f, center - Offset(r * .28f, r * .3f))
 }
 
 /**
- * Una stampa fotografica appesa al filo: bordo bianco, molletta colorata e un po' storta. [caption] è il
- * nome di chi l'ha mandata, scritto sul bordo in basso; [string] è lo spago tra la molletta e il filo.
+ * Una stampa fotografica appesa al filo con una molletta di legno, appena storta. [caption] è il nome di
+ * chi l'ha mandata, scritto sul bordo in basso; [string] è lo spago tra la molletta e il filo.
  */
 @Composable
 fun HangingPrint(
     width: Dp,
     height: Dp,
     tilt: Float,
-    peg: Color,
     modifier: Modifier = Modifier,
     caption: String? = null,
-    border: Dp = 8.dp,
     string: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
@@ -182,41 +187,37 @@ fun HangingPrint(
             rotationZ = tilt
             transformOrigin = TransformOrigin(.5f, 0f)
         }.drawBehind {
-            if (string > 0.dp) drawLine(Outline, Offset(size.width / 2, -string.toPx()), Offset(size.width / 2, 4.dp.toPx()), 1.6.dp.toPx())
+            if (string > 0.dp) drawLine(Wire, Offset(size.width / 2, -string.toPx()), Offset(size.width / 2, 4.dp.toPx()), 1.2.dp.toPx())
         },
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            Modifier.padding(top = 9.dp)
+            Modifier.padding(top = 8.dp)
                 .graphicsLayer {
-                    shadowElevation = 16.dp.toPx()
-                    shape = RoundedCornerShape(5.dp)
+                    shadowElevation = 12.dp.toPx()
+                    shape = RoundedCornerShape(4.dp)
                     clip = true
                 }
                 .background(PrintPaper)
-                .padding(start = border, end = border, top = border),
+                .padding(start = PRINT_BORDER, end = PRINT_BORDER, top = PRINT_BORDER),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.fillMaxWidth().height(height).background(SurfaceRaised)) { content() }
-            Box(Modifier.fillMaxWidth().height(if (caption != null) 26.dp else border + 6.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(if (caption != null) 24.dp else PRINT_BORDER), contentAlignment = Alignment.Center) {
                 if (caption != null) {
-                    Text(caption, style = MaterialTheme.typography.titleLarge.copy(fontSize = 13.sp, lineHeight = 16.sp), color = OnFocus, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(caption, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = OnFocus, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        Box(Modifier.size(width = 9.dp, height = 25.dp).background(peg, RoundedCornerShape(3.dp))) {
-            Box(Modifier.align(Alignment.Center).fillMaxWidth().height(2.dp).background(Color.Black.copy(alpha = .28f)))
+        Box(Modifier.size(width = 7.dp, height = 20.dp).background(PegWood, RoundedCornerShape(2.dp))) {
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().height(1.5.dp).background(Color.Black.copy(alpha = .25f)))
         }
     }
 }
 
+private val PRINT_BORDER = 7.dp
 private val PrintPaper = Color(0xFFFFFCF5)
-
-/** Il filo dietro una fila di stampe piccole, all'altezza delle mollette. */
-fun Modifier.wire(): Modifier = drawBehind {
-    val y = 7.dp.toPx()
-    drawLine(Outline, Offset(-10.dp.toPx(), y), Offset(size.width + 10.dp.toPx(), y), 1.6.dp.toPx())
-}
+private val PegWood = Color(0xFFE3C08F)
 
 /**
  * La griglia di giochi e spettacoli, quattro schede per riga. La scheda a fuoco resta sempre intera e
@@ -234,10 +235,10 @@ fun LampGrid(state: LazyGridState, modifier: Modifier = Modifier, bleed: Boolean
     CompositionLocalProvider(LocalBringIntoViewSpec provides keepVisible) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
-            modifier = modifier.fillMaxWidth().wider(GRID_SIDE - 6.dp).fadeEdges(top = { state.canScrollBackward }, bottom = { !bleed && state.canScrollForward }),
+            modifier = modifier.fillMaxWidth().wider(GRID_SIDE).fadeEdges(top = { state.canScrollBackward }, bottom = { !bleed && state.canScrollForward }),
             state = state,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(GRID_GAP),
+            verticalArrangement = Arrangement.spacedBy(GRID_GAP),
             contentPadding = PaddingValues(start = GRID_SIDE, top = GRID_TOP, end = GRID_SIDE, bottom = bottom),
             content = content,
         )
@@ -245,7 +246,8 @@ fun LampGrid(state: LazyGridState, modifier: Modifier = Modifier, bleed: Boolean
 }
 
 private val GRID_TOP = 20.dp
-private val GRID_SIDE = 26.dp
+private val GRID_SIDE = 24.dp
+private val GRID_GAP = 14.dp
 
 /** Più larga dello spazio che ha, di [side] per parte: l'alone delle schede ai lati non viene tagliato. */
 private fun Modifier.wider(side: Dp): Modifier = layout { measurable, constraints ->
@@ -278,14 +280,13 @@ private fun Modifier.fadeEdges(top: () -> Boolean, bottom: () -> Boolean): Modif
 }
 
 /**
- * Il fuoco dopo "Mostra tutto" in una [LampGrid]: sulla prima scheda nuova che si può usare ([firstNew]),
- * con la riga di prima ancora in vista.
+ * Il fuoco dopo "Mostra tutto" in una [LampGrid]: sulla prima scheda nuova ([firstNew]), con la riga di prima
+ * ancora in vista.
  */
 @Composable
-fun rememberGridExpandFocus(expanded: Boolean, grid: LazyGridState, firstNew: Int?): FocusRequester {
-    val row = with(LocalDensity.current) { (LAMP_TILE_HEIGHT + 14.dp).roundToPx() }
-    val target by rememberUpdatedState(firstNew)
-    return rememberExpandFocus(expanded) { target?.let { grid.scrollToItem(it, -row) } }
+fun rememberGridExpandFocus(expanded: Boolean, grid: LazyGridState, firstNew: Int): FocusRequester {
+    val row = with(LocalDensity.current) { (LAMP_TILE_HEIGHT + GRID_GAP).roundToPx() }
+    return rememberExpandFocus(expanded) { grid.scrollToItem(firstNew, -row) }
 }
 
 /** "Mostra tutto" e la scheda che ne prende il posto sono due schede diverse, non la stessa che cambia. */
@@ -301,10 +302,40 @@ private class KeepVisible(private val before: Float, private val after: Float) :
     }
 }
 
+/** La descrizione della scheda a fuoco: sta in cima alla griglia, sempre nello stesso posto. */
+@Stable
+class LampHint {
+    var text by mutableStateOf<String?>(null)
+        private set
+
+    fun show(body: String, focused: Boolean) {
+        if (focused) text = body else if (text == body) text = null
+    }
+}
+
+/** Titolo di una griglia di schede, "Indietro" e sotto la descrizione della scheda a fuoco, o [subtitle]. */
+@Composable
+fun LampHeader(kicker: String, title: String, subtitle: String, hint: LampHint, onBack: () -> Unit, backModifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            SectionTitle(kicker, title, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(16.dp))
+            TvButton(stringResource(R.string.action_back), onBack, modifier = backModifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+        }
+        Text(
+            hint.text ?: subtitle,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /**
- * Scheda di un gioco o di uno spettacolo: spenta mostra il nome e un disegno grande; con il fuoco si
- * accende come una lampadina e racconta di cosa si tratta. Se non si può usare ([enabled] falso) la
- * descrizione, che dice cosa manca, si legge sempre.
+ * Scheda di un gioco o di uno spettacolo: icona e nome. Con il fuoco si accende come una lampadina e la
+ * sua descrizione compare in [hint]. Se per ora non si può usare ([available] falso) prende il fuoco lo
+ * stesso ma resta spenta, e la descrizione dice cosa manca.
  */
 @Composable
 fun LampTile(
@@ -312,39 +343,40 @@ fun LampTile(
     body: String,
     icon: ImageVector,
     light: Color,
+    hint: LampHint,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    available: Boolean = true,
 ) {
     FocusSurface(
-        onClick = onClick,
-        modifier = modifier.height(LAMP_TILE_HEIGHT),
-        shape = RoundedCornerShape(20.dp),
-        color = light.unlit(),
-        enabled = enabled,
-        light = light,
+        onClick = { if (available) onClick() },
+        modifier = modifier.height(LAMP_TILE_HEIGHT).onFocusEvent { hint.show(body, it.hasFocus) },
+        shape = RoundedCornerShape(TILE_CORNER),
+        color = SurfaceDark,
+        focusScale = 1.04f,
+        light = if (available) light else Outline,
     ) { focused ->
-        Box(Modifier.fillMaxSize()) {
-            // Il disegno esce dalla scheda in basso a destra; acceso, o se la scheda non si può usare, si fa da parte per il testo.
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (focused) OnAccent.copy(alpha = .1f) else if (enabled) light else light.copy(alpha = .3f),
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 14.dp).size(86.dp).graphicsLayer { rotationZ = -10f },
+        Column(
+            // Il lettore di schermo legge anche la descrizione, che a video sta in cima.
+            Modifier.fillMaxSize().clearAndSetSemantics {
+                contentDescription = "$title. $body"
+                if (!available) disabled()
+            }.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val dim = if (available) 1f else .5f
+            Icon(icon, contentDescription = null, tint = if (!available) TextSecondary.copy(alpha = dim) else if (focused) OnAccent else light, modifier = Modifier.size(26.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 19.sp),
+                color = if (focused && available) OnAccent else TextPrimary.copy(alpha = if (focused) 1f else dim),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 20.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                // Trasparente e non assente: il lettore di schermo legge la descrizione anche senza fuoco.
-                Text(
-                    body,
-                    Modifier.padding(top = 4.dp).weight(1f, fill = false).graphicsLayer { alpha = if (focused || !enabled) 1f else 0f },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 15.5.sp),
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
     }
 }
 
-private val LAMP_TILE_HEIGHT = 124.dp
+/** L'arrotondamento di tutte le schede che si accendono. */
+val TILE_CORNER = 16.dp
+private val LAMP_TILE_HEIGHT = 98.dp

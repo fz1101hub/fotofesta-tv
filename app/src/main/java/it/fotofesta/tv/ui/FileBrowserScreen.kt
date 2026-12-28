@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -31,23 +30,20 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import it.fotofesta.tv.tv.TvFeatures
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.model.BrowserEntry
 import it.fotofesta.tv.model.BrowserKind
 import it.fotofesta.tv.model.BrowserState
+import it.fotofesta.tv.tv.TvFeatures
 
 /**
  * Browser di cartelle per scegliere una cartella di foto o un brano con il telecomando. Sostituisce
@@ -81,7 +77,7 @@ fun FileBrowserScreen(
         Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(if (photos) R.string.browser_kicker_photos else R.string.browser_kicker_music),
                 stringResource(if (photos) R.string.browser_title_photos else R.string.browser_title_music),
@@ -150,7 +146,7 @@ fun FileBrowserScreen(
             if (state.directory == null) {
                 if (photos) item(key = "drives") { SectionLabel(stringResource(R.string.browser_section_drives)) }
                 itemsIndexed(state.roots, key = { _, root -> root.path }) { index, root ->
-                    BrowserRow(
+                    ListRow(
                         label = root.label,
                         detail = root.path,
                         icon = if (root.removable) Icons.Rounded.Usb else Icons.Rounded.SdStorage,
@@ -164,7 +160,7 @@ fun FileBrowserScreen(
                 }
                 if (state.systemPickerAvailable) {
                     item(key = "system-picker") {
-                        BrowserRow(
+                        ListRow(
                             label = stringResource(R.string.browser_system_picker),
                             icon = Icons.Rounded.FolderOpen,
                             onClick = onSystemPicker,
@@ -180,7 +176,7 @@ fun FileBrowserScreen(
                     item(key = "network") { SectionLabel(stringResource(R.string.browser_section_network)) }
                     val firstFocus = state.roots.isEmpty() && !state.systemPickerAvailable
                     itemsIndexed(state.servers, key = { _, server -> server.path }) { index, server ->
-                        BrowserRow(
+                        ListRow(
                             label = server.name,
                             icon = Icons.Rounded.Lan,
                             onClick = { onOpen(server.path) },
@@ -194,7 +190,7 @@ fun FileBrowserScreen(
                             item(key = "network-none") { EmptyText(stringResource(R.string.browser_network_none)) }
                         }
                         item(key = "network-retry") {
-                            BrowserRow(
+                            ListRow(
                                 label = stringResource(R.string.browser_network_retry),
                                 icon = Icons.Rounded.Refresh,
                                 onClick = onSearchNetwork,
@@ -206,7 +202,7 @@ fun FileBrowserScreen(
                     item(key = "smb") { SectionLabel(stringResource(R.string.browser_section_smb)) }
                     state.smbSaved?.let { saved ->
                         item(key = "smb-saved") {
-                            BrowserRow(
+                            ListRow(
                                 label = saved.name,
                                 detail = stringResource(R.string.browser_smb_saved, saved.detail.orEmpty()),
                                 icon = Icons.Rounded.FolderShared,
@@ -215,7 +211,7 @@ fun FileBrowserScreen(
                         }
                     }
                     itemsIndexed(state.smbHosts, key = { _, host -> "smb-host:" + host.path }) { _, host ->
-                        BrowserRow(
+                        ListRow(
                             label = host.name,
                             detail = host.detail,
                             icon = Icons.Rounded.Computer,
@@ -223,7 +219,7 @@ fun FileBrowserScreen(
                         )
                     }
                     item(key = "smb-add") {
-                        BrowserRow(
+                        ListRow(
                             label = stringResource(R.string.browser_smb_add),
                             detail = stringResource(R.string.browser_smb_add_hint),
                             icon = Icons.Rounded.Add,
@@ -233,7 +229,7 @@ fun FileBrowserScreen(
                     // Album condiviso di iCloud con il link pubblico: per chi ha le foto su iPhone.
                     item(key = "icloud") { SectionLabel(stringResource(R.string.browser_section_icloud)) }
                     item(key = "icloud-album") {
-                        BrowserRow(
+                        ListRow(
                             label = stringResource(R.string.icloud_title),
                             detail = icloudAlbum ?: stringResource(R.string.browser_icloud_hint),
                             icon = Icons.Rounded.Cloud,
@@ -243,7 +239,7 @@ fun FileBrowserScreen(
                 }
             } else {
                 itemsIndexed(state.folders, key = { _, folder -> "folder:" + folder.path }) { index, folder ->
-                    BrowserRow(
+                    ListRow(
                         label = folder.name,
                         icon = Icons.Rounded.Folder,
                         onClick = { onOpen(folder.path) },
@@ -252,7 +248,7 @@ fun FileBrowserScreen(
                 }
                 if (!photos) {
                     itemsIndexed(state.files, key = { _, file -> "file:" + file.path }) { index, file ->
-                        BrowserRow(
+                        ListRow(
                             label = file.name,
                             icon = Icons.Rounded.MusicNote,
                             onClick = { onChooseTrack(file) },
@@ -281,39 +277,3 @@ private fun EmptyText(text: String) {
 }
 
 /** Riga a tutta larghezza con icona, nome ed eventuale dettaglio: con il fuoco diventa bianca. */
-@Composable
-private fun BrowserRow(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-) {
-    FocusSurface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceDark,
-        focusScale = 1.02f,
-    ) { focused ->
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, tint = if (focused) OnFocus else Accent, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail != null) {
-                    Text(
-                        detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (focused) OnFocusSecondary else TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}

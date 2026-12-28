@@ -100,7 +100,7 @@ fun PuzzleGameScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
 @Composable
 private fun PuzzleLevelPicker(onPick: (PuzzleLevel) -> Unit, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp),
         verticalArrangement = Arrangement.spacedBy(30.dp),
     ) {
         Row(Modifier.fillMaxWidth()) {
@@ -225,7 +225,7 @@ private fun PuzzleBoardScreen(photos: List<PhotoItem>, level: PuzzleLevel, onCha
         Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.puzzle_kicker, board.moves),
                 when {

@@ -1,8 +1,5 @@
 package it.fotofesta.tv.ui
 
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -28,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -53,14 +51,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -72,10 +72,10 @@ import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.model.PartyUiState
 import it.fotofesta.tv.model.PrizeDraw
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 // ---------------------------------------------------------------------------------------------
 // Sopra lo slideshow: reazioni che salgono e dediche dei telefoni.
@@ -200,7 +200,7 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
     val names = rememberCandidates(candidates)
     // Le domande con i nomi servono almeno due partecipanti con un nome; il fuoco parte dalla prima possibile.
     val firstReady = remember(poll) { presets.indexOfFirst { it.choices != null || names.size >= 2 } }
-    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.poll_kicker),
@@ -214,11 +214,12 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
         val current = poll
         if (play == null) return@Column
         if (current == null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(presets.size) { index ->
                     val preset = presets[index]
-                    TvButton(
+                    ListRow(
                         preset.question,
+                        Icons.Rounded.Poll,
                         onClick = {
                             val choices = preset.choices ?: candidates().shuffled().take(MAX_NAME_CHOICES)
                             if (choices.size >= 2) {
@@ -228,7 +229,6 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
                             }
                         },
                         modifier = if (index == firstReady) Modifier.initialFocus() else Modifier,
-                        icon = Icons.Rounded.Poll,
                         enabled = preset.choices != null || names.size >= 2,
                     )
                 }
@@ -370,7 +370,7 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.lottery_kicker),
@@ -456,7 +456,7 @@ fun GuestbookScreen(
         runCatching { (if (rows == 0) backButton else nextRow).requestFocus() }
         decidedAt = null
     }
-    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.guestbook_kicker),
@@ -592,7 +592,7 @@ fun AnnounceScreen(onAnnounce: (String) -> Unit, onBack: () -> Unit) {
         stringResource(R.string.announce_p_dance),
         stringResource(R.string.announce_p_last),
     )
-    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.announce_kicker), stringResource(R.string.guests_announce), stringResource(R.string.announce_body), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))

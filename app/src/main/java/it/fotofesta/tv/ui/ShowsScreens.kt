@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
@@ -29,22 +31,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Museum
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PhotoAlbum
 import androidx.compose.material.icons.rounded.PersonSearch
+import androidx.compose.material.icons.rounded.PhotoAlbum
 import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.GridOn
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.VideoLibrary
@@ -69,8 +71,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -88,16 +90,16 @@ import coil.request.SuccessResult
 import coil.size.Precision
 import coil.size.Scale
 import it.fotofesta.tv.R
-import it.fotofesta.tv.model.Destination
 import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.guests.PartyPlay
+import it.fotofesta.tv.model.Destination
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PartyShows
 import it.fotofesta.tv.model.PhotoItem
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------------------------
 // Spettacoli sullo schermo: riavvolgi la festa, codice a barre, fotomosaico, titoli di coda,
@@ -154,23 +156,26 @@ fun ShowsScreen(
             R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
         )
     }
-    val firstNew = (main.size until tiles.size).firstOrNull { usable(tiles[it]) }
+    val hint = remember { LampHint() }
     val grid = rememberLazyGridState()
-    val expandFocus = rememberGridExpandFocus(showAll, grid, firstNew)
+    val expandFocus = rememberGridExpandFocus(showAll, grid, main.size)
     Column(Modifier.fillMaxSize().stage(Lights.Amber).padding(start = 48.dp, end = 48.dp, top = 36.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            SectionTitle(stringResource(R.string.shows_kicker), stringResource(R.string.games_shows_title), stringResource(R.string.games_shows_body), modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(16.dp))
-            TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
-        }
+        LampHeader(
+            stringResource(R.string.shows_kicker),
+            stringResource(R.string.games_shows_title),
+            stringResource(R.string.games_shows_body),
+            hint,
+            onBack,
+        )
         LampGrid(grid, Modifier.weight(1f)) {
             itemsIndexed(tiles, key = { index, _ -> lampKey(index, showAll, main.size) }) { index, tile ->
                 val focus = when (index) {
                     0 -> Modifier.initialFocus()
-                    firstNew -> Modifier.focusRequester(expandFocus)
+                    main.size -> Modifier.focusRequester(expandFocus)
                     else -> Modifier
                 }
-                LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(index), tile.onClick, focus, usable(tile))
+                val body = if (usable(tile)) stringResource(tile.body) else stringResource(R.string.games_need_photos, MIN_GAME_PHOTOS)
+                LampTile(stringResource(tile.title), body, tile.icon, Lights.of(index), hint, tile.onClick, focus, usable(tile))
             }
         }
     }
@@ -593,7 +598,7 @@ private fun starPosition(name: String, width: Float, height: Float): Offset {
 fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         ShowHeader(stringResource(R.string.show_stats), stringResource(R.string.show_stats_body), onBack)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatCard(stats.guestPhotos.toString(), stringResource(R.string.stats_photos), Modifier.weight(1f))
             StatCard(stats.photographers.toString(), stringResource(R.string.stats_photographers), Modifier.weight(1f))
             StatCard(stats.messages.toString(), stringResource(R.string.stats_messages), Modifier.weight(1f))
@@ -617,9 +622,9 @@ fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Uni
                 if (first >= 0) {
                     val hours = (first..last).toList()
                     val max = hours.maxOf { stats.hourly[it] }.coerceAtLeast(1)
-                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {
                         hours.forEach { hour ->
-                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.weight(1f, fill = false).widthIn(max = 88.dp).fillMaxHeight(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(Modifier.fillMaxWidth().fillMaxHeight(stats.hourly[hour].toFloat() / max * .85f).background(if (hour == stats.busiestHour) Accent else SurfaceRaised, RoundedCornerShape(6.dp)))
                                 Text("%02d".format(hour), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                             }
@@ -639,7 +644,7 @@ fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Uni
 
 @Composable
 private fun StatCard(value: String, label: String, modifier: Modifier) {
-    Column(modifier.background(SurfaceDark, RoundedCornerShape(18.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxHeight().background(SurfaceDark, RoundedCornerShape(18.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(value, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black), color = Accent, maxLines = 1)
         Text(label, style = MaterialTheme.typography.bodyLarge, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
