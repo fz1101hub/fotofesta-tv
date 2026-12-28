@@ -11,7 +11,8 @@ import kotlin.random.Random
  * disegni, romanzo a più mani, telefono senza fili, complimenti segreti, missioni fotografiche,
  * paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia
  * vincente, due verità e una bugia, patata bollente, chi è più probabile, nomi cose città, mimo e
- * obbligo o verità. In più la caccia al QR, i telefoni come luci e le monete della festa, che ogni
+ * obbligo o verità; con uno stato tutto loro (vedi [TableGame]) preferiresti, chi ci va più vicino, quanto
+ * mi conosci, dizionario pazzo, parole vietate, lupi e villaggio e ripeti la sequenza. In più la caccia al QR, i telefoni come luci e le monete della festa, che ogni
  * gioco assegna; [teams], [bingo] e [tombola] restano invece aperti sotto agli altri giochi.
  *
  * La TV sceglie il gioco e i testi (già tradotti: parole da disegnare, missioni, frasi); la pagina dei
@@ -44,6 +45,13 @@ class PartyPlay(
         CITIES("cities"),
         MIME("mime"),
         DARE("dare"),
+        RATHER("rather"),
+        CLOSEST("closest"),
+        KNOW("know"),
+        DICTIONARY("dictionary"),
+        TABOO("taboo"),
+        WOLVES("wolves"),
+        SEQUENCE("sequence"),
     }
 
     /** Contributo di un telefono: una frase, un disegno o un tentativo. */
@@ -105,6 +113,8 @@ class PartyPlay(
         val ayes: Int = 0,
         val noes: Int = 0,
         val passed: Boolean? = null,
+        /** Giochi con uno stato loro: cosa mostrare. */
+        val table: TableState? = null,
     )
 
     /** Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa. */
@@ -132,7 +142,21 @@ class PartyPlay(
         val startedAtMillis: Long,
         /** Patata bollente: quando scoppia. */
         val burstAtMillis: Long = 0,
+        /** Giochi con regole loro: aperto, votazione e risultato li decide lui. */
+        val game: TableGame? = null,
     ) {
+        init {
+            sync()
+        }
+
+        fun sync() {
+            val game = game ?: return
+            open = game.open
+            voting = game.voting
+            revealed = game.revealed
+            special = game.special
+        }
+
         val entries = ArrayList<Entry>()
         var open = true
         var voting = false
@@ -174,6 +198,10 @@ class PartyPlay(
     /** Tombola: le cartelle sono sui telefoni, i numeri li estrae la TV con [drawTombola]. */
     val tombola = PartyTombola(random)
 
+    /** "Quanto mi conosci?" e "Parole vietate": persona, squadre e punti restano da un turno all'altro. */
+    private val know = KnowMemory()
+    private val taboo = TabooMemory()
+
     private var running: Running? = null
     private val tags = LinkedHashMap<String, Tag>()
     private val captions = LinkedHashMap<String, Caption>()
@@ -199,12 +227,22 @@ class PartyPlay(
      * Nuovo gioco. [pool] sono i testi tra cui scegliere (parole da disegnare, missioni, frasi
      * iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
      * della foto. "Nomi, cose, città" riceve le categorie e, in [more], le lettere; "Obbligo o verità"
-     * le verità e, in [more], gli obblighi. Restituisce null se servono invitati con il nome e non ce ne
-     * sono abbastanza; la patata bollente e il mimo vogliono due telefoni con la pagina aperta.
+     * le verità e, in [more], gli obblighi; "Chi ci va più vicino?" senza [pool] fa scrivere la domanda a un
+     * invitato. Restituisce null se servono invitati con il nome e non ce ne sono abbastanza; la patata
+     * bollente, il mimo e gli altri giochi in [needed] vogliono la pagina aperta su più telefoni.
      */
     fun start(kind: Kind, prompt: String, pool: List<String> = emptyList(), more: List<String> = emptyList()): State? {
         val state = synchronized(this) {
             val now = nowMillis()
+            if (kind in TABLE_GAMES) {
+                val game = tableGameLocked(kind, pool, now) ?: return null
+                running = Running(
+                    kind, UUID.randomUUID().toString().take(12), GuestSender.clean(prompt, MAX_PROMPT_LENGTH) ?: "",
+                    special = null, secret = null, pool = emptyList(), more = emptyList(), momentAtMillis = 0, startedAtMillis = now, game = game,
+                )
+                revision++
+                return@synchronized stateLocked()
+            }
             val everyone = hub.participants()
             val people = when (kind) {
                 Kind.POTATO, Kind.MIME -> presentLocked(now)
@@ -253,13 +291,44 @@ class PartyPlay(
         return state
     }
 
+    private fun tableGameLocked(kind: Kind, pool: List<String>, now: Long): TableGame? {
+        val table = GameTable(random, hub::participants, { presentLocked(nowMillis()) }, { hub.nameOf(it) ?: PhoneGame.DEFAULT_NAME }, ::addCoins) { freshLocked(kind, it) }
+        val line = if (kind in setOf(Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY)) table.fresh(pool) else null
+        return when (kind) {
+            Kind.RATHER -> line?.let { RatherGame(table, it) }
+            Kind.KNOW -> line?.takeIf { hub.participants().size > 1 }?.let { KnowGame(table, know, it) }
+            Kind.DICTIONARY -> line?.let { DictionaryGame(table, it) }
+            Kind.CLOSEST -> if (line != null) ClosestGame(table, line, null) else {
+                val people = presentLocked(now)
+                val asker = people.filter { it.player != lastChosen[kind] }.ifEmpty { people }.randomOrNull(random) ?: return null
+                lastChosen[kind] = asker.player
+                ClosestGame(table, null, asker)
+            }
+            Kind.TABOO -> TabooGame.start(table, taboo, teams, pool, now)
+            Kind.WOLVES -> presentLocked(now).takeIf { it.size >= WolvesGame.NEEDED }?.let { WolvesGame(table, it, now) }
+            Kind.SEQUENCE -> if (presentLocked(now).isEmpty()) null else SequenceGame(table, now)
+            else -> null
+        }
+    }
+
+    /** "Quanto mi conosci?": dalla prossima domanda si fa indovinare qualcun altro. */
+    @Synchronized
+    fun changePerson() = know.reset()
+
     /**
      * Chi è la talpa e didascalia vincente: si smette di giocare e si vota. In "Nomi, cose, città" è
-     * lo stop: i telefoni consegnano quello che hanno scritto e un attimo dopo si contesta.
+     * lo stop: i telefoni consegnano quello che hanno scritto e un attimo dopo si contesta. I giochi con
+     * regole loro passano alla fase dopo.
      */
     fun startVoting() {
         synchronized(this) {
             val current = running ?: return
+            current.game?.let { game ->
+                if (!game.advance(nowMillis())) return
+                current.sync()
+                revision++
+                return@synchronized
+            }
             if (current.revealed || current.voting) return
             when (current.kind) {
                 Kind.MOLE -> Unit
@@ -286,6 +355,12 @@ class PartyPlay(
         synchronized(this) {
             val current = running ?: return
             if (current.revealed) return
+            current.game?.let { game ->
+                if (!game.finish(nowMillis())) return
+                current.sync()
+                revision++
+                return@synchronized
+            }
             current.open = false
             current.voting = false
             current.revealed = true
@@ -508,6 +583,8 @@ class PartyPlay(
             lastSeen.clear()
             lastChosen.clear()
             used.clear()
+            know.reset()
+            taboo.reset()
             treasure = null
             treasureFound.clear()
             lights = null
@@ -553,7 +630,7 @@ class PartyPlay(
         if (!PhoneGame.validPlayer(player)) return 400 to """{"error":"invalid"}"""
         hub.join(player, form["name"])
         val before = revision()
-        val result = when (form["command"]) {
+        val result = tableCommand(player, form) ?: when (form["command"]) {
             "treasure" -> claimTreasure(player, form["token"])
             "vote" -> vote(player, form["round"], form["target"])
             "truths" -> tellTruths(player, form)
@@ -581,6 +658,20 @@ class PartyPlay(
         // Anche una richiesta rifiutata può aver chiuso il gioco: a tempo scaduto è la prima ad accorgersene.
         if (status == 200 || revision() != before) onChange?.invoke()
         return status to body
+    }
+
+    /** Comando per un gioco con regole sue; null se in corso non ce n'è uno o se il comando vale per tutta la festa. */
+    private fun tableCommand(player: String, form: Map<String, String>): Result? = synchronized(this) {
+        val current = running ?: return null
+        val game = current.game ?: return null
+        if (form["command"] in PARTY_COMMANDS) return null
+        if (form["round"] != current.round) return Result.CLOSED
+        val now = nowMillis()
+        tickLocked(current, now)
+        game.handle(player, form, now).also {
+            current.sync()
+            if (it == Result.OK || it == Result.CORRECT || it == Result.WRONG) revision++
+        }
     }
 
     private fun claimTreasure(player: String, token: String?): Result = synchronized(this) {
@@ -865,6 +956,7 @@ class PartyPlay(
             ayes = if (current.kind == Kind.DARE) current.votes.values.count { it == AYE } else 0,
             noes = if (current.kind == Kind.DARE) current.votes.values.count { it == NAY } else 0,
             passed = current.passed,
+            table = current.game?.state(),
         )
     }
 
@@ -1025,10 +1117,12 @@ class PartyPlay(
                     current.passed?.let { json.put("passed", it) }
                 }
             }
+            Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE ->
+                input = current.game?.phone(player, json, now) ?: "none"
         }
         if (!current.open) input = "none"
         json.put("input", input)
-        json.put("sent", current.entries.any { it.player == player } || current.rewarded.contains(player) || player in current.sheets)
+        if (current.game == null) json.put("sent", current.entries.any { it.player == player } || current.rewarded.contains(player) || player in current.sheets)
         return json
     }
 
@@ -1064,8 +1158,10 @@ class PartyPlay(
     private fun freshLocked(kind: Kind, pool: List<String>): String? {
         if (pool.isEmpty()) return null
         val seen = used.getOrPut(kind) { HashSet() }
-        if (pool.all { it in seen }) seen.removeAll(pool.toSet())
-        return pool.filter { it !in seen }.let { it[random.nextInt(it.size)] }.also { seen += it }
+        // Conta solo la domanda: "quante foto sono arrivate?" è la stessa anche quando la risposta è cambiata.
+        fun key(text: String) = if (kind in TABLE_GAMES && kind != Kind.RATHER) text.substringBeforeLast('=') else text
+        if (pool.all { key(it) in seen }) seen.removeAll(pool.map(::key).toSet())
+        return pool.filter { key(it) !in seen }.let { it[random.nextInt(it.size)] }.also { seen += key(it) }
     }
 
     private fun chooseDareLocked(current: Running, dare: Boolean): Boolean {
@@ -1113,6 +1209,12 @@ class PartyPlay(
 
     private fun tickLocked(current: Running, now: Long): Boolean {
         if (!current.open) return false
+        current.game?.let { game ->
+            if (!game.tick(now)) return false
+            current.sync()
+            revision++
+            return true
+        }
         return when (current.kind) {
             Kind.POTATO -> potatoTickLocked(current, now)
             Kind.CITIES -> {
@@ -1218,7 +1320,19 @@ class PartyPlay(
         const val AYE = "yes"
         const val NAY = "no"
         /** Giochi in cui la TV chiama [tick] mentre si gioca. */
-        val TIMED = setOf(Kind.POTATO, Kind.CITIES, Kind.MIME)
+        val TIMED = setOf(Kind.POTATO, Kind.CITIES, Kind.MIME, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE)
+        /** Giochi con regole e stato loro ([TableGame]). */
+        private val TABLE_GAMES = setOf(Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE)
+        /** Comandi che valgono anche durante quei giochi. */
+        private val PARTY_COMMANDS = setOf("treasure", "team", "bingo", "tombola")
+
+        /** Telefoni con la pagina aperta che servono per cominciare; 0 se si può sempre. */
+        fun needed(kind: Kind): Int = when (kind) {
+            Kind.TABOO -> TabooGame.NEEDED
+            Kind.WOLVES -> WolvesGame.NEEDED
+            Kind.SEQUENCE -> 1
+            else -> 0
+        }
         private val NEEDS_SPECIAL = setOf(Kind.DRAW_GUESS, Kind.MOLE, Kind.PAPARAZZI, Kind.TRUTHS, Kind.POTATO, Kind.MIME, Kind.DARE)
         private val NEEDS_TWO = setOf(Kind.COMPLIMENTS, Kind.POTATO, Kind.LIKELY, Kind.MIME, Kind.DARE)
 

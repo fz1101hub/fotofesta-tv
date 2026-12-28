@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 
 /** Secondi che mancano a [deadline] (epoch ms), aggiornati da soli. */
 @Composable
-private fun secondsLeft(deadline: Long): Int {
+internal fun secondsLeft(deadline: Long): Int {
     fun now() = ((deadline - System.currentTimeMillis() + 999) / 1000).coerceAtLeast(0).toInt()
     val seconds by produceState(now(), deadline) {
         while (true) {

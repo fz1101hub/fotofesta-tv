@@ -1578,4 +1578,83 @@
     <string name="tombola_over">La partita è finita: ne facciamo un’altra?</string>
     <string name="tombola_calls">1=L’Italia|2=La bambina|3=La gatta|4=Il maiale|5=La mano|7=Il vaso|8=La Madonna|9=La figliolanza|10=I fagioli|11=I topolini|12=Il soldato|13=Sant’Antonio|14=L’ubriaco|15=Il ragazzo|16=Il fondoschiena|17=La disgrazia|18=Il sangue|19=La risata|20=La festa|22=Il pazzo|23=Lo scemo|24=Le guardie|25=Natale|26=Nannina|27=Il vaso da notte|29=Il padre dei bambini|30=Le palle del tenente|31=Il padrone di casa|32=Il capitone|33=Gli anni di Cristo|34=La testa|35=L’uccellino|36=Le nacchere|37=Il monaco|38=Le botte|39=La corda al collo|40=La noia|41=Il coltello|42=Il caffè|43=La donna al balcone|44=La prigione|45=Il vino buono|46=I denari|47=Il morto|48=Il morto che parla|49=Il pezzo di carne|50=Il pane|51=Il giardino|52=La mamma|53=Il vecchio|54=Il cappello|55=La musica|56=La caduta|57=Il gobbo|58=Il regalo|59=I peli|60=Il lamento|61=Il cacciatore|62=Il morto ammazzato|63=La sposa|64=La marsina|65=Il pianto|66=Le due zitelle|67=Il totano nella chitarra|68=La zuppa cotta|69=Sottosopra|70=Il palazzo|72=La meraviglia|73=L’ospedale|74=La grotta|75=Pulcinella|76=La fontana|77=I diavoli|78=La bella ragazza|79=Il ladro|80=La bocca|81=I fiori|82=La tavola imbandita|83=Il maltempo|84=La chiesa|85=Le anime del purgatorio|86=La bottega|87=I pidocchi|88=I caciocavalli|89=La vecchia|90=La paura</string>
     <string name="tombola_scan">Inquadra per avere le tue cartelle</string>
+    <string name="play_title_rather">Preferiresti…?</string>
+    <string name="play_body_rather">Due scelte assurde: si vota e si vede come si divide la sala</string>
+    <string name="play_prompt_rather">Scegliete dal telefono: da che parte state?</string>
+    <string name="play_title_closest">Chi ci va più vicino?</string>
+    <string name="play_body_closest">Domande con un numero come risposta: vince chi si avvicina di più</string>
+    <string name="play_prompt_closest">Scrivete un numero sul telefono: vince chi si avvicina di più</string>
+    <string name="play_prompt_closest_ask">Una domanda su questa foto, scritta da uno di voi</string>
+    <string name="play_title_know">Quanto mi conosci?</string>
+    <string name="play_body_know">Il festeggiato o la coppia risponde in segreto, gli altri indovinano cosa ha detto</string>
+    <string name="play_prompt_know">Una risposta segreta: chi la indovina?</string>
+    <string name="play_title_dictionary">Dizionario pazzo</string>
+    <string name="play_body_dictionary">Una parola strana ma vera: ognuno inventa una definizione e si cerca quella giusta</string>
+    <string name="play_prompt_dictionary">Che cosa vuol dire? Inventate una definizione a cui credere</string>
+    <string name="play_title_taboo">Parole vietate</string>
+    <string name="play_body_taboo">Fai indovinare una parola alla tua squadra senza usare le cinque vietate</string>
+    <string name="play_prompt_taboo">Spiegala a voce, senza le parole vietate</string>
+    <string name="play_title_wolves">Lupi e villaggio</string>
+    <string name="play_body_wolves">Ruoli segreti sui telefoni e lo schermo che racconta. Da cinque persone in su</string>
+    <string name="play_prompt_wolves">Qualcuno in questa stanza sta mentendo</string>
+    <string name="play_title_sequence">Ripeti la sequenza</string>
+    <string name="play_body_sequence">Lo schermo accende dei colori, i telefoni li ripetono. Ogni volta uno in più</string>
+    <string name="play_prompt_sequence">Guardate lo schermo, poi ripetete sul telefono</string>
+    <string name="play_need_many">Servono almeno %d telefoni con il nome scritto e la pagina della festa aperta</string>
+    <string name="play_answers">Risposte: %d</string>
+    <string name="play_nobody_there">Nessuno</string>
+    <string name="closest_ask">Domanda di un invitato</string>
+    <string name="closest_writing">%s sta scrivendo una domanda su questa foto…</string>
+    <string name="closest_answer">Il numero giusto: %s</string>
+    <string name="closest_exact">Preciso!</string>
+    <string name="closest_party_photos">Quante foto hanno mandato finora gli invitati?</string>
+    <string name="closest_party_guests">Quanti invitati hanno scritto il loro nome sul telefono stasera?</string>
+    <string name="know_who">Chi si fa indovinare? Il festeggiato, o chi ne ha voglia, tocca «Tocca a me» sul telefono</string>
+    <string name="know_thinking">%s sta rispondendo in segreto…</string>
+    <string name="know_ready">%s ha risposto. Che cosa avrà detto?</string>
+    <string name="know_change">Un’altra persona</string>
+    <string name="know_best">Chi conosce meglio %s</string>
+    <string name="dictionary_writing">Ognuno scrive una definizione sul telefono. Quella vera si nasconderà tra le altre</string>
+    <string name="dictionary_truth">Quella vera</string>
+    <string name="dictionary_by">Inventata da %s</string>
+    <string name="taboo_side">Squadra %s</string>
+    <string name="taboo_speaks">Spiega %s</string>
+    <string name="taboo_rivals">Gli avversari hanno sul telefono la parola e le cinque vietate: se ne sentono una, toccano Fallo!</string>
+    <string name="taboo_guessed">Indovinate</string>
+    <string name="taboo_burned">Bruciate</string>
+    <string name="taboo_time_up">Tempo! Stava spiegando: %s</string>
+    <string name="wolves_role_wolf">Lupo</string>
+    <string name="wolves_role_seer">Veggente</string>
+    <string name="wolves_role_guard">Guardiano</string>
+    <string name="wolves_role_villager">Abitante</string>
+    <string name="wolves_roles">Guardate il telefono: c’è scritto chi siete. Non fatelo vedere a nessuno.</string>
+    <string name="wolves_night">Scende la notte. Ognuno guarda il suo telefono e tocca un nome. I lupi stanno scegliendo la vittima.</string>
+    <string name="wolves_dawn_victim">È l’alba. Questa notte i lupi hanno preso %1$s. Ruolo: %2$s.</string>
+    <string name="wolves_dawn_saved">È l’alba. I lupi hanno attaccato, ma il guardiano vegliava: ci siete ancora tutti!</string>
+    <string name="wolves_dawn_quiet">È l’alba. Questa notte non è successo niente. Strano…</string>
+    <string name="wolves_day">Chi sono i lupi? Parlatene, poi si vota.</string>
+    <string name="wolves_vote">Si vota: chi deve lasciare il villaggio?</string>
+    <string name="wolves_out">Il villaggio ha deciso: via %1$s. Ruolo: %2$s.</string>
+    <string name="wolves_tie">Il villaggio non si mette d’accordo: restano tutti. Sta tornando la notte…</string>
+    <string name="wolves_village_won">Il villaggio ha vinto! Non ci sono più lupi.</string>
+    <string name="wolves_wolves_won">I lupi hanno vinto! Il villaggio è loro.</string>
+    <string name="wolves_acted">Fatto: %1$d su %2$d</string>
+    <string name="wolves_start_night">Scenda la notte</string>
+    <string name="wolves_end_night">Sveglia il villaggio</string>
+    <string name="wolves_start_vote">Si vota</string>
+    <string name="wolves_end_vote">Conta i voti</string>
+    <string name="sequence_ready">Preparatevi…</string>
+    <string name="sequence_watch">Guardate bene</string>
+    <string name="sequence_repeat">Ora ripetete sul telefono!</string>
+    <string name="sequence_level">Livello %d</string>
+    <string name="sequence_in">In gioco</string>
+    <string name="sequence_out">Fuori</string>
+    <string name="sequence_winner">Vince %s!</string>
+    <string name="sequence_reached">Livello raggiunto: %d</string>
+    <string name="sequence_nobody">Non ha risposto nessuno. Riproviamo?</string>
+    <string name="play_rather_pairs">Parlare con gli animali=Parlare tutte le lingue del mondo|Arrivare sempre un’ora prima=Arrivare sempre dieci minuti dopo|Ballare ogni volta che senti musica=Cantare ogni volta che parli|Vivere senza pizza=Vivere senza cioccolato|Una fetta di torta ogni ora=Mai più una torta|Volare alla velocità di chi cammina=Correre veloce come un’auto|Le tue ricerche su questo schermo=I tuoi messaggi su questo schermo|In costume da bagno sulla neve=In tuta da sci sulla spiaggia|Leggere nel pensiero=Diventare invisibile|Tornare a scuola per un anno=Lavorare tutte le domeniche per un anno|Avere un dinosauro come animale domestico=Essere un dinosauro per un giorno|Mai più il telefono=Mai più un film|Ridere sempre nel momento sbagliato=Non poter più ridere ad alta voce|Mangiare solo minestra=Mangiare solo con le mani|Sapere come sarai a ottant’anni=Sapere cosa pensano tutti di te|Avere le mani al posto dei piedi=Avere i piedi al posto delle mani|Fare un discorso davanti a tutti adesso=Dare un bacio sulla guancia a chi hai a destra|Vacanze in montagna per sempre=Vacanze al mare per sempre|Conoscere i tuoi antenati=Conoscere i tuoi pronipoti|Avere il singhiozzo per un mese=Starnutire ogni volta che saluti|Vivere in una casa sull’albero=Vivere su una barca|Vincere un milione da soli=Vincere diecimila euro a testa con tutti i presenti|Una musica che parte quando entri=Una voce che racconta tutto quello che fai|Dormire ogni notte in un letto diverso=Non uscire mai più dalla tua città|Profumare d’aglio=Avere in testa lo stesso ritornello per sempre|Cucinare tutte le sere=Lavare i piatti tutte le sere|Essere famoso ma al verde=Essere ricco ma sconosciuto|Avere sempre i calzini bagnati=Avere sempre un sassolino nella scarpa|Fermare il tempo=Tornare indietro di dieci minuti|Un maggiordomo robot=Il teletrasporto</string>
+    <string name="play_closest_facts">Quante ossa ha un adulto?=206|Quanti tasti ha un pianoforte?=88|In che anno si è camminato per la prima volta sulla Luna?=1969|Quanti minuti ci sono in una settimana?=10080|Quante caselle ha una scacchiera?=64|Quante carte ha un mazzo di tarocchi?=78|In che anno è affondato il Titanic?=1912|In che anno è caduto il Muro di Berlino?=1989|Quanti secondi ci sono in un giorno?=86400|Quanti metri è alta la Torre Eiffel, antenne comprese?=330|In che anno è uscito il primo iPhone?=2007|Quanti anni è durata la guerra dei cent’anni?=116|Quanti cuori ha un polpo?=3|Quante ore ci sono in un anno non bisestile?=8760|Quanti denti ha un adulto, compresi quelli del giudizio?=32|A quanti gradi Fahrenheit bolle l’acqua?=212|In che anno Colombo è arrivato in America?=1492|Quanti elementi ci sono nella tavola periodica?=118|Quante corde ha un’arpa da concerto?=47|Quanti Paesi fanno parte delle Nazioni Unite?=193|Quanti giorni impiega Marte a girare intorno al Sole?=687|Quanti metri è alto l’Everest?=8849|Quante carte ha un mazzo da poker, senza jolly?=52|Quanti puntini ci sono in tutto sulle sei facce di un dado?=21|Quanti mesi dura la gravidanza di un’elefantessa?=22|Quante ore ci sono in una settimana?=168|Quanti numeri primi ci sono tra 1 e 100?=25|Quante lettere ha «supercalifragilistichespiralidoso»?=33</string>
+    <string name="play_know_questions">Cosa porterei su un’isola deserta?=Un libro/Il telefono/Una chitarra/Qualcuno di voi|La mia domenica perfetta?=A letto fino a mezzogiorno/Una lunga passeggiata/A pranzo con tutti/A mettere in ordine|Che cosa mi fa più paura?=I ragni/Il buio/Parlare in pubblico/Il frigo vuoto|Qual è la prima cosa che faccio la mattina?=Il caffè/Guardo il telefono/Rimando la sveglia/La doccia|Cosa farei con un milione?=Il giro del mondo/Comprerei casa/Lascerei il lavoro/Una festa enorme|A che cosa non so dire di no?=Alla pizza/Al cioccolato/A un bicchiere con gli amici/A un pisolino|Qual è il mio talento segreto?=Cantare/Ballare/Cucinare/Trovare scuse|Che cosa mi dà più fastidio?=Chi arriva in ritardo/Chi mastica forte/Le code/Il lunedì|Come dormo?=Su un fianco/A pancia in su/A pancia in giù/Sempre troppo poco|Che superpotere sceglierei?=Volare/Leggere nel pensiero/Diventare invisibile/Fermare il tempo|Che cosa salverei da un incendio?=Le foto/Il computer/Le scarpe preferite/L’animale di casa|Che film sarei?=Una commedia/Una storia d’amore/Un film d’azione/Un film catastrofico|La mia vacanza dei sogni?=Mare/Montagna/Una grande città/Il divano|Come sono quando ho fame?=Un disastro/In silenzio/Con gli occhi chiusi/Come sempre|Che cosa faccio alle feste?=Ballo/Chiacchiero in cucina/Faccio foto/Vado via presto|Come guido?=Da campione/Come una nonna/Cantando/Meglio se guida un altro|Che cosa volevo fare da grande?=L’astronauta/Cantare/Giocare a calcio/Curare gli animali|Che cosa ho sempre in tasca o in borsa?=I fazzoletti/Le caramelle/Vecchi scontrini/Il caricabatterie|Che cosa non mangerei mai?=Le lumache/Il fegato/L’ananas sulla pizza/Mangio tutto|Piango al cinema?=Sempre/Solo con i cartoni/Di nascosto/Mai</string>
+    <string name="play_dictionary_words">Zimarra=Lunga sopravveste, un tempo portata dai signori|Sciabica=Rete da pesca che si tira a riva a mano|Ghirba=Otre di pelle per portare l’acqua nel deserto|Calepino=Grosso vocabolario, o taccuino per gli appunti|Bertesca=Riparo di legno da cui si difendevano le torri|Sesquipedale=Lunghissimo: alla lettera, di un piede e mezzo|Ubbia=Timore senza motivo, fissazione|Petricore=L’odore della pioggia sulla terra asciutta|Smargiasso=Chi si vanta di imprese mai compiute|Gualdrappa=Drappo che copre la groppa del cavallo|Baluginare=Apparire e sparire in un attimo, come una luce debole|Crapula=Il mangiare e bere senza misura|Fescennino=Canto scherzoso e sfacciato degli antichi Romani|Cuccuma=Bricco per il caffè|Nequizia=Malvagità d’animo|Trasecolare=Restare sbalorditi, come fuori dal mondo|Malmostoso=Scontroso, sempre di cattivo umore|Birignao=Modo affettato di recitare strascicando le vocali|Ciurmadore=Imbroglione che incanta la gente con le chiacchiere|Tafferia=Largo vassoio di legno per la polenta|Truogolo=Vasca bassa in cui mangiano i maiali|Pispola=Piccolo uccello che vive nei prati</string>
+    <string name="play_taboo_cards">Pizza=mozzarella,pomodoro,forno,Napoli,margherita|Spiaggia=sabbia,mare,sole,ombrellone,estate|Compleanno=torta,candeline,festa,anni,regalo|Gatto=miao,cane,pelo,topo,animale|Neve=bianca,freddo,inverno,sciare,pupazzo|Calcio=palla,gol,squadra,partita,campo|Cinema=film,schermo,popcorn,biglietto,poltrona|Telefono=chiamare,numero,cellulare,parlare,pronto|Matrimonio=sposa,sposo,anello,chiesa,abito|Caffè=tazzina,mattina,nero,moka,espresso|Pirata=nave,tesoro,mare,benda,uncino|Dentista=denti,bocca,trapano,dolore,medico|Ombrello=pioggia,bagnato,aprire,manico,tempo|Natale=albero,regali,Babbo,dicembre,presepe|Gelato=freddo,cono,estate,gusto,leccare|Treno=stazione,binario,viaggio,biglietto,vagone|Dinosauro=estinto,grande,Giurassico,ossa,rettile|Specchio=vetro,faccia,riflesso,guardarsi,bagno|Aereo=volare,pilota,aeroporto,ali,cielo|Vampiro=sangue,denti,notte,aglio,pipistrello|Scuola=maestra,lezione,bambini,compiti,banco|Bicicletta=ruote,pedali,casco,due,andare|Orologio=ora,lancette,polso,tempo,ticchettio|Fuochi d’artificio=cielo,colori,Capodanno,botti,notte|Karaoke=cantare,microfono,canzone,voce,parole|Valigia=viaggio,vestiti,fare,vacanza,rotelle|Pinguino=uccello,ghiaccio,nero,bianco,Polo|Torta=dolce,candeline,compleanno,fetta,panna|Semaforo=rosso,verde,auto,fermarsi,strada|Supereroe=poteri,mantello,salvare,Batman,maschera|Letto=dormire,cuscino,notte,camera,materasso|Chitarra=corde,musica,suonare,rock,strumento|Vino=rosso,bicchiere,uva,bottiglia,bere|Selfie=foto,telefono,da solo,sorriso,braccio|Nonna=anziana,mamma,famiglia,cucinare,nipoti|Doccia=acqua,lavarsi,sapone,bagno,vasca|Ascensore=scale,piano,pulsante,salire,scendere|Divano=sedersi,salotto,televisione,comodo,cuscini|Occhiali=vedere,occhi,naso,lenti,leggere|Cammello=deserto,gobba,animale,sabbia,dromedario</string>
 </resources>

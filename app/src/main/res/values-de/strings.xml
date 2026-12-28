@@ -1520,4 +1520,83 @@
     <string name="tombola_over">Das Spiel ist vorbei: Noch eine Runde?</string>
     <string name="tombola_calls">1=Der Anfang|7=Die Glückszahl|11=Schnapszahl|13=Glück oder Pech?|22=Zwei Entchen|24=Heiligabend|25=Frohe Weihnachten|31=Silvester|33=Schnapszahl|42=Die Antwort auf alles|44=Schnapszahl|55=Schnapszahl|66=Schnapszahl|77=Schnapszahl|88=Schnapszahl|90=Die Allergrößte</string>
     <string name="tombola_scan">Scannen und Karten bekommen</string>
+    <string name="play_title_rather">Würdest du lieber …?</string>
+    <string name="play_body_rather">Zwei absurde Möglichkeiten: Abstimmen und sehen, wie sich der Raum teilt</string>
+    <string name="play_prompt_rather">Entscheidet euch auf dem Handy: Auf welcher Seite steht ihr?</string>
+    <string name="play_title_closest">Wer liegt am nächsten?</string>
+    <string name="play_body_closest">Fragen mit einer Zahl als Antwort: Wer am nächsten liegt, gewinnt</string>
+    <string name="play_prompt_closest">Tippt eine Zahl ins Handy: Wer am nächsten liegt, gewinnt</string>
+    <string name="play_prompt_closest_ask">Eine Frage zu diesem Foto, geschrieben von jemandem hier</string>
+    <string name="play_title_know">Wie gut kennst du mich?</string>
+    <string name="play_body_know">Das Geburtstagskind antwortet heimlich, die anderen raten die Antwort</string>
+    <string name="play_prompt_know">Eine geheime Antwort: Wer errät sie?</string>
+    <string name="play_title_dictionary">Verrücktes Wörterbuch</string>
+    <string name="play_body_dictionary">Ein seltsames, aber echtes Wort: Alle erfinden eine Bedeutung, gesucht wird die richtige</string>
+    <string name="play_prompt_dictionary">Was bedeutet das? Erfindet eine Erklärung, auf die alle hereinfallen</string>
+    <string name="play_title_taboo">Verbotene Wörter</string>
+    <string name="play_body_taboo">Lass dein Team ein Wort erraten, ohne die fünf verbotenen zu sagen</string>
+    <string name="play_prompt_taboo">Laut erklären, aber ohne die verbotenen Wörter</string>
+    <string name="play_title_wolves">Wölfe und Dorf</string>
+    <string name="play_body_wolves">Geheime Rollen auf den Handys, und der Bildschirm erzählt. Ab fünf Personen</string>
+    <string name="play_prompt_wolves">Jemand in diesem Raum lügt</string>
+    <string name="play_title_sequence">Merk dir die Reihe</string>
+    <string name="play_body_sequence">Der Bildschirm zeigt Farben, die Handys wiederholen sie. Jedes Mal eine mehr</string>
+    <string name="play_prompt_sequence">Schaut auf den Bildschirm, dann wiederholt auf dem Handy</string>
+    <string name="play_need_many">Es braucht mindestens %d Handys mit Namen und offener Partyseite</string>
+    <string name="play_answers">Antworten: %d</string>
+    <string name="play_nobody_there">Niemand</string>
+    <string name="closest_ask">Frage von einem Gast</string>
+    <string name="closest_writing">%s schreibt eine Frage zu diesem Foto …</string>
+    <string name="closest_answer">Die richtige Zahl: %s</string>
+    <string name="closest_exact">Genau!</string>
+    <string name="closest_party_photos">Wie viele Fotos haben die Gäste bis jetzt geschickt?</string>
+    <string name="closest_party_guests">Wie viele Gäste haben heute ihren Namen ins Handy getippt?</string>
+    <string name="know_who">Wer traut sich? Das Geburtstagskind, oder wer mag, tippt auf dem Handy auf „Ich bin dran“</string>
+    <string name="know_thinking">%s antwortet gerade heimlich …</string>
+    <string name="know_ready">%s hat geantwortet. Was wohl?</string>
+    <string name="know_change">Jemand anderes</string>
+    <string name="know_best">Wer %s am besten kennt</string>
+    <string name="dictionary_writing">Alle schreiben eine Erklärung ins Handy. Die echte versteckt sich dazwischen</string>
+    <string name="dictionary_truth">Die echte</string>
+    <string name="dictionary_by">Erfunden von %s</string>
+    <string name="taboo_side">Team %s</string>
+    <string name="taboo_speaks">%s erklärt</string>
+    <string name="taboo_rivals">Das andere Team hat das Wort und die fünf verbotenen auf dem Handy: Hört es eins davon, tippt es auf Foul!</string>
+    <string name="taboo_guessed">Erraten</string>
+    <string name="taboo_burned">Verbrannt</string>
+    <string name="taboo_time_up">Zeit um! Das Wort war: %s</string>
+    <string name="wolves_role_wolf">Wolf</string>
+    <string name="wolves_role_seer">Seherin</string>
+    <string name="wolves_role_guard">Wache</string>
+    <string name="wolves_role_villager">Dorfbewohner</string>
+    <string name="wolves_roles">Schaut aufs Handy: Da steht, wer ihr seid. Zeigt es niemandem.</string>
+    <string name="wolves_night">Die Nacht bricht an. Alle schauen aufs eigene Handy und tippen einen Namen an. Die Wölfe suchen ihr Opfer aus.</string>
+    <string name="wolves_dawn_victim">Der Morgen graut. Heute Nacht holten die Wölfe %1$s. Rolle: %2$s.</string>
+    <string name="wolves_dawn_saved">Der Morgen graut. Die Wölfe griffen an, aber die Wache passte auf: Alle sind noch da!</string>
+    <string name="wolves_dawn_quiet">Der Morgen graut. Heute Nacht ist nichts passiert. Seltsam …</string>
+    <string name="wolves_day">Wer sind die Wölfe? Redet darüber, dann wird abgestimmt.</string>
+    <string name="wolves_vote">Es wird abgestimmt: Wer muss das Dorf verlassen?</string>
+    <string name="wolves_out">Das Dorf hat entschieden: %1$s muss gehen. Rolle: %2$s.</string>
+    <string name="wolves_tie">Das Dorf wird sich nicht einig: Alle bleiben. Die Nacht kommt zurück …</string>
+    <string name="wolves_village_won">Das Dorf hat gewonnen! Es gibt keine Wölfe mehr.</string>
+    <string name="wolves_wolves_won">Die Wölfe haben gewonnen! Das Dorf gehört ihnen.</string>
+    <string name="wolves_acted">Fertig: %1$d von %2$d</string>
+    <string name="wolves_start_night">Es werde Nacht</string>
+    <string name="wolves_end_night">Das Dorf wecken</string>
+    <string name="wolves_start_vote">Abstimmen</string>
+    <string name="wolves_end_vote">Stimmen zählen</string>
+    <string name="sequence_ready">Macht euch bereit …</string>
+    <string name="sequence_watch">Gut aufpassen</string>
+    <string name="sequence_repeat">Jetzt auf dem Handy wiederholen!</string>
+    <string name="sequence_level">Stufe %d</string>
+    <string name="sequence_in">Noch dabei</string>
+    <string name="sequence_out">Draußen</string>
+    <string name="sequence_winner">%s gewinnt!</string>
+    <string name="sequence_reached">Erreichte Stufe: %d</string>
+    <string name="sequence_nobody">Niemand hat geantwortet. Nochmal?</string>
+    <string name="play_rather_pairs">Mit Tieren sprechen=Alle Sprachen der Welt sprechen|Immer eine Stunde zu früh kommen=Immer zehn Minuten zu spät kommen|Bei jeder Musik tanzen müssen=Jeden Satz singen müssen|Ein Leben ohne Pizza=Ein Leben ohne Schokolade|Jede Stunde ein Stück Kuchen=Nie wieder Kuchen|Im Schritttempo fliegen=So schnell rennen wie ein Auto|Dein Suchverlauf auf diesem Bildschirm=Deine Nachrichten auf diesem Bildschirm|In Badesachen im Schnee=Im Skianzug am Strand|Gedanken lesen=Unsichtbar sein|Ein Jahr zurück in die Schule=Ein Jahr lang jeden Sonntag arbeiten|Einen Dinosaurier als Haustier=Einen Tag lang ein Dinosaurier sein|Nie wieder ein Handy=Nie wieder ein Film|Immer im falschen Moment lachen=Nie wieder laut lachen|Nur noch Suppe essen=Nur noch mit den Händen essen|Wissen, wie du mit achtzig bist=Wissen, was alle über dich denken|Hände statt Füße=Füße statt Hände|Jetzt eine Rede vor allen halten=Der Person rechts von dir einen Kuss auf die Wange geben|Für immer Urlaub in den Bergen=Für immer Urlaub am Meer|Deine Vorfahren treffen=Deine Urenkel treffen|Einen Monat lang Schluckauf=Bei jedem Hallo niesen|In einem Baumhaus wohnen=Auf einem Boot wohnen|Allein eine Million gewinnen=Mit allen hier je zehntausend Euro gewinnen|Musik, sobald du den Raum betrittst=Eine Stimme, die alles erzählt, was du tust|Jede Nacht in einem anderen Bett schlafen=Nie wieder deine Stadt verlassen|Nach Knoblauch riechen=Für immer denselben Ohrwurm haben|Jeden Abend kochen=Jeden Abend abwaschen|Berühmt, aber pleite=Reich, aber unbekannt|Immer nasse Socken=Immer ein Steinchen im Schuh|Die Zeit anhalten=Zehn Minuten zurückspringen|Ein Roboter als Butler=Beamen können</string>
+    <string name="play_closest_facts">Wie viele Knochen hat ein Erwachsener?=206|Wie viele Tasten hat ein Klavier?=88|In welchem Jahr betraten Menschen zum ersten Mal den Mond?=1969|Wie viele Minuten hat eine Woche?=10080|Wie viele Felder hat ein Schachbrett?=64|Wie viele Karten hat ein Tarotdeck?=78|In welchem Jahr sank die Titanic?=1912|In welchem Jahr fiel die Berliner Mauer?=1989|Wie viele Sekunden hat ein Tag?=86400|Wie viele Meter hoch ist der Eiffelturm, mit Antennen?=330|In welchem Jahr kam das erste iPhone heraus?=2007|Wie viele Jahre dauerte der Hundertjährige Krieg?=116|Wie viele Herzen hat ein Oktopus?=3|Wie viele Stunden hat ein Jahr, das kein Schaltjahr ist?=8760|Wie viele Zähne hat ein Erwachsener, mit Weisheitszähnen?=32|Bei wie viel Grad Fahrenheit kocht Wasser?=212|In welchem Jahr erreichte Kolumbus Amerika?=1492|Wie viele Elemente hat das Periodensystem?=118|Wie viele Saiten hat eine Konzertharfe?=47|Wie viele Länder sind Mitglied der Vereinten Nationen?=193|Wie viele Tage braucht der Mars für eine Runde um die Sonne?=687|Wie viele Meter hoch ist der Mount Everest?=8849|Wie viele Karten hat ein Pokerdeck ohne Joker?=52|Wie viele Punkte sind insgesamt auf den sechs Seiten eines Würfels?=21|Wie viele Monate ist eine Elefantenkuh trächtig?=22|Wie viele Stunden hat eine Woche?=168|Wie viele Primzahlen gibt es zwischen 1 und 100?=25|Wie viele Buchstaben hat „superkalifragilistikexpialigetisch“?=34</string>
+    <string name="play_know_questions">Was würde ich auf eine einsame Insel mitnehmen?=Ein Buch/Mein Handy/Eine Gitarre/Jemanden von euch|Mein perfekter Sonntag?=Bis mittags im Bett/Ein langer Spaziergang/Essen mit allen/Aufräumen|Was macht mir am meisten Angst?=Spinnen/Dunkelheit/Vor Leuten reden/Ein leerer Kühlschrank|Was mache ich morgens zuerst?=Kaffee/Aufs Handy schauen/Wecker weiterschlummern/Duschen|Was würde ich mit einer Million machen?=Eine Weltreise/Ein Haus kaufen/Kündigen/Eine riesige Party|Wozu kann ich nicht Nein sagen?=Pizza/Schokolade/Ein Glas mit Freunden/Ein Nickerchen|Was ist mein geheimes Talent?=Singen/Tanzen/Kochen/Ausreden finden|Was nervt mich am meisten?=Unpünktlichkeit/Lautes Kauen/Warteschlangen/Montage|Wie schlafe ich?=Auf der Seite/Auf dem Rücken/Auf dem Bauch/Immer zu wenig|Welche Superkraft würde ich wählen?=Fliegen/Gedanken lesen/Unsichtbar sein/Die Zeit anhalten|Was würde ich aus einem Feuer retten?=Fotos/Den Computer/Meine Lieblingsschuhe/Das Haustier|Welcher Film wäre ich?=Eine Komödie/Eine Liebesgeschichte/Ein Actionfilm/Ein Katastrophenfilm|Mein Traumurlaub?=Meer/Berge/Eine große Stadt/Das Sofa|Wie bin ich, wenn ich Hunger habe?=Unerträglich/Still/Müde/Wie immer|Was mache ich auf Partys?=Tanzen/In der Küche quatschen/Fotos machen/Früh gehen|Wie fahre ich Auto?=Wie ein Rennprofi/Wie eine Oma/Singend/Lieber fährt jemand anderes|Was wollte ich als Kind werden?=Astronaut/Popstar/Fußballprofi/Tierarzt|Was habe ich immer in der Tasche?=Taschentücher/Bonbons/Alte Kassenzettel/Ein Ladekabel|Was würde ich nie essen?=Schnecken/Leber/Ananas auf Pizza/Ich esse alles|Weine ich im Kino?=Immer/Nur bei Zeichentrick/Heimlich/Nie</string>
+    <string name="play_dictionary_words">Kladderadatsch=Großes Durcheinander mit viel Krach|Fisimatenten=Faule Ausreden und unnötige Umstände|Blümerant=Flau und schwindelig|Firlefanz=Überflüssiger Kram|Kokolores=Dummes Gerede|Hanebüchen=Empörend unsinnig|Petrichor=Der Geruch von Regen auf trockener Erde|Gamasche=Überzug aus Stoff oder Leder über Schuh und Bein|Schlawiner=Gerissener, schlauer Mensch|Muckefuck=Dünner Kaffee oder Kaffeeersatz|Kinkerlitzchen=Belanglose Kleinigkeiten|Sperenzchen=Schwierigkeiten, die jemand unnötig macht|Quisquilien=Dinge ohne jede Bedeutung|Zinnober=Rotes Mineral, aber auch übertriebenes Getue|Dreikäsehoch=Kleines, vorwitziges Kind|Brimborium=Viel zu großer Aufwand um eine Kleinigkeit|Larifari=Oberflächliches Geschwätz|Remmidemmi=Lautes, ausgelassenes Treiben|Bredouille=Unangenehme Lage, Klemme|Tohuwabohu=Völliges Chaos|Karfunkel=Alter Name für einen feuerroten Edelstein|Federlesen=Unnötiges Getue, bevor man etwas tut</string>
+    <string name="play_taboo_cards">Pizza=Käse,Tomate,Italien,Stück,Ofen|Strand=Sand,Meer,Sonne,Handtuch,Sommer|Geburtstag=Kuchen,Kerzen,Party,Alter,Geschenk|Katze=miau,Hund,Fell,Maus,Haustier|Schnee=weiß,kalt,Winter,Ski,Mann|Fußball=Tor,Mannschaft,Spiel,Schuss,Rasen|Kino=Film,Leinwand,Popcorn,Karte,Sessel|Telefon=anrufen,Nummer,Handy,sprechen,klingeln|Hochzeit=Braut,Bräutigam,Ring,Kirche,Kleid|Kaffee=Tasse,Morgen,schwarz,Milch,Bohne|Pirat=Schiff,Schatz,Meer,Papagei,Augenklappe|Zahnarzt=Mund,Bohrer,Schmerzen,Praxis,Karies|Regenschirm=nass,aufspannen,Griff,Wetter,Wolke|Weihnachten=Baum,Geschenke,Mann,Dezember,Advent|Eis=kalt,Waffel,Sommer,Kugel,schlecken|Zug=Bahnhof,Gleis,Reise,Fahrkarte,Waggon|Dinosaurier=ausgestorben,groß,Jura,Knochen,Reptil|Spiegel=Glas,Gesicht,anschauen,Bad,sehen|Flugzeug=fliegen,Pilot,Flughafen,Flügel,Himmel|Vampir=Blut,Zähne,Nacht,Knoblauch,Fledermaus|Schule=Lehrerin,Unterricht,Kinder,Hausaufgaben,Klasse|Fahrrad=Räder,Pedal,Helm,zwei,treten|Uhr=Zeit,Zeiger,Stunde,Handgelenk,ticken|Feuerwerk=Himmel,Farben,Silvester,Knall,Rakete|Karaoke=singen,Mikrofon,Lied,Stimme,Text|Koffer=Reise,Kleidung,packen,Urlaub,Rollen|Pinguin=Vogel,Eis,schwarz,weiß,Südpol|Torte=süß,Kerzen,Geburtstag,Stück,Sahne|Ampel=rot,grün,Auto,anhalten,Straße|Superheld=Kräfte,Umhang,retten,Batman,Maske|Bett=schlafen,Kissen,Nacht,Zimmer,Matratze|Gitarre=Saiten,Musik,spielen,Rock,Instrument|Wein=rot,Glas,Trauben,Flasche,trinken|Selfie=Foto,Handy,selbst,lächeln,Kamera|Oma=alt,Mutter,Familie,kochen,Enkel|Dusche=Wasser,waschen,Seife,Bad,Wanne|Aufzug=Treppe,Stockwerk,Knopf,hoch,runter|Sofa=sitzen,Wohnzimmer,Fernseher,bequem,Kissen|Brille=sehen,Augen,Nase,Gläser,lesen|Kamel=Wüste,Höcker,Tier,Sand,Dromedar</string>
 </resources>

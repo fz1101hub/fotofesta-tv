@@ -58,6 +58,13 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.EmojiPeople
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.ThumbsUpDown
 import androidx.compose.material.icons.rounded.Timer
@@ -94,9 +101,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
+import it.fotofesta.tv.guests.ChoiceState
+import it.fotofesta.tv.guests.NumberState
 import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PartyTeams
+import it.fotofesta.tv.guests.SequenceState
+import it.fotofesta.tv.guests.TabooState
+import it.fotofesta.tv.guests.WolvesState
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PhotoItem
 import it.fotofesta.tv.model.PlayUiState
@@ -132,6 +144,13 @@ private fun kindTitle(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.CITIES -> R.string.play_title_cities
     PartyPlay.Kind.MIME -> R.string.play_title_mime
     PartyPlay.Kind.DARE -> R.string.play_title_dare
+    PartyPlay.Kind.RATHER -> R.string.play_title_rather
+    PartyPlay.Kind.CLOSEST -> R.string.play_title_closest
+    PartyPlay.Kind.KNOW -> R.string.play_title_know
+    PartyPlay.Kind.DICTIONARY -> R.string.play_title_dictionary
+    PartyPlay.Kind.TABOO -> R.string.play_title_taboo
+    PartyPlay.Kind.WOLVES -> R.string.play_title_wolves
+    PartyPlay.Kind.SEQUENCE -> R.string.play_title_sequence
 }
 
 private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
@@ -153,6 +172,13 @@ private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.CITIES -> R.string.play_body_cities
     PartyPlay.Kind.MIME -> R.string.play_body_mime
     PartyPlay.Kind.DARE -> R.string.play_body_dare
+    PartyPlay.Kind.RATHER -> R.string.play_body_rather
+    PartyPlay.Kind.CLOSEST -> R.string.play_body_closest
+    PartyPlay.Kind.KNOW -> R.string.play_body_know
+    PartyPlay.Kind.DICTIONARY -> R.string.play_body_dictionary
+    PartyPlay.Kind.TABOO -> R.string.play_body_taboo
+    PartyPlay.Kind.WOLVES -> R.string.play_body_wolves
+    PartyPlay.Kind.SEQUENCE -> R.string.play_body_sequence
 }
 
 private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
@@ -174,6 +200,13 @@ private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
     PartyPlay.Kind.CITIES -> Icons.Rounded.SortByAlpha
     PartyPlay.Kind.MIME -> Icons.Rounded.TheaterComedy
     PartyPlay.Kind.DARE -> Icons.Rounded.Casino
+    PartyPlay.Kind.RATHER -> Icons.AutoMirrored.Rounded.CompareArrows
+    PartyPlay.Kind.CLOSEST -> Icons.Rounded.MyLocation
+    PartyPlay.Kind.KNOW -> Icons.Rounded.EmojiPeople
+    PartyPlay.Kind.DICTIONARY -> Icons.AutoMirrored.Rounded.MenuBook
+    PartyPlay.Kind.TABOO -> Icons.Rounded.Block
+    PartyPlay.Kind.WOLVES -> Icons.Rounded.NightsStay
+    PartyPlay.Kind.SEQUENCE -> Icons.Rounded.TouchApp
 }
 
 private class PlayTile(val title: Int, val body: Int, val icon: ImageVector, val onClick: () -> Unit)
@@ -295,6 +328,11 @@ fun PlayScreen(
     onDare: (Boolean) -> Unit = {},
     /** Cambia il livello di "Obbligo o verità"; null se si gioca solo a quello per tutti. */
     onLevel: (() -> Unit)? = null,
+    /** "Quanto mi conosci?": si fa indovinare qualcun altro. */
+    onChangePerson: () -> Unit = {},
+    /** "Chi ci va più vicino?": la prossima domanda la scrive un invitato guardando una foto. */
+    onAskGuest: () -> Unit = {},
+    onVoice: () -> Unit = {},
 ) {
     val game = play.game
     if (game != null && game.kind in PartyPlay.TIMED && game.open) {
@@ -330,6 +368,7 @@ fun PlayScreen(
             val waiting = game.kind == PartyPlay.Kind.CAPTION && game.entries.isEmpty() || game.kind == PartyPlay.Kind.TRUTHS && game.statements.isEmpty()
             val step = when {
                 game.revealed || waiting -> null
+                game.table != null -> tableStep(game)?.let { (label, votes) -> label to if (votes) onVote else onReveal }
                 game.kind == PartyPlay.Kind.DARE && game.dare == null -> null
                 game.kind == PartyPlay.Kind.CITIES && !game.voting -> R.string.play_cities_stop to onVote
                 (game.kind == PartyPlay.Kind.MOLE || game.kind == PartyPlay.Kind.CAPTION) && !game.voting -> R.string.play_vote to onVote
@@ -354,8 +393,29 @@ fun PlayScreen(
             if (game.kind == PartyPlay.Kind.DARE && onLevel != null) {
                 TvButton(stringResource(if (play.adultDares) R.string.play_dare_level_adult else R.string.play_dare_level_all), onLevel)
             }
+            if (game.kind == PartyPlay.Kind.KNOW && game.special != null) TvButton(stringResource(R.string.know_change), onChangePerson)
+            if (game.kind == PartyPlay.Kind.CLOSEST) TvButton(stringResource(R.string.closest_ask), onAskGuest)
+            if (game.kind == PartyPlay.Kind.WOLVES) TvButton(stringResource(R.string.tombola_voice), onVoice, icon = Icons.Rounded.RecordVoiceOver, selected = play.gameVoice)
         }
     }
+}
+
+/** Pulsante che porta avanti un gioco con regole sue e se fa partire la fase dopo (true) o mostra il risultato. */
+private fun tableStep(game: PartyPlay.State): Pair<Int, Boolean>? = when (val table = game.table) {
+    is ChoiceState -> when {
+        game.kind == PartyPlay.Kind.KNOW -> (R.string.play_reveal to false).takeIf { table.personReady }
+        game.kind == PartyPlay.Kind.DICTIONARY && !game.voting -> (R.string.play_vote to true).takeIf { table.answered > 0 }
+        else -> R.string.play_reveal to false
+    }
+    is NumberState -> (R.string.play_reveal to false).takeIf { table.question != null }
+    is WolvesState -> when (table.phase) {
+        WolvesState.Phase.ROLES, WolvesState.Phase.VERDICT -> R.string.wolves_start_night
+        WolvesState.Phase.NIGHT -> R.string.wolves_end_night
+        WolvesState.Phase.DAY -> R.string.wolves_start_vote
+        else -> R.string.wolves_end_vote
+    } to true
+    // Qui a mandare avanti il gioco è il tempo.
+    is TabooState, is SequenceState, null -> null
 }
 
 @Composable
@@ -466,6 +526,20 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
         PartyPlay.Kind.CITIES -> CitiesContent(game)
         PartyPlay.Kind.MIME -> MimeContent(game)
         PartyPlay.Kind.DARE -> DareContent(game)
+        PartyPlay.Kind.RATHER, PartyPlay.Kind.CLOSEST, PartyPlay.Kind.KNOW, PartyPlay.Kind.DICTIONARY,
+        PartyPlay.Kind.TABOO, PartyPlay.Kind.WOLVES, PartyPlay.Kind.SEQUENCE,
+        -> when (val table = game.table) {
+            is ChoiceState -> when (game.kind) {
+                PartyPlay.Kind.KNOW -> KnowContent(table, game.revealed)
+                PartyPlay.Kind.DICTIONARY -> DictionaryContent(table, game.voting, game.revealed)
+                else -> RatherContent(table, game.revealed)
+            }
+            is NumberState -> ClosestContent(table, original, game.revealed)
+            is TabooState -> TabooContent(table, game.special?.name ?: "?", game.revealed)
+            is WolvesState -> WolvesContent(table)
+            is SequenceState -> SequenceContent(table)
+            null -> Unit
+        }
     }
 }
 

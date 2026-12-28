@@ -577,6 +577,9 @@ class MainActivity : ComponentActivity() {
                                 onTick = viewModel::playTick,
                                 onDare = viewModel::chooseDare,
                                 onLevel = if (viewModel.adultDaresAllowed) viewModel::toggleAdultDares else null,
+                                onChangePerson = viewModel::changePerson,
+                                onAskGuest = viewModel::askGuest,
+                                onVoice = viewModel::toggleGameVoice,
                             )
                             Destination.TOURNAMENT -> {
                                 val photos = remember { state.photos.filterNot { it.video } }
@@ -596,11 +599,11 @@ class MainActivity : ComponentActivity() {
                             Destination.TOMBOLA -> TombolaScreen(
                                 partyActive = state.guests.active && state.guests.url != null,
                                 tombola = state.play.tombola,
-                                voice = state.play.tombolaVoice,
+                                voice = state.play.gameVoice,
                                 url = state.guests.url,
                                 onStart = viewModel::startTombola,
                                 onDraw = viewModel::drawTombola,
-                                onVoice = viewModel::toggleTombolaVoice,
+                                onVoice = viewModel::toggleGameVoice,
                                 onBack = viewModel::back,
                             )
                             Destination.TEAMS -> TeamsScreen(

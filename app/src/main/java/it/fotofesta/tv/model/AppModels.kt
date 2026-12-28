@@ -336,7 +336,7 @@ data class PlayUiState(
     val teams: it.fotofesta.tv.guests.PartyTeams.State? = null,
     /** Tombola in corso, e se la TV chiama i numeri ad alta voce. */
     val tombola: it.fotofesta.tv.guests.PartyTombola.State? = null,
-    val tombolaVoice: Boolean = true,
+    val gameVoice: Boolean = true,
     /** "Obbligo o verità" con le domande per adulti. */
     val adultDares: Boolean = false,
 )

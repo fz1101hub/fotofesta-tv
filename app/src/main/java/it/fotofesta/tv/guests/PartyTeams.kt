@@ -66,6 +66,10 @@ class PartyTeams {
         return true
     }
 
+    /** La squadra di [player]; null se non ne ha scelta una. */
+    @Synchronized
+    fun sideOf(player: String): Int? = members[player]
+
     /** Punti vinti da [player] in un gioco: valgono per la sua squadra. */
     @Synchronized
     fun add(player: String, amount: Int) {

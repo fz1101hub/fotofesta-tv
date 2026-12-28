@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.util.Log
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -14,11 +15,18 @@ import kotlin.math.sin
  * allegra. Non chiede il fuoco audio: si sovrappone alla musica per un secondo e mezzo.
  */
 object Fanfare {
-    private val worker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "fanfare").apply { isDaemon = true } }
+    private val worker = Executors.newSingleThreadScheduledExecutor { runnable -> Thread(runnable, "fanfare").apply { isDaemon = true } }
     private val samples: ShortArray by lazy(::compose)
+    private val notes: List<ShortArray> by lazy { NOTES.map { compose(listOf(it to 0.32)) } }
 
-    fun play() = worker.execute {
+    fun play() = play { samples }
+
+    /** Nota di un tasto di "Ripeti la sequenza", da 0 a 3. */
+    fun note(pad: Int) = play { notes[pad.mod(notes.size)] }
+
+    private fun play(sound: () -> ShortArray) = worker.execute {
         runCatching {
+            val samples = sound()
             val bytes = samples.size * 2
             val track = AudioTrack.Builder()
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
@@ -28,14 +36,13 @@ object Fanfare {
                 .build()
             track.write(samples, 0, samples.size)
             track.play()
-            Thread.sleep(samples.size * 1000L / RATE + 100)
-            track.release()
+            // Si libera dopo, senza fermare la coda: le note di una sequenza veloce restano a tempo.
+            worker.schedule({ track.release() }, samples.size * 1000L / RATE + 100, TimeUnit.MILLISECONDS)
         }.onFailure { Log.w("Fanfare", "Fanfara non riprodotta", it) }
     }
 
     /** Note con un piccolo attacco e una coda morbida; l'ultima più lunga. */
-    internal fun compose(): ShortArray {
-        val notes = listOf(523.25 to 0.14, 659.25 to 0.14, 783.99 to 0.14, 1046.5 to 0.55)
+    internal fun compose(notes: List<Pair<Double, Double>> = listOf(523.25 to 0.14, 659.25 to 0.14, 783.99 to 0.14, 1046.5 to 0.55)): ShortArray {
         val out = ShortArray(notes.sumOf { (it.second * RATE).toInt() })
         var offset = 0
         notes.forEach { (frequency, seconds) ->
@@ -52,6 +59,7 @@ object Fanfare {
         return out
     }
 
+    private val NOTES = listOf(392.0, 493.88, 587.33, 783.99)
     private const val RATE = 22_050
     private const val VOLUME = 0.45
 }
