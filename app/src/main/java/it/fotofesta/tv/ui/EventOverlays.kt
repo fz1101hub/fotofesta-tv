@@ -217,8 +217,8 @@ fun BoxScope.RivalPartyOverlay(slideTick: Int) {
         modifier = Modifier.align(Alignment.TopCenter).padding(top = 27.dp),
     ) {
         Row(
-            Modifier.widthIn(max = 640.dp).background(Color(0xF21B1E25), RoundedCornerShape(18.dp))
-                .border(2.dp, Color(0xFFFF4F9A), RoundedCornerShape(18.dp))
+            Modifier.widthIn(max = 640.dp).background(SurfaceDark.copy(alpha = .95f), RoundedCornerShape(18.dp))
+                .border(2.dp, Lights.Rose, RoundedCornerShape(18.dp))
                 .padding(horizontal = 22.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),

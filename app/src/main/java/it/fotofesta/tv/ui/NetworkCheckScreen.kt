@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.fotofesta.tv.R
@@ -79,8 +78,8 @@ fun NetworkCheckScreen(check: NetworkCheck, guests: GuestsUiState, onRetry: () -
 @Composable
 private fun CheckRow(status: CheckStatus, title: String, detail: String, waiting: String = stringResource(R.string.check_running)) {
     val (color, icon) = when (status) {
-        CheckStatus.OK -> Color(0xFF4CD787) to Icons.Rounded.Check
-        CheckStatus.WARN -> Color(0xFFFFC145) to Icons.Rounded.PriorityHigh
+        CheckStatus.OK -> Lights.Mint to Icons.Rounded.Check
+        CheckStatus.WARN -> Lights.Amber to Icons.Rounded.PriorityHigh
         CheckStatus.FAIL -> ErrorText to Icons.Rounded.Close
         CheckStatus.WAITING -> TextTertiary to Icons.Rounded.HourglassTop
     }

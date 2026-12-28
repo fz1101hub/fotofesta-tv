@@ -81,8 +81,8 @@ fun AbsentScreen(roll: PartyGames.Roll, onBack: () -> Unit) {
             return@Column
         }
         Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            NameColumn(quantityStringResource(R.plurals.absent_missing, roll.missing.size), roll.missing, Color(0xFFFFC145), Modifier.weight(1f))
-            NameColumn(quantityStringResource(R.plurals.absent_present, roll.present.size), roll.present, Color(0xFF4CD787), Modifier.weight(1f))
+            NameColumn(quantityStringResource(R.plurals.absent_missing, roll.missing.size), roll.missing, Lights.Amber, Modifier.weight(1f))
+            NameColumn(quantityStringResource(R.plurals.absent_present, roll.present.size), roll.present, Lights.Mint, Modifier.weight(1f))
         }
     }
 }
