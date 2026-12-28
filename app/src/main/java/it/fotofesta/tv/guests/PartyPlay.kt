@@ -631,6 +631,8 @@ class PartyPlay(
         hub.join(player, form["name"])
         val before = revision()
         val result = tableCommand(player, form) ?: when (form["command"]) {
+            // Chi ha scritto il nome ma non ha ancora fatto niente: basta averlo aggiunto qui sopra.
+            "hello" -> Result.OK
             "treasure" -> claimTreasure(player, form["token"])
             "vote" -> vote(player, form["round"], form["target"])
             "truths" -> tellTruths(player, form)
@@ -1324,7 +1326,7 @@ class PartyPlay(
         /** Giochi con regole e stato loro ([TableGame]). */
         private val TABLE_GAMES = setOf(Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE)
         /** Comandi che valgono anche durante quei giochi. */
-        private val PARTY_COMMANDS = setOf("treasure", "team", "bingo", "tombola")
+        private val PARTY_COMMANDS = setOf("hello", "treasure", "team", "bingo", "tombola")
 
         /** Telefoni con la pagina aperta che servono per cominciare; 0 se si può sempre. */
         fun needed(kind: Kind): Int = when (kind) {

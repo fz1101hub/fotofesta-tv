@@ -76,8 +76,9 @@ internal class TabooGame private constructor(
             "foul" -> if (sideOf(player).let { it == null || it == memory.side }) return PartyPlay.Result.CLOSED
             else -> return PartyPlay.Result.CLOSED
         }
-        // Un doppio tocco, o due avversari insieme, non bruciano la parola appena arrivata.
-        if (now - changedAt < PartyPlay.MIME_GAP_MS) return PartyPlay.Result.RATE_LIMITED
+        // Un doppio tocco, o due avversari insieme, non bruciano la parola appena arrivata; al secondo che
+        // segnala lo stesso fallo non serve nessun avviso.
+        if (now - changedAt < PartyPlay.MIME_GAP_MS) return if (command == "foul") PartyPlay.Result.OK else PartyPlay.Result.RATE_LIMITED
         when (command) {
             "guessed" -> {
                 guessed += word

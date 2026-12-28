@@ -111,6 +111,18 @@ class PartyTableTest {
     }
 
     @Test
+    fun `a phone that only typed its name is in the game`() {
+        ids.take(5).forEach { play.phoneJson(it) }
+        assertNull("senza nome non ci sono", play.start(PartyPlay.Kind.WOLVES, "Lupi"))
+        ids.take(5).forEach { assertEquals(200, play.handle(mapOf("player" to it, "command" to "hello", "name" to people.getValue(it))).first) }
+        assertEquals(ids.take(5).map(people::getValue), hub.participants().map { it.name })
+        assertNotNull(play.start(PartyPlay.Kind.WOLVES, "Lupi"))
+        // Vale anche a gioco in corso, senza il codice della partita.
+        assertEquals(200, play.handle(mapOf("player" to ids[5], "command" to "hello", "name" to "Tardi")).first)
+        assertEquals("Tardi", hub.nameOf(ids[5]))
+    }
+
+    @Test
     fun `how well do you know me - someone volunteers, answers in secret and the tally goes on`() {
         join(1)
         val questions = listOf("Cosa porterei su un'isola?=Un libro/Il telefono/Una chitarra/Il gatto", "Il mio piatto preferito?=Pizza/Pasta/Sushi/Gelato")
@@ -213,7 +225,10 @@ class PartyTableTest {
         assertNotEquals(first, game(describer).getString("secret"))
         val second = game(describer).getString("secret")
         assertEquals(200, send(rivals[0], "foul"))
-        assertEquals("il secondo avversario non brucia la parola dopo", 429, send(rivals[1], "foul", wait = 100))
+        val third = game(describer).getString("secret")
+        assertEquals("il secondo avversario non brucia la parola dopo", 200, send(rivals[1], "foul", wait = 100))
+        assertEquals(third, game(describer).getString("secret"))
+        assertEquals("un doppio tocco non conta", 429, send(describer, "guessed", wait = 100))
         repeat(3) { assertEquals(200, send(describer, "skip")) }
         assertEquals("i passo sono finiti", 409, send(describer, "skip"))
         assertEquals(listOf(first), table<TabooState>().guessed)

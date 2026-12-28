@@ -4940,10 +4940,25 @@ async function pollGame() {
     showDisco(state.disco || null);
     showPhoneWall(state.phoneWall || null);
     $("host").hidden = !state.host;
+    introduce();
     // Dopo "senza telefoni" o un momento senza rete la coda riparte da sola.
     if (paused && !quietLeft && performance.now() - pausedAt > 5000) resume();
   }
   if (poll.again) { poll.again = false; pollGame(); }
+}
+
+const intro = { typed: "", sent: "", after: 0 };
+/** Chi scrive il suo nome entra subito negli elenchi dei giochi, senza dover prima mandare qualcosa. */
+function introduce() {
+  const name = guestName();
+  // Mentre si scrive il nome cambia da un giro all'altro: si manda quando sta fermo.
+  const still = name === intro.typed;
+  intro.typed = name;
+  if (BOOTH || !name || !still || name === intro.sent || performance.now() < intro.after) return;
+  intro.after = performance.now() + 10000;
+  sendAction({ type: "play", command: "hello" }).then((response) => {
+    if (response.ok) { intro.sent = name; intro.after = 0; pollGame(); }
+  }).catch(() => {});
 }
 
 /** Un giro a vuoto può capitare; dopo qualcuno di fila si avvisa e si chiede più di rado. */
@@ -6184,13 +6199,22 @@ function guestName() {
   return Array.from(senderInput.value.trim()).slice(0, 40).join("");
 }
 
-function sendAction(fields) {
+async function sendAction(fields) {
   const body = new URLSearchParams(Object.assign({ player: PLAYER, name: guestName() }, fields));
-  return fetch("/party/action", {
-    method: "POST",
-    headers: { "X-FotoFesta-Key": KEY, "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch("/party/action", {
+      method: "POST",
+      headers: { "X-FotoFesta-Key": KEY, "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+    if (attempt >= 5 || response.status !== 429 && response.status !== 503) return response;
+    // "busy": la TV non ha nemmeno letto la richiesta, perché aveva troppe connessioni aperte (succede dietro
+    // ai ripetitori Wi-Fi, dove più telefoni hanno lo stesso indirizzo). Si può riprovare senza contarla due volte.
+    let reason = null;
+    try { reason = (await response.clone().json()).error; } catch (e) {}
+    if (reason !== "busy") return response;
+    await new Promise((resolve) => setTimeout(resolve, 200 + Math.random() * 400));
+  }
 }
 
 // Reazioni: un tocco manda l'emoji alla TV, che la fa salire sopra la foto.

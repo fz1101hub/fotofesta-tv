@@ -153,6 +153,17 @@ final class PartyTableTests: XCTestCase {
         XCTAssertNotEqual(play.start(.closest, prompt: "Domanda di un invitato")?.special?.player, asker, "la volta dopo tocca a un altro")
     }
 
+    func testAPhoneThatOnlyTypedItsNameIsInTheGame() {
+        open(5)
+        XCTAssertNil(play.start(.wolves, prompt: "Lupi"), "senza nome non ci sono")
+        for id in ids.prefix(5) { XCTAssertEqual(play.handle(["player": id, "command": "hello", "name": name(id)]).status, 200) }
+        XCTAssertEqual(hub.participants().map(\.name), ids.prefix(5).map(name))
+        XCTAssertNotNil(play.start(.wolves, prompt: "Lupi"))
+        // Vale anche a gioco in corso, senza il codice della partita.
+        XCTAssertEqual(play.handle(["player": ids[5], "command": "hello", "name": "Tardi"]).status, 200)
+        XCTAssertEqual(hub.nameOf(ids[5]), "Tardi")
+    }
+
     func testHowWellDoYouKnowMe() throws {
         join(1)
         let questions = ["Cosa porterei su un'isola?=Un libro/Il telefono/Una chitarra/Il gatto", "Il mio piatto preferito?=Pizza/Pasta/Sushi/Gelato"]
@@ -251,7 +262,10 @@ final class PartyTableTests: XCTestCase {
         let second = try XCTUnwrap(game(describer)["secret"] as? String)
         XCTAssertNotEqual(first, second)
         XCTAssertEqual(send(rivals[0], "foul"), 200)
-        XCTAssertEqual(send(rivals[1], "foul", wait: 0.1), 429, "il secondo avversario non brucia la parola dopo")
+        let third = try XCTUnwrap(game(describer)["secret"] as? String)
+        XCTAssertEqual(send(rivals[1], "foul", wait: 0.1), 200, "il secondo avversario non brucia la parola dopo")
+        XCTAssertEqual(game(describer)["secret"] as? String, third)
+        XCTAssertEqual(send(describer, "guessed", wait: 0.1), 429, "un doppio tocco non conta")
         for _ in 0..<3 { XCTAssertEqual(send(describer, "skip"), 200) }
         XCTAssertEqual(send(describer, "skip"), 409, "i passo sono finiti")
         XCTAssertEqual(try taboo().guessed, [first])

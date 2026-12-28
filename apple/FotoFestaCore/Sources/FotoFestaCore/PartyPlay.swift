@@ -189,7 +189,7 @@ public final class PartyPlay: @unchecked Sendable {
     /// Giochi con regole e stato loro (`TableGame`).
     private static let tableGames: Set<Kind> = [.rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence]
     /// Comandi che valgono anche durante quei giochi.
-    private static let partyCommands: Set<String> = ["treasure", "team", "bingo", "tombola"]
+    private static let partyCommands: Set<String> = ["hello", "treasure", "team", "bingo", "tombola"]
 
     /// Telefoni con la pagina aperta che servono per cominciare; 0 se si può sempre.
     public static func needed(_ kind: Kind) -> Int {
@@ -737,6 +737,8 @@ public final class PartyPlay: @unchecked Sendable {
         let special = tableCommand(player: player, form: form)
         switch form["command"] {
         case _ where special != nil: result = special ?? .closed
+        // Chi ha scritto il nome ma non ha ancora fatto niente: basta averlo aggiunto qui sopra.
+        case "hello": result = .ok
         case "treasure": result = claimTreasure(player: player, token: form["token"])
         case "vote": result = vote(player: player, round: form["round"], target: form["target"])
         case "truths": result = tellTruths(player: player, form: form)

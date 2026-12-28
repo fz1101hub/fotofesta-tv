@@ -45,7 +45,9 @@ const tvServer = (tv) => http.createServer((request, response) => {
       case "/photos":
         tv.uploads.push({ player: request.headers["x-fotofesta-player"], sender: request.headers["x-fotofesta-sender"], body });
         return json(tv.uploadStatus, tv.uploadBody);
-      case "/party/action": tv.actions.push(Object.fromEntries(new URLSearchParams(body.toString()))); return json(tv.actionStatus, { status: "ok" });
+      case "/party/action":
+        if (tv.busy > 0) { tv.busy--; return json(429, { error: "busy" }); }
+        tv.actions.push(Object.fromEntries(new URLSearchParams(body.toString()))); return json(tv.actionStatus, { status: "ok" });
       case "/game/answer": return json(200, { status: "ok" });
       case "/party/host/login": return json(200, { token: "gettone" });
       case "/party/host":
@@ -680,6 +682,22 @@ test("obbligo o verità: chi è di turno sceglie, gli altri giudicano", async (p
   await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.dareFailed")).replace("%s", "Sara"), "esito");
 });
 
+test("nome: chi lo scrive entra nei giochi senza dover mandare altro", async (page, tv) => {
+  await page.waitForTimeout(4500);
+  equal(tv.actions, [], "senza nome la TV non sa niente");
+  tv.actionStatus = 423;
+  await page.fill("#sender", "Zoè");
+  await until(() => tv.actions.length === 1, "primo saluto");
+  tv.actionStatus = 200;
+  await until(() => tv.actions.length === 2, "nel momento sbagliato ci riprova", 15000);
+  equal(tv.actions.map((a) => [a.type, a.command, a.name]), [["play", "hello", "Zoè"], ["play", "hello", "Zoè"]], "nome");
+  await page.waitForTimeout(4500);
+  equal(tv.actions.length, 2, "poi basta");
+  await page.fill("#sender", "Zoè Rossi");
+  await until(() => tv.actions.length === 3, "nome cambiato");
+  equal(tv.actions[2].name, "Zoè Rossi", "nuovo nome");
+});
+
 test("preferiresti e quanto mi conosci: due scelte, una persona e le sue risposte", async (page, tv) => {
   const game = { round: "r1", kind: "rather", prompt: "Scegliete", open: true, voting: true, revealed: false, input: "choice", you: false, options: [{ id: "0", text: "Volare" }, { id: "1", text: "Correre $&" }] };
   tv.party.play = { now: Date.now(), coins: 0, game };
@@ -689,6 +707,12 @@ test("preferiresti e quanto mi conosci: due scelte, una persona e le sue rispost
   await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "1" && a.round === "r1"), "votata");
   game.voted = "1";
   await until(() => page.evaluate(() => document.querySelector("#playChoices button:nth-child(2)").classList.contains("mine")), "segnata");
+  // La TV ha troppe connessioni aperte: il tocco riparte da solo e arriva una volta sola.
+  tv.busy = 2;
+  await page.click("#playChoices button:nth-child(1)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "0"), "riprovata da sola");
+  await page.waitForTimeout(700);
+  equal([tv.busy, tv.actions.filter((a) => a.target === "0").length, await text(page, "playStatus")], [0, 1, await page.evaluate("T.playSent")], "un voto solo, senza errori");
   Object.assign(game, { voting: false, open: false, revealed: true, input: "none", tally: [2, 5] });
   await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.ratherMost")), "maggioranza");
   equal(await page.evaluate(() => Array.from(document.querySelectorAll("#playList li")).map((li) => li.textContent)), ["Volare · 2 voti", "Correre $& · 5 voti"], "voti");

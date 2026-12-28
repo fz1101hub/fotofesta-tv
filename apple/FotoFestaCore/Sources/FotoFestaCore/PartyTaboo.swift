@@ -82,8 +82,9 @@ final class TabooGame: TableGame {
         case "foul": guard let side = side(of: player), side != memory.side else { return .closed }
         default: return .closed
         }
-        // Un doppio tocco, o due avversari insieme, non bruciano la parola appena arrivata.
-        if now.timeIntervalSince(changedAt) < PartyPlay.mimeGap { return .rateLimited }
+        // Un doppio tocco, o due avversari insieme, non bruciano la parola appena arrivata; al secondo che
+        // segnala lo stesso fallo non serve nessun avviso.
+        if now.timeIntervalSince(changedAt) < PartyPlay.mimeGap { return command == "foul" ? .ok : .rateLimited }
         switch command {
         case "guessed":
             guessed.append(word)
