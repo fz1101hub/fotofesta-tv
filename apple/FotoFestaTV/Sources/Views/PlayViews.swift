@@ -225,7 +225,7 @@ struct PlayView: View {
             }
         }
         // Finito il gioco il pulsante premuto sparisce, e tvOS sceglierebbe una riga dei risultati, che non si illumina.
-        .onChange(of: game?.revealed) { _, revealed in
+        .onChange(of: game?.revealed, initial: true) { _, revealed in
             if revealed == true { againFocused = true }
         }
         .onDisappear { model.stopPlay() }

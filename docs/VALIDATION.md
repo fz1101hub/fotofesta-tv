@@ -62,6 +62,7 @@ Per le funzioni aggiunte per ultime servono in più queste prove:
 | Fumetto e copertina | Con foto vere, verticali e orizzontali: visi non coperti dai fumetti, salvataggio da un iPhone e da un Android; sul Mac anche con il pannello di sistema |
 | Giochi di gruppo nuovi | Chi è più probabile, nomi cose città (con parole contestate), mimo (la parola si vede solo sul telefono di chi mima) e obbligo o verità con almeno quattro telefoni veri |
 | Tombola | Una partita intera con almeno quattro telefoni: cartelle, numeri segnati da soli, voce che chiama i numeri, premi divisi in parità, telefono che si riapre a metà |
+| Nomi dei numeri della tombola | Smorfia napoletana letta con la voce italiana e bingo con quella inglese su ogni TV (serve la voce installata); descrizione scritta con il telecomando, con la tastiera dell'app Google TV o Fire TV e dalla regia; lista riletta da chi parla napoletano |
 | Lupi e villaggio | Almeno sei telefoni veri: ruoli segreti, vibrazione a ogni fase, voce che racconta, durata della notte e del giorno, vittoria di entrambe le parti |
 | Parole vietate | Due squadre da almeno due persone, anche con la sfida a squadre attiva: gli avversari vedono la parola, chi indovina no; «Fallo!» premuto da due telefoni insieme |
 | Ripeti la sequenza | Tasti e note della TV in tempo, risposta dai telefoni fino al sesto livello almeno; chi sbaglia o non risponde esce |

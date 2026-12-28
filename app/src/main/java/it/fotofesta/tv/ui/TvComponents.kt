@@ -529,6 +529,8 @@ fun TvTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    /** Dove porta "giù": di suo sceglie il pulsante sotto la metà del campo, che può essere quello sbagliato. */
+    below: FocusRequester = FocusRequester.Default,
 ) {
     var editing by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
@@ -546,7 +548,7 @@ fun TvTextField(
         unfocusedContainerColor = SurfaceDark,
         cursorColor = Accent,
     )
-    Box(modifier.onFocusChanged { selected = it.isFocused }.clickable(interactionSource = null, indication = null) { editing = true }) {
+    Box(modifier.focusProperties { down = below }.onFocusChanged { selected = it.isFocused }.clickable(interactionSource = null, indication = null) { editing = true }) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -560,7 +562,10 @@ fun TvTextField(
             textStyle = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth()
                 .focusRequester(field)
-                .focusProperties { canFocus = editing }
+                .focusProperties {
+                    canFocus = editing
+                    down = below
+                }
                 .onFocusChanged { if (!it.hasFocus) editing = false },
         )
     }

@@ -290,6 +290,8 @@ final class GuestParty {
         // Anche i punti dei quiz valgono per la squadra.
         let sharedTeams = partyPlay.teams
         phoneGame.onPoint { sharedTeams.add($0, 1) }
+        let calls = L("tombola.calls")
+        partyPlay.tombola.setCaller { TombolaCalls.call($0, settings: GuestStorage.setup.state.tombola, tradition: calls).name }
         sharedHub.setOnArrival { [weak self] arrival in
             Task { @MainActor [weak self] in
                 self?.refreshMessages()

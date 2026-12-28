@@ -26,12 +26,6 @@ struct TombolaView: View {
     private var tombola: PartyTombola.State? { model.guests.tombola }
     private var ready: Bool { (tombola?.cards ?? 0) > 0 }
 
-    /// Come si chiama il numero ("77, i diavoli"); nil se in questa lingua non ha un nome.
-    static func call(_ number: Int) -> String? {
-        let prefix = "\(number)="
-        return L("tombola.calls").components(separatedBy: "|").first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
-    }
-
     private var subtitle: String {
         guard partyOn else { return L("games.poll_unavailable") }
         guard let tombola else { return L("play.body_tombola") }
@@ -44,7 +38,13 @@ struct TombolaView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 28) {
-                ScreenTitle(title: L("play.title_tombola"), subtitle: subtitle)
+                HStack(alignment: .top, spacing: 40) {
+                    ScreenTitle(title: L("play.title_tombola"), subtitle: subtitle)
+                    Spacer(minLength: 0)
+                    // Anche senza festa: le descrizioni si preparano prima.
+                    Button { model.path.append(.tombolaCalls) } label: { Label(L("tombola.calls_button"), systemImage: "pencil") }
+                }
+                .focusSection()
                 if partyOn {
                     HStack(alignment: .top, spacing: 40) {
                         board.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -87,7 +87,7 @@ struct TombolaView: View {
     private var side: some View {
         VStack(spacing: 20) {
             if let last = tombola?.drawn.last {
-                LastNumber(number: last, before: Array((tombola?.drawn ?? []).dropLast().suffix(4).reversed()))
+                LastNumber(number: last, call: model.tombolaCall(last).name, before: Array((tombola?.drawn ?? []).dropLast().suffix(4).reversed()))
             }
             if tombola?.drawn.isEmpty != false, let url = model.guests.url {
                 PartyQRPanel(url: url, text: L("tombola.scan"))
@@ -166,12 +166,13 @@ private struct TombolaBoard: View {
 
 private struct LastNumber: View {
     let number: Int
+    let call: String?
     let before: [Int]
 
     var body: some View {
         VStack(spacing: 4) {
             Text("\(number)").font(.system(size: 120, weight: .black, design: .rounded)).lineLimit(1)
-            if let call = TombolaView.call(number) { Text(call).font(.headline).lineLimit(1).minimumScaleFactor(0.7) }
+            if let call { Text(call).font(.headline).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center) }
             if !before.isEmpty { Text(before.map(String.init).joined(separator: "  ·  ")).font(.callout) }
         }
         .foregroundStyle(Theme.onHighlight)

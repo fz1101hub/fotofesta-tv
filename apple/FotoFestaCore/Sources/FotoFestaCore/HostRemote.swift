@@ -22,6 +22,8 @@ public enum PartyCommand: Equatable, Sendable {
     case removeLogo
     case removeSponsor(String)
     case setQuiz(String)
+    /// Descrizioni dei numeri della tombola, una per riga.
+    case setTombolaNames(String)
     case removeKid(String)
     /// Nuovo capitolo della festa: le foto da adesso in poi gli appartengono.
     case chapter(String)
@@ -205,6 +207,7 @@ public final class HostRemote: @unchecked Sendable {
         case "logo_remove": command = .removeLogo
         case "sponsor_remove": command = id.map(PartyCommand.removeSponsor)
         case "quiz": command = .setQuiz(String((form["text"] ?? "").prefix(Self.maxSetupText)))
+        case "tombola_names": command = .setTombolaNames(String((form["text"] ?? "").prefix(Self.maxSetupText)))
         case "kid_remove": command = id.map(PartyCommand.removeKid)
         case "chapter": command = GuestSender.clean(form["text"], maxLength: 60).map(PartyCommand.chapter)
         default: command = nil

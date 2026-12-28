@@ -302,6 +302,8 @@
   /* Tombola: cartelle da nove colonne, leggibili anche a 320 pixel */
   .drawn { display: flex; align-items: center; gap: 14px; margin-top: .6rem; }
   .drawn b { flex: none; min-width: 74px; padding: 4px 8px; border-radius: 16px; background: var(--party); color: var(--on-accent); font: 900 2.5rem/1.2 var(--display); text-align: center; }
+  .drawn div { min-width: 0; display: grid; gap: 2px; }
+  .drawn em { font: 700 1.05rem/1.25 var(--display); overflow-wrap: anywhere; }
   .drawn span { min-width: 0; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
   .card90 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-top: 12px; padding: 6px; border-radius: 12px; background: var(--raised); }
   .card90 i { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 7px; background: var(--card); color: var(--fg); font: 700 1rem/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -460,7 +462,7 @@
   <section id="tombola" class="box" hidden>
     <p class="box-title" id="tombolaTitle"></p>
     <p class="muted" id="tombolaInfo" aria-live="polite"></p>
-    <div class="drawn" id="tombolaDrawn" hidden><b id="tombolaNumber"></b><span id="tombolaBefore"></span></div>
+    <div class="drawn" id="tombolaDrawn" hidden><b id="tombolaNumber"></b><div><em id="tombolaCall" hidden></em><span id="tombolaBefore"></span></div></div>
     <div id="tombolaChoose" hidden>
       <p id="tombolaCardsLabel"></p>
       <div class="how-many" id="tombolaCount"></div>
@@ -627,6 +629,9 @@
         <label class="field" for="setupQuiz" id="setupQuizLabel" style="margin-top:12px"></label>
         <textarea id="setupQuiz" maxlength="6000"></textarea>
         <button type="button" class="wide" id="setupQuizSave"></button>
+        <label class="field" for="setupTombola" id="setupTombolaLabel" style="margin-top:12px"></label>
+        <textarea id="setupTombola" maxlength="6000"></textarea>
+        <button type="button" class="wide" id="setupTombolaSave"></button>
         <p class="muted" id="setupKidsLabel" style="margin-top:12px"></p>
         <ul class="kids" id="setupKids"></ul>
         <div class="row"><input type="text" id="setupKidName" maxlength="40"><label class="upload"><span id="setupKidPick"></span><input type="file" id="setupKidFile" accept="image/*"></label></div>
@@ -918,6 +923,8 @@ const IT = {
   setupChapterPlaceholder: "La torta",
   setupQuizLabel: "Quiz dei festeggiati, una domanda per riga: domanda | giusta | sbagliata | sbagliata",
   setupQuizPlaceholder: "Dove si sono conosciuti? | A Roma | A Parigi | Al mare",
+  setupTombolaLabel: "Tombola: le vostre descrizioni, una riga per numero",
+  setupTombolaPlaceholder: "77 Le gambe di zia Pina\n90 La paura del conto",
   setupKidsLabel: "Foto da piccoli per «Chi è da piccolo?» (solo sulla TV)",
   setupKidName: "Nome",
   setupKidPick: "Aggiungi foto",
@@ -1332,6 +1339,8 @@ const EN = {
   setupChapterPlaceholder: "The cake",
   setupQuizLabel: "Hosts' quiz, one question per line: question | right answer | wrong | wrong",
   setupQuizPlaceholder: "Where did they meet? | In Rome | In Paris | At the beach",
+  setupTombolaLabel: "Tombola: your own number names, one per line",
+  setupTombolaPlaceholder: "77 Aunt Rose’s legs\n90 Fear of the bill",
   setupKidsLabel: "Childhood photos for “Who is it as a child?” (only on the TV)",
   setupKidName: "Name",
   setupKidPick: "Add photo",
@@ -1746,6 +1755,8 @@ const FR = {
   setupChapterPlaceholder: "Le gâteau",
   setupQuizLabel: "Quiz des fêtés, une question par ligne : question | bonne | fausse | fausse",
   setupQuizPlaceholder: "Où se sont-ils rencontrés ? | À Rome | À Paris | À la plage",
+  setupTombolaLabel: "Loto : vos descriptions, une ligne par numéro",
+  setupTombolaPlaceholder: "77 Les jambes de tante Rose\n90 La peur de l’addition",
   setupKidsLabel: "Photos d'enfance pour « Qui est-ce, enfant ? » (seulement sur la TV)",
   setupKidName: "Prénom",
   setupKidPick: "Ajouter une photo",
@@ -2160,6 +2171,8 @@ const ES = {
   setupChapterPlaceholder: "La tarta",
   setupQuizLabel: "Quiz de los homenajeados, una pregunta por línea: pregunta | correcta | incorrecta | incorrecta",
   setupQuizPlaceholder: "¿Dónde se conocieron? | En Roma | En París | En la playa",
+  setupTombolaLabel: "Bingo de números: vuestras descripciones, una línea por número",
+  setupTombolaPlaceholder: "77 Las piernas de la tía Rosa\n90 El miedo a la cuenta",
   setupKidsLabel: "Fotos de pequeños para «¿Quién es de pequeño?» (solo en la TV)",
   setupKidName: "Nombre",
   setupKidPick: "Añadir foto",
@@ -2574,6 +2587,8 @@ const DE = {
   setupChapterPlaceholder: "Die Torte",
   setupQuizLabel: "Gastgeber-Quiz, eine Frage pro Zeile: Frage | richtig | falsch | falsch",
   setupQuizPlaceholder: "Wo haben sie sich kennengelernt? | In Rom | In Paris | Am Meer",
+  setupTombolaLabel: "Tombola: eure Beschreibungen, eine Zeile pro Zahl",
+  setupTombolaPlaceholder: "77 Die Beine von Tante Rosa\n90 Die Angst vor der Rechnung",
   setupKidsLabel: "Kinderfotos für „Wer ist das als Kind?“ (nur auf dem Fernseher)",
   setupKidName: "Name",
   setupKidPick: "Foto hinzufügen",
@@ -2993,6 +3008,8 @@ const PT = {
   setupChapterPlaceholder: "O bolo",
   setupQuizLabel: "Quiz dos anfitriões, uma pergunta por linha: pergunta | resposta certa | errada | errada",
   setupQuizPlaceholder: "Onde se conheceram? | Em Roma | Em Paris | Na praia",
+  setupTombolaLabel: "Tômbola: as vossas descrições, uma linha por número",
+  setupTombolaPlaceholder: "77 As pernas da tia Rosa\n90 O medo da conta",
   setupKidsLabel: "Fotos de infância para “Quem é quando criança?” (só na TV)",
   setupKidName: "Nome",
   setupKidPick: "Adicionar foto",
@@ -3407,6 +3424,8 @@ const RO = {
   setupChapterPlaceholder: "Tortul",
   setupQuizLabel: "Quizul gazdelor, câte o întrebare pe rând: întrebare | răspuns corect | greșit | greșit",
   setupQuizPlaceholder: "Unde s-au cunoscut? | La Roma | La Paris | La mare",
+  setupTombolaLabel: "Loto: descrierile voastre, câte un rând pe număr",
+  setupTombolaPlaceholder: "77 Picioarele mătușii Rosa\n90 Frica de nota de plată",
   setupKidsLabel: "Poze din copilărie pentru „Cine e copilul din poză?” (doar pe TV)",
   setupKidName: "Nume",
   setupKidPick: "Adaugă o poză",
@@ -3821,6 +3840,8 @@ const PL = {
   setupChapterPlaceholder: "Tort",
   setupQuizLabel: "Quiz gospodarzy, jedno pytanie w wierszu: pytanie | dobra odpowiedź | zła | zła",
   setupQuizPlaceholder: "Gdzie się poznali? | W Rzymie | W Paryżu | Na plaży",
+  setupTombolaLabel: "Loteryjka: wasze opisy, jedna linia na numer",
+  setupTombolaPlaceholder: "77 Nogi cioci Róży\n90 Strach przed rachunkiem",
   setupKidsLabel: "Zdjęcia z dzieciństwa do gry „Kto to jest jako dziecko?” (tylko na telewizorze)",
   setupKidName: "Imię",
   setupKidPick: "Dodaj zdjęcie",
@@ -4235,6 +4256,8 @@ const UK = {
   setupChapterPlaceholder: "Торт",
   setupQuizLabel: "Вікторина господарів, одне запитання в рядку: запитання | правильна відповідь | неправильна | неправильна",
   setupQuizPlaceholder: "Де вони познайомилися? | У Римі | У Парижі | На пляжі",
+  setupTombolaLabel: "Лото: ваші описи, по рядку на число",
+  setupTombolaPlaceholder: "77 Ноги тітки Рози\n90 Страх перед рахунком",
   setupKidsLabel: "Дитячі фото для гри «Хто це в дитинстві?» (лише на телевізорі)",
   setupKidName: "Ім’я",
   setupKidPick: "Додати фото",
@@ -4649,6 +4672,8 @@ const ZH = {
   setupChapterPlaceholder: "切蛋糕",
   setupQuizLabel: "主人问答，每行一题：问题 | 正确答案 | 错误 | 错误",
   setupQuizPlaceholder: "他们在哪里认识的？ | 罗马 | 巴黎 | 海边",
+  setupTombolaLabel: "数字宾果：自定义号码叫法，每行一个号码",
+  setupTombolaPlaceholder: "77 罗莎阿姨的腿\n90 怕买单",
   setupKidsLabel: "“猜猜小时候是谁？”用的童年照片（只在电视上显示）",
   setupKidName: "名字",
   setupKidPick: "添加照片",
@@ -5719,6 +5744,8 @@ function showTombola(game) {
   if (drawn.length) {
     setText("tombolaNumber", String(last));
     $("tombolaNumber").setAttribute("aria-label", T.tombolaLast + ": " + last);
+    $("tombolaCall").hidden = !game.call;
+    setText("tombolaCall", game.call || "");
     setText("tombolaBefore", drawn.slice(-7, -1).reverse().join(" · "));
   }
   $("tombolaChoose").hidden = !(game.choose && game.cards.length);
@@ -7949,10 +7976,12 @@ function showSchedule(schedule) {
 
 // Regia: prepara la festa.
 const ACCENTS = ["#ff7a57", "#ff4f9a", "#8b6cff", "#3da9fc", "#4cd787", "#ffc145", "#e5484d", "#c8a26b"];
-for (const id of ["setupTitle", "setupNameLabel", "setupColorLabel", "setupLogoLabel", "setupLogoPick", "setupSponsorLabel", "setupSponsorPick", "setupScheduleLabel", "setupGuestsLabel", "setupChapterLabel", "setupTeamsLabel", "setupQuizLabel", "setupKidsLabel", "setupKidPick"]) $(id).textContent = T[id];
+for (const id of ["setupTitle", "setupNameLabel", "setupColorLabel", "setupLogoLabel", "setupLogoPick", "setupSponsorLabel", "setupSponsorPick", "setupScheduleLabel", "setupGuestsLabel", "setupChapterLabel", "setupTeamsLabel", "setupQuizLabel", "setupTombolaLabel", "setupKidsLabel", "setupKidPick"]) $(id).textContent = T[id];
 $("setupChapterSave").textContent = T.setupChapterSave;
 $("setupQuizSave").textContent = T.setupSave;
 $("setupQuiz").placeholder = T.setupQuizPlaceholder;
+$("setupTombolaSave").textContent = T.setupSave;
+$("setupTombola").placeholder = T.setupTombolaPlaceholder;
 $("setupChapter").placeholder = T.setupChapterPlaceholder;
 $("setupKidName").placeholder = T.setupKidName;
 $("setupNameSave").textContent = T.setupSave;
@@ -7971,7 +8000,8 @@ ACCENTS.forEach((color, index) => {
   button.addEventListener("click", () => hostCommand({ command: "brand_accent", text: color }).then(setupDone));
   $("setupColors").appendChild(button);
 });
-let setupFilled = false;
+let setupFilled = false, tombolaTouched = false;
+$("setupTombola").addEventListener("input", () => { tombolaTouched = true; });
 const sponsorThumbs = new Map();
 function setupDone(ok) { $("setupStatus").textContent = ok ? T.setupSaved : T.failed; if (ok) setTimeout(() => { $("setupStatus").textContent = ""; }, 2500); }
 function showHostSetup(setup) {
@@ -7984,6 +8014,8 @@ function showHostSetup(setup) {
     $("setupGuests").value = (setup.guests || []).join("\n");
     $("setupQuiz").value = setup.quiz || "";
   }
+  // Le descrizioni si scrivono anche sulla TV: si aggiornano finché qui non le si tocca.
+  if (!tombolaTouched && $("setupTombola").value !== (setup.tombola || "")) $("setupTombola").value = setup.tombola || "";
   syncList($("setupKids"), (setup.kids || []).map((kid) => ({ key: String(kid.id), kid })), ({ kid }) => {
     const li = document.createElement("li");
     const name = document.createElement("span");
@@ -8022,6 +8054,10 @@ $("setupNameSave").addEventListener("click", () => hostCommand({ command: "brand
 $("setupScheduleSave").addEventListener("click", () => hostCommand({ command: "schedule", text: $("setupSchedule").value }).then(setupDone));
 $("setupGuestsSave").addEventListener("click", () => hostCommand({ command: "guest_list", text: $("setupGuests").value }).then(setupDone));
 $("setupQuizSave").addEventListener("click", () => hostCommand({ command: "quiz", text: $("setupQuiz").value }).then(setupDone));
+$("setupTombolaSave").addEventListener("click", () => hostCommand({ command: "tombola_names", text: $("setupTombola").value }).then((ok) => {
+  if (ok) tombolaTouched = false;
+  setupDone(ok);
+}));
 $("setupTeamsSave").addEventListener("click", () => {
   const text = $("setupTeams").value.trim();
   if (text.split("\n").filter((line) => line.trim()).length < 2) { $("setupTeams").focus(); return; }

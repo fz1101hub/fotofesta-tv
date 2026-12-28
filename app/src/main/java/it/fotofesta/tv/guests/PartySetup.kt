@@ -35,6 +35,8 @@ class PartySetup(private val directory: File) {
         /** Quiz sui festeggiati, una domanda per riga ("Domanda? | giusta | sbagliata"). */
         val quiz: String = "",
         val kids: List<Kid> = emptyList(),
+        /** Come si chiamano i numeri della tombola, con le descrizioni scritte per questa festa. */
+        val tombola: TombolaCalls.Settings = TombolaCalls.Settings(),
     )
 
     private val random = SecureRandom()
@@ -88,6 +90,24 @@ class PartySetup(private val directory: File) {
 
     fun setQuiz(text: String?) = update { it.copy(quiz = text.orEmpty().take(MAX_QUIZ_TEXT)) }
 
+    fun setTombolaStyle(style: TombolaCalls.Style) = update { it.copy(tombola = it.tombola.copy(style = style)) }
+
+    fun setTombolaCustom(on: Boolean) = update { it.copy(tombola = it.tombola.copy(custom = on)) }
+
+    /** Descrizione di un numero della tombola; vuota la toglie. Chi ne scrive una vuole sentirla: tornano attive. */
+    fun setTombolaName(number: Int, name: String?) = update { state ->
+        if (number !in 1..PartyTombola.NUMBERS) return@update state
+        val clean = TombolaCalls.clean(name)
+        val names = if (clean == null) state.tombola.names - number else state.tombola.names + (number to clean)
+        state.copy(tombola = state.tombola.copy(custom = state.tombola.custom || clean != null, names = names))
+    }
+
+    /** Tutte le descrizioni dei numeri, una per riga ("77 Le gambe della zia"): sostituiscono quelle di prima. */
+    fun setTombolaNames(text: String?) = update { state ->
+        val names = TombolaCalls.parse(text.orEmpty())
+        state.copy(tombola = state.tombola.copy(custom = state.tombola.custom || names.isNotEmpty(), names = names))
+    }
+
     /** Foto da piccolo di [name] per il gioco; null se sono già [MAX_KIDS] o non è un'immagine. */
     fun addKid(name: String?, bytes: ByteArray): String? = synchronized(this) {
         val cleanName = GuestSender.clean(name) ?: return null
@@ -123,6 +143,7 @@ class PartySetup(private val directory: File) {
             put("sponsors", JSONArray(current.sponsors.mapNotNull { sponsor(it) }.map { Base64.getEncoder().encodeToString(it) }))
             // Le foto da piccoli restano sulla TV: sono personali e pesanti.
             put("quiz", current.quiz)
+            put("tombola", tombolaJson(current.tombola))
         }.toString()
     }
 
@@ -137,6 +158,7 @@ class PartySetup(private val directory: File) {
         setSchedule(json.optJSONArray("schedule")?.let { array -> (0 until array.length()).joinToString("\n") { array.optString(it) } })
         setGuestList(json.optJSONArray("guests")?.let { array -> (0 until array.length()).joinToString("\n") { array.optString(it) } })
         setQuiz(json.optString("quiz"))
+        update { it.copy(tombola = tombola(json.optJSONObject("tombola"))) }
         json.optJSONArray("sponsors")?.let { array ->
             for (index in 0 until minOf(array.length(), MAX_SPONSORS)) {
                 runCatching { Base64.getDecoder().decode(array.optString(index)) }.getOrNull()?.let(::addSponsor)
@@ -167,6 +189,7 @@ class PartySetup(private val directory: File) {
             put("sponsors", JSONArray(current.sponsors))
             put("guests", JSONArray(current.guestList))
             put("quiz", current.quiz)
+            put("tombola", TombolaCalls.text(current.tombola.names))
             put("kids", JSONArray(current.kids.map { JSONObject().put("id", it.id).put("name", it.name) }))
         }.toString()
     }
@@ -185,6 +208,7 @@ class PartySetup(private val directory: File) {
                         put("guests", JSONArray(next.guestList))
                         put("sponsors", JSONArray(next.sponsors))
                         put("quiz", next.quiz)
+                        put("tombola", tombolaJson(next.tombola))
                         put("kids", JSONArray(next.kids.map { JSONObject().put("id", it.id).put("name", it.name) }))
                     }.toString(),
                 )
@@ -211,8 +235,19 @@ class PartySetup(private val directory: File) {
                     Kid(item.optString("id"), item.optString("name")).takeIf { File(directory, "kid_${it.id}").exists() }
                 }
             }.orEmpty(),
+            tombola = tombola(json.optJSONObject("tombola")),
         )
     }.getOrDefault(State())
+
+    private fun tombolaJson(calls: TombolaCalls.Settings) = JSONObject().apply {
+        calls.style?.let { put("style", it.key) }
+        put("custom", calls.custom)
+        put("names", TombolaCalls.text(calls.names))
+    }
+
+    private fun tombola(json: JSONObject?): TombolaCalls.Settings =
+        if (json == null) TombolaCalls.Settings()
+        else TombolaCalls.Settings(TombolaCalls.Style.of(json.optString("style")), json.optBoolean("custom", true), TombolaCalls.parse(json.optString("names")))
 
     companion object {
         const val MAX_IMAGE_BYTES = 2 * 1024 * 1024

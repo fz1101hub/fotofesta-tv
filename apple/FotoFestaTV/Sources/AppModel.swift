@@ -8,7 +8,7 @@ private let slideshowSettingsKey = "slideshowSettings"
 
 enum Route: Hashable {
     case slideshow, settings, games, memory, mystery, puzzle, whoTookIt, poll, lottery, googleConnect, guests, guestReview, guestWifi, awards, guestbook, announce, library, network
-    case partyGames, play, tournament, bets, toast, coins, bingo, teams, tombola
+    case partyGames, play, tournament, bets, toast, coins, bingo, teams, tombola, tombolaCalls
     case shows, recap, souvenir, book, rewind, barcode, photoMosaic, credits, teletext, sky, stats
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
@@ -938,6 +938,7 @@ final class AppModel {
         case .removeLogo: guests.partySetup.setLogo(nil)
         case let .removeSponsor(id): guests.partySetup.removeSponsor(id)
         case let .setQuiz(text): guests.partySetup.setQuiz(text)
+        case let .setTombolaNames(text): guests.partySetup.setTombolaNames(text)
         case let .removeKid(id): guests.partySetup.removeKid(id)
         case let .chapter(title):
             guests.partyHub.chapter(title)
@@ -1355,9 +1356,9 @@ final class AppModel {
         }
         lastTombolaDraw = Date()
         guests.refreshPlay()
-        let call = ["\(draw.number)", TombolaView.call(draw.number)].compactMap { $0 }.joined(separator: ". ")
+        let call = tombolaCall(draw.number)
         guard let win = draw.win else {
-            if gameVoice { speaker.speak(call) }
+            if gameVoice { hearTombola(call) }
             return
         }
         let news = L("tombola.news", win.prize.title, win.names.joined(separator: ", "))
@@ -1367,11 +1368,42 @@ final class AppModel {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(1.2))
                 guard let self, self.gameVoice else { return }
-                self.speaker.speak("\(call). \(news)")
+                self.speaker.speak(call.spoken, language: call.voice, then: news)
             }
         }
         celebrate(news)
     }
+
+    /// Come si chiama un numero adesso: con la descrizione scritta per la festa, o nel modo scelto.
+    func tombolaCall(_ number: Int) -> TombolaCalls.Call {
+        TombolaCalls.call(number, settings: guests.setup.tombola, tradition: L("tombola.calls"))
+    }
+
+    /// Modo di chiamare i numeri: se la voce è accesa se ne sente subito uno.
+    func setTombolaStyle(_ style: TombolaCalls.Style) {
+        guests.partySetup.setTombolaStyle(style)
+        guests.refreshWallAndSetup()
+        // Il 22 ha un nome in tutti i modi.
+        if gameVoice { hearTombola(TombolaCalls.call(22, settings: TombolaCalls.Settings(style: style), tradition: L("tombola.calls"))) }
+    }
+
+    func setTombolaCustom(_ on: Bool) {
+        guests.partySetup.setTombolaCustom(on)
+        guests.refreshWallAndSetup()
+    }
+
+    func setTombolaName(_ number: Int, _ name: String?) {
+        guests.partySetup.setTombolaName(number, name)
+        guests.refreshWallAndSetup()
+    }
+
+    func clearTombolaNames() {
+        guests.partySetup.setTombolaNames(nil)
+        guests.refreshWallAndSetup()
+    }
+
+    /// Legge un numero come lo chiamerà la tombola.
+    func hearTombola(_ call: TombolaCalls.Call) { speaker.speak(call.spoken, language: call.voice) }
 
     /// Nuova sfida tra le squadre `names`, scelte sulla TV o scritte nella regia.
     func startTeams(_ names: [String]) {

@@ -35,6 +35,8 @@ public final class PartySetup: @unchecked Sendable {
         /// Quiz sui festeggiati, una domanda per riga ("Domanda? | giusta | sbagliata").
         public var quiz = ""
         public var kids: [Kid] = []
+        /// Come si chiamano i numeri della tombola, con le descrizioni scritte per questa festa.
+        public var tombola = TombolaCalls.Settings()
 
         public init() {}
     }
@@ -140,6 +142,33 @@ public final class PartySetup: @unchecked Sendable {
         update { $0.quiz = String((text ?? "").prefix(Self.maxQuizText)) }
     }
 
+    public func setTombolaStyle(_ style: TombolaCalls.Style) {
+        update { $0.tombola.style = style }
+    }
+
+    public func setTombolaCustom(_ on: Bool) {
+        update { $0.tombola.custom = on }
+    }
+
+    /// Descrizione di un numero della tombola; vuota la toglie. Chi ne scrive una vuole sentirla: tornano attive.
+    public func setTombolaName(_ number: Int, _ name: String?) {
+        guard (1...PartyTombola.numbers).contains(number) else { return }
+        let clean = TombolaCalls.clean(name)
+        update {
+            $0.tombola.names[number] = clean
+            if clean != nil { $0.tombola.custom = true }
+        }
+    }
+
+    /// Tutte le descrizioni dei numeri, una per riga ("77 Le gambe della zia"): sostituiscono quelle di prima.
+    public func setTombolaNames(_ text: String?) {
+        let names = TombolaCalls.parse(text ?? "")
+        update {
+            $0.tombola.names = names
+            if !names.isEmpty { $0.tombola.custom = true }
+        }
+    }
+
     /// Foto da piccolo di `name` per il gioco; nil se sono già `maxKids` o non è un'immagine.
     public func addKid(name: String?, data: Data) -> String? {
         guard let clean = GuestSender.clean(name) else { return nil }
@@ -180,7 +209,7 @@ public final class PartySetup: @unchecked Sendable {
             schedule: snapshot.schedule.map { "\($0.time) \($0.title)" },
             guests: snapshot.guestList,
             sponsors: snapshot.sponsors.compactMap { sponsor($0)?.base64EncodedString() },
-            quiz: snapshot.quiz
+            quiz: snapshot.quiz, tombola: StoredTombola(snapshot.tombola)
         )
         return try? JSONEncoder().encode(file)
     }
@@ -196,6 +225,7 @@ public final class PartySetup: @unchecked Sendable {
         setSchedule(file.schedule?.joined(separator: "\n"))
         setGuestList(file.guests?.joined(separator: "\n"))
         setQuiz(file.quiz)
+        update { $0.tombola = file.tombola?.settings ?? TombolaCalls.Settings() }
         for text in (file.sponsors ?? []).prefix(Self.maxSponsors) {
             if let image = Data(base64Encoded: text) { _ = addSponsor(image) }
         }
@@ -215,6 +245,7 @@ public final class PartySetup: @unchecked Sendable {
         return encode(HostSetup(name: snapshot.brand.name, accent: snapshot.brand.accent, logo: snapshot.brand.hasLogo,
                                 schedule: snapshot.schedule.map { PublicSlot(time: $0.time, title: $0.title) },
                                 sponsors: snapshot.sponsors, guests: snapshot.guestList, quiz: snapshot.quiz,
+                                tombola: TombolaCalls.text(snapshot.tombola.names),
                                 kids: snapshot.kids.map { HostKid(id: $0.id, name: $0.name) }))
     }
 
@@ -260,7 +291,7 @@ public final class PartySetup: @unchecked Sendable {
         let file = StoredFile(name: current.brand.name, accent: current.brand.accent,
                               schedule: current.schedule.map { "\($0.time) \($0.title)" },
                               guests: current.guestList, sponsors: current.sponsors, quiz: current.quiz,
-                              kids: current.kids.map { HostKid(id: $0.id, name: $0.name) })
+                              kids: current.kids.map { HostKid(id: $0.id, name: $0.name) }, tombola: StoredTombola(current.tombola))
         guard let data = try? JSONEncoder().encode(file), (try? createDirectory()) != nil else { return }
         try? data.write(to: directory.appendingPathComponent("setup.json"), options: .atomic)
     }
@@ -276,6 +307,7 @@ public final class PartySetup: @unchecked Sendable {
         state.sponsors = (file.sponsors ?? []).filter { isID($0) && exists("sponsor_\($0)") }
         state.guestList = file.guests ?? []
         state.quiz = file.quiz ?? ""
+        state.tombola = file.tombola?.settings ?? TombolaCalls.Settings()
         state.kids = (file.kids ?? []).filter { isID($0.id) && exists("kid_\($0.id)") }.map { Kid(id: $0.id, name: $0.name) }
         return state
     }
@@ -300,6 +332,24 @@ public final class PartySetup: @unchecked Sendable {
         var sponsors: [String]?
         var quiz: String?
         var kids: [HostKid]?
+        var tombola: StoredTombola?
+    }
+
+    /// Le descrizioni dei numeri si salvano come si scrivono, una per riga.
+    private struct StoredTombola: Codable {
+        var style: String?
+        var custom: Bool?
+        var names: String?
+
+        init(_ settings: TombolaCalls.Settings) {
+            style = settings.style?.rawValue
+            custom = settings.custom
+            names = TombolaCalls.text(settings.names)
+        }
+
+        var settings: TombolaCalls.Settings {
+            TombolaCalls.Settings(style: style.flatMap(TombolaCalls.Style.init(rawValue:)), custom: custom ?? true, names: TombolaCalls.parse(names ?? ""))
+        }
     }
 
     private struct ExportFile: Codable {
@@ -311,6 +361,7 @@ public final class PartySetup: @unchecked Sendable {
         var guests: [String]?
         var sponsors: [String]?
         var quiz: String?
+        var tombola: StoredTombola?
     }
 
     private struct PublicSlot: Codable {
@@ -349,6 +400,7 @@ public final class PartySetup: @unchecked Sendable {
         let sponsors: [String]
         let guests: [String]
         let quiz: String
+        let tombola: String
         let kids: [HostKid]
 
         func encode(to encoder: Encoder) throws {
@@ -360,9 +412,10 @@ public final class PartySetup: @unchecked Sendable {
             try container.encode(sponsors, forKey: .sponsors)
             try container.encode(guests, forKey: .guests)
             try container.encode(quiz, forKey: .quiz)
+            try container.encode(tombola, forKey: .tombola)
             try container.encode(kids, forKey: .kids)
         }
 
-        private enum CodingKeys: String, CodingKey { case name, accent, logo, schedule, sponsors, guests, quiz, kids }
+        private enum CodingKeys: String, CodingKey { case name, accent, logo, schedule, sponsors, guests, quiz, tombola, kids }
     }
 }

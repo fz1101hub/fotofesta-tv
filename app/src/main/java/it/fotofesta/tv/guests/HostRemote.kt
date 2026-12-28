@@ -30,6 +30,8 @@ sealed interface PartyCommand {
     data object RemoveLogo : PartyCommand
     data class RemoveSponsor(val id: String) : PartyCommand
     data class SetQuiz(val text: String) : PartyCommand
+    /** Descrizioni dei numeri della tombola, una per riga. */
+    data class SetTombolaNames(val text: String) : PartyCommand
     data class RemoveKid(val id: String) : PartyCommand
     /** Nuovo capitolo della festa: le foto da adesso in poi gli appartengono. */
     data class Chapter(val title: String) : PartyCommand
@@ -164,6 +166,7 @@ class HostRemote(
             "logo_remove" -> PartyCommand.RemoveLogo
             "sponsor_remove" -> id?.let(PartyCommand::RemoveSponsor)
             "quiz" -> PartyCommand.SetQuiz(form["text"].orEmpty().take(MAX_SETUP_TEXT))
+            "tombola_names" -> PartyCommand.SetTombolaNames(form["text"].orEmpty().take(MAX_SETUP_TEXT))
             "kid_remove" -> id?.let(PartyCommand::RemoveKid)
             "chapter" -> GuestSender.clean(form["text"], 60)?.let(PartyCommand::Chapter)
             else -> null

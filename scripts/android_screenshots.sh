@@ -115,7 +115,7 @@ if [ "$SET" = store ]; then
   shoot mosaic 3
 elif [ "$SET" = waves ]; then
   for screen in guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
-    bingo tombola teams shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \
+    bingo tombola tombola_calls teams shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \
     phone_wall network_check absent artwork sound_show living_qr dream museum chapters on_this_day \
     differences quiz_hosts quiz_kids quiz_songs devices; do
     shoot "wave_$screen" 4

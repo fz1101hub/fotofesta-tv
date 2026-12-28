@@ -257,11 +257,12 @@ internal fun TabooContent(state: TabooState, describer: String, revealed: Boolea
         }
         if (!revealed) {
             val seconds = secondsLeft(state.deadlineMillis)
-            Row(Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, Card).padding(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, Card).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(sideName(state, state.side), style = MaterialTheme.typography.titleLarge, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.taboo_speaks, describer), style = MaterialTheme.typography.headlineMedium, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.taboo_rivals), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    // Se il nome è lungo si accorcia la spiegazione, mai il punteggio.
+                    Text(stringResource(R.string.taboo_rivals), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     Text("✓ ${state.guessed.size}   ✗ ${state.burned.size}", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                 }
                 Text("$seconds", style = MaterialTheme.typography.displayLarge.copy(fontSize = 100.sp, lineHeight = 110.sp), color = if (seconds <= 10) Accent else TextPrimary)

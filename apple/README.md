@@ -20,7 +20,7 @@ Versione tvOS dell'app, scritta in Swift e SwiftUI, pensata per l'App Store, con
 | Musica di sottofondo | Solo Mac | Una cartella o dei brani scelti dall'utente (`MacMusic.swift`), in ordine o mescolati; si ferma durante i video con l'audio e si abbassa durante gli annunci. tvOS non permette di scegliere file audio locali |
 | Guida al primo avvio, modalità Essenziale, foto migliori, video ricordo | Sì | Come su Android |
 | Didascalia vincente, due verità e una bugia, patata bollente, bingo, sfida a squadre, chi è più probabile, nomi cose città, mimo, obbligo o verità | Sì | Stesse regole di Android, con i test in `FotoFestaCore` |
-| Tombola, preferiresti, chi ci va più vicino, quanto mi conosci, dizionario pazzo, parole vietate, lupi e villaggio, ripeti la sequenza | Sì | Stesse regole di Android (`PartyTombola.swift`, `PartyTable.swift` e vicini), con i test gemelli in `FotoFestaCore` |
+| Tombola, preferiresti, chi ci va più vicino, quanto mi conosci, dizionario pazzo, parole vietate, lupi e villaggio, ripeti la sequenza | Sì | Stesse regole di Android (`PartyTombola.swift`, `TombolaCalls.swift`, `PartyTable.swift` e vicini), con i test gemelli in `FotoFestaCore` |
 | Fumetto e copertina di rivista, adesivi e cornici sulle foto | Sì | L'immagine sta in memoria (`PartySouvenir.swift`); sul Mac si salva anche con il pannello di sistema |
 | Fotolibro in PDF | Sì | Impaginazione e PDF in `FotoFestaCore` (`BookPlan.swift`, `PdfBook.swift`), disegno in `BookArtist.swift`; il file sta nella cartella temporanea fino alla fine della festa. Sul Mac si salva anche con il pannello di sistema |
 | Feste a tema (Natale e Halloween compresi) | Sì | Colori, cornice, coriandoli e battute come su Android (`PartyTheme.swift`) |

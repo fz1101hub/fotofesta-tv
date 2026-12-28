@@ -16,6 +16,7 @@ import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PhoneGame
 import it.fotofesta.tv.guests.PartySetup
+import it.fotofesta.tv.guests.TombolaCalls
 import it.fotofesta.tv.guests.PhoneWall
 import it.fotofesta.tv.guests.PhotoCurator
 import it.fotofesta.tv.icloud.ICloudAlbumClient
@@ -111,7 +112,10 @@ class AppServices(context: Context) {
     }
 
     /** Nome, logo, colori, scaletta, sponsor e invitati attesi: restano sulla TV tra una festa e l'altra. */
-    val partySetup = PartySetup(java.io.File(context.noBackupFilesDir, "party_setup"))
+    val partySetup = PartySetup(java.io.File(context.noBackupFilesDir, "party_setup")).also { setup ->
+        val appContext = context.applicationContext
+        partyPlay.tombola.caller = { number -> TombolaCalls.call(number, setup.state.value.tombola, appContext.getString(R.string.tombola_calls)).name }
+    }
 
     /** Muro di telefoni: un pezzo della stessa foto su ogni telefono, uno accanto all'altro. */
     val phoneWall = PhoneWall()

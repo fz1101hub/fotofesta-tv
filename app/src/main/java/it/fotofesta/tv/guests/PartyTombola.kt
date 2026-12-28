@@ -54,6 +54,9 @@ class PartyTombola(private val random: Random = Random.Default) {
         val won = ArrayList<Prize>()
     }
 
+    /** Come si chiama un numero, da scrivere sui telefoni accanto all'ultimo uscito. */
+    @Volatile var caller: (Int) -> String? = { null }
+
     private var bag = ArrayDeque<Int>()
     private val drawn = LinkedHashSet<Int>()
     private val seats = LinkedHashMap<String, Seat>()
@@ -127,6 +130,7 @@ class PartyTombola(private val random: Random = Random.Default) {
             .put("finished", next == null)
             .put("choose", drawn.isEmpty())
         next?.let { json.put("next", it.key).put("count", it.count) }
+        drawn.lastOrNull()?.let(caller)?.let { json.put("call", it) }
         return json
     }
 

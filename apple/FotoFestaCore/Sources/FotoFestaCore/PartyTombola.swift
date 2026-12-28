@@ -89,9 +89,15 @@ public final class PartyTombola: @unchecked Sendable {
     private var seats: [String: Seat] = [:]
     private var wins: [Win] = []
     private var active = false
+    private var caller: (@Sendable (Int) -> String?)?
 
     public init(random: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }) {
         self.random = random
+    }
+
+    /// Come si chiama un numero, da scrivere sui telefoni accanto all'ultimo uscito.
+    public func setCaller(_ caller: @escaping @Sendable (Int) -> String?) {
+        lock.withLock { self.caller = caller }
     }
 
     /// Nuova partita: numeri rimescolati e cartelle nuove; chi ne aveva più di una le ritrova nello stesso numero.
@@ -174,6 +180,7 @@ public final class PartyTombola: @unchecked Sendable {
                 json["next"] = next.rawValue
                 json["count"] = next.count
             }
+            if let last = drawn.last, let call = caller?(last) { json["call"] = call }
             return json
         }
     }

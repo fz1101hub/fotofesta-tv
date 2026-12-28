@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.PartyTombola
+import it.fotofesta.tv.guests.TombolaCalls
 import kotlinx.coroutines.delay
 
 /** Nome del premio nella lingua dell'app. */
@@ -50,10 +52,6 @@ internal fun prizeName(prize: PartyTombola.Prize): Int = when (prize) {
     PartyTombola.Prize.CINQUINA -> R.string.tombola_prize_cinquina
     PartyTombola.Prize.TOMBOLA -> R.string.tombola_prize_tombola
 }
-
-/** Come si chiama il [number] ("77, i diavoli") nei testi "numero=nome|…"; null se in quella lingua non ha un nome. */
-internal fun tombolaCall(calls: String, number: Int): String? =
-    calls.split('|').firstOrNull { it.substringBefore('=') == "$number" }?.substringAfter('=')
 
 /** Tombola: il tabellone da 1 a 90, l'ultimo numero in grande e i premi con chi li ha vinti. */
 @Composable
@@ -66,6 +64,8 @@ fun TombolaScreen(
     onDraw: () -> Unit,
     onVoice: () -> Unit,
     onBack: () -> Unit,
+    calls: TombolaCalls.Settings = TombolaCalls.Settings(),
+    onCalls: () -> Unit = {},
 ) {
     var auto by remember { mutableStateOf(false) }
     var restarting by remember { mutableStateOf(false) }
@@ -101,6 +101,9 @@ fun TombolaScreen(
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(16.dp))
+            // Anche senza festa: le descrizioni si preparano prima.
+            TvButton(stringResource(R.string.tombola_calls_button), onCalls, icon = Icons.Rounded.Edit)
+            Spacer(Modifier.width(12.dp))
             TvButton(stringResource(R.string.action_back), onBack, modifier = if (!partyActive) Modifier.initialFocus() else Modifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
         if (!partyActive) return@Column
@@ -113,7 +116,7 @@ fun TombolaScreen(
                 }
             }
             Column(Modifier.width(290.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                drawn.lastOrNull()?.let { LastNumber(it, drawn.dropLast(1).takeLast(4).asReversed()) }
+                drawn.lastOrNull()?.let { LastNumber(it, drawn.dropLast(1).takeLast(4).asReversed(), calls) }
                 if (drawn.isEmpty() && url != null) QrPanel(url, Modifier.fillMaxWidth(), text = stringResource(R.string.tombola_scan))
                 else if (tombola != null) Prizes(tombola)
             }
@@ -176,15 +179,15 @@ private fun TombolaBoard(drawn: List<Int>) {
 }
 
 @Composable
-private fun LastNumber(number: Int, before: List<Int>) {
-    val calls = stringResource(R.string.tombola_calls)
+private fun LastNumber(number: Int, before: List<Int>, calls: TombolaCalls.Settings) {
+    val tradition = stringResource(R.string.tombola_calls)
     Column(
         Modifier.fillMaxWidth().background(Accent, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black, color = OnAccent)
-        tombolaCall(calls, number)?.let {
-            Text(it, style = MaterialTheme.typography.titleMedium, color = OnAccent, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TombolaCalls.call(number, calls, tradition).name?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, color = OnAccent, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (before.isNotEmpty()) Text(before.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = OnAccent)
     }

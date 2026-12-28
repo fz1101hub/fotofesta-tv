@@ -42,6 +42,7 @@ import it.fotofesta.tv.guests.WifiNetwork
 import it.fotofesta.tv.guests.WolvesState
 import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.guests.toPhotoItem
+import it.fotofesta.tv.guests.TombolaCalls
 import it.fotofesta.tv.hardware.Ipp
 import it.fotofesta.tv.hardware.PartyHardware
 import it.fotofesta.tv.hardware.PartyLights
@@ -112,7 +113,6 @@ import it.fotofesta.tv.ui.coilModel
 import it.fotofesta.tv.ui.loadPixels
 import it.fotofesta.tv.ui.prizeName
 import it.fotofesta.tv.ui.toPhotoItems
-import it.fotofesta.tv.ui.tombolaCall
 import it.fotofesta.tv.ui.wolvesStory
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
@@ -1155,6 +1155,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             }
             PartyCommand.RemoveLogo -> partySetup.setLogo(null)
             is PartyCommand.SetQuiz -> partySetup.setQuiz(command.text)
+            is PartyCommand.SetTombolaNames -> partySetup.setTombolaNames(command.text)
             is PartyCommand.RemoveKid -> partySetup.removeKid(command.id)
             is PartyCommand.Chapter -> {
                 partyHub.chapter(command.title)
@@ -1402,10 +1403,10 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             return
         }
         lastTombolaDraw = now
-        val call = listOfNotNull("${draw.number}", tombolaCall(context.getString(R.string.tombola_calls), draw.number)).joinToString(". ")
+        val call = TombolaCalls.call(draw.number, partySetup.state.value.tombola, context.getString(R.string.tombola_calls))
         val win = draw.win
         if (win == null) {
-            if (gameVoice) say(call)
+            if (gameVoice) say(call.spoken, call.voice)
             return
         }
         val news = context.getString(R.string.tombola_news, context.getString(prizeName(win.prize)), win.names.joinToString(", "))
@@ -1414,11 +1415,27 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             // La voce aspetta che la fanfara finisca.
             viewModelScope.launch {
                 delay(FANFARE_MS)
-                say("$call. $news")
+                say(call.spoken, call.voice, then = news)
             }
         }
         celebrate(news)
     }
+
+    /** Modo di chiamare i numeri: se la voce è accesa se ne sente subito uno. */
+    fun setTombolaStyle(style: TombolaCalls.Style) {
+        partySetup.setTombolaStyle(style)
+        val calls = partySetup.state.value.tombola
+        if (gameVoice) hearTombola(TombolaCalls.call(TOMBOLA_SAMPLE, calls.copy(names = emptyMap()), context.getString(R.string.tombola_calls)))
+    }
+
+    fun setTombolaCustom(on: Boolean) = partySetup.setTombolaCustom(on)
+
+    fun setTombolaName(number: Int, name: String?) = partySetup.setTombolaName(number, name)
+
+    fun clearTombolaNames() = partySetup.setTombolaNames(null)
+
+    /** Legge un numero come lo chiamerà la tombola. */
+    fun hearTombola(call: TombolaCalls.Call) = say(call.spoken, call.voice)
 
     /** Nuova sfida tra le squadre [names], scelte sulla TV o scritte nella regia. */
     fun startTeams(names: List<String>) {
@@ -2051,10 +2068,10 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /** Legge [text] ad alta voce con la voce della TV. */
-    private fun say(text: String) {
+    private fun say(text: String, language: String? = null, then: String? = null) {
         val engine = tts ?: android.speech.tts.TextToSpeech(context) { status ->
             if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
+                tts?.let { speak(it, text, language, then) }
             } else {
                 // Molte TV non hanno una voce installata: meglio dirlo che restare muti.
                 tts?.shutdown()
@@ -2064,7 +2081,17 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 showMessage(context.getString(R.string.message_tts_unavailable))
             }
         }.also { tts = it; return }
+        speak(engine, text, language, then)
+    }
+
+    /** [text] con la voce della [language] indicata, se la TV ce l'ha, poi [then] con quella solita. */
+    private fun speak(engine: android.speech.tts.TextToSpeech, text: String, language: String?, then: String?) {
+        val usual = runCatching { engine.voice }.getOrNull()
+        val other = language != null && usual != null && usual.locale.language != java.util.Locale(language).language &&
+            engine.setLanguage(java.util.Locale(language)) >= android.speech.tts.TextToSpeech.LANG_AVAILABLE
         engine.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
+        if (other) engine.voice = usual
+        if (then != null) engine.speak(then, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "announce")
     }
 
     /** Dalla guida si va a scegliere le foto: al ritorno nella home la guida riprende dal passo giusto. */
@@ -2121,6 +2148,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 navigate(Destination.PARTY_GAMES)
             }
             Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS, Destination.TOMBOLA -> navigate(Destination.PARTY_GAMES)
+            Destination.TOMBOLA_CALLS -> navigate(Destination.TOMBOLA)
             Destination.SHOWS, Destination.BUZZER, Destination.CAMERA -> navigate(Destination.GAMES)
             Destination.RECAP, Destination.SOUVENIR, Destination.BOOK, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
             Destination.TELETEXT, Destination.SKY, Destination.STATS,
@@ -3635,6 +3663,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         const val MAX_SONG_ROUNDS = 10
         const val SNIPPET_MS = 15_000L
         const val TOMBOLA_GAP_MS = 1_200L
+        /** Numero che si sente scegliendo come chiamarli: ha un nome in tutti i modi. */
+        const val TOMBOLA_SAMPLE = 22
         const val FANFARE_MS = 1_200L
         const val MAX_AUTO_PRINTS = 100
         const val HOT_FOLDER_MS = 20_000L

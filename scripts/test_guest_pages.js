@@ -915,10 +915,12 @@ test("tombola: cartelle che si coprono da sole, premi e chi arriva tardi", async
   equal(await page.evaluate(() => [...document.querySelectorAll("#tombolaCards .hit")].map((c) => c.textContent).join()), "21", "casella coperta da sola");
   equal(await text(page, "tombolaInfo"), await page.evaluate("T.tombolaNext.replace('%s', T.tombolaPrizes[0]) + '. ' + T.tombolaNear"), "manca un numero");
   equal(await visible(page, "tombolaChoose"), false, "le cartelle non si cambiano più");
-  Object.assign(tombola, { drawn: [21, 77, 63], won: ["ambo"], wins: [{ prize: "ambo", names: ["Giulia $&", "Marco"] }], next: "terno", count: 3 });
+  equal(await visible(page, "tombolaCall"), false, "senza nome non resta un buco");
+  Object.assign(tombola, { drawn: [21, 77, 63], call: "’A sposa <b>$&</b>", won: ["ambo"], wins: [{ prize: "ambo", names: ["Giulia $&", "Marco"] }], next: "terno", count: 3 });
   await until(async () => (await text(page, "tombolaInfo")) === await page.evaluate("T.tombolaWon.replace('%s', T.tombolaPrizes[0])"), "ambo mio");
   equal(await text(page, "tombolaWins"), "Ambo: Giulia $& · Marco", "chi ha vinto");
   equal(await text(page, "tombolaBefore"), "77 · 21", "numeri prima");
+  equal(await text(page, "tombolaCall"), "’A sposa <b>$&</b>", "come si chiama il numero");
   await shot(page, "tombola");
   tv.actionStatus = 409;
   tv.party.play = { now: Date.now(), coins: 0, game: null, tombola: { cards: [], drawn: [5, 6, 7], wins: [], won: [], finished: false, choose: false, next: "terno", count: 3 } };
@@ -937,6 +939,24 @@ test("regia: una sfida con i nomi scritti dal telefono", async (page, tv) => {
   await page.fill("#setupTeams", "Amici di Giulia\nAmici di Marco");
   await page.click("#setupTeamsSave");
   await until(() => tv.commands.some((c) => c.command === "teams" && c.text === "Amici di Giulia\nAmici di Marco"), "comando");
+});
+
+test("regia: descrizioni dei numeri della tombola, scritte qui o sulla TV", async (page, tv) => {
+  await login(page);
+  await page.evaluate(() => { document.getElementById("setupBox").open = true; });
+  const field = () => page.inputValue("#setupTombola");
+  tv.host.setup = { ...tv.host.setup, tombola: "90 La paura" };
+  await until(async () => (await field()) === "90 La paura", "descrizioni dalla TV");
+  const mine = "77 Le gambe di zia Pina\n90 La paura";
+  await page.fill("#setupTombola", mine);
+  const before = tv.requests["/party/host"];
+  tv.host.setup = { ...tv.host.setup, tombola: "90 Un'altra" };
+  await until(() => tv.requests["/party/host"] > before + 1, "stato riletto");
+  equal(await field(), mine, "non si perde quello che si scrive");
+  await page.click("#setupTombolaSave");
+  await until(() => tv.commands.some((c) => c.command === "tombola_names" && c.text.replace(/\r/g, "") === mine), "descrizioni mandate");
+  tv.host.setup = { ...tv.host.setup, tombola: mine + "\n1 L'Italia" };
+  await until(async () => (await field()).endsWith("L'Italia"), "dopo il salvataggio si segue di nuovo la TV");
 });
 
 test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) => {

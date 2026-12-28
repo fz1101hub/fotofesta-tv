@@ -88,6 +88,7 @@ import it.fotofesta.tv.ui.StatsScreen
 import it.fotofesta.tv.ui.PartyGamesScreen
 import it.fotofesta.tv.ui.PlayScreen
 import it.fotofesta.tv.ui.TeamsScreen
+import it.fotofesta.tv.ui.TombolaCallsScreen
 import it.fotofesta.tv.ui.TombolaScreen
 import it.fotofesta.tv.ui.TournamentScreen
 import it.fotofesta.tv.ui.BetsScreen
@@ -274,7 +275,7 @@ class MainActivity : ComponentActivity() {
                     Destination.GUEST_REVIEW, Destination.AWARDS, Destination.GUESTBOOK, Destination.ANNOUNCE -> true
                     Destination.POLL, Destination.LOTTERY -> true
                     Destination.PARTY_GAMES, Destination.PLAY, Destination.TOURNAMENT, Destination.BETS,
-                    Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS, Destination.TOMBOLA -> true
+                    Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS, Destination.TOMBOLA, Destination.TOMBOLA_CALLS -> true
                     Destination.SHOWS, Destination.RECAP, Destination.SOUVENIR, Destination.BOOK, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
                     Destination.TELETEXT, Destination.SKY, Destination.STATS -> true
                     Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR, Destination.DREAM,
@@ -604,6 +605,17 @@ class MainActivity : ComponentActivity() {
                                 onStart = viewModel::startTombola,
                                 onDraw = viewModel::drawTombola,
                                 onVoice = viewModel::toggleGameVoice,
+                                onBack = viewModel::back,
+                                calls = setup.tombola,
+                                onCalls = { viewModel.navigate(Destination.TOMBOLA_CALLS) },
+                            )
+                            Destination.TOMBOLA_CALLS -> TombolaCallsScreen(
+                                calls = setup.tombola,
+                                onStyle = viewModel::setTombolaStyle,
+                                onCustom = viewModel::setTombolaCustom,
+                                onName = viewModel::setTombolaName,
+                                onClear = viewModel::clearTombolaNames,
+                                onHear = viewModel::hearTombola,
                                 onBack = viewModel::back,
                             )
                             Destination.TEAMS -> TeamsScreen(

@@ -12,6 +12,7 @@ import it.fotofesta.tv.guests.ChoiceState
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.guestPhotoId
+import it.fotofesta.tv.guests.TombolaCalls
 import it.fotofesta.tv.media.PartyBook
 import it.fotofesta.tv.media.PartyRecap
 import it.fotofesta.tv.model.PartyTemplate
@@ -412,7 +413,12 @@ object ScreenshotScenario {
                     }
                     vm.navigate(destination)
                 }
+                Destination.TOMBOLA_CALLS -> {
+                    tombolaNames()
+                    vm.navigate(destination)
+                }
                 Destination.TOMBOLA -> {
+                    tombolaNames()
                     vm.startTombola()
                     PEOPLE.indices.forEach { index -> phone(index, "command" to "tombola", "target" to "${1 + index % 3}") }
                     // Fino al terno: si vedono premi vinti, premio in palio e tabellone a metà.
@@ -517,6 +523,12 @@ object ScreenshotScenario {
         }
 
         /** Un comando dei giochi, come dalla pagina del telefono di prova numero [index]. */
+        /** Smorfia napoletana e qualche descrizione scritta per la festa. */
+        private fun tombolaNames() {
+            services.partySetup.setTombolaStyle(TombolaCalls.Style.SMORFIA)
+            services.partySetup.setTombolaNames("22 Zio Carlo dopo il brindisi\n47 La nonna che bara\n77 Le gambe di zia Pina\n90 La paura del conto")
+        }
+
         private fun phone(index: Int, vararg fields: Pair<String, String>) {
             val round = services.partyPlay.current()?.round.orEmpty()
             val status = services.partyPlay.handle(mapOf("player" to "telefono-prova-$index", "round" to round, *fields)).first

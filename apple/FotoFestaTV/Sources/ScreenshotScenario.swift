@@ -180,7 +180,7 @@ extension AppModel {
         let screens: [String: Route] = [
             "guestbook": .guestbook, "announce": .announce, "guest_wifi": .guestWifi, "poll": .poll, "lottery": .lottery,
             "party_games": .partyGames, "tournament": .tournament, "bets": .bets, "toast": .toast, "coins": .coins,
-            "bingo": .bingo, "teams": .teams, "tombola": .tombola,
+            "bingo": .bingo, "teams": .teams, "tombola": .tombola, "tombola_calls": .tombolaCalls,
             "shows": .shows, "recap": .recap, "souvenir": .souvenir, "book": .book, "rewind": .rewind, "barcode": .barcode, "photo_mosaic": .photoMosaic, "credits": .credits,
             "teletext": .teletext, "sky": .sky, "stats": .stats, "door": .door, "phone_wall": .phoneWall,
             "absent": .absent, "artwork": .artwork, "sound_show": .soundShow, "living_qr": .livingQR, "dream": .dream,
@@ -223,6 +223,10 @@ extension AppModel {
             if let route = screens[name] {
                 if route == .phoneWall { guests.startPhoneWall() }
                 if route == .bingo { await fillBingo(people.count) }
+                if route == .tombola || route == .tombolaCalls {
+                    guests.partySetup.setTombolaStyle(.smorfia)
+                    guests.partySetup.setTombolaNames("22 Zio Carlo dopo il brindisi\n47 La nonna che bara\n77 Le gambe di zia Pina\n90 La paura del conto")
+                }
                 if route == .tombola {
                     startTombola()
                     for index in people.indices { phone(index, ["command": "tombola", "target": "\(1 + index % 3)"]) }

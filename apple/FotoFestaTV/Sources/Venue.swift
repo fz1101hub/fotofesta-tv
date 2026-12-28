@@ -35,11 +35,20 @@ final class AnnouncementSpeaker: NSObject {
         #endif
     }
 
-    func speak(_ text: String) {
+    /// `text` con la voce della `language` indicata, se c'è, poi `then` con quella dell'app.
+    func speak(_ text: String, language: String? = nil, then: String? = nil) {
         synthesizer.stopSpeaking(at: .immediate)
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: Bundle.main.preferredLocalizations.first)
-        synthesizer.speak(utterance)
+        let usual = AVSpeechSynthesisVoice(language: Bundle.main.preferredLocalizations.first)
+        for (part, voice) in [(text, language.flatMap(Self.voice) ?? usual), (then, usual)] {
+            guard let part else { continue }
+            let utterance = AVSpeechUtterance(string: part)
+            utterance.voice = voice
+            synthesizer.speak(utterance)
+        }
+    }
+
+    private static func voice(_ language: String) -> AVSpeechSynthesisVoice? {
+        AVSpeechSynthesisVoice(language: language == "it" ? "it-IT" : "en-GB")
     }
 
     func stop() { synthesizer.stopSpeaking(at: .immediate) }
