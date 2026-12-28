@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.lifecycle.lifecycleScope
 import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyHistory
+import it.fotofesta.tv.guests.ChoiceState
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.guestPhotoId
@@ -76,6 +77,7 @@ object ScreenshotScenario {
     }
 
     private val PEOPLE = listOf("Giulia", "Marco", "Alessandra e Francesca", "Sara")
+    private val EXTRAS = listOf("Nonna Pina", "Zio Carlo", "Davide", "Elena", "Tommaso")
 
     private class Run(private val activity: MainActivity, private val vm: FotoFestaViewModel, intent: Intent) {
         private val services = activity.appServices
@@ -430,8 +432,10 @@ object ScreenshotScenario {
 
         private suspend fun playGame(kind: PartyPlay.Kind) {
             fullParty()
-            // La patata e il mimo vogliono i telefoni con la pagina aperta.
-            PEOPLE.indices.forEach { services.partyPlay.phoneJson("telefono-prova-$it") }
+            // Un villaggio più grande della festa di prova.
+            if (kind == PartyPlay.Kind.WOLVES) EXTRAS.forEachIndexed { index, name -> services.partyHub.join("telefono-prova-${PEOPLE.size + index}", name) }
+            // La patata, il mimo e altri giochi vogliono i telefoni con la pagina aperta.
+            services.partyHub.participants().forEach { services.partyPlay.phoneJson(it.player) }
             check(vm.startPlay(kind)) { "Il gioco $kind non parte" }
             until("gioco $kind") { it.destination == Destination.PLAY }
             when (kind) {
@@ -472,6 +476,41 @@ object ScreenshotScenario {
                     val name = services.partyPlay.current()!!.special!!.name
                     vm.chooseDare(true)
                     PEOPLE.indices.filter { PEOPLE[it] != name }.forEachIndexed { turn, index -> phone(index, "command" to "vote", "target" to if (turn == 0) PartyPlay.NAY else PartyPlay.AYE) }
+                }
+                PartyPlay.Kind.RATHER -> {
+                    listOf(1, 0, 1, 1).forEachIndexed { index, side -> phone(index, "command" to "vote", "target" to "$side") }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.CLOSEST -> {
+                    listOf("150", "2.000", "320", "75").forEachIndexed { index, number -> phone(index, "command" to "number", "target" to number) }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.KNOW -> {
+                    phone(0, "command" to "me")
+                    listOf(2, 2, 1, 2).forEachIndexed { index, answer -> phone(index, "command" to "vote", "target" to "$answer") }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.DICTIONARY -> {
+                    listOf("Un ballo di gruppo che finisce sempre male", "Il rumore del frigo di notte", "Chi arriva tardi e mangia per primo").forEachIndexed { index, text -> phone(index, "text" to text) }
+                    vm.playVoting()
+                    val invented = (services.partyPlay.current()!!.table as ChoiceState).options.first { it.text.startsWith("Il rumore") }.id
+                    listOf(0, 2, 3).forEach { phone(it, "command" to "vote", "target" to invented) }
+                    vm.playReveal()
+                }
+                PartyPlay.Kind.TABOO -> {
+                    val describer = PEOPLE.indexOf(services.partyPlay.current()!!.special!!.name)
+                    repeat(2) {
+                        delay(PartyPlay.MIME_GAP_MS + 100)
+                        phone(describer, "command" to "guessed")
+                    }
+                }
+                PartyPlay.Kind.WOLVES -> {
+                    (PEOPLE + EXTRAS).indices.forEach { phone(it, "command" to "seen") }
+                    vm.playTick()
+                    listOf(0, 1, 2).forEach { index ->
+                        val target = org.json.JSONObject(services.partyPlay.phoneJson("telefono-prova-$index")).getJSONObject("game").getJSONArray("options").getJSONObject(0).getString("id")
+                        phone(index, "command" to "wolves", "target" to target)
+                    }
                 }
                 else -> Unit
             }

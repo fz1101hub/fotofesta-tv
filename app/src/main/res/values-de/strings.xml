@@ -1544,7 +1544,6 @@
     <string name="play_prompt_sequence">Schaut auf den Bildschirm, dann wiederholt auf dem Handy</string>
     <string name="play_need_many">Es braucht mindestens %d Handys mit Namen und offener Partyseite</string>
     <string name="play_answers">Antworten: %d</string>
-    <string name="play_nobody_there">Niemand</string>
     <string name="closest_ask">Frage von einem Gast</string>
     <string name="closest_writing">%s schreibt eine Frage zu diesem Foto …</string>
     <string name="closest_answer">Die richtige Zahl: %s</string>

@@ -2111,6 +2111,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             Destination.MEMORY, Destination.MYSTERY, Destination.PUZZLE, Destination.WHO_TOOK_IT,
             Destination.POLL, Destination.LOTTERY, Destination.PARTY_GAMES -> navigate(Destination.GAMES)
             Destination.PLAY -> {
+                // Il narratore non continua a raccontare sopra allo slideshow.
+                if (partyPlay.current()?.kind == PartyPlay.Kind.WOLVES) tts?.stop()
                 partyPlay.stop()
                 navigate(Destination.PARTY_GAMES)
             }

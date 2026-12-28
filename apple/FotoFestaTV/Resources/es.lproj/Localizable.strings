@@ -1136,7 +1136,6 @@
 "play.prompt_sequence" = "Mirad la pantalla y repetid en el móvil";
 "play.need_many" = "Hacen falta al menos %ld móviles con nombre y la página de la fiesta abierta";
 "play.answers" = "Respuestas: %ld";
-"play.nobody_there" = "Nadie";
 "closest.ask" = "Pregunta de un invitado";
 "closest.writing" = "%@ está escribiendo una pregunta sobre esta foto…";
 "closest.answer" = "El número correcto: %@";

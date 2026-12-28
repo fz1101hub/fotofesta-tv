@@ -7,6 +7,7 @@ import FotoFestaCore
 final class PartySynth {
     static let shared = PartySynth()
     private static let fanfare = PartySynth()
+    private static let pads = PartySynth()
     private var ending: Task<Void, Never>?
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
@@ -14,7 +15,7 @@ final class PartySynth {
     private static let sampleRate = 44_100.0
 
     func play(_ notes: [PartyGames.Note]) {
-        stop()
+        player.stop()
         guard let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1) else { return }
         let lengths = notes.map { Int(Double($0.milliseconds) / 1000 * Self.sampleRate) }
         let total = lengths.reduce(0, +)
@@ -37,21 +38,29 @@ final class PartySynth {
             engine.connect(player, to: engine.mainMixerNode, format: format)
             connected = true
         }
-        do { try engine.start() } catch { return }
+        do { if !engine.isRunning { try engine.start() } } catch { return }
         player.scheduleBuffer(buffer, completionHandler: nil)
         player.play()
     }
 
     /// Fanfara di chi vince, sopra la musica che c'è: non la ferma e non ferma "La festa suona".
-    static func playFanfare() {
+    static func playFanfare() { fanfare.playOver(PartyGames.fanfare) }
+
+    /// Nota del tasto `pad` di "Ripeti la sequenza", mentre la TV lo accende.
+    static func playPad(_ pad: Int) {
+        guard PartyGames.pads.indices.contains(pad) else { return }
+        pads.playOver([PartyGames.pads[pad]])
+    }
+
+    private func playOver(_ notes: [PartyGames.Note]) {
         #if !os(macOS)
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: .mixWithOthers)
         #endif
-        fanfare.ending?.cancel()
-        fanfare.play(PartyGames.fanfare)
-        fanfare.ending = Task {
+        ending?.cancel()
+        play(notes)
+        ending = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { fanfare.stop() }
+            if !Task.isCancelled { self?.stop() }
         }
     }
 

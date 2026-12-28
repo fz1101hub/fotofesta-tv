@@ -1136,7 +1136,6 @@
     "play.prompt_sequence": "Schaut auf den Bildschirm, dann wiederholt auf dem Handy",
     "play.need_many": "Es braucht mindestens %ld Handys mit Namen und offener Partyseite",
     "play.answers": "Antworten: %ld",
-    "play.nobody_there": "Niemand",
     "closest.ask": "Frage von einem Gast",
     "closest.writing": "%@ schreibt eine Frage zu diesem Foto …",
     "closest.answer": "Die richtige Zahl: %@",

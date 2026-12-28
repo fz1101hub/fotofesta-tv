@@ -242,6 +242,7 @@ final class AppModel {
             self?.showMessage(L("arrival.message", arrival.name, arrival.order))
             if self?.settings.partyLights == true { self?.devices.flash() }
         }
+        guests.onPlay = { [weak self] game in self?.followTable(game) }
         guests.onBingo = { [weak self] news in
             self?.celebrate(L(news.full ? "bingo.news_full" : "bingo.news_line", news.name))
         }
@@ -1128,7 +1129,9 @@ final class AppModel {
 
     /// Nuovo gioco `kind` con i testi tradotti; false (con un messaggio) se mancano invitati con il nome.
     @discardableResult
-    func startPlay(_ kind: PartyPlay.Kind) -> Bool {
+    func startPlay(_ kind: PartyPlay.Kind) -> Bool { startPlay(kind, askGuest: false) }
+
+    private func startPlay(_ kind: PartyPlay.Kind, askGuest: Bool) -> Bool {
         func texts(_ list: String) -> [String] {
             list.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.shuffled()
         }
@@ -1176,19 +1179,98 @@ final class AppModel {
             prompt = L("play.prompt_dare")
             pool = texts(adult ? L("play.truths_adult") : L("play.truths_all"))
             more = texts(adult ? L("play.dares_adult") : L("play.dares_all"))
+        case .rather: prompt = L("play.prompt_rather"); pool = texts(L("play.rather_pairs"))
+        case .closest:
+            playPhoto = nil
+            if askGuest {
+                guard let photo = stillPhotos.randomElement() else {
+                    showMessage(L("games.need_photos", 1))
+                    return false
+                }
+                playPhoto = photo
+                prompt = L("play.prompt_closest_ask")
+            } else {
+                prompt = L("play.prompt_closest")
+                pool = (partyFacts() + texts(L("play.closest_facts"))).shuffled()
+            }
+        case .know: prompt = L("play.prompt_know"); pool = texts(L("play.know_questions"))
+        case .dictionary: prompt = L("play.prompt_dictionary"); pool = texts(L("play.dictionary_words"))
+        case .taboo: prompt = L("play.prompt_taboo"); pool = texts(L("play.taboo_cards"))
+        case .wolves: prompt = L("play.prompt_wolves")
+        case .sequence: prompt = L("play.prompt_sequence")
         }
         guard guests.partyPlay.start(kind, prompt: prompt, pool: pool, more: more) != nil else {
             let people = guests.partyHub.participants()
-            if kind == .potato || kind == .mime {
+            let needed = PartyPlay.needed(kind)
+            if needed > 1 {
+                showMessage(L("play.need_many", needed))
+            } else if kind == .potato || kind == .mime {
                 showMessage(L("play.need_open"))
             } else {
-                showMessage([.compliments, .likely, .dare].contains(kind) && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
+                showMessage([.compliments, .likely, .dare, .know].contains(kind) && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
             }
             return false
         }
         guests.refreshPlay()
         if path.last != .play { path.append(.play) }
         return true
+    }
+
+    /// Domande sulla festa stessa per "Chi ci va più vicino?": solo quando il numero non si conta a occhio.
+    private func partyFacts() -> [String] {
+        [("closest.party_photos", guestPhotos.count), ("closest.party_guests", guests.partyHub.participants().count)]
+            .filter { $0.1 >= 5 }.map { "\(L($0.0))=\($0.1)" }
+    }
+
+    /// "Chi ci va più vicino?": la domanda la scrive un invitato, guardando la foto sulla TV.
+    func askGuest() { _ = startPlay(.closest, askGuest: true) }
+
+    /// "Quanto mi conosci?": si fa indovinare qualcun altro.
+    func changePerson() {
+        guests.partyPlay.changePerson()
+        startPlay(.know)
+    }
+
+    @ObservationIgnored private var toldPhase = ""
+
+    /// Giochi che vanno avanti da soli: la fanfara quando finiscono e, in "Lupi e villaggio", la voce che racconta.
+    private func followTable(_ game: PartyPlay.State) {
+        let village: WolvesState?
+        let over: Bool
+        switch game.table {
+        case let .wolves(state):
+            village = state
+            over = state.phase == .over
+        case let .sequence(state):
+            village = nil
+            over = !state.winners.isEmpty
+        case .taboo:
+            village = nil
+            over = game.revealed
+        default: return
+        }
+        let phase = "\(game.round) \(over) \(village.map { "\($0.phase) \($0.night)" } ?? "")"
+        guard phase != toldPhase else { return }
+        toldPhase = phase
+        guard over || village != nil else { return }
+        // Dopo che la schermata è cambiata: un gioco lasciato indietro non parla sopra allo slideshow.
+        Task { [weak self] in
+            guard let self, self.path.last == .play else { return }
+            if over { PartySynth.playFanfare() }
+            guard let village, self.gameVoice else { return }
+            if over { try? await Task.sleep(for: .seconds(1.2)) }
+            guard self.gameVoice, self.path.last == .play else { return }
+            self.speaker.speak(village.story)
+        }
+    }
+
+    /// Qualcuno ha indovinato: si festeggia.
+    private func someoneRight(_ table: TableState?) -> Bool {
+        switch table {
+        case let .choice(state): state.options.contains { $0.right && !$0.voters.isEmpty }
+        case let .number(state): !state.ranking.isEmpty
+        default: false
+        }
     }
 
     /// Una foto degli invitati ancora senza didascalia, se c'è; altrimenti una qualunque.
@@ -1202,7 +1284,7 @@ final class AppModel {
         guests.partyPlay.reveal()
         guests.refreshPlay()
         guard let game = guests.play else { return }
-        if game.best != nil || game.passed == true || (game.kind == .likely && !game.votes.isEmpty) || game.sheets.contains(where: { $0.points > 0 }) {
+        if game.best != nil || game.passed == true || (game.kind == .likely && !game.votes.isEmpty) || game.sheets.contains(where: { $0.points > 0 }) || someoneRight(game.table) {
             PartySynth.playFanfare()
         }
     }
@@ -1246,8 +1328,8 @@ final class AppModel {
         guests.refreshPlay()
     }
 
-    /// Voce che chiama i numeri della tombola.
-    private(set) var tombolaVoice = true
+    /// Voce che chiama i numeri della tombola e racconta "Lupi e villaggio".
+    private(set) var gameVoice = true
     @ObservationIgnored private var lastTombolaDraw = Date.distantPast
     /// Vincita già letta insieme al numero: l'annuncio non la ripete.
     @ObservationIgnored private(set) var tombolaNews: String?
@@ -1258,9 +1340,9 @@ final class AppModel {
         guests.refreshPlay()
     }
 
-    func toggleTombolaVoice() {
-        tombolaVoice.toggle()
-        if !tombolaVoice { speaker.stop() }
+    func toggleGameVoice() {
+        gameVoice.toggle()
+        if !gameVoice { speaker.stop() }
     }
 
     /// Estrae un numero, lo chiama ad alta voce e festeggia chi vince.
@@ -1275,16 +1357,16 @@ final class AppModel {
         guests.refreshPlay()
         let call = ["\(draw.number)", TombolaView.call(draw.number)].compactMap { $0 }.joined(separator: ". ")
         guard let win = draw.win else {
-            if tombolaVoice { speaker.speak(call) }
+            if gameVoice { speaker.speak(call) }
             return
         }
         let news = L("tombola.news", win.prize.title, win.names.joined(separator: ", "))
-        if tombolaVoice {
+        if gameVoice {
             tombolaNews = news
             // La voce aspetta che la fanfara finisca.
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(1.2))
-                guard let self, self.tombolaVoice else { return }
+                guard let self, self.gameVoice else { return }
                 self.speaker.speak("\(call). \(news)")
             }
         }
@@ -1334,6 +1416,8 @@ final class AppModel {
     }
 
     func stopPlay() {
+        // Il narratore non continua a raccontare sopra allo slideshow.
+        if guests.play?.kind == .wolves { speaker.stop() }
         guests.partyPlay.stop()
         guests.refreshPlay()
     }

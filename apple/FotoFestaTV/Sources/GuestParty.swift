@@ -230,6 +230,8 @@ final class GuestParty {
     @ObservationIgnored var onArrival: ((PartyHub.Arrival) -> Void)?
     /// Qualcuno ha appena fatto bingo o tombola.
     @ObservationIgnored var onBingo: ((PartyBingo.News) -> Void)?
+    /// Il gioco in corso è cambiato: serve al narratore di "Lupi e villaggio" e alle fanfare di fine partita.
+    @ObservationIgnored var onPlay: ((PartyPlay.State) -> Void)?
     /// Una canzone appena chiesta: chi fa la musica la vede anche sulla TV.
     @ObservationIgnored var onSong: ((PartyHub.SongRequest) -> Void)?
     /// Un annuncio nuovo della regia o della scaletta: si può leggere ad alta voce.
@@ -747,6 +749,7 @@ final class GuestParty {
         treasureFinders = partyPlay.treasureFinders()
         lights = partyPlay.currentLights()
         coins = partyPlay.leaderboard()
+        if let play { onPlay?(play) }
     }
 
     private func refreshMessages() {

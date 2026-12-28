@@ -4,11 +4,12 @@ import SwiftUI
 // MARK: - Giochi di gruppo: chi è più probabile, nomi cose città, mimo, obbligo o verità
 
 /// Secondi che mancano a `deadline`, arrotondati per eccesso.
-private func secondsLeft(_ deadline: Date?, now: Date) -> Int {
+func secondsLeft(_ deadline: Date?, now: Date) -> Int {
     max(Int((deadline ?? now).timeIntervalSince(now).rounded(.up)), 0)
 }
 
-private struct Panel: ViewModifier {
+/// Riquadro grande al centro di un gioco; acceso quando si festeggia.
+struct Panel: ViewModifier {
     var highlighted = false
 
     func body(content: Content) -> some View {

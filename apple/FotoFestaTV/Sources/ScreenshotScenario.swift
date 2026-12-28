@@ -272,10 +272,13 @@ extension AppModel {
                 for _ in photos.indices where currentPhoto?.id != captioned { next() }
             } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")) {
                 path = [.partyGames]
-                // La patata e il mimo vogliono i telefoni con la pagina aperta.
-                for index in people.indices { _ = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)") }
+                // Un villaggio più grande della festa di prova.
+                let village = people + (kind == .wolves ? ["Nonna Pina", "Zio Carlo", "Davide", "Elena", "Tommaso"] : [])
+                for (index, name) in village.enumerated() where index >= people.count { hub.join(player: "telefono-prova-\(index)", name: name) }
+                // La patata, il mimo e altri giochi vogliono i telefoni con la pagina aperta.
+                for index in village.indices { _ = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)") }
                 _ = startPlay(kind)
-                await fillGame(kind, people: people)
+                await fillGame(kind, people: village)
             }
         }
     }
@@ -327,6 +330,32 @@ extension AppModel {
             chooseDare(true)
             for (turn, index) in people.indices.filter({ people[$0] != name }).enumerated() { phone(index, ["command": "vote", "target": turn == 0 ? PartyPlay.nay : PartyPlay.aye]) }
             guests.refreshPlay()
+        } else if kind == .rather {
+            for (index, side) in [1, 0, 1, 1].enumerated() { phone(index, ["command": "vote", "target": "\(side)"]) }
+            playReveal()
+        } else if kind == .closest {
+            for (index, number) in ["150", "2.000", "320", "75"].enumerated() { phone(index, ["command": "number", "target": number]) }
+            playReveal()
+        } else if kind == .know {
+            phone(0, ["command": "me"])
+            for (index, answer) in [2, 2, 1, 2].enumerated() { phone(index, ["command": "vote", "target": "\(answer)"]) }
+            playReveal()
+        } else if kind == .dictionary {
+            for (index, text) in ["Un ballo di gruppo che finisce sempre male", "Il rumore del frigo di notte", "Chi arriva tardi e mangia per primo"].enumerated() {
+                phone(index, ["text": text])
+            }
+            playVoting()
+            guard case let .choice(state)? = guests.partyPlay.current()?.table, let invented = state.options.first(where: { $0.text.hasPrefix("Il rumore") })?.id else { return }
+            for index in [0, 2, 3] { phone(index, ["command": "vote", "target": invented]) }
+            playReveal()
+        } else if kind == .taboo, let name = guests.partyPlay.current()?.special?.name, let describer = people.firstIndex(of: name) {
+            for _ in 0..<2 {
+                try? await Task.sleep(for: .seconds(PartyPlay.mimeGap + 0.1))
+                phone(describer, ["command": "guessed"])
+            }
+        } else if kind == .wolves {
+            for index in people.indices { phone(index, ["command": "seen"]) }
+            playTick()
         }
     }
 

@@ -132,6 +132,9 @@ public enum PartyGames {
         public let milliseconds: Int
     }
 
+    /// Le note dei quattro tasti di "Ripeti la sequenza": sol, si, re, sol, che stanno bene in qualunque ordine.
+    public static let pads = [392, 493.88, 587.33, 783.99].map { Note(frequency: $0, milliseconds: 320) }
+
     /// Fanfara di chi vince: do, mi, sol e do acuto, l'ultima nota più lunga.
     public static let fanfare = [
         Note(frequency: 523.25, milliseconds: 140), Note(frequency: 659.25, milliseconds: 140),

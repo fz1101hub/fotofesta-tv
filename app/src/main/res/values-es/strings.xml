@@ -1602,7 +1602,6 @@
     <string name="play_prompt_sequence">Mirad la pantalla y repetid en el móvil</string>
     <string name="play_need_many">Hacen falta al menos %d móviles con nombre y la página de la fiesta abierta</string>
     <string name="play_answers">Respuestas: %d</string>
-    <string name="play_nobody_there">Nadie</string>
     <string name="closest_ask">Pregunta de un invitado</string>
     <string name="closest_writing">%s está escribiendo una pregunta sobre esta foto…</string>
     <string name="closest_answer">El número correcto: %s</string>

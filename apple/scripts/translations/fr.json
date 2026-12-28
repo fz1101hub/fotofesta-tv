@@ -1136,7 +1136,6 @@
     "play.prompt_sequence": "Regardez l’écran, puis répétez sur le téléphone",
     "play.need_many": "Il faut au moins %ld téléphones avec un nom et la page de la fête ouverte",
     "play.answers": "Réponses : %ld",
-    "play.nobody_there": "Personne",
     "closest.ask": "Question d’un invité",
     "closest.writing": "%@ écrit une question sur cette photo…",
     "closest.answer": "Le bon nombre : %@",

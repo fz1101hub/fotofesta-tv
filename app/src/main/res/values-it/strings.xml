@@ -1602,7 +1602,6 @@
     <string name="play_prompt_sequence">Guardate lo schermo, poi ripetete sul telefono</string>
     <string name="play_need_many">Servono almeno %d telefoni con il nome scritto e la pagina della festa aperta</string>
     <string name="play_answers">Risposte: %d</string>
-    <string name="play_nobody_there">Nessuno</string>
     <string name="closest_ask">Domanda di un invitato</string>
     <string name="closest_writing">%s sta scrivendo una domanda su questa foto…</string>
     <string name="closest_answer">Il numero giusto: %s</string>

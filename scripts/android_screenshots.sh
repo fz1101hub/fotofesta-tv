@@ -120,7 +120,8 @@ elif [ "$SET" = waves ]; then
     differences quiz_hosts quiz_kids quiz_songs devices; do
     shoot "wave_$screen" 4
   done
-  for game in draw_guess drawing_wall story whisper compliments missions paparazzi same_moment recreate mole capsule caption truths potato likely cities mime dare; do
+  for game in draw_guess drawing_wall story whisper compliments missions paparazzi same_moment recreate mole capsule caption truths potato likely cities mime dare \
+    rather closest know dictionary taboo wolves sequence; do
     shoot "play_$game" 2
   done
   shoot caption_slideshow 2 150

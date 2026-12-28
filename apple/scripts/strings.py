@@ -1182,7 +1182,6 @@ STRINGS = {
     "play.prompt_sequence": ("Watch the screen, then repeat on your phone", "Guardate lo schermo, poi ripetete sul telefono"),
     "play.need_many": ("You need at least %ld phones with a name and the party page open", "Servono almeno %ld telefoni con il nome scritto e la pagina della festa aperta"),
     "play.answers": ("Answers: %ld", "Risposte: %ld"),
-    "play.nobody_there": ("Nobody", "Nessuno"),
     "closest.ask": ("A guest’s question", "Domanda di un invitato"),
     "closest.writing": ("%@ is writing a question about this photo…", "%@ sta scrivendo una domanda su questa foto…"),
     "closest.answer": ("The right number: %@", "Il numero giusto: %@"),

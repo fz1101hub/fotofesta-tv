@@ -31,6 +31,13 @@ extension PartyPlay.Kind {
         case .cities: L("play.title_cities")
         case .mime: L("play.title_mime")
         case .dare: L("play.title_dare")
+        case .rather: L("play.title_rather")
+        case .closest: L("play.title_closest")
+        case .know: L("play.title_know")
+        case .dictionary: L("play.title_dictionary")
+        case .taboo: L("play.title_taboo")
+        case .wolves: L("play.title_wolves")
+        case .sequence: L("play.title_sequence")
         }
     }
 
@@ -54,6 +61,13 @@ extension PartyPlay.Kind {
         case .cities: L("play.body_cities")
         case .mime: L("play.body_mime")
         case .dare: L("play.body_dare")
+        case .rather: L("play.body_rather")
+        case .closest: L("play.body_closest")
+        case .know: L("play.body_know")
+        case .dictionary: L("play.body_dictionary")
+        case .taboo: L("play.body_taboo")
+        case .wolves: L("play.body_wolves")
+        case .sequence: L("play.body_sequence")
         }
     }
 
@@ -77,6 +91,13 @@ extension PartyPlay.Kind {
         case .cities: "textformat.abc"
         case .mime: "figure.wave"
         case .dare: "dice.fill"
+        case .rather: "arrow.left.arrow.right"
+        case .closest: "scope"
+        case .know: "person.fill.questionmark"
+        case .dictionary: "character.book.closed.fill"
+        case .taboo: "nosign"
+        case .wolves: "moon.stars.fill"
+        case .sequence: "square.grid.2x2.fill"
         }
     }
 }
@@ -186,8 +207,7 @@ struct PlayView: View {
                     HStack(alignment: .top, spacing: 48) {
                         PlayContent(game: game)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        // La tabella di "Nomi, cose, città" ha bisogno di tutta la larghezza.
-                        if game.kind != .cities || (!game.voting && !game.revealed) {
+                        if hasSidePanel(game) {
                             PlaySidePanel(url: model.guests.url, game: game, coins: model.guests.coins, teams: model.guests.teams)
                                 .frame(width: 460)
                         }
@@ -211,11 +231,34 @@ struct PlayView: View {
         .onDisappear { model.stopPlay() }
     }
 
+    /// La tabella di "Nomi, cose, città" e un villaggio numeroso hanno bisogno di tutta la larghezza.
+    private func hasSidePanel(_ game: PartyPlay.State) -> Bool {
+        if case let .wolves(village) = game.table { return village.seats.count <= 12 }
+        return game.kind != .cities || (!game.voting && !game.revealed)
+    }
+
     /// Il pulsante che porta avanti il gioco.
-    private enum Step { case vote, stop, reveal, choose, none }
+    private enum Step { case vote, stop, reveal, choose, next(String), none }
 
     private func step(_ game: PartyPlay.State) -> Step {
         if game.revealed { return .none }
+        switch game.table {
+        case let .choice(state):
+            if game.kind == .know { return state.personReady ? .reveal : .none }
+            if game.kind == .dictionary, !game.voting { return state.answered > 0 ? .vote : .none }
+            return .reveal
+        case let .number(state): return state.question == nil ? .none : .reveal
+        case let .wolves(state):
+            switch state.phase {
+            case .roles, .verdict: return .next("wolves.start_night")
+            case .night: return .next("wolves.end_night")
+            case .day: return .next("wolves.start_vote")
+            default: return .next("wolves.end_vote")
+            }
+        // Qui a mandare avanti il gioco è il tempo.
+        case .taboo, .sequence: return .none
+        case nil: break
+        }
         switch game.kind {
         case .compliments, .drawingWall, .potato, .mime: return .none
         case .cities: return game.voting ? .reveal : .stop
@@ -238,12 +281,21 @@ struct PlayView: View {
             case .choose:
                 Button(L("play.dare_truth")) { model.chooseDare(false) }
                 Button(L("play.dare_dare")) { model.chooseDare(true) }
+            case let .next(label): Button(L(label)) { model.playVoting() }
             case .none: EmptyView()
             }
             Button(L("play.new_round")) { model.playAgain() }
                 .focused($againFocused)
             if game.kind == .dare, model.adultDaresAllowed {
                 Button(L(model.adultDares ? "play.dare_level_adult" : "play.dare_level_all")) { model.toggleAdultDares() }
+            }
+            if game.kind == .know, game.special != nil { Button(L("know.change")) { model.changePerson() } }
+            if game.kind == .closest { Button(L("closest.ask")) { model.askGuest() } }
+            if game.kind == .wolves {
+                Button { model.toggleGameVoice() } label: {
+                    Label(L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                }
+                .tint(model.gameVoice ? Theme.highlight : nil)
             }
         }
     }
@@ -374,6 +426,8 @@ private struct PlayContent: View {
             MimeContent(game: game)
         case .dare:
             DareContent(game: game)
+        case .rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence:
+            TableContent(game: game)
         }
     }
 }
