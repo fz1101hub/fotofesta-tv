@@ -642,7 +642,7 @@ class PartyPlay(
             "dare" -> pickDare(player, form["round"], form["target"])
             "team" -> if (teams.join(player, form["target"]?.toIntOrNull() ?: -1)) Result.OK else Result.INVALID
             "bingo" -> markBingo(player, form["target"]?.toIntOrNull() ?: -1)
-            "tombola" -> tombola.choose(player, form["target"]?.toIntOrNull() ?: 0)
+            "tombola" -> tombola.choose(player, hub.nameOf(player) ?: PhoneGame.DEFAULT_NAME, form["target"]?.toIntOrNull() ?: 0)
             else -> contribute(player, form["round"], form["text"], form["drawing"], form["target"])
         }
         val (status, body) = when (result) {

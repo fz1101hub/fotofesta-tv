@@ -626,6 +626,16 @@ final class PartyPlayTests: XCTestCase {
         }
     }
 
+    func testAPhoneThatOnlyChoseItsTombolaCardsStillWinsWithItsName() throws {
+        shuffled()
+        join()
+        play.tombola.start()
+        XCTAssertEqual(play.handle(["player": giulia, "command": "tombola", "target": "1"]).status, 200)
+        var win: PartyTombola.Win?
+        while win == nil, let draw = play.drawTombola() { win = draw.win }
+        XCTAssertEqual(win?.names, ["Giulia"])
+    }
+
     func testTombolaDrawsChecksThePrizesInOrderAndPaysThem() throws {
         shuffled()
         join()

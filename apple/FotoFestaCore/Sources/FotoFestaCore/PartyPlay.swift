@@ -750,7 +750,7 @@ public final class PartyPlay: @unchecked Sendable {
             result = teams.join(player, form["target"].flatMap { Int($0) } ?? -1) ? .ok : .invalid
             lock.withLock { revision += 1 }
         case "bingo": result = markBingo(player: player, cell: form["target"].flatMap { Int($0) } ?? -1)
-        case "tombola": result = tombola.choose(player, count: form["target"].flatMap { Int($0) } ?? 0)
+        case "tombola": result = tombola.choose(player, name: hub.nameOf(player) ?? PhoneGame.defaultName, count: form["target"].flatMap { Int($0) } ?? 0)
         default: result = contribute(player: player, round: form["round"], text: form["text"], drawing: form["drawing"], target: form["target"])
         }
         switch result {

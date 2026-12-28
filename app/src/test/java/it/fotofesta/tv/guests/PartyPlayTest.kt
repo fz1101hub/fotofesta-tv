@@ -471,6 +471,15 @@ class PartyPlayTest {
     }
 
     @Test
+    fun `tombola - a phone that only chose its cards still wins with its name`() {
+        join()
+        play.tombola.start()
+        assertEquals(200, play.handle(mapOf("player" to giulia, "command" to "tombola", "target" to "1")).first)
+        val win = generateSequence { play.drawTombola() }.firstNotNullOf { it.win }
+        assertEquals(listOf("Giulia"), win.names)
+    }
+
+    @Test
     fun `tombola - the TV draws, checks the prizes in order and pays them`() {
         join()
         assertNull("prima di cominciare", play.drawTombola())

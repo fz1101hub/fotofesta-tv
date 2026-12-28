@@ -143,11 +143,12 @@ public final class PartyTombola: @unchecked Sendable {
     }
 
     /// Il telefono `player` gioca con `count` cartelle: si sceglie solo prima del primo numero.
-    func choose(_ player: String, count: Int) -> PartyPlay.Result {
+    func choose(_ player: String, name: String, count: Int) -> PartyPlay.Result {
         lock.withLock {
             guard active, drawn.isEmpty else { return .closed }
             guard (1...Self.maxCards).contains(count) else { return .invalid }
             guard let seat = seatLocked(player) else { return .closed }
+            seat.name = name
             if seat.cards.count > count { seat.cards.removeLast(seat.cards.count - count) }
             while seat.cards.count < count { seat.cards.append(newCard()) }
             return .ok

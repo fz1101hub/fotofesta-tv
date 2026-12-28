@@ -107,7 +107,7 @@ struct TombolaView: View {
             }
             if let tombola {
                 Button { model.toggleGameVoice() } label: {
-                    Label(L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    SwitchLabel(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice)
                 }
                 .tint(model.gameVoice ? Theme.highlight : nil)
                 if !tombola.drawn.isEmpty, !tombola.finished {

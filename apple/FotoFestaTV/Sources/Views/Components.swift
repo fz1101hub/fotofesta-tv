@@ -81,13 +81,28 @@ struct HubTileLabel: View {
                 .frame(width: 52)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.callout.bold()).lineLimit(2)
-                Text(text).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(3)
+                Text(text).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(4).minimumScaleFactor(0.8)
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
         }
         .padding(24)
-        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .topLeading)
+    }
+}
+
+/// Etichetta di un pulsante che resta acceso: sull'arancione il testo del sistema è chiaro e non si legge.
+struct SwitchLabel: View {
+    let title: String
+    var systemImage: String?
+    let on: Bool
+
+    var body: some View {
+        if on { label.foregroundStyle(Theme.onHighlight) } else { label }
+    }
+
+    @ViewBuilder private var label: some View {
+        if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
     }
 }
 

@@ -29,7 +29,7 @@ Dalla versione 1.3.0 l'app per Android TV non include più Google Cast né altri
 - **Video ricordo**: montato sul dispositivo con foto approvate, dediche e una musica generata dall'app; servito sulla rete di casa a chi ha la chiave della festa e cancellato con "Termina la festa".
 - **Fumetto e copertina di rivista**: disegnati sul dispositivo con foto approvate, nomi degli invitati e didascalie della festa; l'immagine sta solo in memoria, è servita sulla rete di casa a chi ha la chiave della festa e sparisce con "Termina la festa", con "Festa senza tracce" o se una delle foto usate viene tolta.
 - **Fotolibro in PDF**: impaginato sul dispositivo con foto approvate, dediche, didascalie e nomi degli invitati; il file sta nella cache dell'app, è servito sulla rete di casa a chi ha la chiave della festa e si cancella con "Termina la festa", con "Festa senza tracce", alla riapertura dell'app o se una foto o una dedica usata viene tolta. Chi lo scarica ne conserva una copia sul suo telefono.
-- **Giochi di gruppo**: didascalie, frasi, risposte, voti e segnalazioni del bingo mandati dagli invitati restano sul dispositivo per la durata della festa, come nomi e punti. Adesivi e cornici si applicano sul telefono, prima dell'invio.
+- **Giochi di gruppo**: didascalie, frasi, risposte, voti, definizioni, numeri, ruoli segreti, cartelle della tombola e segnalazioni del bingo degli invitati restano sul dispositivo per la durata della festa, come nomi e punti. Adesivi e cornici si applicano sul telefono, prima dell'invio.
 - **Foto migliori**: nitidezza e somiglianza calcolate sul dispositivo per saltare le foto sfocate o quasi uguali nello slideshow. Nessun riconoscimento di volti o persone, nessuna foto cancellata.
 
 | Domanda di Play Console | Risposta |

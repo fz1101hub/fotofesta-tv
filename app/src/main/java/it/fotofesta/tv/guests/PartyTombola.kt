@@ -103,10 +103,11 @@ class PartyTombola(private val random: Random = Random.Default) {
 
     /** Il telefono [player] gioca con [count] cartelle: si sceglie solo prima del primo numero. */
     @Synchronized
-    fun choose(player: String, count: Int): PartyPlay.Result {
+    fun choose(player: String, name: String, count: Int): PartyPlay.Result {
         if (!active || drawn.isNotEmpty()) return PartyPlay.Result.CLOSED
         if (count !in 1..MAX_CARDS) return PartyPlay.Result.INVALID
         val seat = seatOf(player) ?: return PartyPlay.Result.CLOSED
+        seat.name = name
         while (seat.cards.size > count) seat.cards.removeAt(seat.cards.lastIndex)
         while (seat.cards.size < count) seat.cards += Card(newCard(random))
         return PartyPlay.Result.OK

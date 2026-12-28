@@ -164,7 +164,7 @@ struct PartyGamesView: View {
                 HStack(spacing: 24) {
                     Label(L("play.title_lights"), systemImage: "lightbulb.fill").font(.headline)
                     ForEach(PartyPlay.Lights.allCases, id: \.self) { lights in
-                        Button(lightsName(lights)) { model.setLights(lights) }
+                        Button { model.setLights(lights) } label: { SwitchLabel(title: lightsName(lights), on: model.guests.lights == lights) }
                             .tint(model.guests.lights == lights ? Theme.highlight : nil)
                             .disabled(!partyOn)
                     }
@@ -293,7 +293,7 @@ struct PlayView: View {
             if game.kind == .closest { Button(L("closest.ask")) { model.askGuest() } }
             if game.kind == .wolves {
                 Button { model.toggleGameVoice() } label: {
-                    Label(L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    SwitchLabel(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice)
                 }
                 .tint(model.gameVoice ? Theme.highlight : nil)
             }
