@@ -145,7 +145,7 @@ private fun ExtraScreenSetup(client: ExtraScreenClient, onConnected: (ExtraScree
     }
 
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

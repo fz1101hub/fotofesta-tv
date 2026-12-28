@@ -101,7 +101,7 @@ fun BuzzerScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Background)
+        Modifier.fillMaxSize().stage()
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent
                 if (!isBuzzerKey(native.keyCode)) return@onPreviewKeyEvent false
@@ -256,7 +256,7 @@ fun CameraScreen(
         }
     }
 
-    Row(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+    Row(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Column(Modifier.width(388.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.camera_kicker), stringResource(R.string.camera_title), stringResource(R.string.camera_subtitle))
             TvTextField(

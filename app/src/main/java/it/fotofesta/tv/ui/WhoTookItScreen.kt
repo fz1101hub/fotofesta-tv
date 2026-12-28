@@ -18,8 +18,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,7 +97,7 @@ fun WhoTookItScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () -> U
     }
 
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

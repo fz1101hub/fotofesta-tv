@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -247,9 +248,10 @@ fun PartyGamesScreen(
         PlayTile(R.string.play_title_coins, R.string.play_body_coins, Icons.Rounded.Savings, onCoins),
     )
     val tiles = main + if (showAll) others else listOf(PlayTile(R.string.hub_show_all, R.string.hub_show_all_games, Icons.Rounded.Apps, onShowAll))
-    val expandFocus = rememberExpandFocus(showAll)
-    Box(Modifier.fillMaxSize().background(Background)) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    val grid = rememberLazyGridState()
+    val expandFocus = rememberGridExpandFocus(showAll, grid, main.size)
+    Box(Modifier.fillMaxSize().stage()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 SectionTitle(
                     stringResource(R.string.party_games_kicker),
@@ -260,42 +262,17 @@ fun PartyGamesScreen(
                 Spacer(Modifier.width(16.dp))
                 TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
             }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(6.dp),
-            ) {
-                itemsIndexed(tiles) { index, tile ->
-                    FocusSurface(
-                        onClick = tile.onClick,
-                        modifier = Modifier.height(130.dp).then(
-                            when (index) {
-                                0 -> Modifier.initialFocus()
-                                main.size -> Modifier.focusRequester(expandFocus)
-                                else -> Modifier
-                            },
-                        ),
-                        enabled = partyActive || tile.title == R.string.hub_show_all,
-                    ) {
-                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(tile.icon, contentDescription = null, tint = if (it) OnFocus else Accent, modifier = Modifier.size(30.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    stringResource(tile.body),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (it) OnFocus else TextSecondary,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+            LampGrid(grid, Modifier.weight(1f), bleed = false) {
+                itemsIndexed(tiles, key = { index, _ -> lampKey(index, showAll, main.size) }) { index, tile ->
+                    val focus = when (index) {
+                        0 -> Modifier.initialFocus()
+                        main.size -> Modifier.focusRequester(expandFocus)
+                        else -> Modifier
                     }
+                    LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(index), tile.onClick, focus, partyActive || tile.title == R.string.hub_show_all)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = Accent)
                 Text(stringResource(R.string.play_title_lights), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                 listOf(
@@ -344,7 +321,7 @@ fun PlayScreen(
             }
         }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),
@@ -870,7 +847,7 @@ fun TournamentScreen(photos: List<PhotoItem>, play: PhonePlay?, onBack: () -> Un
             delay(500)
         }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),
@@ -953,7 +930,7 @@ fun BetsScreen(play: PhonePlay?, candidates: () -> List<String>, onSettle: (Int)
     StopPhoneGameOnExit(play, active = question != null)
     val names = rememberCandidates(candidates)
     val firstReady = remember(question) { presets.indexOfFirst { it.choices != null || names.size >= 2 } }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),
@@ -1042,7 +1019,7 @@ fun ToastScreen(candidates: () -> List<String>, onAnnounce: (String) -> Unit, on
     val scope = rememberCoroutineScope()
     val reduced = LocalReducedMotion.current
     val names = rememberCandidates(candidates)
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),
@@ -1099,7 +1076,7 @@ fun ToastScreen(candidates: () -> List<String>, onAnnounce: (String) -> Unit, on
 
 @Composable
 fun CoinsScreen(coins: List<PartyPlay.Coins>, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.party_games_kicker), stringResource(R.string.play_title_coins), stringResource(R.string.coins_how), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
@@ -1132,7 +1109,7 @@ fun CoinsScreen(coins: List<PartyPlay.Coins>, onBack: () -> Unit) {
 /** Bingo che dura tutta la sera: le cartelle degli invitati, dalla più vicina alla tombola. */
 @Composable
 fun BingoScreen(partyActive: Boolean, bingo: PartyBingo.State?, url: String?, onStart: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),
@@ -1228,7 +1205,7 @@ fun TeamsScreen(
 ) {
     val presets = listOf(R.string.teams_set_couple, R.string.teams_set_family, R.string.teams_set_ages, R.string.teams_set_colors, R.string.teams_set_tables)
         .map { stringResource(it).split('|') }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),

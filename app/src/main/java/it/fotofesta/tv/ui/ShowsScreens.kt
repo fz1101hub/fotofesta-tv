@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -23,9 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +49,6 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.ViewWeek
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -149,40 +146,31 @@ fun ShowsScreen(
         ShowTile(R.string.show_on_this_day, R.string.show_on_this_day_body, Icons.Rounded.History) { onMore(Destination.ON_THIS_DAY) },
     )
     val tiles = main + if (showAll) others else listOf(ShowTile(R.string.hub_show_all, R.string.hub_show_all_shows, Icons.Rounded.Apps, onShowAll))
-    val expandFocus = rememberExpandFocus(showAll)
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    // Le foto servono a tutti tranne Televideo, cielo e numeri.
+    val usable = { tile: ShowTile ->
+        enoughPhotos || tile.title in setOf(
+            // Il video ricordo, il fumetto e il fotolibro spiegano da sé cosa manca.
+            R.string.recap_title, R.string.show_souvenir, R.string.book_title, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
+            R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
+        )
+    }
+    val firstNew = (main.size until tiles.size).firstOrNull { usable(tiles[it]) }
+    val grid = rememberLazyGridState()
+    val expandFocus = rememberGridExpandFocus(showAll, grid, firstNew)
+    Column(Modifier.fillMaxSize().stage(Lights.Amber).padding(start = 48.dp, end = 48.dp, top = 36.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.shows_kicker), stringResource(R.string.games_shows_title), stringResource(R.string.games_shows_body), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
             TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(6.dp),
-        ) {
-            itemsIndexed(tiles) { index, tile ->
-                // Le foto servono a tutti tranne Televideo, cielo e numeri.
-                val enabled = enoughPhotos || tile.title in setOf(
-                    // Il video ricordo, il fumetto e il fotolibro spiegano da sé cosa manca.
-                    R.string.recap_title, R.string.show_souvenir, R.string.book_title, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
-                    R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
-                )
+        LampGrid(grid, Modifier.weight(1f)) {
+            itemsIndexed(tiles, key = { index, _ -> lampKey(index, showAll, main.size) }) { index, tile ->
                 val focus = when (index) {
                     0 -> Modifier.initialFocus()
-                    main.size -> Modifier.focusRequester(expandFocus)
+                    firstNew -> Modifier.focusRequester(expandFocus)
                     else -> Modifier
                 }
-                FocusSurface(onClick = tile.onClick, modifier = Modifier.height(130.dp).then(focus), enabled = enabled) {
-                    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(tile.icon, contentDescription = null, tint = if (it) OnFocus else Accent, modifier = Modifier.size(30.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(stringResource(tile.body), style = MaterialTheme.typography.bodySmall, color = if (it) OnFocus else TextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+                LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(index), tile.onClick, focus, usable(tile))
             }
         }
     }
@@ -293,7 +281,7 @@ fun BarcodeScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
             colors += Color(PartyShows.average(pixels))
         }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         ShowHeader(
             stringResource(R.string.show_barcode),
             if (colors.size < ordered.size) stringResource(R.string.barcode_loading, colors.size, ordered.size) else quantityStringResource(R.plurals.barcode_done, colors.size),
@@ -334,7 +322,7 @@ fun PhotoMosaicScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
         val choice = PartyShows.mosaic(grid.toList(), tiles.map { it.first })
         cells = choice.map { tiles[it].second }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         ShowHeader(
             stringResource(R.string.show_mosaic),
             if (cells == null) stringResource(R.string.mosaic_loading, loaded, minOf(stills.size, MAX_MOSAIC_TILES)) else stringResource(R.string.show_mosaic_body),
@@ -603,7 +591,7 @@ private fun starPosition(name: String, width: Float, height: Float): Offset {
 
 @Composable
 fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         ShowHeader(stringResource(R.string.show_stats), stringResource(R.string.show_stats_body), onBack)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatCard(stats.guestPhotos.toString(), stringResource(R.string.stats_photos), Modifier.weight(1f))

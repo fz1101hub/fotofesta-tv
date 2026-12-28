@@ -74,7 +74,7 @@ import kotlin.math.sin
 /** Invitati attesi (dalla regia) contro chi si è fatto vivo: arrivati, foto, reazioni, giochi. */
 @Composable
 fun AbsentScreen(roll: PartyGames.Roll, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         ShowHeader(stringResource(R.string.show_absent), stringResource(R.string.show_absent_body), onBack)
         if (roll.present.isEmpty() && roll.missing.isEmpty()) {
             Text(stringResource(R.string.absent_empty), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
@@ -137,7 +137,7 @@ fun ArtworkScreen(photos: List<PhotoItem>, title: String, onBack: () -> Unit) {
     val colors = rememberPhotoColors(photos, MAX_ART_PHOTOS)
     var seed by remember { mutableIntStateOf(1) }
     val blocks = remember(colors.size, seed) { PartyGames.artwork(colors.toList(), seed.toLong()) }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ShowHeader(stringResource(R.string.show_artwork), stringResource(R.string.artwork_caption, title, colors.size), onBack)
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.fillMaxHeight().aspectRatio(1.25f).background(Color(0xFF2A1E12)).padding(16.dp).background(Color(0xFFF4EEDF)).padding(10.dp)) {
@@ -188,7 +188,7 @@ fun SoundShowScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { PartySynth.stop() } }
     val current = colors.getOrNull(index)
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ShowHeader(stringResource(R.string.show_sound), stringResource(R.string.show_sound_body), onBack)
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
             if (current != null) {
@@ -235,7 +235,7 @@ fun LivingQrScreen(url: String?, photos: List<PhotoItem>, onBack: () -> Unit) {
         val moving by rememberInfiniteTransition(label = "qr").animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = LinearEasing), RepeatMode.Restart), label = "pulse")
         moving
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ShowHeader(stringResource(R.string.show_living_qr), stringResource(R.string.show_living_qr_body), onBack)
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             if (matrix == null) {
@@ -458,7 +458,7 @@ fun OnThisDayScreen(photos: List<Pair<PhotoItem, Long>>, onBack: () -> Unit, loa
         }
     }
     val now = remember { System.currentTimeMillis() }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ShowHeader(stringResource(R.string.show_on_this_day), when {
             loading -> stringResource(R.string.on_this_day_loading)
             photos.isEmpty() -> stringResource(R.string.on_this_day_empty)
@@ -497,7 +497,7 @@ fun DifferencesScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
         }
         revealed = true
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.games_kicker), stringResource(R.string.show_differences), stringResource(R.string.differences_subtitle, differences.size), modifier = Modifier.weight(1f))
             Text(if (revealed) "" else "$left″", style = MaterialTheme.typography.headlineMedium, color = Accent)
@@ -583,7 +583,7 @@ fun QuizScreen(
     }
     StopPhoneGameOnExit(phones, true)
     DisposableEffect(Unit) { onDispose { onStopTrack() } }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.games_kicker), title, if (items.isEmpty()) null else stringResource(R.string.quiz_progress, index + 1, items.size), modifier = Modifier.weight(1f))
             if (item != null) {

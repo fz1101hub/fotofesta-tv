@@ -69,7 +69,7 @@ internal fun PastParty.toPhotoItems(): List<PhotoItem> = photos.map { photo ->
 /** Feste passate rimaste sulla TV, dalla più recente. */
 @Composable
 fun HistoryScreen(parties: List<PastParty>, enabled: Boolean, onOpen: (PastParty) -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.history_kicker),
@@ -140,7 +140,7 @@ fun PastPartyScreen(party: PastParty, onPlay: () -> Unit, onDelete: () -> Unit, 
             armed = false
         }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         SectionTitle(partyDate(party), partyTitle(party), partyCounts(party))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (party.photos.isNotEmpty()) {

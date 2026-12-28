@@ -111,7 +111,7 @@ fun TombolaCallsScreen(
             clearing = false
         }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(start = 48.dp, end = 48.dp, top = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(start = 48.dp, end = 48.dp, top = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.play_title_tombola), stringResource(R.string.tombola_calls_title), stringResource(R.string.tombola_calls_body), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
@@ -193,7 +193,7 @@ private fun NumberEditor(
     val save = remember { FocusRequester() }
     val usual = TombolaCalls.call(number, calls.copy(custom = false), tradition)
     // In alto: la tastiera della TV copre la metà di sotto.
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Box(Modifier.size(132.dp).background(Accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
                 Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 72.sp, lineHeight = 80.sp, fontWeight = FontWeight.Black, color = OnAccent)

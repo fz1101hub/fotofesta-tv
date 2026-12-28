@@ -130,9 +130,9 @@ private fun PartyIntro(
     keepsHistory: Boolean,
 ) {
     val expandFocus = rememberExpandFocus(showAll)
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp)) {
         BrandMark()
-        Row(Modifier.fillMaxSize().padding(top = 36.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+        Row(Modifier.fillMaxSize().padding(top = 26.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 SectionTitle(stringResource(R.string.guests_kicker), stringResource(R.string.guests_title), large = true)
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -193,8 +193,8 @@ private fun PartyIntro(
 @Composable
 internal fun Step(number: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(26.dp).background(SurfaceRaised, CircleShape), contentAlignment = Alignment.Center) {
-            Text(number.toString(), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold), color = TextPrimary)
+        Box(Modifier.size(26.dp).background(Lights.of(number - 1), CircleShape), contentAlignment = Alignment.Center) {
+            Text(number.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 18.sp), color = OnAccent)
         }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
@@ -220,93 +220,92 @@ private fun PartyInProgress(
     onHotspot: () -> Unit,
     onDoor: () -> Unit,
 ) {
-    Row(Modifier.fillMaxSize().background(Background)) {
-        Column(
-            Modifier.width(360.dp).fillMaxHeight().background(SurfaceDark).padding(horizontal = 24.dp, vertical = 27.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-        ) {
-            SendPanel(guests)
-        }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+    Box(Modifier.fillMaxSize().stage()) {
+        Garland(lit = true, spans = 3)
+        Row(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 40.dp, end = 48.dp, top = 52.dp, bottom = 27.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                Modifier.width(360.dp).fillMaxHeight().padding(horizontal = 24.dp, vertical = 27.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             ) {
-                Kicker(stringResource(R.string.home_guests_title))
-                Text(stringResource(R.string.guests_party_started), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Stat(guests.shown, quantityStringResource(R.plurals.guests_stat_received, guests.shown), highlight = false)
-                    if (guests.approval || guests.pending.isNotEmpty()) {
-                        Stat(guests.pending.size, quantityStringResource(R.plurals.guests_stat_pending, guests.pending.size), highlight = guests.pending.isNotEmpty())
-                    }
-                    if (hostPin != null) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            // Il PIN si legge a gruppi di tre, come un codice di verifica.
-                            Text(
-                                stringResource(R.string.host_pin, hostPin.chunked(3).joinToString(" ")),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary,
-                            )
-                            Text(stringResource(R.string.host_pin_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        }
-                    }
-                }
-                if (recent.isNotEmpty()) {
-                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        recent.forEach { photo ->
-                            PhotoContent(
-                                photo,
-                                FitMode.CROP,
-                                Modifier.size(width = 92.dp, height = 62.dp).clip(RoundedCornerShape(8.dp)).background(SurfaceDark),
-                                contentDescription = null,
-                                placeholder = false,
-                            )
-                        }
-                    }
-                }
-                // Con approvazione, dediche, rullino e rete della TV i pulsanti sono fino a otto: vanno a capo.
-                FlowRow(
-                    Modifier.padding(top = 4.dp, start = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    TvButton(
-                        stringResource(R.string.action_start_slideshow),
-                        onPlay,
-                        modifier = Modifier.initialFocus(),
-                        icon = Icons.Rounded.PlayArrow,
-                    )
-                    if (guests.pending.isNotEmpty()) {
-                        TvButton(quantityStringResource(R.plurals.guests_approve_photos, guests.pending.size), onReview)
-                    }
-                    if (guests.shown > 0) {
-                        TvButton(stringResource(R.string.guests_awards), onAwards, icon = Icons.Rounded.EmojiEvents)
-                    }
-                    if (messageCount > 0 || pendingMessageCount > 0) {
-                        TvButton(
-                            if (pendingMessageCount > 0) quantityStringResource(R.plurals.guestbook_approve, pendingMessageCount)
-                            else stringResource(R.string.guestbook_title),
-                            onGuestbook,
-                            icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        )
-                    }
-                    TvButton(stringResource(R.string.guests_announce), onAnnounce, icon = Icons.Rounded.Campaign)
-                    if (guests.url != null) TvButton(stringResource(R.string.door_button), onDoor, icon = Icons.Rounded.DoorFront)
-                    if (undevelopedShots != null) {
-                        TvButton(quantityStringResource(R.plurals.guests_develop, undevelopedShots), onDevelop, icon = Icons.Rounded.PhotoCamera)
-                    }
-                    // Senza rete di casa la TV può crearne una sua.
-                    if (guests.hotspot || guests.problem == GuestProblem.NO_NETWORK) {
-                        TvButton(
-                            stringResource(if (guests.hotspot) R.string.guests_hotspot_stop else R.string.guests_hotspot_start),
-                            onHotspot,
-                            icon = Icons.Rounded.WifiTethering,
-                        )
-                    }
-                }
+                SendPanel(guests)
             }
-            EndPartyButton(onEnd, Modifier.align(Alignment.TopEnd).padding(horizontal = 48.dp, vertical = 27.dp))
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 40.dp, end = 48.dp, top = 52.dp, bottom = 27.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Kicker(stringResource(R.string.home_guests_title))
+                    Text(stringResource(R.string.guests_party_started), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Stat(guests.shown, quantityStringResource(R.plurals.guests_stat_received, guests.shown), highlight = false)
+                        if (guests.approval || guests.pending.isNotEmpty()) {
+                            Stat(guests.pending.size, quantityStringResource(R.plurals.guests_stat_pending, guests.pending.size), highlight = guests.pending.isNotEmpty())
+                        }
+                        if (hostPin != null) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                // Il PIN si legge a gruppi di tre, come un codice di verifica.
+                                Text(
+                                    stringResource(R.string.host_pin, hostPin.chunked(3).joinToString(" ")),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                )
+                                Text(stringResource(R.string.host_pin_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            }
+                        }
+                    }
+                    if (recent.isNotEmpty()) {
+                        Row(Modifier.padding(top = 4.dp).wire(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            recent.forEachIndexed { index, photo ->
+                                HangingPrint(100.dp, 60.dp, if (index % 2 == 0) -2.5f else 2f, Lights.of(index), border = 4.dp) {
+                                    PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
+                                }
+                            }
+                        }
+                    }
+                    // Con approvazione, dediche, rullino e rete della TV i pulsanti sono fino a otto: vanno a capo.
+                    FlowRow(
+                        Modifier.padding(top = 4.dp, start = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        TvButton(
+                            stringResource(R.string.action_start_slideshow),
+                            onPlay,
+                            modifier = Modifier.initialFocus(),
+                            icon = Icons.Rounded.PlayArrow,
+                        )
+                        if (guests.pending.isNotEmpty()) {
+                            TvButton(quantityStringResource(R.plurals.guests_approve_photos, guests.pending.size), onReview)
+                        }
+                        if (guests.shown > 0) {
+                            TvButton(stringResource(R.string.guests_awards), onAwards, icon = Icons.Rounded.EmojiEvents)
+                        }
+                        if (messageCount > 0 || pendingMessageCount > 0) {
+                            TvButton(
+                                if (pendingMessageCount > 0) quantityStringResource(R.plurals.guestbook_approve, pendingMessageCount)
+                                else stringResource(R.string.guestbook_title),
+                                onGuestbook,
+                                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            )
+                        }
+                        TvButton(stringResource(R.string.guests_announce), onAnnounce, icon = Icons.Rounded.Campaign)
+                        if (guests.url != null) TvButton(stringResource(R.string.door_button), onDoor, icon = Icons.Rounded.DoorFront)
+                        if (undevelopedShots != null) {
+                            TvButton(quantityStringResource(R.plurals.guests_develop, undevelopedShots), onDevelop, icon = Icons.Rounded.PhotoCamera)
+                        }
+                        // Senza rete di casa la TV può crearne una sua.
+                        if (guests.hotspot || guests.problem == GuestProblem.NO_NETWORK) {
+                            TvButton(
+                                stringResource(if (guests.hotspot) R.string.guests_hotspot_stop else R.string.guests_hotspot_start),
+                                onHotspot,
+                                icon = Icons.Rounded.WifiTethering,
+                            )
+                        }
+                    }
+                }
+                EndPartyButton(onEnd, Modifier.align(Alignment.TopEnd).padding(horizontal = 48.dp, vertical = 44.dp))
+            }
         }
     }
 }
@@ -341,7 +340,9 @@ private fun SendPanel(guests: GuestsUiState) {
             QrWithLabel(url, stringResource(R.string.guests_qr_send), stringResource(R.string.guests_qr_step_send), 140.dp)
         }
     } else {
-        QrCode(url, stringResource(R.string.guests_qr_send), Modifier.clip(RoundedCornerShape(16.dp)), size = 198.dp, padding = 16.dp)
+        HangingPrint(236.dp, 220.dp, 0f, Lights.Coral, string = 60.dp) {
+            QrCode(url, stringResource(R.string.guests_qr_send), size = 196.dp, padding = 12.dp)
+        }
     }
     Text(
         stringResource(R.string.guests_send_title),
@@ -495,7 +496,7 @@ fun GuestReviewScreen(
     onDiscard: (PhotoItem) -> Unit,
     onApproveAll: () -> Unit,
 ) {
-    Row(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+    Row(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         val photo = pending.firstOrNull()
         Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
             if (photo != null) {
@@ -552,7 +553,7 @@ fun GuestWifiScreen(
     // Anche la password è già compilata: con il campo vuoto la rete diventerebbe "aperta".
     var password by rememberSaveable { mutableStateOf(initialPassword.orEmpty()) }
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         BrandMark()
@@ -591,7 +592,7 @@ fun GuestWifiScreen(
  */
 @Composable
 fun DoorScreen(guestUrl: String?, arrivals: List<String>, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.door_kicker), stringResource(R.string.door_title), stringResource(R.string.door_subtitle), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))

@@ -39,7 +39,6 @@ import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.Choice
 import it.fotofesta.tv.guests.ChoiceState
 import it.fotofesta.tv.guests.NumberState
-import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.SequenceState
 import it.fotofesta.tv.guests.TabooState
 import it.fotofesta.tv.guests.WolvesState
@@ -64,11 +63,12 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
     val most = state.options.maxOf { it.voters.size }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            state.options.forEach { side ->
+            state.options.forEachIndexed { index, side ->
+                val light = if (index == 0) Lights.Coral else Lights.Sky
                 val winner = revealed && total > 0 && side.voters.size == most
                 val color = if (winner) OnAccent else TextPrimary
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().background(if (winner) Accent else SurfaceDark, Card).padding(20.dp),
+                    Modifier.weight(1f).fillMaxHeight().background(if (winner) light else light.unlit(), Card).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                 ) {

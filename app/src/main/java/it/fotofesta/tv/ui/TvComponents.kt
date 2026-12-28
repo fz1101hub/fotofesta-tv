@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -68,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.tv.TvFeatures
-import java.util.Locale
 
 /**
  * Superficie selezionabile con il telecomando. A riposo ha il colore [color]; con il fuoco diventa
@@ -86,11 +86,14 @@ fun FocusSurface(
     focusScale: Float = 1.06f,
     enabled: Boolean = true,
     role: Role = Role.Button,
+    /** Scheda-lampadina: con il fuoco si accende di questo colore, con il bordo bianco, invece di diventare bianca. */
+    light: Color? = null,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
     // Non da collectIsFocusedAsState: se il pulsante è l'unico della schermata, Android gli dà il
     // fuoco mentre quella di prima sparisce, prima che qualcuno ascolti, e non diventerebbe mai bianco.
-    var focused by remember { mutableStateOf(false) }
+    // Se si disabilita mentre ha il fuoco nessuno avvisa che l'ha perso: si riparte da spento.
+    var focused by remember(enabled) { mutableStateOf(false) }
     // Con "Riduci movimento" il fuoco cambia di colpo: resta il bianco pieno a segnalarlo.
     val scale by animateFloatAsState(
         if (focused) focusScale else 1f,
@@ -108,19 +111,23 @@ fun FocusSurface(
             shadowElevation = if (focused) 14.dp.toPx() else 0f
             this.shape = surfaceShape
             clip = false
+            // Da Android 9 l'ombra prende il colore della luce, come un alone sul muro.
+            if (light != null) spotShadowColor = light
         }
+        .then(if (light != null) Modifier.halo(light) { focused } else Modifier)
         .clip(shape)
-        .background(if (focused) FocusWhite else color, shape)
+        .background(if (!focused) color else light ?: FocusWhite, shape)
+    if (light != null && focused) base = base.border(3.dp, FocusWhite, shape)
     if (border != null && !focused) base = base.border(border, shape)
     Box(
         base
             .graphicsLayer { alpha = if (enabled) 1f else .45f }
             // Nessun effetto "ripple": su TV il fuoco bianco è già il segnale.
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusEvent { focused = it.isFocused }
             .clickable(interactionSource = null, indication = null, enabled = enabled, role = role, onClick = onClick),
         propagateMinConstraints = true,
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (focused) OnFocus else contentColor) {
+        CompositionLocalProvider(LocalContentColor provides if (!focused) contentColor else if (light != null) OnAccent else OnFocus) {
             content(focused)
         }
     }
@@ -187,68 +194,74 @@ fun TvIconButton(
     }
 }
 
-/** Scheda di una sorgente di foto nella home; [badge] segna quella in uso. */
+/** Scheda di una sorgente di foto nella home, con la sua [light]; [badge] segna quella in uso. */
 @Composable
 fun SourceTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
+    light: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: String? = null,
 ) {
     FocusSurface(
         onClick = onClick,
-        modifier = modifier.height(112.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = SurfaceDark.copy(alpha = .94f),
-        border = BorderStroke(1.dp, TextPrimary.copy(alpha = .08f)),
+        modifier = modifier.height(HOME_TILE_HEIGHT),
+        shape = RoundedCornerShape(20.dp),
+        color = light.unlit(),
+        light = light,
     ) { focused ->
-        Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Box(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
+                Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(28.dp))
                 Column {
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // Due righe: in francese e in tedesco una sola taglierebbe quasi tutte le descrizioni.
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (focused) OnFocusSecondary else TextSecondary,
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
+                        color = if (focused) OnAccent else TextSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            if (badge != null) Badge(badge, Modifier.align(Alignment.TopEnd))
+            if (badge != null) {
+                Text(
+                    badge,
+                    Modifier.align(Alignment.TopEnd).background(if (focused) OnAccent else light, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (focused) light else OnAccent,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
 /** Scheda stretta con icona e nome, per Giochi e Impostazioni accanto alle sorgenti. */
 @Composable
-fun SmallTile(title: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SmallTile(title: String, icon: ImageVector, light: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     FocusSurface(
         onClick = onClick,
-        modifier = modifier.height(112.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = SurfaceDark.copy(alpha = .94f),
-        border = BorderStroke(1.dp, TextPrimary.copy(alpha = .08f)),
-    ) {
+        modifier = modifier.height(HOME_TILE_HEIGHT),
+        shape = RoundedCornerShape(20.dp),
+        color = light.unlit(),
+        light = light,
+    ) { focused ->
         Column(
-            Modifier.fillMaxSize().padding(8.dp),
+            Modifier.fillMaxSize().padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(32.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+private val HOME_TILE_HEIGHT = 112.dp
 
 /** Etichetta piccola con l'accento, come "In uso". */
 @Composable
@@ -374,6 +387,7 @@ fun CategoryItem(
     onClick: () -> Unit,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
+    light: Color = Accent,
 ) {
     FocusSurface(
         onClick = onClick,
@@ -385,11 +399,11 @@ fun CategoryItem(
     ) { focused ->
         Row(
             Modifier.fillMaxWidth()
-                .drawBehind { if (selected && !focused) drawRect(Accent, size = Size(3.dp.toPx(), size.height)) }
+                .drawBehind { if (selected && !focused) drawRect(light, size = Size(4.dp.toPx(), size.height)) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = if (focused) OnFocus else light, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -404,7 +418,7 @@ fun BrandMark(modifier: Modifier = Modifier) {
             Icon(Icons.Rounded.Tv, contentDescription = null, tint = OnAccent, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), color = TextPrimary)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = TextPrimary, maxLines = 1)
     }
 }
 
@@ -434,14 +448,14 @@ fun ClockText(modifier: Modifier = Modifier) {
     )
 }
 
-/** Etichetta maiuscola sopra un titolo. */
+/** Etichetta sopra un titolo, del giallo delle lampadine. */
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(Locale.getDefault()),
+        text,
         modifier = modifier,
         style = MaterialTheme.typography.labelMedium,
-        color = TextSecondary,
+        color = Lights.Amber,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -496,16 +510,19 @@ fun Modifier.initialFocus(key: Any? = Unit): Modifier {
 
 /**
  * Fuoco sulla prima scheda comparsa dopo "Mostra tutto": quella premuta non c'è più, e senza un
- * elemento a fuoco il telecomando non risponderebbe.
+ * elemento a fuoco il telecomando non risponderebbe. [prepare] porta in vista quella scheda, se serve:
+ * in una griglia fuori dallo schermo non esiste ancora.
  */
 @Composable
-fun rememberExpandFocus(expanded: Boolean): FocusRequester {
+fun rememberExpandFocus(expanded: Boolean, prepare: suspend () -> Unit = {}): FocusRequester {
     val requester = remember { FocusRequester() }
     val alreadyExpanded = remember { expanded }
     LaunchedEffect(expanded) {
         if (expanded && !alreadyExpanded) {
             // Le schede nuove si dispongono al fotogramma dopo.
             repeat(2) { withFrameNanos { } }
+            prepare()
+            withFrameNanos { }
             runCatching { requester.requestFocus() }
         }
     }

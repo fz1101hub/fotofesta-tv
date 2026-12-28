@@ -86,7 +86,7 @@ fun TombolaScreen(
             restarting = false
         }
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.party_games_kicker),
@@ -182,7 +182,7 @@ private fun TombolaBoard(drawn: List<Int>) {
 private fun LastNumber(number: Int, before: List<Int>, calls: TombolaCalls.Settings) {
     val tradition = stringResource(R.string.tombola_calls)
     Column(
-        Modifier.fillMaxWidth().background(Accent, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(Lights.Amber, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black, color = OnAccent)

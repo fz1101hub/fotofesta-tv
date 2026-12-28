@@ -1,6 +1,5 @@
 package it.fotofesta.tv.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +78,7 @@ fun FileBrowserScreen(
     // Per le foto c'è sempre almeno la riga della rete di casa.
     val nothingToOpen = state.directory == null && !state.loading && state.roots.isEmpty() && !state.systemPickerAvailable && !photos
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

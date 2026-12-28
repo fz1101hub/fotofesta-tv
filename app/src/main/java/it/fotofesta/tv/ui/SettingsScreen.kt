@@ -44,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.BuildConfig
 import it.fotofesta.tv.R
 import it.fotofesta.tv.store.StoreHome
@@ -170,17 +171,17 @@ fun SettingsScreen(
     val pinned = remember(settings.essential) { mutableMapOf<Int, Boolean>() }
     fun advanced(@StringRes key: Int, changed: Boolean): Boolean = !settings.essential || pinned.getOrPut(key) { changed }
 
-    Row(Modifier.fillMaxSize().background(Background)) {
+    Row(Modifier.fillMaxSize().stage()) {
         Column(
-            Modifier.width(268.dp).fillMaxHeight().background(SurfaceDark)
+            Modifier.width(268.dp).fillMaxHeight().background(SurfaceDark.copy(alpha = .72f))
                 .padding(start = 48.dp, end = 20.dp, top = 27.dp, bottom = 27.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             BrandMark()
             Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp, lineHeight = 30.sp), color = TextPrimary)
             Spacer(Modifier.height(12.dp))
-            categories.forEach { category ->
+            categories.forEachIndexed { index, category ->
                 CategoryItem(
                     stringResource(category.label),
                     category.icon,
@@ -191,6 +192,7 @@ fun SettingsScreen(
                     },
                     onFocused = { onCategory(category.value) },
                     modifier = Modifier.focusRequester(categoryFocus.getValue(category.value)),
+                    light = Lights.of(index),
                 )
             }
         }

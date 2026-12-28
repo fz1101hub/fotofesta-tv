@@ -2,8 +2,8 @@ FotoFesta TV per Android - Licenze del software di terze parti
 =============================================================
 
 L'app include le librerie elencate qui sotto. Ognuna resta dei suoi autori ed è distribuita
-con la licenza indicata; i testi completi sono in fondo a questo file. Il carattere Figtree ha la
-sua licenza in Figtree-OFL.txt.
+con la licenza indicata; i testi completi sono in fondo a questo file. I caratteri Figtree e
+Caprasimo hanno la loro licenza in Figtree-OFL.txt e Caprasimo-OFL.txt.
 
 Apache License 2.0
 ------------------

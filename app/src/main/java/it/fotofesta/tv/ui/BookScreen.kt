@@ -63,7 +63,7 @@ fun BookScreen(
             Reader(book, url, loadPage, onAgain = onCreate, onBack = onBack)
         } else {
             Column(
-                Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp),
+                Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 ShowHeader(stringResource(R.string.book_title), stringResource(R.string.book_body), onBack, focusBack = obstacle != null && book !is PartyBook.State.Working)
@@ -116,7 +116,7 @@ private fun Reader(book: PartyBook.State.Ready, url: String?, loadPage: (Int) ->
     }
     val number = stringResource(R.string.book_page, page + 1, last + 1)
     Row(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 40.dp, vertical = 24.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 40.dp, vertical = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(28.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

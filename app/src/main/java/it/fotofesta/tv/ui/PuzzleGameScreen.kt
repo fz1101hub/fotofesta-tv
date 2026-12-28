@@ -3,7 +3,6 @@ package it.fotofesta.tv.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,7 +100,7 @@ fun PuzzleGameScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
 @Composable
 private fun PuzzleLevelPicker(onPick: (PuzzleLevel) -> Unit, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(30.dp),
     ) {
         Row(Modifier.fillMaxWidth()) {
@@ -223,7 +222,7 @@ private fun PuzzleBoardScreen(photos: List<PhotoItem>, level: PuzzleLevel, onCha
     }
 
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

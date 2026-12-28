@@ -80,7 +80,7 @@ fun RecapScreen(
         return
     }
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         ShowHeader(

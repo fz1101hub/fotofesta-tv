@@ -1,7 +1,6 @@
 package it.fotofesta.tv.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +54,7 @@ fun SouvenirScreen(
 @Composable
 private fun Choice(souvenir: PartySouvenir.State, obstacle: String?, onCreate: (SouvenirPlan.Kind) -> Unit, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 36.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 36.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         ShowHeader(stringResource(R.string.show_souvenir), stringResource(R.string.souvenir_intro), onBack, focusBack = obstacle != null)
@@ -84,7 +83,7 @@ private fun Page(
 ) {
     val comic = ready.kind == SouvenirPlan.Kind.COMIC
     Row(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 40.dp, vertical = 28.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 40.dp, vertical = 28.dp),
         horizontalArrangement = Arrangement.spacedBy(28.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -200,7 +200,7 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
     val names = rememberCandidates(candidates)
     // Le domande con i nomi servono almeno due partecipanti con un nome; il fuoco parte dalla prima possibile.
     val firstReady = remember(poll) { presets.indexOfFirst { it.choices != null || names.size >= 2 } }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.poll_kicker),
@@ -370,7 +370,7 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.lottery_kicker),
@@ -456,7 +456,7 @@ fun GuestbookScreen(
         runCatching { (if (rows == 0) backButton else nextRow).requestFocus() }
         decidedAt = null
     }
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.guestbook_kicker),
@@ -592,7 +592,7 @@ fun AnnounceScreen(onAnnounce: (String) -> Unit, onBack: () -> Unit) {
         stringResource(R.string.announce_p_dance),
         stringResource(R.string.announce_p_last),
     )
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.announce_kicker), stringResource(R.string.guests_announce), stringResource(R.string.announce_body), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))

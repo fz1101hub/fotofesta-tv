@@ -59,7 +59,7 @@ fun AwardsScreen(
         if (awards.guests > 0) add(quantityStringResource(R.plurals.awards_guest_count, awards.guests))
     }.joinToString(" · ")
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 40.dp),
+        Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(30.dp),
     ) {
         Row(Modifier.fillMaxWidth()) {

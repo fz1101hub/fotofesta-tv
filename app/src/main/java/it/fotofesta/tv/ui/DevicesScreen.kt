@@ -66,7 +66,7 @@ class DevicesActions(
 @Composable
 fun DevicesScreen(devices: DevicesUiState, settings: SlideshowSettings, partyActive: Boolean, actions: DevicesActions) {
     val found = rememberFoundServices(SERVICE_TYPES)
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.settings_title), stringResource(R.string.devices_title), stringResource(R.string.devices_subtitle), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
