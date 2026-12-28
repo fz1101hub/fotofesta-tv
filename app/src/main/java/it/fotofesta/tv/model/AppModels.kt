@@ -6,7 +6,7 @@ import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.PartyHub
 
 enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZLE, WHO_TOOK_IT, POLL, LOTTERY, GOOGLE_CONNECT, GUESTS, GUEST_REVIEW, AWARDS, GUESTBOOK, ANNOUNCE, GUEST_WIFI, FILE_BROWSER, ICLOUD_LINK, SMB_LOGIN,
-    PARTY_GAMES, PLAY, TOURNAMENT, BETS, TOAST, COINS, BINGO, TEAMS,
+    PARTY_GAMES, PLAY, TOURNAMENT, BETS, TOAST, COINS, BINGO, TEAMS, TOMBOLA,
     SHOWS, RECAP, SOUVENIR, BOOK, REWIND, BARCODE, PHOTO_MOSAIC, CREDITS, TELETEXT, SKY, STATS,
     BUZZER, CAMERA, DOOR, EXTRA_SCREEN, ANYWHERE, PHONE_WALL, NETWORK_CHECK,
     ABSENT, ARTWORK, SOUND_SHOW, LIVING_QR, DREAM, MUSEUM, CHAPTERS, ON_THIS_DAY,
@@ -334,6 +334,9 @@ data class PlayUiState(
     /** Bingo e sfida a squadre: durano tutta la sera, sotto agli altri giochi. */
     val bingo: it.fotofesta.tv.guests.PartyBingo.State? = null,
     val teams: it.fotofesta.tv.guests.PartyTeams.State? = null,
+    /** Tombola in corso, e se la TV chiama i numeri ad alta voce. */
+    val tombola: it.fotofesta.tv.guests.PartyTombola.State? = null,
+    val tombolaVoice: Boolean = true,
     /** "Obbligo o verità" con le domande per adulti. */
     val adultDares: Boolean = false,
 )

@@ -88,6 +88,7 @@ import it.fotofesta.tv.ui.StatsScreen
 import it.fotofesta.tv.ui.PartyGamesScreen
 import it.fotofesta.tv.ui.PlayScreen
 import it.fotofesta.tv.ui.TeamsScreen
+import it.fotofesta.tv.ui.TombolaScreen
 import it.fotofesta.tv.ui.TournamentScreen
 import it.fotofesta.tv.ui.BetsScreen
 import it.fotofesta.tv.ui.BingoScreen
@@ -273,7 +274,7 @@ class MainActivity : ComponentActivity() {
                     Destination.GUEST_REVIEW, Destination.AWARDS, Destination.GUESTBOOK, Destination.ANNOUNCE -> true
                     Destination.POLL, Destination.LOTTERY -> true
                     Destination.PARTY_GAMES, Destination.PLAY, Destination.TOURNAMENT, Destination.BETS,
-                    Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> true
+                    Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS, Destination.TOMBOLA -> true
                     Destination.SHOWS, Destination.RECAP, Destination.SOUVENIR, Destination.BOOK, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
                     Destination.TELETEXT, Destination.SKY, Destination.STATS -> true
                     Destination.ABSENT, Destination.ARTWORK, Destination.SOUND_SHOW, Destination.LIVING_QR, Destination.DREAM,
@@ -559,6 +560,7 @@ class MainActivity : ComponentActivity() {
                                 onLights = viewModel::setLights,
                                 onBingo = { viewModel.navigate(Destination.BINGO) },
                                 onTeams = { viewModel.navigate(Destination.TEAMS) },
+                                onTombola = { viewModel.navigate(Destination.TOMBOLA) },
                                 onBack = { viewModel.navigate(Destination.GAMES) },
                                 showAll = showAll,
                                 onShowAll = viewModel::showAllHubs,
@@ -589,6 +591,16 @@ class MainActivity : ComponentActivity() {
                                 url = state.guests.url,
                                 onStart = viewModel::startBingo,
                                 onFinish = viewModel::finishBingo,
+                                onBack = viewModel::back,
+                            )
+                            Destination.TOMBOLA -> TombolaScreen(
+                                partyActive = state.guests.active && state.guests.url != null,
+                                tombola = state.play.tombola,
+                                voice = state.play.tombolaVoice,
+                                url = state.guests.url,
+                                onStart = viewModel::startTombola,
+                                onDraw = viewModel::drawTombola,
+                                onVoice = viewModel::toggleTombolaVoice,
                                 onBack = viewModel::back,
                             )
                             Destination.TEAMS -> TeamsScreen(

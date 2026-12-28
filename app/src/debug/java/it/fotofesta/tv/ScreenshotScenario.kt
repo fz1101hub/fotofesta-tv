@@ -410,6 +410,13 @@ object ScreenshotScenario {
                     }
                     vm.navigate(destination)
                 }
+                Destination.TOMBOLA -> {
+                    vm.startTombola()
+                    PEOPLE.indices.forEach { index -> phone(index, "command" to "tombola", "target" to "${1 + index % 3}") }
+                    // Fino al terno: si vedono premi vinti, premio in palio e tabellone a metà.
+                    while (services.partyPlay.tombola.state()!!.wins.size < 2) services.partyPlay.drawTombola()
+                    vm.navigate(destination)
+                }
                 Destination.TEAMS -> {
                     vm.startTeams(activity.getString(R.string.teams_set_couple).split('|'))
                     PEOPLE.indices.forEach { phone(it, "command" to "team", "target" to "${it % 2}") }

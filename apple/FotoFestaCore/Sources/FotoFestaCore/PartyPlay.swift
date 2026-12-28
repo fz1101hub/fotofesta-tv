@@ -4,7 +4,7 @@ import Foundation
 /// disegni, romanzo a più mani, telefono senza fili, complimenti segreti, missioni fotografiche,
 /// paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia vincente,
 /// due verità e una bugia e patata bollente. In più la caccia al QR, i telefoni come luci e le monete
-/// della festa, che ogni gioco assegna; `teams` e `bingo` durano invece tutta la sera, sotto agli altri
+/// della festa, che ogni gioco assegna; `teams`, `bingo` e `tombola` restano invece aperti sotto agli altri
 /// giochi.
 ///
 /// La TV sceglie il gioco e i testi (già tradotti: parole da disegnare, missioni, frasi); la pagina dei
@@ -241,6 +241,8 @@ public final class PartyPlay: @unchecked Sendable {
     public let teams = PartyTeams()
     /// Bingo della festa: una cartella diversa per telefono.
     public let bingo: PartyBingo
+    /// Tombola: le cartelle sono sui telefoni, i numeri li estrae la TV con `drawTombola`.
+    public let tombola: PartyTombola
 
     private let hub: PartyHub
     private let now: @Sendable () -> Date
@@ -273,6 +275,7 @@ public final class PartyPlay: @unchecked Sendable {
         self.now = now
         self.random = random
         bingo = PartyBingo(now: now, random: random)
+        tombola = PartyTombola(random: random)
     }
 
     /// Nuovo gioco. `pool` sono i testi tra cui scegliere (parole da disegnare, missioni, frasi
@@ -512,6 +515,17 @@ public final class PartyPlay: @unchecked Sendable {
         }
     }
 
+    /// Tombola: estrae un numero e dà le monete a chi vince; nil se non si può (vedi `PartyTombola.draw`).
+    @discardableResult
+    public func drawTombola() -> PartyTombola.Draw? {
+        guard let draw = tombola.draw() else { return nil }
+        lock.withLock {
+            if let win = draw.win { for winner in draw.winners { addCoins(winner, win.prize.coins) } }
+            revision += 1
+        }
+        return draw
+    }
+
     /// Classifica delle monete: più monete prima; a parità, chi ha cominciato prima.
     public func leaderboard(limit: Int = 10) -> [Coins] {
         lock.withLock {
@@ -581,6 +595,7 @@ public final class PartyPlay: @unchecked Sendable {
         }
         teams.stop()
         bingo.stop()
+        tombola.stop()
     }
 
     /// Cosa mostra la pagina del telefono `player`, in JSON.
@@ -598,6 +613,7 @@ public final class PartyPlay: @unchecked Sendable {
             if lastSeen[player] != nil || lastSeen.count < Self.maxPlayers * 2 { lastSeen[player] = time }
             if let teams = teams.phoneJSON(player) { json["teams"] = teams }
             if let bingo = bingo.phoneJSON(player) { json["bingo"] = bingo }
+            if let tombola = tombola.phoneJSON(player, name: hub.nameOf(player) ?? PhoneGame.defaultName) { json["tombola"] = tombola }
             guard let current = running else {
                 json["game"] = NSNull()
                 return json
@@ -631,6 +647,7 @@ public final class PartyPlay: @unchecked Sendable {
             result = teams.join(player, form["target"].flatMap { Int($0) } ?? -1) ? .ok : .invalid
             lock.withLock { revision += 1 }
         case "bingo": result = markBingo(player: player, cell: form["target"].flatMap { Int($0) } ?? -1)
+        case "tombola": result = tombola.choose(player, count: form["target"].flatMap { Int($0) } ?? 0)
         default: result = contribute(player: player, round: form["round"], text: form["text"], drawing: form["drawing"], target: form["target"])
         }
         switch result {

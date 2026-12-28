@@ -288,6 +288,18 @@
   .bingo button[aria-pressed=true] { background: var(--party); color: var(--on-accent); font-weight: 800; }
   .bingo button:disabled { cursor: default; }
   .bingo button:disabled:not([aria-pressed=true]) { opacity: .55; }
+  /* Tombola: cartelle da nove colonne, leggibili anche a 320 pixel */
+  .drawn { display: flex; align-items: center; gap: 14px; margin-top: .6rem; }
+  .drawn b { flex: none; min-width: 74px; padding: 4px 8px; border-radius: 16px; background: var(--party); color: var(--on-accent); font: 900 2.5rem/1.2 var(--display); text-align: center; }
+  .drawn span { min-width: 0; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .card90 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-top: 12px; padding: 6px; border-radius: 12px; background: var(--raised); }
+  .card90 i { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 7px; background: var(--card); color: var(--fg); font: 700 1rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .card90 i.empty { background: transparent; }
+  .card90 i.hit { background: var(--party); color: var(--on-accent); font-weight: 900; }
+  .card90 i.new { box-shadow: 0 0 0 2px var(--fg); }
+  .how-many { display: flex; gap: 8px; margin-top: .6rem; }
+  .how-many button { flex: 1; min-height: 48px; border: 2px solid transparent; border-radius: var(--radius-s); background: var(--raised); color: var(--fg); font: 800 1.15rem/1 var(--display); cursor: pointer; }
+  .how-many button[aria-pressed=true] { border-color: var(--accent); }
   /* Squadre: il colore di ognuna è quello del tabellone sulla TV */
   .teams { display: grid; gap: 8px; margin-top: .6rem; }
   .teams button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; border: 2px solid transparent; border-radius: var(--radius-s); background: var(--raised); color: var(--fg); font: 700 1rem/1.25 var(--display); text-align: left; cursor: pointer; }
@@ -419,6 +431,18 @@
     <button type="button" class="wide" id="playSkip" hidden></button>
     <p id="playStatus"></p>
     <p class="muted" id="playCoins" hidden></p>
+  </section>
+  <!-- Tombola: resta aperta anche se sulla TV si cambia schermata. -->
+  <section id="tombola" class="box" hidden>
+    <p class="box-title" id="tombolaTitle"></p>
+    <p class="muted" id="tombolaInfo" aria-live="polite"></p>
+    <div class="drawn" id="tombolaDrawn" hidden><b id="tombolaNumber"></b><span id="tombolaBefore"></span></div>
+    <div id="tombolaChoose" hidden>
+      <p id="tombolaCardsLabel"></p>
+      <div class="how-many" id="tombolaCount"></div>
+    </div>
+    <div id="tombolaCards"></div>
+    <ul class="muted" id="tombolaWins" hidden></ul>
   </section>
   <!-- Sfida a squadre e bingo: durano tutta la sera, sotto agli altri giochi. -->
   <section id="team" class="box" hidden>
@@ -959,6 +983,18 @@ const IT = {
   decorFrameTheme: "A tema",
   themeStickers: ["Cappello di Babbo Natale", "Corna di renna", "Cappello da strega", "Orecchie da gatto", "Corona di fiori", "Tocco da laurea"],
   bookWatch: "📖 Scarica il fotolibro (PDF)",
+  tombolaTitle: "Tombola",
+  tombolaCards: "Quante cartelle vuoi?",
+  tombolaWait: "Ecco le tue cartelle: i numeri si segnano da soli. Guarda la TV, si comincia!",
+  tombolaPrizes: ["Ambo", "Terno", "Quaterna", "Cinquina", "Tombola"],
+  tombolaNext: "In palio: %s",
+  tombolaLast: "Ultimo numero",
+  tombolaNear: "Ti manca un solo numero!",
+  tombolaWon: "🎉 %s! L’hai fatto tu!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "La partita è già iniziata: seguila sulla TV. Alla prossima avrai anche tu le cartelle.",
+  tombolaOver: "Partita finita. Vuoi la rivincita? Le cartelle nuove arrivano da sole.",
+  tombolaFixed: "Si è già cominciato: le cartelle non si cambiano più.",
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1290,6 +1326,18 @@ const EN = {
   decorFrameTheme: "Theme",
   themeStickers: ["Santa hat", "Reindeer antlers", "Witch hat", "Cat ears", "Flower crown", "Graduation cap"],
   bookWatch: "📖 Download the photo book (PDF)",
+  tombolaTitle: "Tombola",
+  tombolaCards: "How many cards would you like?",
+  tombolaWait: "Here are your cards: the numbers mark themselves. Watch the TV, we’re about to start!",
+  tombolaPrizes: ["Two in a row", "Three in a row", "Four in a row", "Full line", "Full house"],
+  tombolaNext: "Up for grabs: %s",
+  tombolaLast: "Last number",
+  tombolaNear: "You need just one more number!",
+  tombolaWon: "🎉 %s! It’s yours!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "The game has already started: follow it on the TV. You’ll get your cards next time.",
+  tombolaOver: "Game over. Up for a rematch? New cards arrive by themselves.",
+  tombolaFixed: "The game has started: cards can’t be changed now.",
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1621,6 +1669,18 @@ const FR = {
   decorFrameTheme: "Thème",
   themeStickers: ["Bonnet de Père Noël", "Bois de renne", "Chapeau de sorcière", "Oreilles de chat", "Couronne de fleurs", "Toque de diplômé"],
   bookWatch: "📖 Télécharger le livre photo (PDF)",
+  tombolaTitle: "Loto",
+  tombolaCards: "Combien de cartons voulez-vous ?",
+  tombolaWait: "Voici vos cartons : les numéros se marquent tout seuls. Regardez la télé, on commence !",
+  tombolaPrizes: ["Deux sur une ligne", "Trois sur une ligne", "Quatre sur une ligne", "Quine", "Carton plein"],
+  tombolaNext: "À gagner : %s",
+  tombolaLast: "Dernier numéro",
+  tombolaNear: "Il ne vous manque qu’un numéro !",
+  tombolaWon: "🎉 %s ! C’est pour vous !",
+  tombolaLine: "%1 : %2",
+  tombolaLate: "La partie a déjà commencé : suivez-la sur la télé. Vous aurez vos cartons à la prochaine.",
+  tombolaOver: "Partie terminée. Une revanche ? Les nouveaux cartons arrivent tout seuls.",
+  tombolaFixed: "C’est commencé : on ne change plus de cartons.",
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -1952,6 +2012,18 @@ const ES = {
   decorFrameTheme: "Temático",
   themeStickers: ["Gorro de Papá Noel", "Cuernos de reno", "Sombrero de bruja", "Orejas de gato", "Corona de flores", "Birrete"],
   bookWatch: "📖 Descargar el fotolibro (PDF)",
+  tombolaTitle: "Bingo de números",
+  tombolaCards: "¿Cuántos cartones quieres?",
+  tombolaWait: "Aquí tienes tus cartones: los números se marcan solos. ¡Mira la tele, empezamos!",
+  tombolaPrizes: ["Dos en línea", "Tres en línea", "Cuatro en línea", "Línea", "Bingo"],
+  tombolaNext: "En juego: %s",
+  tombolaLast: "Último número",
+  tombolaNear: "¡Te falta un solo número!",
+  tombolaWon: "🎉 ¡%s! ¡Es tuyo!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "La partida ya ha empezado: síguela en la tele. En la próxima tendrás tus cartones.",
+  tombolaOver: "Partida terminada. ¿Revancha? Los cartones nuevos llegan solos.",
+  tombolaFixed: "Ya ha empezado: los cartones no se pueden cambiar.",
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -2283,6 +2355,18 @@ const DE = {
   decorFrameTheme: "Motto",
   themeStickers: ["Weihnachtsmannmütze", "Rentiergeweih", "Hexenhut", "Katzenohren", "Blumenkranz", "Doktorhut"],
   bookWatch: "📖 Fotobuch laden (PDF)",
+  tombolaTitle: "Tombola",
+  tombolaCards: "Wie viele Karten möchtest du?",
+  tombolaWait: "Hier sind deine Karten: Die Zahlen markieren sich von selbst. Schau auf den Fernseher, gleich geht’s los!",
+  tombolaPrizes: ["Zwei in einer Reihe", "Drei in einer Reihe", "Vier in einer Reihe", "Volle Reihe", "Volle Karte"],
+  tombolaNext: "Zu gewinnen: %s",
+  tombolaLast: "Letzte Zahl",
+  tombolaNear: "Dir fehlt nur noch eine Zahl!",
+  tombolaWon: "🎉 %s! Das warst du!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "Das Spiel läuft schon: Schau auf dem Fernseher zu. Beim nächsten Mal bekommst du deine Karten.",
+  tombolaOver: "Spiel vorbei. Lust auf eine Revanche? Neue Karten kommen von selbst.",
+  tombolaFixed: "Das Spiel läuft schon: Karten lassen sich nicht mehr ändern.",
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2619,6 +2703,18 @@ const PT = {
   decorFrameTheme: "Tema",
   themeStickers: ["Gorro de Papai Noel", "Chifres de rena", "Chapéu de bruxa", "Orelhas de gato", "Coroa de flores", "Capelo de formatura"],
   bookWatch: "📖 Baixar o fotolivro (PDF)",
+  tombolaTitle: "Tômbola",
+  tombolaCards: "Quantas cartelas você quer?",
+  tombolaWait: "Aqui estão suas cartelas: os números se marcam sozinhos. Olhe para a TV, vai começar!",
+  tombolaPrizes: ["Dois na linha", "Três na linha", "Quatro na linha", "Linha", "Cartela cheia"],
+  tombolaNext: "Em jogo: %s",
+  tombolaLast: "Último número",
+  tombolaNear: "Falta só um número!",
+  tombolaWon: "🎉 %s! É seu!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "A partida já começou: acompanhe na TV. Na próxima você terá suas cartelas.",
+  tombolaOver: "Fim da partida. Quer revanche? As cartelas novas chegam sozinhas.",
+  tombolaFixed: "Já começou: não dá mais para trocar de cartelas.",
 };
 const RO = {
   announceKicker: "Anunț",
@@ -2950,6 +3046,18 @@ const RO = {
   decorFrameTheme: "Tematică",
   themeStickers: ["Căciulă de Moș Crăciun", "Coarne de ren", "Pălărie de vrăjitoare", "Urechi de pisică", "Coroniță de flori", "Tocă de absolvent"],
   bookWatch: "📖 Descarcă albumul foto (PDF)",
+  tombolaTitle: "Loto",
+  tombolaCards: "Câte cartonașe vrei?",
+  tombolaWait: "Iată cartonașele tale: numerele se marchează singure. Uită-te la TV, începem!",
+  tombolaPrizes: ["Două pe rând", "Trei pe rând", "Patru pe rând", "Rând complet", "Cartonaș plin"],
+  tombolaNext: "În joc: %s",
+  tombolaLast: "Ultimul număr",
+  tombolaNear: "Îți mai lipsește un singur număr!",
+  tombolaWon: "🎉 %s! E al tău!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "Partida a început deja: urmărește-o la TV. Data viitoare vei avea și tu cartonașe.",
+  tombolaOver: "Partida s-a încheiat. Vrei revanșa? Cartonașele noi vin singure.",
+  tombolaFixed: "A început deja: cartonașele nu se mai schimbă.",
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -3281,6 +3389,18 @@ const PL = {
   decorFrameTheme: "Tematyczna",
   themeStickers: ["Czapka Mikołaja", "Rogi renifera", "Kapelusz czarownicy", "Kocie uszy", "Wianek z kwiatów", "Biret"],
   bookWatch: "📖 Pobierz fotoksiążkę (PDF)",
+  tombolaTitle: "Loteryjka",
+  tombolaCards: "Ile kart chcesz?",
+  tombolaWait: "Oto twoje karty: liczby zaznaczają się same. Patrz na telewizor, zaczynamy!",
+  tombolaPrizes: ["Dwie w rzędzie", "Trzy w rzędzie", "Cztery w rzędzie", "Pełny rząd", "Pełna karta"],
+  tombolaNext: "Do wygrania: %s",
+  tombolaLast: "Ostatnia liczba",
+  tombolaNear: "Brakuje ci tylko jednej liczby!",
+  tombolaWon: "🎉 %s! To twoja wygrana!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "Gra już trwa: śledź ją na telewizorze. Następnym razem dostaniesz swoje karty.",
+  tombolaOver: "Koniec gry. Rewanż? Nowe karty pojawią się same.",
+  tombolaFixed: "Gra już trwa: kart nie można zmienić.",
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -3612,6 +3732,18 @@ const UK = {
   decorFrameTheme: "Тематична",
   themeStickers: ["Шапка Санти", "Роги оленя", "Капелюх відьми", "Котячі вушка", "Вінок із квітів", "Шапка випускника"],
   bookWatch: "📖 Завантажити фотокнигу (PDF)",
+  tombolaTitle: "Лото",
+  tombolaCards: "Скільки карток хочеш?",
+  tombolaWait: "Ось твої картки: числа позначаються самі. Дивись на телевізор, починаємо!",
+  tombolaPrizes: ["Два в ряду", "Три в ряду", "Чотири в ряду", "Повний ряд", "Повна картка"],
+  tombolaNext: "На кону: %s",
+  tombolaLast: "Останнє число",
+  tombolaNear: "Не вистачає лише одного числа!",
+  tombolaWon: "🎉 %s! Це твоє!",
+  tombolaLine: "%1: %2",
+  tombolaLate: "Гра вже почалася: стеж за нею на телевізорі. Наступного разу матимеш свої картки.",
+  tombolaOver: "Гру завершено. Реванш? Нові картки з’являться самі.",
+  tombolaFixed: "Гра вже почалася: картки змінити не можна.",
 };
 const ZH = {
   announceKicker: "通知",
@@ -3943,6 +4075,18 @@ const ZH = {
   decorFrameTheme: "主题",
   themeStickers: ["圣诞帽", "驯鹿角", "女巫帽", "猫耳朵", "花环", "学士帽"],
   bookWatch: "📖 下载照片书（PDF）",
+  tombolaTitle: "数字宾果",
+  tombolaCards: "你想要几张卡？",
+  tombolaWait: "这是你的卡：数字会自动标记。看着电视，马上开始！",
+  tombolaPrizes: ["一行两个", "一行三个", "一行四个", "整行", "满卡"],
+  tombolaNext: "当前奖项：%s",
+  tombolaLast: "最新号码",
+  tombolaNear: "只差一个数字！",
+  tombolaWon: "🎉 %s！你中了！",
+  tombolaLine: "%1：%2",
+  tombolaLate: "游戏已经开始：请看电视。下一局你就有卡了。",
+  tombolaOver: "本局结束。再来一局？新卡会自动出现。",
+  tombolaFixed: "游戏已开始：不能再换卡了。",
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -4092,7 +4236,7 @@ function expire() {
   expired = true;
   while (queue.length) setState(queue.shift().item, T.failed, "err");
   stopDisco();
-  for (const id of ["disco", "phoneWall", "phoneWallScreen", "play", "game", "director", "quiet", "announcement", "arrive", "react", "message", "songs", "host"]) $(id).hidden = true;
+  for (const id of ["disco", "phoneWall", "phoneWallScreen", "tombola", "play", "game", "director", "quiet", "announcement", "arrive", "react", "message", "songs", "host"]) $(id).hidden = true;
   showLights(null);
   showBanner(T.expired, false);
   if (BOOTH) $("boothStatus").textContent = "";
@@ -4170,6 +4314,7 @@ COLORS.forEach((color, index) => {
 function showPlay(state) {
   showTeams(state && state.teams);
   showBingo(state && state.bingo);
+  showTombola(state && state.tombola);
   if (!state) { $("play").hidden = true; showLights(null, 0); return; }
   play.offset = (state.now || Date.now()) - Date.now();
   $("playCoins").hidden = !(state.coins > 0);
@@ -4566,6 +4711,90 @@ function showBingo(card) {
   Array.from($("bingoCells").children).forEach((button, index) => {
     button.setAttribute("aria-pressed", String(!!(card.marks || [])[index]));
     button.disabled = !!card.finished;
+  });
+}
+
+// Tombola: i numeri li estrae la TV e le cartelle si coprono da sole; qui si sceglie solo quante averne.
+$("tombolaTitle").textContent = T.tombolaTitle;
+$("tombolaCardsLabel").textContent = T.tombolaCards;
+const PRIZES = ["ambo", "terno", "quaterna", "cinquina", "tombola"];
+const prizeName = (prize) => T.tombolaPrizes[PRIZES.indexOf(prize)] || "";
+let tombolaNote = "";
+/** Premi già visti su questo telefono; null finché la partita non è comparsa la prima volta. */
+let tombolaWon = null;
+[1, 2, 3].forEach((count) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = String(count);
+  button.addEventListener("click", async () => {
+    const answer = await playCommand({ command: "tombola", target: count });
+    tombolaNote = answer.status === 200 ? "" : answer.status === 409 ? T.tombolaFixed : T.playFailed;
+    if (tombolaNote) $("tombolaInfo").textContent = tombolaNote;
+    pollGame();
+  });
+  $("tombolaCount").appendChild(button);
+});
+
+function showTombola(game) {
+  const on = !!game && Array.isArray(game.cards);
+  $("tombola").hidden = !on;
+  if (!on) { tombolaWon = null; tombolaNote = ""; return; }
+  const drawn = game.drawn || [];
+  const out = new Set(drawn);
+  const last = drawn[drawn.length - 1];
+  const won = game.won || [];
+  const rows = [];
+  game.cards.forEach((card) => { for (let row = 0; row < 3; row++) rows.push(card.slice(row * 9, row * 9 + 9).filter(Boolean)); });
+  const missing = (numbers) => numbers.filter((number) => !out.has(number)).length;
+  // Quanti ne mancano al premio in palio: una riga per ambo, terno, quaterna e cinquina, tutta la cartella per la tombola.
+  const toGo = game.next === "tombola" ? game.cards.map((card) => missing(card.filter(Boolean)))
+    : rows.map((row) => game.count - (row.length - missing(row)));
+  const near = !game.finished && drawn.length > 0 && toGo.length > 0 && Math.min(...toGo) === 1;
+  const fresh = tombolaWon !== null && won.length > tombolaWon ? won[won.length - 1] : null;
+  if (fresh) {
+    tombolaNote = T.tombolaWon.replace("%s", () => prizeName(fresh));
+    try { if (navigator.vibrate) navigator.vibrate([200, 80, 200, 80, 300]); } catch (e) {}
+    $("tombola").scrollIntoView({ block: "center" });
+    celebrate();
+    setTimeout(() => { tombolaNote = ""; }, 8000);
+  }
+  // Partita nuova: il complimento di quella prima non resta scritto.
+  if (won.length < tombolaWon) tombolaNote = "";
+  tombolaWon = won.length;
+  const next = T.tombolaNext.replace("%s", () => prizeName(game.next));
+  setText("tombolaInfo", tombolaNote || (game.finished ? T.tombolaOver
+    : !game.cards.length ? T.tombolaLate
+    : game.choose ? T.tombolaWait
+    : near ? next + ". " + T.tombolaNear : next));
+  $("tombolaDrawn").hidden = !drawn.length;
+  if (drawn.length) {
+    setText("tombolaNumber", String(last));
+    $("tombolaNumber").setAttribute("aria-label", T.tombolaLast + ": " + last);
+    setText("tombolaBefore", drawn.slice(-7, -1).reverse().join(" · "));
+  }
+  $("tombolaChoose").hidden = !(game.choose && game.cards.length);
+  Array.from($("tombolaCount").children).forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === game.cards.length)));
+  syncList($("tombolaCards"), game.cards.map((card, index) => ({ key: index + ":" + card.join(","), card })), ({ card }) => {
+    const box = document.createElement("div");
+    box.className = "card90";
+    card.forEach((number) => {
+      const cell = document.createElement("i");
+      cell.textContent = number || "";
+      cell.dataset.number = number;
+      box.appendChild(cell);
+    });
+    return box;
+  });
+  $("tombolaCards").querySelectorAll("i").forEach((cell) => {
+    const number = Number(cell.dataset.number);
+    cell.className = !number ? "empty" : out.has(number) ? (number === last ? "hit new" : "hit") : "";
+  });
+  const wins = (game.wins || []).map((win) => T.tombolaLine.replace("%1", () => prizeName(win.prize)).replace("%2", () => (win.names || []).join(" · ")));
+  $("tombolaWins").hidden = !wins.length;
+  syncList($("tombolaWins"), wins.map((text) => ({ key: text, text })), ({ text }) => {
+    const row = document.createElement("li");
+    row.textContent = text;
+    return row;
   });
 }
 

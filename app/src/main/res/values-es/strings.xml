@@ -1555,4 +1555,27 @@
     <string name="book_signatures">Firmas de quienes estuvieron</string>
     <string name="book_previous">Anterior</string>
     <string name="book_next">Siguiente</string>
+    <string name="play_title_tombola">Bingo de números</string>
+    <string name="play_body_tombola">Los cartones están en los móviles: la tele saca los números y comprueba quién gana</string>
+    <string name="tombola_intro">Cada persona tiene de uno a tres cartones en el móvil, que se marcan solos. La pantalla saca los números y reconoce dos, tres, cuatro y cinco en línea, y el bingo.</string>
+    <string name="tombola_start">Repartir los cartones</string>
+    <string name="tombola_empty">Esperando el primer móvil: abre la página de la fiesta para tener tus cartones</string>
+    <string name="tombola_in_play">Móviles: %1$d · Cartones: %2$d</string>
+    <string name="tombola_draw">Sacar un número</string>
+    <string name="tombola_auto">Sacar sola</string>
+    <string name="tombola_auto_stop">Parar un momento</string>
+    <string name="tombola_voice">Voz</string>
+    <string name="tombola_again">Otra partida</string>
+    <string name="tombola_restart">Volver a empezar</string>
+    <string name="tombola_restart_confirm">Pulsa otra vez para empezar de nuevo</string>
+    <string name="tombola_drawn">Números que han salido: %d de 90</string>
+    <string name="tombola_prize_ambo">Dos en línea</string>
+    <string name="tombola_prize_terno">Tres en línea</string>
+    <string name="tombola_prize_quaterna">Cuatro en línea</string>
+    <string name="tombola_prize_cinquina">Línea</string>
+    <string name="tombola_prize_tombola">Bingo</string>
+    <string name="tombola_news">%1$s: %2$s</string>
+    <string name="tombola_over">La partida ha terminado: ¿jugamos otra?</string>
+    <string name="tombola_calls">1=El primero|7=El de la suerte|11=Los dos palillos|13=El de la mala suerte|15=La niña bonita|22=Los dos patitos|24=Nochebuena|25=Navidad|31=Nochevieja|33=La edad de Cristo|77=Las dos banderas|90=El abuelo</string>
+    <string name="tombola_scan">Escanea para tener tus cartones</string>
 </resources>

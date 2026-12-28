@@ -12,7 +12,7 @@ import kotlin.random.Random
  * paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia
  * vincente, due verità e una bugia, patata bollente, chi è più probabile, nomi cose città, mimo e
  * obbligo o verità. In più la caccia al QR, i telefoni come luci e le monete della festa, che ogni
- * gioco assegna; [teams] e [bingo] durano invece tutta la sera, sotto agli altri giochi.
+ * gioco assegna; [teams], [bingo] e [tombola] restano invece aperti sotto agli altri giochi.
  *
  * La TV sceglie il gioco e i testi (già tradotti: parole da disegnare, missioni, frasi); la pagina dei
  * telefoni legge da [phoneJson] cosa mostrare e manda i contributi con [handle]. I nomi degli
@@ -170,6 +170,9 @@ class PartyPlay(
 
     /** Bingo della festa: una cartella diversa per telefono. */
     val bingo = PartyBingo(nowMillis, random)
+
+    /** Tombola: le cartelle sono sui telefoni, i numeri li estrae la TV con [drawTombola]. */
+    val tombola = PartyTombola(random)
 
     private var running: Running? = null
     private val tags = LinkedHashMap<String, Tag>()
@@ -434,6 +437,17 @@ class PartyPlay(
         onChange?.invoke()
     }
 
+    /** Tombola: estrae un numero e dà le monete a chi vince; null se non si può (vedi [PartyTombola.draw]). */
+    fun drawTombola(): PartyTombola.Draw? {
+        val draw = tombola.draw() ?: return null
+        synchronized(this) {
+            draw.win?.let { win -> draw.winners.forEach { addCoins(it, win.prize.coins) } }
+            revision++
+        }
+        onChange?.invoke()
+        return draw
+    }
+
     /** Classifica delle monete: più monete prima; a parità, chi ha cominciato prima. */
     @Synchronized
     fun leaderboard(limit: Int = 10): List<Coins> {
@@ -501,6 +515,7 @@ class PartyPlay(
         }
         teams.stop()
         bingo.stop()
+        tombola.stop()
         onChange?.invoke()
     }
 
@@ -517,6 +532,7 @@ class PartyPlay(
                 if (player in lastSeen || lastSeen.size < MAX_PLAYERS * 2) lastSeen[player] = now
                 teams.phoneJson(player)?.let { json.put("teams", it) }
                 bingo.phoneJson(player)?.let { json.put("bingo", it) }
+                tombola.phoneJson(player, hub.nameOf(player) ?: PhoneGame.DEFAULT_NAME)?.let { json.put("tombola", it) }
             }
             val current = running
             if (current == null || player == null || !valid) {
@@ -549,6 +565,7 @@ class PartyPlay(
             "dare" -> pickDare(player, form["round"], form["target"])
             "team" -> if (teams.join(player, form["target"]?.toIntOrNull() ?: -1)) Result.OK else Result.INVALID
             "bingo" -> markBingo(player, form["target"]?.toIntOrNull() ?: -1)
+            "tombola" -> tombola.choose(player, form["target"]?.toIntOrNull() ?: 0)
             else -> contribute(player, form["round"], form["text"], form["drawing"], form["target"])
         }
         val (status, body) = when (result) {

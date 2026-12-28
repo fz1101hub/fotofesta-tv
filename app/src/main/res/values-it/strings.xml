@@ -1555,4 +1555,27 @@
     <string name="book_signatures">Le firme di chi c’era</string>
     <string name="book_previous">Precedente</string>
     <string name="book_next">Successiva</string>
+    <string name="play_title_tombola">Tombola</string>
+    <string name="play_body_tombola">Le cartelle sono sui telefoni: la TV estrae i numeri e controlla chi vince</string>
+    <string name="tombola_intro">Ognuno ha da una a tre cartelle sul telefono, che si segnano da sole. Lo schermo estrae i numeri e riconosce ambo, terno, quaterna, cinquina e tombola.</string>
+    <string name="tombola_start">Distribuisci le cartelle</string>
+    <string name="tombola_empty">Aspetto il primo telefono: apri la pagina della festa per avere le cartelle</string>
+    <string name="tombola_in_play">Telefoni: %1$d · Cartelle: %2$d</string>
+    <string name="tombola_draw">Estrai un numero</string>
+    <string name="tombola_auto">Estrai da sola</string>
+    <string name="tombola_auto_stop">Fermati un attimo</string>
+    <string name="tombola_voice">Voce</string>
+    <string name="tombola_again">Un’altra partita</string>
+    <string name="tombola_restart">Ricomincia</string>
+    <string name="tombola_restart_confirm">Premi di nuovo per ricominciare</string>
+    <string name="tombola_drawn">Numeri usciti: %d su 90</string>
+    <string name="tombola_prize_ambo">Ambo</string>
+    <string name="tombola_prize_terno">Terno</string>
+    <string name="tombola_prize_quaterna">Quaterna</string>
+    <string name="tombola_prize_cinquina">Cinquina</string>
+    <string name="tombola_prize_tombola">Tombola</string>
+    <string name="tombola_news">%1$s: %2$s</string>
+    <string name="tombola_over">La partita è finita: ne facciamo un’altra?</string>
+    <string name="tombola_calls">1=L’Italia|2=La bambina|3=La gatta|4=Il maiale|5=La mano|7=Il vaso|8=La Madonna|9=La figliolanza|10=I fagioli|11=I topolini|12=Il soldato|13=Sant’Antonio|14=L’ubriaco|15=Il ragazzo|16=Il fondoschiena|17=La disgrazia|18=Il sangue|19=La risata|20=La festa|22=Il pazzo|23=Lo scemo|24=Le guardie|25=Natale|26=Nannina|27=Il vaso da notte|29=Il padre dei bambini|30=Le palle del tenente|31=Il padrone di casa|32=Il capitone|33=Gli anni di Cristo|34=La testa|35=L’uccellino|36=Le nacchere|37=Il monaco|38=Le botte|39=La corda al collo|40=La noia|41=Il coltello|42=Il caffè|43=La donna al balcone|44=La prigione|45=Il vino buono|46=I denari|47=Il morto|48=Il morto che parla|49=Il pezzo di carne|50=Il pane|51=Il giardino|52=La mamma|53=Il vecchio|54=Il cappello|55=La musica|56=La caduta|57=Il gobbo|58=Il regalo|59=I peli|60=Il lamento|61=Il cacciatore|62=Il morto ammazzato|63=La sposa|64=La marsina|65=Il pianto|66=Le due zitelle|67=Il totano nella chitarra|68=La zuppa cotta|69=Sottosopra|70=Il palazzo|72=La meraviglia|73=L’ospedale|74=La grotta|75=Pulcinella|76=La fontana|77=I diavoli|78=La bella ragazza|79=Il ladro|80=La bocca|81=I fiori|82=La tavola imbandita|83=Il maltempo|84=La chiesa|85=Le anime del purgatorio|86=La bottega|87=I pidocchi|88=I caciocavalli|89=La vecchia|90=La paura</string>
+    <string name="tombola_scan">Inquadra per avere le tue cartelle</string>
 </resources>

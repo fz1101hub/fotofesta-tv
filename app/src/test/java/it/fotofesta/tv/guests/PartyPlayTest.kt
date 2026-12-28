@@ -3,6 +3,7 @@ package it.fotofesta.tv.guests
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -449,6 +450,102 @@ class PartyPlayTest {
         assertFalse("chi arriva a gioco finito non ha una cartella", phone("player-tardi").has("bingo"))
         play.clear()
         assertFalse(phone(giulia).has("bingo"))
+    }
+
+    @Test
+    fun `tombola cards look like the paper ones`() {
+        val random = Random(7)
+        val cards = List(400) { PartyTombola.newCard(random) }
+        assertEquals("tutte diverse", cards.size, cards.toSet().size)
+        cards.forEach { cells ->
+            val rows = cells.chunked(PartyTombola.COLUMNS)
+            assertEquals(PartyTombola.ROWS, rows.size)
+            rows.forEach { row -> assertEquals("cinque numeri per riga", 5, row.count { it > 0 }) }
+            (0 until PartyTombola.COLUMNS).forEach { column ->
+                val numbers = rows.map { it[column] }.filter { it > 0 }
+                assertTrue("da uno a tre per colonna", numbers.size in 1..3)
+                assertTrue("nella colonna giusta", numbers.all { it in PartyTombola.column(column) })
+                assertEquals("in ordine e senza doppioni", numbers.toSortedSet().toList(), numbers)
+            }
+        }
+    }
+
+    @Test
+    fun `tombola - the TV draws, checks the prizes in order and pays them`() {
+        join()
+        assertNull("prima di cominciare", play.drawTombola())
+        play.tombola.start()
+        assertNull("senza cartelle non si estrae", play.drawTombola())
+        fun seat(player: String) = phone(player).getJSONObject("tombola")
+        fun cards(player: String) = seat(player).getJSONArray("cards").let { all -> (0 until all.length()).map { all.getJSONArray(it).let { card -> List(card.length(), card::getInt) } } }
+        fun choose(player: String, count: Int) = play.handle(mapOf("player" to player, "command" to "tombola", "target" to "$count")).first
+        val first = cards(giulia).single()
+        assertEquals("la cartella non cambia", first, cards(giulia).single())
+        assertEquals(200, choose(marco, 3))
+        assertEquals(3, cards(marco).size)
+        assertEquals(400, choose(marco, 4))
+        assertEquals(200, choose(marco, 2))
+        cards(sara)
+        assertEquals(PartyTombola.State(emptyList(), emptyList(), players = 3, cards = 4, next = PartyTombola.Prize.AMBO), play.tombola.state())
+        assertEquals(2, seat(giulia).getInt("count"))
+
+        val hands = listOf(giulia, marco, sara).associateWith { cards(it) }
+        val names = mapOf(giulia to "Giulia", marco to "Marco", sara to "Sara")
+        val coins = HashMap<String, Int>()
+        val drawn = ArrayList<Int>()
+        val prizes = ArrayList<PartyTombola.Prize>()
+        while (true) {
+            val draw = play.drawTombola() ?: break
+            drawn += draw.number
+            // Rifatto a mano: chi è arrivato al premio in palio con questo numero.
+            val prize = PartyTombola.Prize.entries[prizes.size]
+            val expected = hands.filterValues { mine ->
+                mine.any { card ->
+                    val rows = card.chunked(9).map { row -> row.filter { it > 0 } }
+                    if (prize == PartyTombola.Prize.TOMBOLA) rows.flatten().all { it in drawn } else rows.any { row -> row.count { it in drawn } >= prize.count }
+                }
+            }.keys
+            assertEquals(expected, draw.winners.toSet())
+            if (expected.isEmpty()) {
+                assertNull(draw.win)
+            } else {
+                assertEquals(PartyTombola.Win(prize, draw.number, draw.winners.map(names::getValue)), draw.win)
+                expected.forEach { coins[it] = (coins[it] ?: 0) + prize.coins }
+                prizes += prize
+            }
+            if (drawn.size == 1) {
+                assertEquals("a gioco iniziato le cartelle non si cambiano", 409, choose(giulia, 2))
+                assertFalse(seat(giulia).getBoolean("choose"))
+            }
+        }
+        assertEquals(PartyTombola.Prize.entries.toList(), prizes)
+        assertEquals("nessun numero due volte", drawn.size, drawn.toSet().size)
+        assertTrue(drawn.all { it in 1..90 })
+        listOf(giulia, marco, sara).forEach { assertEquals(coins[it] ?: 0, play.coinsOf(it)) }
+        assertTrue(play.tombola.state()!!.finished)
+        assertTrue(seat(giulia).getBoolean("finished"))
+        assertEquals(drawn.size, seat(giulia).getJSONArray("drawn").length())
+
+        // Un'altra partita: cartelle nuove, ma chi ne voleva due ne ha ancora due.
+        play.tombola.start()
+        assertEquals(2, cards(marco).size)
+        assertNotEquals(first, cards(giulia).single())
+        play.clear()
+        assertFalse(phone(giulia).has("tombola"))
+    }
+
+    @Test
+    fun `tombola - late phones get in until the first prize`() {
+        join()
+        play.tombola.start()
+        phone(giulia)
+        assertEquals("il primo numero non fa vincere nessuno", null, play.drawTombola()!!.win)
+        val late = phone(marco).getJSONObject("tombola")
+        assertEquals(1, late.getJSONArray("cards").length())
+        while (play.tombola.state()!!.wins.isEmpty()) play.drawTombola()
+        val tooLate = phone(sara).getJSONObject("tombola")
+        assertEquals("dopo l'ambo si guarda e basta", 0, tooLate.getJSONArray("cards").length())
+        assertEquals(2, play.tombola.state()!!.players)
     }
 
     @Test

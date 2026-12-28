@@ -42,6 +42,8 @@ final class AnnouncementSpeaker: NSObject {
         synthesizer.speak(utterance)
     }
 
+    func stop() { synthesizer.stopSpeaking(at: .immediate) }
+
     private func update() { onSpeaking?(synthesizer.isSpeaking) }
 }
 
@@ -155,6 +157,8 @@ extension AppModel {
     /// con la festa all'apertura dell'app non si legge.
     func announcementArrived(_ announcement: PartyHub.Announcement) {
         guard settings.speakAnnouncements, announcement.date > Date().addingTimeInterval(-30) else { return }
+        // Le vincite della tombola le legge già chi chiama i numeri.
+        guard announcement.text != tombolaNews else { return }
         speaker.speak(announcement.text)
     }
 

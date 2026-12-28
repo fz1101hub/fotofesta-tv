@@ -1497,4 +1497,27 @@
     <string name="book_signatures">Unterschriften aller, die dabei waren</string>
     <string name="book_previous">Vorherige</string>
     <string name="book_next">Nächste</string>
+    <string name="play_title_tombola">Tombola</string>
+    <string name="play_body_tombola">Die Karten sind auf den Handys: Der Fernseher zieht die Zahlen und prüft, wer gewinnt</string>
+    <string name="tombola_intro">Alle haben ein bis drei Karten auf dem Handy, die sich von selbst markieren. Der Bildschirm zieht die Zahlen und erkennt zwei, drei, vier und fünf in einer Reihe und die volle Karte.</string>
+    <string name="tombola_start">Karten austeilen</string>
+    <string name="tombola_empty">Warte auf das erste Handy: Öffne die Partyseite, um deine Karten zu bekommen</string>
+    <string name="tombola_in_play">Handys: %1$d · Karten: %2$d</string>
+    <string name="tombola_draw">Zahl ziehen</string>
+    <string name="tombola_auto">Automatisch ziehen</string>
+    <string name="tombola_auto_stop">Kurz anhalten</string>
+    <string name="tombola_voice">Stimme</string>
+    <string name="tombola_again">Noch eine Runde</string>
+    <string name="tombola_restart">Neu anfangen</string>
+    <string name="tombola_restart_confirm">Zum Neustart nochmal drücken</string>
+    <string name="tombola_drawn">Gezogene Zahlen: %d von 90</string>
+    <string name="tombola_prize_ambo">Zwei in einer Reihe</string>
+    <string name="tombola_prize_terno">Drei in einer Reihe</string>
+    <string name="tombola_prize_quaterna">Vier in einer Reihe</string>
+    <string name="tombola_prize_cinquina">Volle Reihe</string>
+    <string name="tombola_prize_tombola">Volle Karte</string>
+    <string name="tombola_news">%1$s: %2$s</string>
+    <string name="tombola_over">Das Spiel ist vorbei: Noch eine Runde?</string>
+    <string name="tombola_calls">1=Der Anfang|7=Die Glückszahl|11=Schnapszahl|13=Glück oder Pech?|22=Zwei Entchen|24=Heiligabend|25=Frohe Weihnachten|31=Silvester|33=Schnapszahl|42=Die Antwort auf alles|44=Schnapszahl|55=Schnapszahl|66=Schnapszahl|77=Schnapszahl|88=Schnapszahl|90=Die Allergrößte</string>
+    <string name="tombola_scan">Scannen und Karten bekommen</string>
 </resources>

@@ -603,6 +603,101 @@ final class PartyPlayTests: XCTestCase {
         XCTAssertNil(play.teams.state())
     }
 
+    private func seat(_ player: String) -> [String: Any] { phone(player)["tombola"] as? [String: Any] ?? [:] }
+    private func cards(_ player: String) -> [[Int]] { seat(player)["cards"] as? [[Int]] ?? [] }
+    private func rows(_ card: [Int]) -> [[Int]] { (0..<3).map { row in card[row * 9..<row * 9 + 9].filter { $0 > 0 } } }
+
+    func testTombolaCardsLookLikeThePaperOnes() {
+        shuffled()
+        for index in 0..<300 { hub.join(player: "player-tombola-\(index)", name: "Invitato \(index)") }
+        play.tombola.start()
+        let all = (0..<300).flatMap { cards("player-tombola-\($0)") }
+        XCTAssertEqual(all.count, 300)
+        XCTAssertEqual(Set(all).count, all.count, "tutte diverse")
+        for card in all {
+            XCTAssertEqual(card.count, 27)
+            for row in rows(card) { XCTAssertEqual(row.count, 5, "cinque numeri per riga") }
+            for column in 0..<9 {
+                let numbers = (0..<3).map { card[$0 * 9 + column] }.filter { $0 > 0 }
+                XCTAssertTrue((1...3).contains(numbers.count), "da uno a tre per colonna")
+                XCTAssertTrue(numbers.allSatisfy(PartyTombola.numbers(inColumn: column).contains), "nella colonna giusta")
+                XCTAssertEqual(Set(numbers).sorted(), numbers, "in ordine e senza doppioni")
+            }
+        }
+    }
+
+    func testTombolaDrawsChecksThePrizesInOrderAndPaysThem() throws {
+        shuffled()
+        join()
+        XCTAssertNil(play.drawTombola(), "prima di cominciare")
+        play.tombola.start()
+        XCTAssertNil(play.drawTombola(), "senza cartelle non si estrae")
+        func choose(_ player: String, _ count: Int) -> Int { play.handle(["player": player, "command": "tombola", "target": "\(count)"]).status }
+        let first = cards(giulia)
+        XCTAssertEqual(cards(giulia), first, "la cartella non cambia")
+        XCTAssertEqual(choose(marco, 3), 200)
+        XCTAssertEqual(cards(marco).count, 3)
+        XCTAssertEqual(choose(marco, 4), 400)
+        XCTAssertEqual(choose(marco, 2), 200)
+        _ = cards(sara)
+        XCTAssertEqual(play.tombola.state()?.players, 3)
+        XCTAssertEqual(play.tombola.state()?.cards, 4)
+        XCTAssertEqual(play.tombola.state()?.next, .ambo)
+        XCTAssertEqual(seat(giulia)["count"] as? Int, 2)
+
+        let players = [giulia, marco, sara]
+        let names = [giulia: "Giulia", marco: "Marco", sara: "Sara"]
+        let hands = Dictionary(uniqueKeysWithValues: players.map { ($0, cards($0)) })
+        var coins: [String: Int] = [:]
+        var drawn: [Int] = []
+        var prizes: [PartyTombola.Prize] = []
+        while let draw = play.drawTombola() {
+            drawn.append(draw.number)
+            // Rifatto a mano: chi è arrivato al premio in palio con questo numero.
+            let prize = PartyTombola.Prize.allCases[prizes.count]
+            let expected = players.filter { player in
+                (hands[player] ?? []).contains { card in
+                    prize == .tombola ? rows(card).joined().allSatisfy(drawn.contains) : rows(card).contains { $0.filter(drawn.contains).count >= prize.count }
+                }
+            }
+            XCTAssertEqual(Set(draw.winners), Set(expected))
+            XCTAssertEqual(draw.win == nil, expected.isEmpty)
+            if let win = draw.win {
+                XCTAssertEqual(win.prize, prize)
+                XCTAssertEqual(win.number, draw.number)
+                XCTAssertEqual(win.names, draw.winners.compactMap { names[$0] })
+                for player in expected { coins[player, default: 0] += prize.coins }
+                prizes.append(prize)
+            }
+            if drawn.count == 1 { XCTAssertEqual(choose(giulia, 2), 409, "a gioco iniziato le cartelle non si cambiano") }
+        }
+        XCTAssertEqual(prizes, PartyTombola.Prize.allCases)
+        XCTAssertEqual(Set(drawn).count, drawn.count, "nessun numero due volte")
+        for player in players { XCTAssertEqual(play.coins(of: player), coins[player] ?? 0) }
+        XCTAssertEqual(play.tombola.state()?.finished, true)
+        XCTAssertEqual(seat(giulia)["finished"] as? Bool, true)
+
+        // Un'altra partita: cartelle nuove, ma chi ne voleva due ne ha ancora due.
+        play.tombola.start()
+        XCTAssertEqual(cards(marco).count, 2)
+        XCTAssertNotEqual(cards(giulia), first)
+        play.clear()
+        XCTAssertTrue(seat(giulia).isEmpty)
+    }
+
+    func testTombolaLetsLatePhonesInUntilTheFirstPrize() throws {
+        shuffled()
+        join()
+        play.tombola.start()
+        _ = phone(giulia)
+        XCTAssertNil(try XCTUnwrap(play.drawTombola()).win, "il primo numero non fa vincere nessuno")
+        XCTAssertEqual(cards(marco).count, 1)
+        while play.tombola.state()?.wins.isEmpty == true { play.drawTombola() }
+        XCTAssertTrue(cards(sara).isEmpty, "dopo l'ambo si guarda e basta")
+        XCTAssertFalse(seat(sara).isEmpty)
+        XCTAssertEqual(play.tombola.state()?.players, 2)
+    }
+
     func testBingoCardsDifferALineWinsOnceAndTheNewsIsToldOnce() throws {
         shuffled()
         join()

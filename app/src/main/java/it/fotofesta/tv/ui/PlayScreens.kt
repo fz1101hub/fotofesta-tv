@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
@@ -194,12 +195,14 @@ fun PartyGamesScreen(
     onLights: (PartyPlay.Lights?) -> Unit,
     onBingo: () -> Unit,
     onTeams: () -> Unit,
+    onTombola: () -> Unit,
     onBack: () -> Unit,
     showAll: Boolean = true,
     onShowAll: () -> Unit = {},
 ) {
     val kinds = { list: List<PartyPlay.Kind> -> list.map { kind -> PlayTile(kindTitle(kind), kindBody(kind), kindIcon(kind)) { onStart(kind) } } }
     val main = kinds(MAIN_KINDS) + listOf(
+        PlayTile(R.string.play_title_tombola, R.string.play_body_tombola, Icons.Rounded.ConfirmationNumber, onTombola),
         PlayTile(R.string.play_title_tournament, R.string.play_body_tournament, Icons.Rounded.EmojiEvents, onTournament),
         PlayTile(R.string.play_title_toast, R.string.play_body_toast, Icons.Rounded.WineBar, onToast),
         PlayTile(R.string.play_title_treasure, R.string.play_body_treasure, Icons.Rounded.QrCode2, onTreasure),
@@ -1122,10 +1125,10 @@ private fun BingoCard(index: Int, card: PartyBingo.Card) {
 
 /** Il QR della festa, per chi arriva a gioco iniziato. */
 @Composable
-private fun QrPanel(url: String, modifier: Modifier, size: Dp = 180.dp) {
+internal fun QrPanel(url: String, modifier: Modifier, size: Dp = 180.dp, text: String = stringResource(R.string.phone_scan)) {
     Column(modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QrCode(url, stringResource(R.string.phone_scan), size = size)
-        Text(stringResource(R.string.phone_scan), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center)
+        QrCode(url, text, size = size)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center)
     }
 }
 

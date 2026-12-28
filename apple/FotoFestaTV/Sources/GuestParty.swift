@@ -200,6 +200,7 @@ final class GuestParty {
     private(set) var coins: [PartyPlay.Coins] = []
     /// Bingo e sfida a squadre: durano tutta la sera, sotto agli altri giochi.
     private(set) var bingo: PartyBingo.State?
+    private(set) var tombola: PartyTombola.State?
     private(set) var teams: PartyTeams.State?
     @ObservationIgnored private var playRevision = -1
     /// Regia dal telefono: PIN nuovo a ogni festa.
@@ -735,6 +736,8 @@ final class GuestParty {
         // Cambiano anche senza un gioco in corso: una casella segnata, una squadra scelta, un punto del quiz.
         let currentBingo = partyPlay.bingo.state()
         if currentBingo != bingo { bingo = currentBingo }
+        let currentTombola = partyPlay.tombola.state()
+        if currentTombola != tombola { tombola = currentTombola }
         let currentTeams = partyPlay.teams.state()
         if currentTeams != teams { teams = currentTeams }
         for news in partyPlay.bingo.takeNews() { onBingo?(news) }

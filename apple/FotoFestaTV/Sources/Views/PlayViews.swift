@@ -104,6 +104,7 @@ struct PartyGamesView: View {
 
     private var tiles: [PlayTile] {
         var tiles = Self.mainKinds.map { tile($0) }
+        tiles.append(PlayTile(id: "tombola", title: L("play.title_tombola"), body: L("play.body_tombola"), systemImage: "ticket.fill") { model.path.append(.tombola) })
         tiles.append(PlayTile(id: "tournament", title: L("play.title_tournament"), body: L("play.body_tournament"), systemImage: "trophy.fill") { model.path.append(.tournament) })
         tiles.append(PlayTile(id: "toast", title: L("play.title_toast"), body: L("play.body_toast"), systemImage: "wineglass.fill") { model.path.append(.toast) })
         tiles.append(PlayTile(id: "treasure", title: L("play.title_treasure"), body: L("play.body_treasure"), systemImage: "qrcode") { model.startTreasure() })
@@ -1067,14 +1068,15 @@ struct CoinsView: View {
 // MARK: - Bingo della festa
 
 /// Il QR della festa, per chi arriva a gioco iniziato.
-private struct PartyQRPanel: View {
+struct PartyQRPanel: View {
     let url: String
+    var text = L("phone.scan")
 
     var body: some View {
         VStack(spacing: 18) {
-            QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: 260)
+            QRCodeView(text: url, accessibilityLabel: text, size: 260)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            Text(L("phone.scan")).font(.callout).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+            Text(text).font(.callout).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
         }
         .padding(28)
         .frame(width: 380)

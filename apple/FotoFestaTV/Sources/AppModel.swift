@@ -8,7 +8,7 @@ private let slideshowSettingsKey = "slideshowSettings"
 
 enum Route: Hashable {
     case slideshow, settings, games, memory, mystery, puzzle, whoTookIt, poll, lottery, googleConnect, guests, guestReview, guestWifi, awards, guestbook, announce, library, network
-    case partyGames, play, tournament, bets, toast, coins, bingo, teams
+    case partyGames, play, tournament, bets, toast, coins, bingo, teams, tombola
     case shows, recap, souvenir, book, rewind, barcode, photoMosaic, credits, teletext, sky, stats
     case door, phoneWall
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
@@ -1244,6 +1244,51 @@ final class AppModel {
     func finishBingo() {
         guests.partyPlay.bingo.finish()
         guests.refreshPlay()
+    }
+
+    /// Voce che chiama i numeri della tombola.
+    private(set) var tombolaVoice = true
+    @ObservationIgnored private var lastTombolaDraw = Date.distantPast
+    /// Vincita già letta insieme al numero: l'annuncio non la ripete.
+    @ObservationIgnored private(set) var tombolaNews: String?
+
+    func startTombola() {
+        guard guests.active else { return }
+        guests.partyPlay.tombola.start()
+        guests.refreshPlay()
+    }
+
+    func toggleTombolaVoice() {
+        tombolaVoice.toggle()
+        if !tombolaVoice { speaker.stop() }
+    }
+
+    /// Estrae un numero, lo chiama ad alta voce e festeggia chi vince.
+    func drawTombola() {
+        // Il tasto tenuto premuto non svuota il sacchetto.
+        guard Date().timeIntervalSince(lastTombolaDraw) >= 1.2 else { return }
+        guard let draw = guests.partyPlay.drawTombola() else {
+            if guests.partyPlay.tombola.state()?.players == 0 { showMessage(L("tombola.empty")) }
+            return
+        }
+        lastTombolaDraw = Date()
+        guests.refreshPlay()
+        let call = ["\(draw.number)", TombolaView.call(draw.number)].compactMap { $0 }.joined(separator: ". ")
+        guard let win = draw.win else {
+            if tombolaVoice { speaker.speak(call) }
+            return
+        }
+        let news = L("tombola.news", win.prize.title, win.names.joined(separator: ", "))
+        if tombolaVoice {
+            tombolaNews = news
+            // La voce aspetta che la fanfara finisca.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1.2))
+                guard let self, self.tombolaVoice else { return }
+                self.speaker.speak("\(call). \(news)")
+            }
+        }
+        celebrate(news)
     }
 
     /// Nuova sfida tra le squadre `names`, scelte sulla TV o scritte nella regia.

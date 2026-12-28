@@ -709,6 +709,36 @@ test("bingo e squadre: insieme agli altri giochi, la TV dice cosa è segnato", a
   await until(async () => !(await visible(page, "bingo")) && !(await visible(page, "team")), "festa finita");
 }, { viewport: { width: 340, height: 700 } });
 
+test("tombola: cartelle che si coprono da sole, premi e chi arriva tardi", async (page, tv) => {
+  const first = [4, 0, 21, 0, 40, 0, 63, 0, 85, 0, 12, 0, 33, 45, 0, 0, 71, 88, 9, 0, 27, 38, 0, 56, 69, 0, 0];
+  const second = [0, 10, 0, 30, 0, 50, 60, 0, 80, 1, 0, 20, 0, 41, 0, 61, 70, 0, 2, 11, 0, 31, 0, 51, 0, 0, 90];
+  const tombola = { cards: [first], drawn: [], wins: [], won: [], finished: false, choose: true, next: "ambo", count: 2 };
+  tv.party.play = { now: Date.now(), coins: 0, game: null, tombola };
+  await until(() => visible(page, "tombola"), "tombola");
+  equal(await text(page, "tombolaInfo"), await page.evaluate("T.tombolaWait"), "si comincia");
+  equal(await visible(page, "tombolaDrawn"), false, "nessun numero ancora");
+  await page.click("#tombolaCount button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "tombola" && a.target === "2"), "due cartelle");
+  tombola.cards = [first, second];
+  await until(() => page.evaluate(() => document.querySelectorAll("#tombolaCards .card90").length === 2), "due cartelle sullo schermo");
+  equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "nessuno scorrimento laterale");
+  Object.assign(tombola, { choose: false, drawn: [21] });
+  await until(async () => (await text(page, "tombolaNumber")) === "21", "primo numero");
+  equal(await page.evaluate(() => [...document.querySelectorAll("#tombolaCards .hit")].map((c) => c.textContent).join()), "21", "casella coperta da sola");
+  equal(await text(page, "tombolaInfo"), await page.evaluate("T.tombolaNext.replace('%s', T.tombolaPrizes[0]) + '. ' + T.tombolaNear"), "manca un numero");
+  equal(await visible(page, "tombolaChoose"), false, "le cartelle non si cambiano più");
+  Object.assign(tombola, { drawn: [21, 77, 63], won: ["ambo"], wins: [{ prize: "ambo", names: ["Giulia $&", "Marco"] }], next: "terno", count: 3 });
+  await until(async () => (await text(page, "tombolaInfo")) === await page.evaluate("T.tombolaWon.replace('%s', T.tombolaPrizes[0])"), "ambo mio");
+  equal(await text(page, "tombolaWins"), "Ambo: Giulia $& · Marco", "chi ha vinto");
+  equal(await text(page, "tombolaBefore"), "77 · 21", "numeri prima");
+  await shot(page, "tombola");
+  tv.actionStatus = 409;
+  tv.party.play = { now: Date.now(), coins: 0, game: null, tombola: { cards: [], drawn: [5, 6, 7], wins: [], won: [], finished: false, choose: false, next: "terno", count: 3 } };
+  await until(async () => (await text(page, "tombolaInfo")) === await page.evaluate("T.tombolaLate"), "arriva tardi");
+  tv.party.play = null;
+  await until(async () => !(await visible(page, "tombola")), "fine");
+}, { viewport: { width: 340, height: 740 } });
+
 test("regia: una sfida con i nomi scritti dal telefono", async (page, tv) => {
   await login(page);
   await page.evaluate(() => { document.getElementById("setupBox").open = true; });

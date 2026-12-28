@@ -1555,4 +1555,27 @@
     <string name="book_signatures">Signatures de ceux qui étaient là</string>
     <string name="book_previous">Précédente</string>
     <string name="book_next">Suivante</string>
+    <string name="play_title_tombola">Loto</string>
+    <string name="play_body_tombola">Les cartons sont sur les téléphones : la télé tire les numéros et vérifie qui gagne</string>
+    <string name="tombola_intro">Chacun a d’un à trois cartons sur son téléphone, qui se marquent tout seuls. L’écran tire les numéros et repère deux, trois, quatre et cinq sur une ligne, puis le carton plein.</string>
+    <string name="tombola_start">Distribuer les cartons</string>
+    <string name="tombola_empty">En attente du premier téléphone : ouvrez la page de la fête pour avoir vos cartons</string>
+    <string name="tombola_in_play">Téléphones : %1$d · Cartons : %2$d</string>
+    <string name="tombola_draw">Tirer un numéro</string>
+    <string name="tombola_auto">Tirage automatique</string>
+    <string name="tombola_auto_stop">Faire une pause</string>
+    <string name="tombola_voice">Voix</string>
+    <string name="tombola_again">Une autre partie</string>
+    <string name="tombola_restart">Recommencer</string>
+    <string name="tombola_restart_confirm">Appuyez encore pour recommencer</string>
+    <string name="tombola_drawn">Numéros sortis : %d sur 90</string>
+    <string name="tombola_prize_ambo">Deux sur une ligne</string>
+    <string name="tombola_prize_terno">Trois sur une ligne</string>
+    <string name="tombola_prize_quaterna">Quatre sur une ligne</string>
+    <string name="tombola_prize_cinquina">Quine</string>
+    <string name="tombola_prize_tombola">Carton plein</string>
+    <string name="tombola_news">%1$s : %2$s</string>
+    <string name="tombola_over">La partie est finie : on en refait une ?</string>
+    <string name="tombola_calls">1=Le premier de la bande|7=Le porte-bonheur|11=Les deux jambes|13=Marseille|22=Les deux cocottes|24=La veille de Noël|25=Joyeux Noël|31=Bonne année|33=Dites trente-trois|75=Paris|77=Les deux potences|90=Le pépé</string>
+    <string name="tombola_scan">Scannez pour avoir vos cartons</string>
 </resources>

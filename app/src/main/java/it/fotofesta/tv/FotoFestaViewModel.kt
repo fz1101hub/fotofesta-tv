@@ -104,7 +104,9 @@ import it.fotofesta.tv.tv.TvFeatures
 import it.fotofesta.tv.tv.TvHotspot
 import it.fotofesta.tv.ui.coilModel
 import it.fotofesta.tv.ui.loadPixels
+import it.fotofesta.tv.ui.prizeName
 import it.fotofesta.tv.ui.toPhotoItems
+import it.fotofesta.tv.ui.tombolaCall
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1171,6 +1173,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             coins = partyPlay.leaderboard(),
             bingo = partyPlay.bingo.state(),
             teams = partyPlay.teams.state(),
+            tombola = partyPlay.tombola.state(),
+            tombolaVoice = tombolaVoice,
             adultDares = adultDares && adultDaresAllowed,
         )
         _state.update { it.copy(play = play) }
@@ -1285,6 +1289,54 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     fun finishBingo() {
         partyPlay.bingo.finish()
         refreshPlay()
+    }
+
+    /** Voce che chiama i numeri della tombola; la spegne il pulsante, o la TV che non ha una voce. */
+    private var tombolaVoice = true
+    private var lastTombolaDraw = 0L
+
+    /** Vincita già letta insieme al numero: l'annuncio non la ripete. */
+    private var tombolaNews: String? = null
+
+    fun startTombola() {
+        if (!_state.value.guests.active) return
+        partyPlay.tombola.start()
+        refreshPlay()
+    }
+
+    fun toggleTombolaVoice() {
+        tombolaVoice = !tombolaVoice
+        if (!tombolaVoice) tts?.stop()
+        refreshPlay()
+    }
+
+    /** Estrae un numero, lo chiama ad alta voce e festeggia chi vince. */
+    fun drawTombola() {
+        // Il tasto tenuto premuto non svuota il sacchetto.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastTombolaDraw < TOMBOLA_GAP_MS) return
+        val draw = partyPlay.drawTombola()
+        if (draw == null) {
+            if (partyPlay.tombola.state()?.players == 0) showMessage(context.getString(R.string.tombola_empty))
+            return
+        }
+        lastTombolaDraw = now
+        val call = listOfNotNull("${draw.number}", tombolaCall(context.getString(R.string.tombola_calls), draw.number)).joinToString(". ")
+        val win = draw.win
+        if (win == null) {
+            if (tombolaVoice) say(call)
+            return
+        }
+        val news = context.getString(R.string.tombola_news, context.getString(prizeName(win.prize)), win.names.joinToString(", "))
+        if (tombolaVoice) {
+            tombolaNews = news
+            // La voce aspetta che la fanfara finisca.
+            viewModelScope.launch {
+                delay(FANFARE_MS)
+                say("$call. $news")
+            }
+        }
+        celebrate(news)
     }
 
     /** Nuova sfida tra le squadre [names], scelte sulla TV o scritte nella regia. */
@@ -1913,18 +1965,25 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     private fun speakAnnouncement(announcement: PartyHub.Announcement?) {
         if (announcement == null || announcement.serial == lastSpokenSerial) return
         lastSpokenSerial = announcement.serial
-        if (!_state.value.settings.speakAnnouncements) return
+        if (!_state.value.settings.speakAnnouncements || announcement.text == tombolaNews) return
+        say(announcement.text)
+    }
+
+    /** Legge [text] ad alta voce con la voce della TV. */
+    private fun say(text: String) {
         val engine = tts ?: android.speech.tts.TextToSpeech(context) { status ->
             if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                tts?.speak(announcement.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
+                tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
             } else {
                 // Molte TV non hanno una voce installata: meglio dirlo che restare muti.
                 tts?.shutdown()
                 tts = null
+                tombolaVoice = false
+                refreshPlay()
                 showMessage(context.getString(R.string.message_tts_unavailable))
             }
         }.also { tts = it; return }
-        engine.speak(announcement.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
+        engine.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "announce")
     }
 
     /** Dalla guida si va a scegliere le foto: al ritorno nella home la guida riprende dal passo giusto. */
@@ -1978,7 +2037,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 phoneGame.stop()
                 navigate(Destination.PARTY_GAMES)
             }
-            Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS -> navigate(Destination.PARTY_GAMES)
+            Destination.TOAST, Destination.COINS, Destination.BINGO, Destination.TEAMS, Destination.TOMBOLA -> navigate(Destination.PARTY_GAMES)
             Destination.SHOWS, Destination.BUZZER, Destination.CAMERA -> navigate(Destination.GAMES)
             Destination.RECAP, Destination.SOUVENIR, Destination.BOOK, Destination.REWIND, Destination.BARCODE, Destination.PHOTO_MOSAIC, Destination.CREDITS,
             Destination.TELETEXT, Destination.SKY, Destination.STATS,
@@ -3492,6 +3551,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         const val PIN_LENGTH = 4
         const val MAX_SONG_ROUNDS = 10
         const val SNIPPET_MS = 15_000L
+        const val TOMBOLA_GAP_MS = 1_200L
+        const val FANFARE_MS = 1_200L
         const val MAX_AUTO_PRINTS = 100
         const val HOT_FOLDER_MS = 20_000L
         const val FTP_USER = "fotofesta"
