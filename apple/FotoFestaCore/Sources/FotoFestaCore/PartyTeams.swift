@@ -90,6 +90,9 @@ public final class PartyTeams: @unchecked Sendable {
         }
     }
 
+    /// La squadra di `player`; nil se non ne ha scelta una.
+    public func side(of player: String) -> Int? { lock.withLock { members[player] } }
+
     /// Punti vinti da `player` in un gioco: valgono per la sua squadra.
     public func add(_ player: String, _ amount: Int) {
         lock.withLock {

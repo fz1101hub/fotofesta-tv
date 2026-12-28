@@ -3,7 +3,9 @@ import Foundation
 /// Giochi della festa con i telefoni, oltre ai quiz di `PhoneGame`: disegna e indovina, muro dei
 /// disegni, romanzo a più mani, telefono senza fili, complimenti segreti, missioni fotografiche,
 /// paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia vincente,
-/// due verità e una bugia e patata bollente. In più la caccia al QR, i telefoni come luci e le monete
+/// due verità e una bugia, patata bollente, chi è più probabile, nomi cose città, mimo e obbligo o verità;
+/// con uno stato tutto loro (vedi `TableGame`) preferiresti, chi ci va più vicino, quanto mi conosci,
+/// dizionario pazzo, parole vietate, lupi e villaggio e ripeti la sequenza. In più la caccia al QR, i telefoni come luci e le monete
 /// della festa, che ogni gioco assegna; `teams`, `bingo` e `tombola` restano invece aperti sotto agli altri
 /// giochi.
 ///
@@ -32,6 +34,13 @@ public final class PartyPlay: @unchecked Sendable {
         case cities
         case mime
         case dare
+        case rather
+        case closest
+        case know
+        case dictionary
+        case taboo
+        case wolves
+        case sequence
     }
 
     /// Nomi, cose, città: una risposta, quanti la contestano e i punti che vale.
@@ -100,6 +109,8 @@ public final class PartyPlay: @unchecked Sendable {
         public let ayes: Int
         public let noes: Int
         public let passed: Bool?
+        /// Giochi con uno stato loro: cosa mostrare.
+        public let table: TableState?
     }
 
     /// Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa.
@@ -174,7 +185,22 @@ public final class PartyPlay: @unchecked Sendable {
     public static let aye = "yes"
     public static let nay = "no"
     /// Giochi in cui la TV chiama `tick` mentre si gioca.
-    public static let timed: Set<Kind> = [.potato, .cities, .mime]
+    public static let timed: Set<Kind> = [.potato, .cities, .mime, .taboo, .wolves, .sequence]
+    /// Giochi con regole e stato loro (`TableGame`).
+    private static let tableGames: Set<Kind> = [.rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence]
+    /// Comandi che valgono anche durante quei giochi.
+    private static let partyCommands: Set<String> = ["treasure", "team", "bingo", "tombola"]
+
+    /// Telefoni con la pagina aperta che servono per cominciare; 0 se si può sempre.
+    public static func needed(_ kind: Kind) -> Int {
+        switch kind {
+        case .taboo: TabooGame.needed
+        case .wolves: WolvesGame.needed
+        case .sequence: 1
+        default: 0
+        }
+    }
+
     private static let needsSpecial: Set<Kind> = [.drawGuess, .mole, .paparazzi, .truths, .potato, .mime, .dare]
     private static let needsTwo: Set<Kind> = [.compliments, .potato, .likely, .mime, .dare]
 
@@ -222,6 +248,16 @@ public final class PartyPlay: @unchecked Sendable {
         /// Obbligo o verità: la scelta e com'è finita.
         var dare: Bool?
         var passed: Bool?
+        /// Giochi con regole loro: aperto, votazione e risultato li decide lui.
+        var game: TableGame? { didSet { sync() } }
+
+        func sync() {
+            guard let game else { return }
+            open = game.open
+            voting = game.voting
+            revealed = game.revealed
+            special = game.special
+        }
 
         init(kind: Kind, round: String, prompt: String, special: PartyHub.Participant?, secret: String?, pool: [String], more: [String], momentAt: Date?, startedAt: Date, burstAt: Date) {
             self.kind = kind
@@ -269,6 +305,9 @@ public final class PartyPlay: @unchecked Sendable {
     private var lights: Lights?
     private var lightsStarted = Date.distantPast
     private var revision = 0
+    /// "Quanto mi conosci?" e "Parole vietate": persona, squadre e punti restano da un turno all'altro.
+    private let know = KnowMemory()
+    private let taboo = TabooMemory()
 
     public init(hub: PartyHub, now: @escaping @Sendable () -> Date = { Date() }, random: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }) {
         self.hub = hub
@@ -281,12 +320,24 @@ public final class PartyPlay: @unchecked Sendable {
     /// Nuovo gioco. `pool` sono i testi tra cui scegliere (parole da disegnare, missioni, frasi
     /// iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
     /// della foto. "Nomi, cose, città" riceve le categorie e, in `more`, le lettere; "Obbligo o verità" le
-    /// verità e, in `more`, gli obblighi. Restituisce nil se servono invitati con il nome e non ce ne sono
-    /// abbastanza; la patata bollente e il mimo vogliono due telefoni con la pagina aperta.
+    /// verità e, in `more`, gli obblighi; "Chi ci va più vicino?" senza `pool` fa scrivere la domanda a un
+    /// invitato. Restituisce nil se servono invitati con il nome e non ce ne sono abbastanza; la patata
+    /// bollente, il mimo e gli altri giochi in `needed` vogliono la pagina aperta su più telefoni.
     @discardableResult
     public func start(_ kind: Kind, prompt: String, pool: [String] = [], more: [String] = []) -> State? {
         lock.withLock {
             let current = now()
+            if Self.tableGames.contains(kind) {
+                guard let game = tableGameLocked(kind, pool: pool, now: current) else { return nil }
+                let next = Running(
+                    kind: kind, round: String(UUID().uuidString.prefix(12)), prompt: GuestSender.clean(prompt, maxLength: Self.maxPromptLength) ?? "",
+                    special: nil, secret: nil, pool: [], more: [], momentAt: nil, startedAt: current, burstAt: .distantFuture
+                )
+                next.game = game
+                running = next
+                revision += 1
+                return stateLocked()
+            }
             let people = kind == .potato || kind == .mime ? presentLocked(current) : hub.participants()
             if Self.needsSpecial.contains(kind), people.isEmpty { return nil }
             if Self.needsTwo.contains(kind), people.count < 2 { return nil }
@@ -339,14 +390,56 @@ public final class PartyPlay: @unchecked Sendable {
         }
     }
 
+    private func tableGameLocked(_ kind: Kind, pool: [String], now current: Date) -> TableGame? {
+        let table = GameTable(
+            pick: { [unowned self] in pick($0) },
+            everyone: { [hub] in hub.participants() },
+            present: { [unowned self] in presentLocked(now()) },
+            nameOf: { [hub] in hub.nameOf($0) ?? PhoneGame.defaultName },
+            reward: { [unowned self] in addCoins($0, $1) },
+            fresh: { [unowned self] in freshLocked(kind, from: $0) }
+        )
+        switch kind {
+        case .rather: return table.fresh(pool).map { RatherGame(table: table, line: $0) }
+        case .know:
+            guard hub.participants().count > 1 else { return nil }
+            return table.fresh(pool).map { KnowGame(table: table, memory: know, line: $0) }
+        case .dictionary: return table.fresh(pool).map { DictionaryGame(table: table, line: $0) }
+        case .closest:
+            if let line = table.fresh(pool) { return ClosestGame(table: table, line: line, asker: nil) }
+            let people = presentLocked(current)
+            let others = people.filter { $0.player != lastChosen[kind] }
+            guard let asker = table.random(others.isEmpty ? people : others) else { return nil }
+            lastChosen[kind] = asker.player
+            return ClosestGame(table: table, line: nil, asker: asker)
+        case .taboo: return TabooGame.start(table: table, memory: taboo, teams: teams, pool: pool, now: current)
+        case .wolves:
+            let people = presentLocked(current)
+            return people.count >= WolvesGame.needed ? WolvesGame(table: table, people: people, now: current) : nil
+        case .sequence: return presentLocked(current).isEmpty ? nil : SequenceGame(table: table, now: current)
+        default: return nil
+        }
+    }
+
+    /// "Quanto mi conosci?": dalla prossima domanda si fa indovinare qualcun altro.
+    public func changePerson() { lock.withLock { know.reset() } }
+
     /// Indice a caso tra `count`, sempre valido anche se il generatore di un test esagera.
     private func pick(_ count: Int) -> Int { min(max(random(count), 0), count - 1) }
 
     /// Chi è la talpa e didascalia vincente: si smette di giocare e si vota. In "Nomi, cose, città" è lo
-    /// stop: i telefoni consegnano quello che hanno scritto e un attimo dopo si contesta.
+    /// stop: i telefoni consegnano quello che hanno scritto e un attimo dopo si contesta. I giochi con regole
+    /// loro passano alla fase dopo.
     public func startVoting() {
         lock.withLock {
-            guard let current = running, !current.revealed, !current.voting else { return }
+            guard let current = running, !current.revealed else { return }
+            if let game = current.game {
+                guard game.advance(now()) else { return }
+                current.sync()
+                revision += 1
+                return
+            }
+            guard !current.voting else { return }
             switch current.kind {
             case .mole: break
             case .caption:
@@ -369,6 +462,12 @@ public final class PartyPlay: @unchecked Sendable {
     public func reveal() {
         lock.withLock {
             guard let current = running, !current.revealed else { return }
+            if let game = current.game {
+                guard game.finish(now()) else { return }
+                current.sync()
+                revision += 1
+                return
+            }
             current.open = false
             current.voting = false
             current.revealed = true
@@ -591,6 +690,8 @@ public final class PartyPlay: @unchecked Sendable {
             treasure = nil
             treasureFound = []
             lights = nil
+            know.reset()
+            taboo.reset()
             revision += 1
         }
         teams.stop()
@@ -633,7 +734,9 @@ public final class PartyPlay: @unchecked Sendable {
         guard PhoneGame.isValidPlayer(player) else { return (400, #"{"error":"invalid"}"#) }
         hub.join(player: player, name: form["name"])
         let result: Result
+        let special = tableCommand(player: player, form: form)
         switch form["command"] {
+        case _ where special != nil: result = special ?? .closed
         case "treasure": result = claimTreasure(player: player, token: form["token"])
         case "vote": result = vote(player: player, round: form["round"], target: form["target"])
         case "truths": result = tellTruths(player: player, form: form)
@@ -659,6 +762,21 @@ public final class PartyPlay: @unchecked Sendable {
         case .rateLimited: return (429, #"{"error":"rate"}"#)
         case .tooLate: return (410, #"{"error":"late"}"#)
         case .already: return (409, #"{"error":"already"}"#)
+        }
+    }
+
+    /// Comando per un gioco con regole sue; nil se in corso non ce n'è uno o se il comando vale per tutta la festa.
+    private func tableCommand(player: String, form: [String: String]) -> Result? {
+        lock.withLock {
+            guard let current = running, let game = current.game else { return nil }
+            if let command = form["command"], Self.partyCommands.contains(command) { return nil }
+            guard form["round"] == current.round else { return .closed }
+            let time = now()
+            tickLocked(current, now: time)
+            let result = game.handle(player, form, time)
+            current.sync()
+            if [.ok, .correct, .wrong].contains(result) { revision += 1 }
+            return result
         }
     }
 
@@ -966,7 +1084,8 @@ public final class PartyPlay: @unchecked Sendable {
             dare: current.dare,
             ayes: opinions.filter { $0 == Self.aye }.count,
             noes: opinions.filter { $0 == Self.nay }.count,
-            passed: current.passed
+            passed: current.passed,
+            table: current.game?.state()
         )
     }
 
@@ -1120,10 +1239,12 @@ public final class PartyPlay: @unchecked Sendable {
             } else if you {
                 input = "dare"
             }
+        case .rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence:
+            input = current.game?.phone(player, &json, time) ?? "none"
         }
         if !current.open { input = "none" }
         json["input"] = input
-        json["sent"] = current.entries.contains { $0.player == player } || current.rewarded.contains(player) || current.sheets.contains { $0.player == player }
+        if current.game == nil { json["sent"] = current.entries.contains { $0.player == player } || current.rewarded.contains(player) || current.sheets.contains { $0.player == player } }
         return json
     }
 
@@ -1176,10 +1297,15 @@ public final class PartyPlay: @unchecked Sendable {
     /// Un testo di `pool` che stasera non è ancora uscito; quando sono finiti si ricomincia.
     private func freshLocked(_ kind: Kind, from pool: [String]) -> String? {
         guard !pool.isEmpty else { return nil }
-        if pool.allSatisfy({ used[kind, default: []].contains($0) }) { used[kind]?.subtract(pool) }
-        let left = pool.filter { !used[kind, default: []].contains($0) }
+        // Conta solo la domanda: "quante foto sono arrivate?" è la stessa anche quando la risposta è cambiata.
+        func key(_ text: String) -> String {
+            guard Self.tableGames.contains(kind), kind != .rather, let index = text.lastIndex(of: "=") else { return text }
+            return String(text[..<index])
+        }
+        if pool.allSatisfy({ used[kind, default: []].contains(key($0)) }) { used[kind]?.subtract(pool.map(key)) }
+        let left = pool.filter { !used[kind, default: []].contains(key($0)) }
         let choice = left[pick(left.count)]
-        used[kind, default: []].insert(choice)
+        used[kind, default: []].insert(key(choice))
         return choice
     }
 
@@ -1240,6 +1366,12 @@ public final class PartyPlay: @unchecked Sendable {
 
     private func tickLocked(_ current: Running, now time: Date) {
         guard current.open else { return }
+        if let game = current.game {
+            guard game.tick(time) else { return }
+            current.sync()
+            revision += 1
+            return
+        }
         switch current.kind {
         case .potato:
             potatoTickLocked(current, now: time)
