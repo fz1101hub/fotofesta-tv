@@ -360,8 +360,9 @@ fun PlayScreen(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 PlayContent(game, photos, original)
             }
-            // La tabella di "Nomi, cose, città" ha bisogno di tutta la larghezza.
-            if (game.kind != PartyPlay.Kind.CITIES || !game.voting && !game.revealed) PlaySidePanel(play, url, Modifier.width(320.dp))
+            // La tabella di "Nomi, cose, città" e un villaggio numeroso hanno bisogno di tutta la larghezza.
+            val village = (game.table as? WolvesState)?.seats?.size ?: 0
+            if ((game.kind != PartyPlay.Kind.CITIES || !game.voting && !game.revealed) && village <= 12) PlaySidePanel(play, url, Modifier.width(320.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Il pulsante che porta avanti il gioco; senza battute o senza le tre frasi non c'è niente da votare.

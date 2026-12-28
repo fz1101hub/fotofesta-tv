@@ -76,10 +76,10 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
                     Text(
                         side.text,
                         style = if (revealed) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-                        color = color, textAlign = TextAlign.Center, maxLines = if (revealed) 3 else 5, overflow = TextOverflow.Ellipsis,
+                        color = color, textAlign = TextAlign.Center, maxLines = if (revealed) 4 else 5, overflow = TextOverflow.Ellipsis,
                     )
                     if (revealed && side.voters.isNotEmpty()) {
-                        Text(side.voters.joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = if (winner) OnAccent else TextSecondary, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(side.voters.joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = if (winner) OnAccent else TextSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -340,7 +340,7 @@ internal fun WolvesContent(state: WolvesState) {
                 },
                 style = MaterialTheme.typography.displaySmall,
             )
-            Text(story, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = if (over) OnAccent else TextPrimary, maxLines = 5, overflow = TextOverflow.Ellipsis)
+            Text(story, Modifier.weight(1f), style = if (story.length > 120) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge, color = if (over) OnAccent else TextPrimary, maxLines = 6, overflow = TextOverflow.Ellipsis)
             if (!over) {
                 val seconds = secondsLeft(state.deadlineMillis)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -432,7 +432,7 @@ internal fun SequenceContent(state: SequenceState) {
                 if (state.phase == SequenceState.Phase.REPEAT) Text("$seconds", style = MaterialTheme.typography.displayMedium, color = if (seconds <= 3) Accent else TextPrimary)
             }
             if (!over) {
-                val still = state.passed.map { "✓ $it" } + state.waiting
+                val still = state.passed.map { "✓\u00a0$it" } + state.waiting
                 if (still.isNotEmpty()) PeopleLine(R.string.sequence_in, still)
             }
             if (state.out.isNotEmpty()) PeopleLine(R.string.sequence_out, state.out)

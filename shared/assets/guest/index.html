@@ -282,6 +282,17 @@
   #play.hot #playInfo { font: 800 1.2rem/1.3 var(--display); }
   #play.hot .choices button { background: rgba(26,11,6,.86); color: #fff; }
   @keyframes hot { from { box-shadow: 0 0 0 0 rgba(255,193,69,.7); } to { box-shadow: 0 0 0 12px rgba(255,90,60,.25), 0 0 44px rgba(255,90,60,.8); } }
+  /* Parole vietate: le cinque da non dire, e il pulsante degli avversari grande quanto serve */
+  #playForbidden { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 .7rem; padding: 0; list-style: none; }
+  #playForbidden li { display: block; padding: 8px 14px; border-radius: 999px; background: var(--err-bg); color: var(--err); font: 700 1rem/1.25 var(--display); }
+  #playChoices.one button { min-height: 72px; background: var(--party); color: var(--on-accent); font: 900 1.25rem/1.2 var(--display); text-align: center; }
+  /* Ripeti la sequenza: gli stessi colori e le stesse forme della TV */
+  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: .6rem; touch-action: manipulation; }
+  .pads button { min-height: 116px; border: 0; border-radius: var(--radius-s); color: #fff; font: 900 2.6rem/1 var(--display); cursor: pointer; transition: transform .08s, filter .08s; -webkit-user-select: none; user-select: none; }
+  .pads button:active:not(:disabled) { transform: scale(.95); filter: brightness(1.35); }
+  .pads button:disabled { opacity: .35; }
+  #playTaps { min-height: 1.6em; margin: .5rem 0 0; font: 900 1.3rem/1.3 var(--display); letter-spacing: .2em; text-align: center; }
+  #playNumber input { width: 100%; margin-top: 8px; }
   /* Bingo: nove caselle che si leggono anche su un telefono stretto */
   .bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: .6rem; }
   .bingo button { min-height: 92px; padding: 6px 5px; border: 2px solid transparent; border-radius: 12px; background: var(--raised); color: var(--fg); font: 600 .84rem/1.22 var(--text); overflow-wrap: anywhere; hyphens: auto; cursor: pointer; }
@@ -401,6 +412,7 @@
     <p id="playPrompt"></p>
     <p class="muted" id="playInfo"></p>
     <div class="secret" id="playSecret" hidden></div>
+    <ul id="playForbidden" hidden></ul>
     <div class="clock" id="playClock" role="timer" hidden><b id="playLetter"></b><span id="playTime"></span></div>
     <div class="canvas-wrap" id="playPreviousWrap" hidden><canvas id="playPrevious" width="600" height="600"></canvas></div>
     <ol id="playList" hidden></ol>
@@ -428,7 +440,18 @@
       <button type="button" class="send" id="playSheetSend"></button>
     </div>
     <div id="playCells" hidden></div>
+    <div id="playNumber" hidden>
+      <input type="text" id="playQuestion" maxlength="120" enterkeyhint="next">
+      <input type="text" id="playNumberInput" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="send">
+      <button type="button" class="send" id="playNumberSend"></button>
+    </div>
+    <div id="playPads" hidden>
+      <div class="pads" id="padGrid"></div>
+      <p id="playTaps" aria-hidden="true"></p>
+      <button type="button" class="wide" id="padUndo"></button>
+    </div>
     <button type="button" class="wide" id="playSkip" hidden></button>
+    <button type="button" class="wide" id="playPeek" hidden></button>
     <p id="playStatus"></p>
     <p class="muted" id="playCoins" hidden></p>
   </section>
@@ -995,6 +1018,77 @@ const IT = {
   tombolaLate: "La partita è già iniziata: seguila sulla TV. Alla prossima avrai anche tu le cartelle.",
   tombolaOver: "Partita finita. Vuoi la rivincita? Le cartelle nuove arrivano da sole.",
   tombolaFixed: "Si è già cominciato: le cartelle non si cambiano più.",
+  t_rather: "Preferiresti…?",
+  t_closest: "Chi ci va più vicino?",
+  t_know: "Quanto mi conosci?",
+  t_dictionary: "Dizionario pazzo",
+  t_taboo: "Parole vietate",
+  t_wolves: "Lupi e villaggio",
+  t_sequence: "Ripeti la sequenza",
+  ratherPick: "Tu da che parte stai?",
+  ratherMost: "Stai con la maggioranza!",
+  ratherFew: "Siete in pochi, ma buoni.",
+  ratherTie: "Pari: la sala è divisa a metà.",
+  knowMe: "🙋 Tocca a me",
+  knowWho: "Chi si fa indovinare? Se vuoi essere tu, tocca qui sotto.",
+  knowName: "Per farti indovinare scrivi prima il tuo nome, qui sotto.",
+  knowYou: "Rispondi in segreto: gli altri provano a indovinare che cosa hai detto.",
+  knowGuess: "Che cosa avrà risposto %s?",
+  knowRight: "✅ Indovinato! Risposta di %s:",
+  knowWrong: "Risposta di %s:",
+  knowEnd: "Ecco la tua risposta. Guarda sulla TV chi l’ha indovinata.",
+  dictWrite: "Inventa una definizione che sembri vera.",
+  dictMine: "La tua: «%s». Puoi ancora cambiarla.",
+  dictVote: "Qual è quella vera? La tua non c’è.",
+  dictRight: "✅ L’hai trovata! Quella vera era:",
+  dictWrong: "Quella vera era:",
+  dictFooled: "Ci sono cascati con la tua: %s.",
+  closestGuess: "Scrivi il tuo numero: vince chi si avvicina di più.",
+  closestMine: "Il tuo numero: %s. Puoi ancora cambiarlo.",
+  closestAsk: "Tocca a te! Guarda la foto sulla TV e scrivi una domanda che ha un numero come risposta.",
+  closestAskText: "Quante candeline ci sono?",
+  closestAskNumber: "La risposta giusta",
+  closestWait: "%s sta scrivendo una domanda sulla foto…",
+  closestYours: "La domanda è tua: adesso rispondono gli altri.",
+  closestAnswer: "Il numero giusto: %s",
+  closestPlace: "Il tuo: %1. Posizione: %2.",
+  closestNeed: "Scrivi un numero intero.",
+  closestAskNeed: "Servono la domanda e il numero giusto.",
+  tabooYou: "Tocca a te! Falla indovinare alla tua squadra senza dire le cinque vietate.",
+  tabooGuessed: "✅ Indovinata",
+  tabooCheck: "Ascolta %s: se dice la parola o una delle vietate, tocca Fallo!",
+  tabooFoul: "🚨 Fallo!",
+  tabooListen: "Spiega %s: indovinate a voce!",
+  tabooTeam: "La tua squadra: %s.",
+  tabooSide: "Squadra %s",
+  tabooEnd: "Tempo! Indovinate: %1. Bruciate: %2.",
+  wolvesRoles: ["Lupo", "Veggente", "Guardiano", "Abitante"],
+  wolvesAbout: ["Di notte scegli con gli altri lupi chi far uscire. Di giorno fai finta di niente.", "Ogni notte scopri se una persona è un lupo.", "Ogni notte proteggi una persona, anche te. Mai la stessa due notti di fila.", "Di giorno parla, ascolta e scopri i lupi."],
+  wolvesYou: "Il tuo ruolo: %s",
+  wolvesMates: "Gli altri lupi: %s.",
+  wolvesSeen: "Ho capito",
+  wolvesReady: "Fatto: aspettiamo gli altri…",
+  wolvesNight: ["Scegli la vittima.", "Chi vuoi controllare?", "Chi vuoi proteggere?", "Di chi sospetti? La tua scelta non conta, ma così nessuno capisce chi sei."],
+  wolvesIsWolf: "🐺 %s è un lupo!",
+  wolvesNotWolf: "🏡 %s non è un lupo.",
+  wolvesDay: "È giorno: parlatene. Chi sono i lupi?",
+  wolvesVote: "Chi deve lasciare il villaggio?",
+  wolvesNobody: "Nessuno",
+  wolvesOut: "Non sei più in gioco: guarda la TV e non svelare niente.",
+  wolvesWatch: "La partita è già iniziata: guardala sulla TV. Alla prossima giochi anche tu.",
+  wolvesWon: "🏆 Hai vinto!",
+  wolvesLost: "Stavolta hanno vinto gli altri.",
+  wolvesPeek: "Rivedi il mio ruolo",
+  seqLevel: "Livello %s",
+  seqWatch: "Guarda la TV: tra poco ripeti tu.",
+  seqGo: "Tocca i colori nello stesso ordine. Ne mancano: %s.",
+  seqSent: "✅ Giusto! Aspetta gli altri.",
+  seqOut: "Per te questa partita è finita: guarda la TV, alla prossima giochi di nuovo.",
+  seqWon: "🏆 Hai vinto!",
+  seqWinner: "🏆 Vince %s!",
+  seqNone: "Non ha risposto nessuno.",
+  seqUndo: "Cancella l’ultimo",
+  seqPads: ["Rosso, cerchio", "Blu, triangolo", "Verde, quadrato", "Giallo, stella"],
 };
 const EN = {
   announceKicker: "Announcement",
@@ -1338,6 +1432,77 @@ const EN = {
   tombolaLate: "The game has already started: follow it on the TV. You’ll get your cards next time.",
   tombolaOver: "Game over. Up for a rematch? New cards arrive by themselves.",
   tombolaFixed: "The game has started: cards can’t be changed now.",
+  t_rather: "Would you rather…?",
+  t_closest: "Closest wins",
+  t_know: "How well do you know me?",
+  t_dictionary: "Crazy dictionary",
+  t_taboo: "Forbidden words",
+  t_wolves: "Wolves and village",
+  t_sequence: "Repeat the sequence",
+  ratherPick: "Whose side are you on?",
+  ratherMost: "You’re with the majority!",
+  ratherFew: "A small group, but a good one.",
+  ratherTie: "A tie: the room is split in half.",
+  knowMe: "🙋 My turn",
+  knowWho: "Who’s up for it? If you’d like it to be you, tap below.",
+  knowName: "To take your turn, type your name first, further down.",
+  knowYou: "Answer in secret: the others try to guess what you said.",
+  knowGuess: "What did %s say?",
+  knowRight: "✅ You guessed it! %s said:",
+  knowWrong: "%s said:",
+  knowEnd: "That’s your answer. See on the TV who guessed it.",
+  dictWrite: "Make up a definition that sounds true.",
+  dictMine: "Yours: “%s”. You can still change it.",
+  dictVote: "Which one is true? Yours isn’t here.",
+  dictRight: "✅ You found it! The true one was:",
+  dictWrong: "The true one was:",
+  dictFooled: "People who fell for yours: %s.",
+  closestGuess: "Type your number: closest wins.",
+  closestMine: "Your number: %s. You can still change it.",
+  closestAsk: "Your turn! Look at the photo on the TV and write a question whose answer is a number.",
+  closestAskText: "How many candles are there?",
+  closestAskNumber: "The right answer",
+  closestWait: "%s is writing a question about the photo…",
+  closestYours: "It’s your question: now the others answer.",
+  closestAnswer: "The right number: %s",
+  closestPlace: "Yours: %1. Position: %2.",
+  closestNeed: "Type a whole number.",
+  closestAskNeed: "Both the question and the right number are needed.",
+  tabooYou: "Your turn! Get your team to say it without using the five forbidden words.",
+  tabooGuessed: "✅ Guessed",
+  tabooCheck: "Listen to %s: if you hear the word or a forbidden one, tap Foul!",
+  tabooFoul: "🚨 Foul!",
+  tabooListen: "%s explains: guess out loud!",
+  tabooTeam: "Your team: %s.",
+  tabooSide: "Team %s",
+  tabooEnd: "Time’s up! Guessed: %1. Burned: %2.",
+  wolvesRoles: ["Wolf", "Seer", "Guardian", "Villager"],
+  wolvesAbout: ["At night, choose with the other wolves who has to go. By day, act innocent.", "Every night, find out whether one person is a wolf.", "Every night, protect one person, even yourself. Never the same one two nights in a row.", "By day, talk, listen and find the wolves."],
+  wolvesYou: "Your role: %s",
+  wolvesMates: "The other wolves: %s.",
+  wolvesSeen: "Got it",
+  wolvesReady: "Done: let’s wait for the others…",
+  wolvesNight: ["Choose your victim.", "Who do you want to check?", "Who do you want to protect?", "Who do you suspect? Your choice doesn’t count, but it keeps everyone’s role secret."],
+  wolvesIsWolf: "🐺 %s is a wolf!",
+  wolvesNotWolf: "🏡 %s is not a wolf.",
+  wolvesDay: "It’s daytime: talk it over. Who are the wolves?",
+  wolvesVote: "Who has to leave the village?",
+  wolvesNobody: "Nobody",
+  wolvesOut: "You’re out of the game: watch the TV and don’t give anything away.",
+  wolvesWatch: "The game has already started: watch it on the TV. You’ll play in the next one.",
+  wolvesWon: "🏆 You win!",
+  wolvesLost: "The others won this time.",
+  wolvesPeek: "Show my role again",
+  seqLevel: "Level %s",
+  seqWatch: "Watch the TV: it’s your turn in a moment.",
+  seqGo: "Tap the colours in the same order. Still to go: %s.",
+  seqSent: "✅ Right! Wait for the others.",
+  seqOut: "This game is over for you: watch the TV, you’ll play again next time.",
+  seqWon: "🏆 You win!",
+  seqWinner: "🏆 %s wins!",
+  seqNone: "Nobody answered.",
+  seqUndo: "Undo the last one",
+  seqPads: ["Red, circle", "Blue, triangle", "Green, square", "Yellow, star"],
 };
 const FR = {
   announceKicker: "Annonce",
@@ -1681,6 +1846,77 @@ const FR = {
   tombolaLate: "La partie a déjà commencé : suivez-la sur la télé. Vous aurez vos cartons à la prochaine.",
   tombolaOver: "Partie terminée. Une revanche ? Les nouveaux cartons arrivent tout seuls.",
   tombolaFixed: "C’est commencé : on ne change plus de cartons.",
+  t_rather: "Tu préfères…?",
+  t_closest: "Au plus proche",
+  t_know: "Tu me connais bien ?",
+  t_dictionary: "Le dico fou",
+  t_taboo: "Mots interdits",
+  t_wolves: "Loups et village",
+  t_sequence: "Répète la séquence",
+  ratherPick: "De quel côté êtes-vous ?",
+  ratherMost: "Vous êtes avec la majorité !",
+  ratherFew: "Peu nombreux, mais les meilleurs.",
+  ratherTie: "Égalité : la salle est coupée en deux.",
+  knowMe: "🙋 À moi",
+  knowWho: "Qui se lance ? Si vous voulez que ce soit vous, touchez ci-dessous.",
+  knowName: "Pour vous lancer, écrivez d’abord votre nom, plus bas.",
+  knowYou: "Répondez en secret : les autres essaient de deviner ce que vous avez dit.",
+  knowGuess: "Qu’a répondu %s ?",
+  knowRight: "✅ Bien deviné ! Réponse de %s :",
+  knowWrong: "Réponse de %s :",
+  knowEnd: "Voici votre réponse. Regardez sur la télé qui l’a devinée.",
+  dictWrite: "Inventez une définition qui semble vraie.",
+  dictMine: "La vôtre : « %s ». Vous pouvez encore la changer.",
+  dictVote: "Laquelle est la vraie ? La vôtre n’y est pas.",
+  dictRight: "✅ Vous l’avez trouvée ! La vraie était :",
+  dictWrong: "La vraie était :",
+  dictFooled: "Tombés dans votre piège : %s.",
+  closestGuess: "Tapez votre nombre : le plus proche gagne.",
+  closestMine: "Votre nombre : %s. Vous pouvez encore le changer.",
+  closestAsk: "À vous ! Regardez la photo sur la télé et écrivez une question dont la réponse est un nombre.",
+  closestAskText: "Combien y a-t-il de bougies ?",
+  closestAskNumber: "La bonne réponse",
+  closestWait: "%s écrit une question sur la photo…",
+  closestYours: "C’est votre question : les autres répondent.",
+  closestAnswer: "Le bon nombre : %s",
+  closestPlace: "Le vôtre : %1. Position : %2.",
+  closestNeed: "Tapez un nombre entier.",
+  closestAskNeed: "Il faut la question et le bon nombre.",
+  tabooYou: "À vous ! Faites-le deviner à votre équipe sans dire les cinq mots interdits.",
+  tabooGuessed: "✅ Trouvé",
+  tabooCheck: "Écoutez %s : si vous entendez le mot ou un interdit, touchez Faute !",
+  tabooFoul: "🚨 Faute !",
+  tabooListen: "%s explique : devinez à voix haute !",
+  tabooTeam: "Votre équipe : %s.",
+  tabooSide: "Équipe %s",
+  tabooEnd: "Temps écoulé ! Trouvés : %1. Grillés : %2.",
+  wolvesRoles: ["Loup", "Voyante", "Garde", "Villageois"],
+  wolvesAbout: ["La nuit, choisissez avec les autres loups qui doit partir. Le jour, faites comme si de rien n’était.", "Chaque nuit, découvrez si une personne est un loup.", "Chaque nuit, protégez une personne, même vous. Jamais la même deux nuits de suite.", "Le jour, parlez, écoutez et trouvez les loups."],
+  wolvesYou: "Votre rôle : %s",
+  wolvesMates: "Les autres loups : %s.",
+  wolvesSeen: "Compris",
+  wolvesReady: "C’est fait : on attend les autres…",
+  wolvesNight: ["Choisissez la victime.", "Qui voulez-vous vérifier ?", "Qui voulez-vous protéger ?", "Qui soupçonnez-vous ? Votre choix ne compte pas, mais ainsi personne ne devine votre rôle."],
+  wolvesIsWolf: "🐺 %s est un loup !",
+  wolvesNotWolf: "🏡 %s n’est pas un loup.",
+  wolvesDay: "Il fait jour : discutez. Qui sont les loups ?",
+  wolvesVote: "Qui doit quitter le village ?",
+  wolvesNobody: "Personne",
+  wolvesOut: "Vous n’êtes plus en jeu : regardez la télé et ne dites rien.",
+  wolvesWatch: "La partie a déjà commencé : suivez-la sur la télé. Vous jouerez à la prochaine.",
+  wolvesWon: "🏆 Vous avez gagné !",
+  wolvesLost: "Cette fois, les autres ont gagné.",
+  wolvesPeek: "Revoir mon rôle",
+  seqLevel: "Niveau %s",
+  seqWatch: "Regardez la télé : c’est bientôt à vous.",
+  seqGo: "Touchez les couleurs dans le même ordre. Il en reste : %s.",
+  seqSent: "✅ Juste ! Attendez les autres.",
+  seqOut: "Cette partie est finie pour vous : regardez la télé, vous rejouerez à la prochaine.",
+  seqWon: "🏆 Vous avez gagné !",
+  seqWinner: "🏆 %s gagne !",
+  seqNone: "Personne n’a répondu.",
+  seqUndo: "Effacer la dernière",
+  seqPads: ["Rouge, cercle", "Bleu, triangle", "Vert, carré", "Jaune, étoile"],
 };
 const ES = {
   announceKicker: "Anuncio",
@@ -2024,6 +2260,77 @@ const ES = {
   tombolaLate: "La partida ya ha empezado: síguela en la tele. En la próxima tendrás tus cartones.",
   tombolaOver: "Partida terminada. ¿Revancha? Los cartones nuevos llegan solos.",
   tombolaFixed: "Ya ha empezado: los cartones no se pueden cambiar.",
+  t_rather: "¿Qué prefieres?",
+  t_closest: "¿Quién se acerca más?",
+  t_know: "¿Cuánto me conoces?",
+  t_dictionary: "Diccionario loco",
+  t_taboo: "Palabras prohibidas",
+  t_wolves: "Lobos y aldea",
+  t_sequence: "Repite la secuencia",
+  ratherPick: "¿De qué lado estás?",
+  ratherMost: "¡Estás con la mayoría!",
+  ratherFew: "Sois pocos, pero buenos.",
+  ratherTie: "Empate: la sala está dividida por la mitad.",
+  knowMe: "🙋 Me toca",
+  knowWho: "¿Quién se anima? Si quieres ser tú, toca aquí abajo.",
+  knowName: "Para que te adivinen, escribe antes tu nombre, más abajo.",
+  knowYou: "Responde en secreto: el resto intenta adivinar qué has dicho.",
+  knowGuess: "¿Qué habrá respondido %s?",
+  knowRight: "✅ ¡Has acertado! Respuesta de %s:",
+  knowWrong: "Respuesta de %s:",
+  knowEnd: "Esta es tu respuesta. Mira en la tele quién la ha acertado.",
+  dictWrite: "Inventa una definición que parezca verdadera.",
+  dictMine: "La tuya: «%s». Todavía puedes cambiarla.",
+  dictVote: "¿Cuál es la verdadera? La tuya no está.",
+  dictRight: "✅ ¡La has encontrado! La verdadera era:",
+  dictWrong: "La verdadera era:",
+  dictFooled: "Han picado con la tuya: %s.",
+  closestGuess: "Escribe tu número: gana quien más se acerque.",
+  closestMine: "Tu número: %s. Todavía puedes cambiarlo.",
+  closestAsk: "¡Te toca! Mira la foto en la tele y escribe una pregunta que se responda con un número.",
+  closestAskText: "¿Cuántas velas hay?",
+  closestAskNumber: "La respuesta correcta",
+  closestWait: "%s está escribiendo una pregunta sobre la foto…",
+  closestYours: "La pregunta es tuya: ahora responde el resto.",
+  closestAnswer: "El número correcto: %s",
+  closestPlace: "El tuyo: %1. Posición: %2.",
+  closestNeed: "Escribe un número entero.",
+  closestAskNeed: "Hacen falta la pregunta y el número correcto.",
+  tabooYou: "¡Te toca! Haz que tu equipo la adivine sin decir las cinco prohibidas.",
+  tabooGuessed: "✅ Acertada",
+  tabooCheck: "Escucha a %s: si dice la palabra o una de las prohibidas, ¡toca Falta!",
+  tabooFoul: "🚨 ¡Falta!",
+  tabooListen: "Explica %s: ¡adivinad en voz alta!",
+  tabooTeam: "Tu equipo: %s.",
+  tabooSide: "Equipo %s",
+  tabooEnd: "¡Tiempo! Acertadas: %1. Quemadas: %2.",
+  wolvesRoles: ["Lobo", "Vidente", "Guardián", "Aldeano"],
+  wolvesAbout: ["De noche, elige con los otros lobos quién tiene que salir. De día, disimula.", "Cada noche descubres si una persona es un lobo.", "Cada noche proteges a una persona, incluso a ti. Nunca a la misma dos noches seguidas.", "De día, habla, escucha y descubre a los lobos."],
+  wolvesYou: "Tu papel: %s",
+  wolvesMates: "Los otros lobos: %s.",
+  wolvesSeen: "Entendido",
+  wolvesReady: "Hecho: esperamos al resto…",
+  wolvesNight: ["Elige a la víctima.", "¿A quién quieres investigar?", "¿A quién quieres proteger?", "¿De quién sospechas? Tu elección no cuenta, pero así nadie sabe quién eres."],
+  wolvesIsWolf: "🐺 ¡%s es un lobo!",
+  wolvesNotWolf: "🏡 %s no es un lobo.",
+  wolvesDay: "Es de día: habladlo. ¿Quiénes son los lobos?",
+  wolvesVote: "¿Quién tiene que irse de la aldea?",
+  wolvesNobody: "Nadie",
+  wolvesOut: "Ya no estás en juego: mira la tele y no cuentes nada.",
+  wolvesWatch: "La partida ya ha empezado: mírala en la tele. En la próxima juegas tú también.",
+  wolvesWon: "🏆 ¡Has ganado!",
+  wolvesLost: "Esta vez han ganado los otros.",
+  wolvesPeek: "Ver mi papel otra vez",
+  seqLevel: "Nivel %s",
+  seqWatch: "Mira la tele: enseguida te toca.",
+  seqGo: "Toca los colores en el mismo orden. Faltan: %s.",
+  seqSent: "✅ ¡Bien! Espera al resto.",
+  seqOut: "Esta partida ha terminado para ti: mira la tele, en la próxima vuelves a jugar.",
+  seqWon: "🏆 ¡Has ganado!",
+  seqWinner: "🏆 ¡Gana %s!",
+  seqNone: "No ha respondido nadie.",
+  seqUndo: "Borrar el último",
+  seqPads: ["Rojo, círculo", "Azul, triángulo", "Verde, cuadrado", "Amarillo, estrella"],
 };
 const DE = {
   announceKicker: "Durchsage",
@@ -2367,6 +2674,77 @@ const DE = {
   tombolaLate: "Das Spiel läuft schon: Schau auf dem Fernseher zu. Beim nächsten Mal bekommst du deine Karten.",
   tombolaOver: "Spiel vorbei. Lust auf eine Revanche? Neue Karten kommen von selbst.",
   tombolaFixed: "Das Spiel läuft schon: Karten lassen sich nicht mehr ändern.",
+  t_rather: "Würdest du lieber …?",
+  t_closest: "Wer liegt am nächsten?",
+  t_know: "Wie gut kennst du mich?",
+  t_dictionary: "Verrücktes Wörterbuch",
+  t_taboo: "Verbotene Wörter",
+  t_wolves: "Wölfe und Dorf",
+  t_sequence: "Merk dir die Reihe",
+  ratherPick: "Auf welcher Seite stehst du?",
+  ratherMost: "Du bist bei der Mehrheit!",
+  ratherFew: "Ihr seid wenige, aber gute Leute.",
+  ratherTie: "Gleichstand: Der Raum ist genau geteilt.",
+  knowMe: "🙋 Ich bin dran",
+  knowWho: "Wer traut sich? Wenn du es sein willst, tippe unten.",
+  knowName: "Schreib zuerst weiter unten deinen Namen, dann kannst du drankommen.",
+  knowYou: "Antworte heimlich: Die anderen raten, was du gesagt hast.",
+  knowGuess: "Was hat %s wohl geantwortet?",
+  knowRight: "✅ Richtig geraten! Antwort von %s:",
+  knowWrong: "Antwort von %s:",
+  knowEnd: "Das ist deine Antwort. Auf dem Fernseher siehst du, wer sie erraten hat.",
+  dictWrite: "Erfinde eine Erklärung, die echt klingt.",
+  dictMine: "Deine: „%s“. Du kannst sie noch ändern.",
+  dictVote: "Welche ist echt? Deine ist nicht dabei.",
+  dictRight: "✅ Gefunden! Die echte war:",
+  dictWrong: "Die echte war:",
+  dictFooled: "Auf deine hereingefallen: %s.",
+  closestGuess: "Tippe deine Zahl ein: Wer am nächsten liegt, gewinnt.",
+  closestMine: "Deine Zahl: %s. Du kannst sie noch ändern.",
+  closestAsk: "Du bist dran! Schau dir das Foto auf dem Fernseher an und schreib eine Frage, deren Antwort eine Zahl ist.",
+  closestAskText: "Wie viele Kerzen sind das?",
+  closestAskNumber: "Die richtige Antwort",
+  closestWait: "%s schreibt eine Frage zum Foto …",
+  closestYours: "Das ist deine Frage: Jetzt antworten die anderen.",
+  closestAnswer: "Die richtige Zahl: %s",
+  closestPlace: "Deine: %1. Platz: %2.",
+  closestNeed: "Tippe eine ganze Zahl ein.",
+  closestAskNeed: "Es braucht die Frage und die richtige Zahl.",
+  tabooYou: "Du bist dran! Lass dein Team das Wort erraten, ohne die fünf verbotenen zu sagen.",
+  tabooGuessed: "✅ Erraten",
+  tabooCheck: "Hör %s zu: Fällt das Wort oder ein verbotenes, tippe auf Foul!",
+  tabooFoul: "🚨 Foul!",
+  tabooListen: "%s erklärt: Ratet laut!",
+  tabooTeam: "Dein Team: %s.",
+  tabooSide: "Team %s",
+  tabooEnd: "Zeit um! Erraten: %1. Verbrannt: %2.",
+  wolvesRoles: ["Wolf", "Seherin", "Wache", "Dorfbewohner"],
+  wolvesAbout: ["Nachts wählst du mit den anderen Wölfen, wer gehen muss. Tagsüber tust du unschuldig.", "Jede Nacht erfährst du, ob eine Person ein Wolf ist.", "Jede Nacht beschützt du jemanden, auch dich selbst. Nie zweimal hintereinander dieselbe Person.", "Tagsüber: reden, zuhören und die Wölfe finden."],
+  wolvesYou: "Deine Rolle: %s",
+  wolvesMates: "Die anderen Wölfe: %s.",
+  wolvesSeen: "Verstanden",
+  wolvesReady: "Fertig: Wir warten auf die anderen …",
+  wolvesNight: ["Wähle das Opfer.", "Wen willst du überprüfen?", "Wen willst du beschützen?", "Wen verdächtigst du? Deine Wahl zählt nicht, aber so bleibt deine Rolle geheim."],
+  wolvesIsWolf: "🐺 %s ist ein Wolf!",
+  wolvesNotWolf: "🏡 %s ist kein Wolf.",
+  wolvesDay: "Es ist Tag: Redet darüber. Wer sind die Wölfe?",
+  wolvesVote: "Wer muss das Dorf verlassen?",
+  wolvesNobody: "Niemand",
+  wolvesOut: "Du bist nicht mehr im Spiel: Schau auf den Fernseher und verrate nichts.",
+  wolvesWatch: "Das Spiel läuft schon: Schau auf dem Fernseher zu. Beim nächsten Mal spielst du mit.",
+  wolvesWon: "🏆 Du hast gewonnen!",
+  wolvesLost: "Diesmal haben die anderen gewonnen.",
+  wolvesPeek: "Meine Rolle noch einmal zeigen",
+  seqLevel: "Stufe %s",
+  seqWatch: "Schau auf den Fernseher: Gleich bist du dran.",
+  seqGo: "Tippe die Farben in derselben Reihenfolge an. Noch: %s.",
+  seqSent: "✅ Richtig! Warte auf die anderen.",
+  seqOut: "Dieses Spiel ist für dich vorbei: Schau auf den Fernseher, beim nächsten Mal spielst du wieder mit.",
+  seqWon: "🏆 Du hast gewonnen!",
+  seqWinner: "🏆 %s gewinnt!",
+  seqNone: "Niemand hat geantwortet.",
+  seqUndo: "Letzte löschen",
+  seqPads: ["Rot, Kreis", "Blau, Dreieck", "Grün, Quadrat", "Gelb, Stern"],
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
 function slavic(n, few, many) { return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; }
@@ -2715,6 +3093,77 @@ const PT = {
   tombolaLate: "A partida já começou: acompanhe na TV. Na próxima você terá suas cartelas.",
   tombolaOver: "Fim da partida. Quer revanche? As cartelas novas chegam sozinhas.",
   tombolaFixed: "Já começou: não dá mais para trocar de cartelas.",
+  t_rather: "O que você prefere?",
+  t_closest: "Quem chega mais perto?",
+  t_know: "Você me conhece bem?",
+  t_dictionary: "Dicionário maluco",
+  t_taboo: "Palavras proibidas",
+  t_wolves: "Lobos e aldeia",
+  t_sequence: "Repita a sequência",
+  ratherPick: "De que lado você está?",
+  ratherMost: "Você está com a maioria!",
+  ratherFew: "São poucos, mas bons.",
+  ratherTie: "Empate: a sala está dividida ao meio.",
+  knowMe: "🙋 Minha vez",
+  knowWho: "Quem topa? Se quiser que seja você, toque aqui embaixo.",
+  knowName: "Para ser a sua vez, escreva antes o seu nome, mais abaixo.",
+  knowYou: "Responda em segredo: os outros tentam adivinhar o que você disse.",
+  knowGuess: "O que será que %s respondeu?",
+  knowRight: "✅ Acertou! Resposta de %s:",
+  knowWrong: "Resposta de %s:",
+  knowEnd: "Esta é a sua resposta. Veja na TV quem acertou.",
+  dictWrite: "Invente uma definição que pareça verdadeira.",
+  dictMine: "A sua: “%s”. Ainda dá para mudar.",
+  dictVote: "Qual é a verdadeira? A sua não está aqui.",
+  dictRight: "✅ Você achou! A verdadeira era:",
+  dictWrong: "A verdadeira era:",
+  dictFooled: "Caíram na sua: %s.",
+  closestGuess: "Escreva o seu número: ganha quem chegar mais perto.",
+  closestMine: "Seu número: %s. Ainda dá para mudar.",
+  closestAsk: "Sua vez! Olhe a foto na TV e escreva uma pergunta que tenha um número como resposta.",
+  closestAskText: "Quantas velas há?",
+  closestAskNumber: "A resposta certa",
+  closestWait: "%s está escrevendo uma pergunta sobre a foto…",
+  closestYours: "A pergunta é sua: agora os outros respondem.",
+  closestAnswer: "O número certo: %s",
+  closestPlace: "O seu: %1. Posição: %2.",
+  closestNeed: "Escreva um número inteiro.",
+  closestAskNeed: "São necessários a pergunta e o número certo.",
+  tabooYou: "Sua vez! Faça sua equipe adivinhar sem dizer as cinco proibidas.",
+  tabooGuessed: "✅ Adivinhada",
+  tabooCheck: "Ouça %s: se disser a palavra ou uma das proibidas, toque em Falta!",
+  tabooFoul: "🚨 Falta!",
+  tabooListen: "%s explica: adivinhem em voz alta!",
+  tabooTeam: "Sua equipe: %s.",
+  tabooSide: "Equipe %s",
+  tabooEnd: "Tempo! Adivinhadas: %1. Queimadas: %2.",
+  wolvesRoles: ["Lobo", "Vidente", "Guardião", "Aldeão"],
+  wolvesAbout: ["À noite, escolha com os outros lobos quem deve sair. De dia, disfarce.", "Toda noite você descobre se uma pessoa é um lobo.", "Toda noite você protege uma pessoa, até você. Nunca a mesma duas noites seguidas.", "De dia, converse, ouça e descubra os lobos."],
+  wolvesYou: "Seu papel: %s",
+  wolvesMates: "Os outros lobos: %s.",
+  wolvesSeen: "Entendi",
+  wolvesReady: "Feito: vamos esperar os outros…",
+  wolvesNight: ["Escolha a vítima.", "Quem você quer investigar?", "Quem você quer proteger?", "De quem você desconfia? Sua escolha não conta, mas assim ninguém descobre quem você é."],
+  wolvesIsWolf: "🐺 %s é um lobo!",
+  wolvesNotWolf: "🏡 %s não é um lobo.",
+  wolvesDay: "É dia: conversem. Quem são os lobos?",
+  wolvesVote: "Quem deve deixar a aldeia?",
+  wolvesNobody: "Ninguém",
+  wolvesOut: "Você saiu do jogo: olhe a TV e não conte nada.",
+  wolvesWatch: "A partida já começou: acompanhe na TV. Na próxima você também joga.",
+  wolvesWon: "🏆 Você ganhou!",
+  wolvesLost: "Desta vez os outros ganharam.",
+  wolvesPeek: "Ver meu papel de novo",
+  seqLevel: "Nível %s",
+  seqWatch: "Olhe a TV: já é a sua vez.",
+  seqGo: "Toque nas cores na mesma ordem. Faltam: %s.",
+  seqSent: "✅ Certo! Espere os outros.",
+  seqOut: "Esta partida acabou para você: olhe a TV, na próxima você joga de novo.",
+  seqWon: "🏆 Você ganhou!",
+  seqWinner: "🏆 %s ganhou!",
+  seqNone: "Ninguém respondeu.",
+  seqUndo: "Apagar a última",
+  seqPads: ["Vermelho, círculo", "Azul, triângulo", "Verde, quadrado", "Amarelo, estrela"],
 };
 const RO = {
   announceKicker: "Anunț",
@@ -3058,6 +3507,77 @@ const RO = {
   tombolaLate: "Partida a început deja: urmărește-o la TV. Data viitoare vei avea și tu cartonașe.",
   tombolaOver: "Partida s-a încheiat. Vrei revanșa? Cartonașele noi vin singure.",
   tombolaFixed: "A început deja: cartonașele nu se mai schimbă.",
+  t_rather: "Ce ai prefera?",
+  t_closest: "Cine e mai aproape?",
+  t_know: "Cât de bine mă cunoști?",
+  t_dictionary: "Dicționar trăsnit",
+  t_taboo: "Cuvinte interzise",
+  t_wolves: "Lupii și satul",
+  t_sequence: "Repetă secvența",
+  ratherPick: "De partea cui ești?",
+  ratherMost: "Ești cu majoritatea!",
+  ratherFew: "Sunteți puțini, dar buni.",
+  ratherTie: "Egalitate: sala e împărțită în două.",
+  knowMe: "🙋 E rândul meu",
+  knowWho: "Cine vrea? Dacă vrei să fii tu, atinge mai jos.",
+  knowName: "Ca să fie rândul tău, scrie mai întâi numele, mai jos.",
+  knowYou: "Răspunde în secret: ceilalți încearcă să ghicească ce ai spus.",
+  knowGuess: "Ce o fi răspuns %s?",
+  knowRight: "✅ Ai ghicit! Răspuns de la %s:",
+  knowWrong: "Răspuns de la %s:",
+  knowEnd: "Acesta e răspunsul tău. Vezi la TV cine l-a ghicit.",
+  dictWrite: "Inventează o definiție care pare adevărată.",
+  dictMine: "A ta: „%s”. O mai poți schimba.",
+  dictVote: "Care e cea adevărată? A ta nu e aici.",
+  dictRight: "✅ Ai găsit-o! Cea adevărată era:",
+  dictWrong: "Cea adevărată era:",
+  dictFooled: "Au crezut-o pe a ta: %s.",
+  closestGuess: "Scrie numărul tău: câștigă cine e mai aproape.",
+  closestMine: "Numărul tău: %s. Îl mai poți schimba.",
+  closestAsk: "E rândul tău! Uită-te la fotografia de la TV și scrie o întrebare cu un număr ca răspuns.",
+  closestAskText: "Câte lumânări sunt?",
+  closestAskNumber: "Răspunsul corect",
+  closestWait: "%s scrie o întrebare despre fotografie…",
+  closestYours: "Întrebarea e a ta: acum răspund ceilalți.",
+  closestAnswer: "Numărul corect: %s",
+  closestPlace: "Al tău: %1. Locul: %2.",
+  closestNeed: "Scrie un număr întreg.",
+  closestAskNeed: "E nevoie de întrebare și de numărul corect.",
+  tabooYou: "E rândul tău! Fă-ți echipa să ghicească fără să spui cele cinci cuvinte interzise.",
+  tabooGuessed: "✅ Ghicit",
+  tabooCheck: "Ascultă ce spune %s: dacă auzi cuvântul sau unul interzis, atinge Fault!",
+  tabooFoul: "🚨 Fault!",
+  tabooListen: "Explică %s: ghiciți cu voce tare!",
+  tabooTeam: "Echipa ta: %s.",
+  tabooSide: "Echipa %s",
+  tabooEnd: "Timpul a expirat! Ghicite: %1. Arse: %2.",
+  wolvesRoles: ["Lup", "Clarvăzătoare", "Paznic", "Sătean"],
+  wolvesAbout: ["Noaptea alegi cu ceilalți lupi cine trebuie să iasă. Ziua te prefaci că nu știi nimic.", "În fiecare noapte afli dacă o persoană este lup.", "În fiecare noapte protejezi o persoană, chiar și pe tine. Niciodată aceeași două nopți la rând.", "Ziua vorbește, ascultă și descoperă lupii."],
+  wolvesYou: "Rolul tău: %s",
+  wolvesMates: "Ceilalți lupi: %s.",
+  wolvesSeen: "Am înțeles",
+  wolvesReady: "Gata: îi așteptăm pe ceilalți…",
+  wolvesNight: ["Alege victima.", "Pe cine vrei să verifici?", "Pe cine vrei să protejezi?", "Pe cine bănuiești? Alegerea ta nu contează, dar așa nimeni nu află cine ești."],
+  wolvesIsWolf: "🐺 %s este lup!",
+  wolvesNotWolf: "🏡 %s nu este lup.",
+  wolvesDay: "E ziuă: discutați. Cine sunt lupii?",
+  wolvesVote: "Cine trebuie să plece din sat?",
+  wolvesNobody: "Nimeni",
+  wolvesOut: "Nu mai ești în joc: uită-te la TV și nu dezvălui nimic.",
+  wolvesWatch: "Partida a început deja: urmărește-o la TV. Data viitoare joci și tu.",
+  wolvesWon: "🏆 Ai câștigat!",
+  wolvesLost: "De data asta au câștigat ceilalți.",
+  wolvesPeek: "Arată-mi din nou rolul",
+  seqLevel: "Nivelul %s",
+  seqWatch: "Uită-te la TV: imediat e rândul tău.",
+  seqGo: "Atinge culorile în aceeași ordine. Mai sunt: %s.",
+  seqSent: "✅ Corect! Așteaptă-i pe ceilalți.",
+  seqOut: "Pentru tine partida s-a încheiat: uită-te la TV, data viitoare joci din nou.",
+  seqWon: "🏆 Ai câștigat!",
+  seqWinner: "🏆 Câștigă %s!",
+  seqNone: "Nu a răspuns nimeni.",
+  seqUndo: "Șterge ultima",
+  seqPads: ["Roșu, cerc", "Albastru, triunghi", "Verde, pătrat", "Galben, stea"],
 };
 const PL = {
   announceKicker: "Ogłoszenie",
@@ -3401,6 +3921,77 @@ const PL = {
   tombolaLate: "Gra już trwa: śledź ją na telewizorze. Następnym razem dostaniesz swoje karty.",
   tombolaOver: "Koniec gry. Rewanż? Nowe karty pojawią się same.",
   tombolaFixed: "Gra już trwa: kart nie można zmienić.",
+  t_rather: "Co wolisz?",
+  t_closest: "Kto będzie najbliżej?",
+  t_know: "Jak dobrze mnie znasz?",
+  t_dictionary: "Szalony słownik",
+  t_taboo: "Zakazane słowa",
+  t_wolves: "Wilki i wioska",
+  t_sequence: "Powtórz sekwencję",
+  ratherPick: "Po której jesteś stronie?",
+  ratherMost: "Jesteś z większością!",
+  ratherFew: "Jest was mało, ale za to jakich!",
+  ratherTie: "Remis: sala podzieliła się na pół.",
+  knowMe: "🙋 Moja kolej",
+  knowWho: "Kto chętny? Jeśli to masz być ty, dotknij poniżej.",
+  knowName: "Żeby była twoja kolej, wpisz najpierw imię, niżej na stronie.",
+  knowYou: "Odpowiedz w tajemnicy: reszta zgaduje, co wybierzesz.",
+  knowGuess: "Co odpowiada %s?",
+  knowRight: "✅ Zgadnięte! %s odpowiada:",
+  knowWrong: "%s odpowiada:",
+  knowEnd: "To twoja odpowiedź. Zobacz na telewizorze, kto ją zgadł.",
+  dictWrite: "Wymyśl definicję, która brzmi prawdziwie.",
+  dictMine: "Twoja: „%s”. Możesz ją jeszcze zmienić.",
+  dictVote: "Która jest prawdziwa? Twojej tu nie ma.",
+  dictRight: "✅ Masz ją! Prawdziwa to:",
+  dictWrong: "Prawdziwa to:",
+  dictFooled: "Liczba osób, które uwierzyły w twoją: %s.",
+  closestGuess: "Wpisz swoją liczbę: wygrywa najbliższa.",
+  closestMine: "Twoja liczba: %s. Możesz ją jeszcze zmienić.",
+  closestAsk: "Twoja kolej! Spójrz na zdjęcie na telewizorze i napisz pytanie, na które odpowiedzią jest liczba.",
+  closestAskText: "Ile jest świeczek?",
+  closestAskNumber: "Prawidłowa odpowiedź",
+  closestWait: "%s pisze pytanie o zdjęcie…",
+  closestYours: "To twoje pytanie: teraz odpowiada reszta.",
+  closestAnswer: "Prawidłowa liczba: %s",
+  closestPlace: "Twoja: %1. Miejsce: %2.",
+  closestNeed: "Wpisz liczbę całkowitą.",
+  closestAskNeed: "Potrzebne są pytanie i prawidłowa liczba.",
+  tabooYou: "Twoja kolej! Niech twoja drużyna zgadnie, ale nie mów pięciu zakazanych słów.",
+  tabooGuessed: "✅ Zgadnięte",
+  tabooCheck: "Mówi %s: jeśli usłyszysz to słowo albo zakazane, dotknij Faul!",
+  tabooFoul: "🚨 Faul!",
+  tabooListen: "Tłumaczy %s: zgadujcie na głos!",
+  tabooTeam: "Twoja drużyna: %s.",
+  tabooSide: "Drużyna %s",
+  tabooEnd: "Czas minął! Zgadnięte: %1. Spalone: %2.",
+  wolvesRoles: ["Wilk", "Jasnowidz", "Strażnik", "Mieszkaniec"],
+  wolvesAbout: ["W nocy wybierasz z innymi wilkami, kto odpada. W dzień udajesz niewiniątko.", "Każdej nocy sprawdzasz, czy jedna osoba jest wilkiem.", "Każdej nocy chronisz jedną osobę, nawet siebie. Nigdy tej samej dwie noce z rzędu.", "W dzień rozmawiaj, słuchaj i szukaj wilków."],
+  wolvesYou: "Twoja rola: %s",
+  wolvesMates: "Pozostałe wilki: %s.",
+  wolvesSeen: "Rozumiem",
+  wolvesReady: "Gotowe: czekamy na resztę…",
+  wolvesNight: ["Wybierz ofiarę.", "Kogo chcesz sprawdzić?", "Kogo chcesz chronić?", "Kogo podejrzewasz? Twój wybór się nie liczy, ale dzięki temu nikt nie pozna twojej roli."],
+  wolvesIsWolf: "🐺 %s to wilk!",
+  wolvesNotWolf: "🏡 %s to nie wilk.",
+  wolvesDay: "Jest dzień: porozmawiajcie. Kto jest wilkiem?",
+  wolvesVote: "Kto musi opuścić wioskę?",
+  wolvesNobody: "Nikt",
+  wolvesOut: "Nie jesteś już w grze: patrz na telewizor i niczego nie zdradzaj.",
+  wolvesWatch: "Gra już trwa: oglądaj ją na telewizorze. W następnej zagrasz i ty.",
+  wolvesWon: "🏆 Wygrana!",
+  wolvesLost: "Tym razem wygrali inni.",
+  wolvesPeek: "Pokaż jeszcze raz moją rolę",
+  seqLevel: "Poziom %s",
+  seqWatch: "Patrz na telewizor: zaraz twoja kolej.",
+  seqGo: "Dotykaj kolorów w tej samej kolejności. Zostało: %s.",
+  seqSent: "✅ Dobrze! Poczekaj na resztę.",
+  seqOut: "Dla ciebie ta gra się skończyła: patrz na telewizor, w następnej zagrasz znowu.",
+  seqWon: "🏆 Wygrana!",
+  seqWinner: "🏆 Wygrywa %s!",
+  seqNone: "Nikt nie odpowiedział.",
+  seqUndo: "Usuń ostatni",
+  seqPads: ["Czerwony, koło", "Niebieski, trójkąt", "Zielony, kwadrat", "Żółty, gwiazda"],
 };
 const UK = {
   announceKicker: "Оголошення",
@@ -3744,6 +4335,77 @@ const UK = {
   tombolaLate: "Гра вже почалася: стеж за нею на телевізорі. Наступного разу матимеш свої картки.",
   tombolaOver: "Гру завершено. Реванш? Нові картки з’являться самі.",
   tombolaFixed: "Гра вже почалася: картки змінити не можна.",
+  t_rather: "Що обереш?",
+  t_closest: "Хто найближче?",
+  t_know: "Чи добре ти мене знаєш?",
+  t_dictionary: "Божевільний словник",
+  t_taboo: "Заборонені слова",
+  t_wolves: "Вовки та село",
+  t_sequence: "Повтори послідовність",
+  ratherPick: "На чиєму ти боці?",
+  ratherMost: "Ти з більшістю!",
+  ratherFew: "Вас мало, зате які!",
+  ratherTie: "Нічия: кімната поділилася навпіл.",
+  knowMe: "🙋 Моя черга",
+  knowWho: "Хто сміливий? Якщо хочеш бути ти, торкнися нижче.",
+  knowName: "Щоб була твоя черга, спершу напиши своє ім’я, нижче на сторінці.",
+  knowYou: "Відповідай таємно: інші вгадують, що ти обереш.",
+  knowGuess: "Що відповідає %s?",
+  knowRight: "✅ Вгадано! Відповідь від %s:",
+  knowWrong: "Відповідь від %s:",
+  knowEnd: "Це твоя відповідь. Дивись на телевізорі, хто її вгадав.",
+  dictWrite: "Вигадай визначення, схоже на правду.",
+  dictMine: "Твоє: «%s». Його ще можна змінити.",
+  dictVote: "Яке справжнє? Твого тут немає.",
+  dictRight: "✅ Знайдено! Справжнє:",
+  dictWrong: "Справжнє:",
+  dictFooled: "Повірили у твоє: %s.",
+  closestGuess: "Напиши своє число: перемагає найближче.",
+  closestMine: "Твоє число: %s. Його ще можна змінити.",
+  closestAsk: "Твоя черга! Подивись на фото на телевізорі й напиши запитання, відповідь на яке — число.",
+  closestAskText: "Скільки там свічок?",
+  closestAskNumber: "Правильна відповідь",
+  closestWait: "%s пише запитання про фото…",
+  closestYours: "Це твоє запитання: тепер відповідають інші.",
+  closestAnswer: "Правильне число: %s",
+  closestPlace: "Твоє: %1. Місце: %2.",
+  closestNeed: "Напиши ціле число.",
+  closestAskNeed: "Потрібні запитання і правильне число.",
+  tabooYou: "Твоя черга! Хай твоя команда вгадає слово, але не кажи п’ять заборонених.",
+  tabooGuessed: "✅ Вгадано",
+  tabooCheck: "Пояснює %s: якщо почуєш це слово або заборонене, тисни Фол!",
+  tabooFoul: "🚨 Фол!",
+  tabooListen: "Пояснює %s: вгадуйте вголос!",
+  tabooTeam: "Твоя команда: %s.",
+  tabooSide: "Команда %s",
+  tabooEnd: "Час вийшов! Вгадано: %1. Згоріло: %2.",
+  wolvesRoles: ["Вовк", "Провидиця", "Вартовий", "Мешканець"],
+  wolvesAbout: ["Уночі обираєш з іншими вовками, хто вибуває. Удень удаєш, що ні до чого.", "Щоночі дізнаєшся, чи є одна людина вовком.", "Щоночі захищаєш одну людину, навіть себе. Ніколи ту саму дві ночі поспіль.", "Удень говори, слухай і шукай вовків."],
+  wolvesYou: "Твоя роль: %s",
+  wolvesMates: "Інші вовки: %s.",
+  wolvesSeen: "Зрозуміло",
+  wolvesReady: "Готово: чекаємо на інших…",
+  wolvesNight: ["Обери жертву.", "Кого хочеш перевірити?", "Кого хочеш захистити?", "Кого підозрюєш? Твій вибір не рахується, але так ніхто не дізнається, хто ти."],
+  wolvesIsWolf: "🐺 %s — вовк!",
+  wolvesNotWolf: "🏡 %s — не вовк.",
+  wolvesDay: "День: поговоріть. Хто вовки?",
+  wolvesVote: "Хто має залишити село?",
+  wolvesNobody: "Ніхто",
+  wolvesOut: "Ти вже не в грі: дивись на телевізор і нічого не видавай.",
+  wolvesWatch: "Гра вже почалася: дивись її на телевізорі. У наступній зіграєш і ти.",
+  wolvesWon: "🏆 Перемога!",
+  wolvesLost: "Цього разу перемогли інші.",
+  wolvesPeek: "Показати мою роль ще раз",
+  seqLevel: "Рівень %s",
+  seqWatch: "Дивись на телевізор: зараз твоя черга.",
+  seqGo: "Торкайся кольорів у тому самому порядку. Залишилося: %s.",
+  seqSent: "✅ Правильно! Зачекай на інших.",
+  seqOut: "Для тебе ця гра закінчилася: дивись на телевізор, наступного разу зіграєш знову.",
+  seqWon: "🏆 Перемога!",
+  seqWinner: "🏆 Перемагає %s!",
+  seqNone: "Ніхто не відповів.",
+  seqUndo: "Стерти останній",
+  seqPads: ["Червоний, коло", "Синій, трикутник", "Зелений, квадрат", "Жовтий, зірка"],
 };
 const ZH = {
   announceKicker: "通知",
@@ -4087,6 +4749,77 @@ const ZH = {
   tombolaLate: "游戏已经开始：请看电视。下一局你就有卡了。",
   tombolaOver: "本局结束。再来一局？新卡会自动出现。",
   tombolaFixed: "游戏已开始：不能再换卡了。",
+  t_rather: "你更愿意……？",
+  t_closest: "谁最接近？",
+  t_know: "你有多了解我？",
+  t_dictionary: "疯狂词典",
+  t_taboo: "禁用词",
+  t_wolves: "狼人与村庄",
+  t_sequence: "记住顺序",
+  ratherPick: "你站哪一边？",
+  ratherMost: "你和多数人站在一起！",
+  ratherFew: "人虽少，但都是精英。",
+  ratherTie: "平局：全场各占一半。",
+  knowMe: "🙋 我来",
+  knowWho: "谁来让大家猜？如果你愿意，请点下面。",
+  knowName: "想让大家猜你，请先在下方写上名字。",
+  knowYou: "悄悄回答：其他人来猜你的答案。",
+  knowGuess: "%s 会怎么回答？",
+  knowRight: "✅ 猜对了！%s 的回答：",
+  knowWrong: "%s 的回答：",
+  knowEnd: "这是你的答案。看看电视上谁猜对了。",
+  dictWrite: "编一个听起来像真的解释。",
+  dictMine: "你的：“%s”。还可以修改。",
+  dictVote: "哪个是真的？你自己的不在里面。",
+  dictRight: "✅ 找到了！真正的解释是：",
+  dictWrong: "真正的解释是：",
+  dictFooled: "被你骗到的人数：%s。",
+  closestGuess: "写下你的数字：最接近的人获胜。",
+  closestMine: "你的数字：%s。还可以修改。",
+  closestAsk: "轮到你了！看着电视上的照片，写一个答案是数字的问题。",
+  closestAskText: "一共有几根蜡烛？",
+  closestAskNumber: "正确答案",
+  closestWait: "%s 正在写关于照片的问题……",
+  closestYours: "这是你出的题：现在由其他人回答。",
+  closestAnswer: "正确数字：%s",
+  closestPlace: "你的：%1。名次：%2。",
+  closestNeed: "请输入整数。",
+  closestAskNeed: "问题和正确数字都要填。",
+  tabooYou: "轮到你了！让队友猜出这个词，但不能说五个禁用词。",
+  tabooGuessed: "✅ 猜对了",
+  tabooCheck: "听 %s 说：如果说了这个词或禁用词，就点“犯规”！",
+  tabooFoul: "🚨 犯规！",
+  tabooListen: "%s 在描述：大声猜！",
+  tabooTeam: "你的队伍：%s。",
+  tabooSide: "%s 队",
+  tabooEnd: "时间到！猜对：%1。作废：%2。",
+  wolvesRoles: ["狼人", "预言家", "守卫", "村民"],
+  wolvesAbout: ["夜里和其他狼人一起选择谁出局。白天要装作若无其事。", "每晚查验一个人是不是狼人。", "每晚保护一个人，也可以是自己。不能连续两晚保护同一个人。", "白天多说多听，找出狼人。"],
+  wolvesYou: "你的身份：%s",
+  wolvesMates: "其他狼人：%s。",
+  wolvesSeen: "知道了",
+  wolvesReady: "完成：等等其他人……",
+  wolvesNight: ["选择目标。", "你想查验谁？", "你想保护谁？", "你怀疑谁？你的选择不算数，但这样没人能猜出你的身份。"],
+  wolvesIsWolf: "🐺 %s 是狼人！",
+  wolvesNotWolf: "🏡 %s 不是狼人。",
+  wolvesDay: "天亮了：大家讨论吧。谁是狼人？",
+  wolvesVote: "谁必须离开村庄？",
+  wolvesNobody: "没有人",
+  wolvesOut: "你已出局：看电视吧，别透露任何事。",
+  wolvesWatch: "游戏已经开始：请看电视。下一局你也能参加。",
+  wolvesWon: "🏆 你赢了！",
+  wolvesLost: "这次是对方赢了。",
+  wolvesPeek: "再看一次我的身份",
+  seqLevel: "第 %s 关",
+  seqWatch: "看电视：马上轮到你。",
+  seqGo: "按同样的顺序点颜色。还剩：%s。",
+  seqSent: "✅ 正确！等等其他人。",
+  seqOut: "这一局你已结束：看电视吧，下一局再来。",
+  seqWon: "🏆 你赢了！",
+  seqWinner: "🏆 %s 获胜！",
+  seqNone: "没有人回答。",
+  seqUndo: "删除最后一个",
+  seqPads: ["红色，圆形", "蓝色，三角形", "绿色，正方形", "黄色，星形"],
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
 // Prima lingua del telefono che la pagina conosce, altrimenti inglese.
@@ -4331,13 +5064,22 @@ function showPlay(state) {
     play.dirty = false;
     play.hot = false;
     play.handed = "";
+    play.taps = [];
+    play.peek = false;
+    $("playNumberInput").value = "";
+    $("playQuestion").value = "";
     $("playSheet").textContent = "";
     $("playTextInput").value = "";
     $("playStatus").textContent = "";
     document.querySelectorAll("#playTruths input").forEach((input) => { if (input.type === "radio") input.checked = false; else input.value = ""; });
     drawStrokes($("drawCanvas"), []);
   }
+  // Ogni livello della sequenza riparte da zero.
+  if (play.game && play.game.level !== game.level) { play.taps = []; $("playStatus").textContent = ""; }
   play.game = game;
+  // Quando i tasti si accendono la pagina lo sa subito, senza aspettare il prossimo giro.
+  clearTimeout(play.opensTimer);
+  if (game.kind === "sequence" && game.phase === "show" && game.opens > 0) play.opensTimer = setTimeout(pollGame, game.opens + 60);
   // Il tempo che manca arriva dalla TV: l'orologio del telefono può essere diverso.
   play.until = game.left === undefined ? 0 : performance.now() + game.left;
   renderPlay();
@@ -4448,11 +5190,101 @@ function renderPlay() {
       else { info = T.dareJudge.replace("%s", () => who); choices = [{ id: "yes", text: T.dareYes }, { id: "no", text: T.dareNo }]; }
       break;
     }
+    case "rather": {
+      const sides = game.options || [];
+      const tally = game.tally || [];
+      if (game.revealed) {
+        const mine = tally[game.voted] || 0;
+        const others = tally.filter((votes, index) => String(index) !== game.voted);
+        info = game.voted === undefined ? "" : others.some((votes) => votes > mine) ? T.ratherFew : others.some((votes) => votes === mine) ? T.ratherTie : T.ratherMost;
+        list = sides.map((side, index) => side.text + " · " + T.votes(tally[index] || 0));
+      } else { info = T.ratherPick; choices = sides; }
+      break;
+    }
+    case "know": {
+      const who = game.special || "";
+      secret = game.secret || "";
+      if (!who) { info = input === "volunteer" ? T.knowWho : T.knowName; if (input === "volunteer") choices = [{ id: "me", text: T.knowMe, command: "me" }]; }
+      else if (game.revealed) {
+        info = game.you ? T.knowEnd : (game.right ? T.knowRight : T.knowWrong).replace("%s", () => who);
+        secret = game.answer || "";
+      } else { info = game.you ? T.knowYou : T.knowGuess.replace("%s", () => who); choices = game.options || []; }
+      break;
+    }
+    case "dictionary":
+      secret = game.secret || "";
+      if (game.revealed) {
+        info = game.right ? T.dictRight : T.dictWrong;
+        secret += ": " + (game.answer || "");
+        if (game.points > 0) list = [T.dictFooled.replace("%s", () => String(game.points))];
+      } else if (game.voting) { info = T.dictVote; choices = game.options || []; }
+      else info = game.previous ? T.dictMine.replace("%s", () => game.previous) : T.dictWrite;
+      break;
+    case "closest": {
+      const who = game.special || "";
+      secret = game.secret || "";
+      if (game.revealed) {
+        info = game.place ? T.closestPlace.replace("%1", () => readableNumber(game.mine)).replace("%2", () => String(game.place)) : "";
+        list = [T.closestAnswer.replace("%s", () => readableNumber(game.answer))];
+      } else if (input === "ask") info = T.closestAsk;
+      else if (!secret) info = T.closestWait.replace("%s", () => who);
+      else if (game.you) info = T.closestYours;
+      else info = game.mine === undefined ? T.closestGuess : T.closestMine.replace("%s", () => readableNumber(game.mine));
+      break;
+    }
+    case "taboo": {
+      const who = game.special || "";
+      const side = (index) => (game.names || [])[index] || T.tabooSide.replace("%s", () => "AB"[index] || String(index + 1));
+      if (game.revealed) {
+        info = T.tabooEnd.replace("%1", () => String((game.entries || []).length)).replace("%2", () => String((game.burned || []).length));
+        list = (game.scores || []).map((points, index) => side(index) + " · " + points);
+      } else {
+        secret = game.secret || "";
+        if (input === "taboo") { info = T.tabooYou; choices = [{ id: "ok", text: T.tabooGuessed, command: "guessed" }]; }
+        else if (input === "foul") { info = T.tabooCheck.replace("%s", () => who); choices = [{ id: "foul", text: T.tabooFoul, command: "foul" }]; }
+        else info = T.tabooListen.replace("%s", () => who);
+        if (game.side !== undefined && input !== "taboo") info += " " + T.tabooTeam.replace("%s", () => side(game.side));
+      }
+      break;
+    }
+    case "wolves": {
+      const role = WOLVES_ROLES.indexOf(game.role);
+      const acting = game.phase === "roles" || game.phase === "night";
+      if (game.revealed) {
+        info = role < 0 ? "" : game.won ? T.wolvesWon : T.wolvesLost;
+        list = (game.roles || []).map((seat) => seat.name + " · " + (T.wolvesRoles[WOLVES_ROLES.indexOf(seat.role)] || ""));
+      } else if (role < 0) info = T.wolvesWatch;
+      else if (!game.alive) info = T.wolvesOut;
+      else {
+        // Il ruolo si legge solo quando serve: di giorno chi è accanto potrebbe sbirciare.
+        if (acting || play.peek) secret = T.wolvesYou.replace("%s", () => T.wolvesRoles[role]);
+        if (game.phase === "roles") {
+          info = game.sent ? T.wolvesReady : T.wolvesAbout[role];
+          if (!game.sent) choices = [{ id: "seen", text: T.wolvesSeen, command: "seen" }];
+        } else if (game.phase === "night") {
+          info = game.seen ? (game.seen.wolf ? T.wolvesIsWolf : T.wolvesNotWolf).replace("%s", () => game.seen.name) : T.wolvesNight[role];
+          if (!game.seen) choices = game.options || [];
+        } else if (game.phase === "vote") { info = T.wolvesVote; choices = game.options || []; }
+        else info = T.wolvesDay;
+        if ((acting || play.peek) && (game.mates || []).length) list = [T.wolvesMates.replace("%s", () => game.mates.join(", "))];
+        choices = choices.map((choice) => choice.command ? choice : { id: choice.id, text: (choice.text || T.wolvesNobody) + (choice.votes ? " " + "🐺".repeat(Math.min(choice.votes, 5)) : ""), command: "wolves" });
+      }
+      break;
+    }
+    case "sequence":
+      if (game.revealed) info = game.won ? T.seqWon : game.winner ? T.seqWinner.replace("%s", () => game.winner) : T.seqNone;
+      else if (!game.playing) info = T.seqOut;
+      else if (game.sent) info = T.seqSent;
+      else if (input === "sequence") info = T.seqGo.replace("%s", () => String(Math.max(0, game.length - play.taps.length)));
+      else info = T.seqWatch;
+      if (!game.revealed) info = T.seqLevel.replace("%s", () => String(game.level)) + " · " + info;
+      break;
   }
   const hot = kind === "potato" && !game.revealed && !!game.you;
-  const called = hot || input === "mime" || input === "dare";
+  // Nei lupi tutti vengono chiamati insieme, fase per fase: la vibrazione non dice niente sui ruoli.
+  const called = hot || input === "mime" || input === "dare" || input === "taboo" || input === "ask" ? "si" : input === "seen" || input === "wolves" ? game.phase + game.night : "";
   $("play").classList.toggle("hot", hot);
-  if (called && !play.hot) {
+  if (called && called !== play.hot) {
     // Arriva all'improvviso: il telefono vibra e la scheda viene in vista, ovunque si sia nella pagina.
     try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
     $("play").scrollIntoView({ block: "center" });
@@ -4470,16 +5302,31 @@ function renderPlay() {
     li.textContent = row.text;
     return li;
   });
+  const forbidden = !game.revealed && game.forbidden || [];
+  $("playForbidden").hidden = !forbidden.length;
+  syncList($("playForbidden"), forbidden.map((text, index) => ({ key: index + ":" + text, text })), (row) => {
+    const li = document.createElement("li");
+    li.textContent = "🚫 " + row.text;
+    return li;
+  });
   renderChoices(kind, choices, game);
+  $("playChoices").classList.toggle("one", choices.length === 1 && !!choices[0].command);
   $("playDraw").hidden = input !== "draw";
   $("playText").hidden = input !== "text";
-  $("playTextInput").maxLength = kind === "caption" ? 80 : 200;
+  $("playTextInput").maxLength = kind === "caption" ? 80 : kind === "dictionary" ? 100 : 200;
   $("playTruths").hidden = input !== "truths";
   $("playCities").hidden = input !== "cities";
   if (input === "cities") buildSheet(game);
   renderCells(game, input === "cells" ? game.cells || [] : []);
-  $("playSkip").hidden = !(input === "mime" && game.skips > 0);
-  if (input === "mime") setText("playSkip", T.mimeSkip.replace("%s", () => String(game.skips | 0)));
+  $("playNumber").hidden = input !== "number" && input !== "ask";
+  $("playQuestion").hidden = input !== "ask";
+  $("playNumberInput").placeholder = input === "ask" ? T.closestAskNumber : "";
+  $("playPads").hidden = kind !== "sequence" || game.revealed || !game.playing || !!game.sent;
+  renderPads();
+  $("playPeek").hidden = !(kind === "wolves" && !game.revealed && game.alive && !play.peek && (game.phase === "day" || game.phase === "vote" || game.phase === "verdict"));
+  const skipping = input === "mime" || input === "taboo";
+  $("playSkip").hidden = !(skipping && game.skips > 0);
+  if (skipping) setText("playSkip", T.mimeSkip.replace("%s", () => String(game.skips | 0)));
   showClock();
   $("playTextInput").placeholder = kind === "draw_guess" ? T.drawGuess.replace("%s", () => game.special || "").replace(/[:：]\s*$/, "") : "";
   // Chi disegna in "Disegna e indovina" manda il disegno da solo, mentre lo fa.
@@ -4491,13 +5338,13 @@ function renderChoices(kind, choices, game) {
   const box = $("playChoices");
   const options = choices.map((choice) => typeof choice === "string" ? { id: choice, text: choice } : choice);
   // Nel mimo tutti i pulsanti si possono premere più volte: nessuno resta scelto.
-  const chosen = kind === "compliments" ? play.target : kind === "mime" ? null : game.voted;
+  const chosen = kind === "compliments" ? play.target : kind === "mime" || kind === "taboo" ? null : game.voted;
   const mark = () => box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b.dataset.id === chosen));
   const names = JSON.stringify(options) + kind + play.round;
   if (box.dataset.names === names && box.childElementCount === options.length) { mark(); return; }
   box.dataset.names = names;
   box.textContent = "";
-  options.forEach(({ id, text }) => {
+  options.forEach(({ id, text, command }) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = text;
@@ -4506,7 +5353,7 @@ function renderChoices(kind, choices, game) {
       if (kind === "compliments") {
         play.target = id;
         box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b === button));
-      } else sendPlay({ command: kind === "potato" ? "pass" : kind === "mime" ? "guessed" : kind === "dare" && !play.game.choice ? "dare" : "vote", target: id });
+      } else sendPlay({ command: command ? command : kind === "potato" ? "pass" : kind === "mime" ? "guessed" : kind === "dare" && !play.game.choice ? "dare" : "vote", target: id });
     });
     box.appendChild(button);
   });
@@ -4517,7 +5364,7 @@ function renderChoices(kind, choices, game) {
 // riceve la patata deve accorgersene subito, e lo stop deve arrivare in tempo per consegnare.
 setInterval(() => {
   const game = play.game;
-  if (game && !game.revealed && (game.kind === "potato" || game.input === "cities") && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
+  if (game && !game.revealed && (game.kind === "potato" || game.kind === "taboo" || game.kind === "sequence" || game.input === "cities") && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
 }, 700);
 
 /** Nomi, cose, città: una riga per categoria; chi ricarica la pagina ritrova quello che aveva consegnato. */
@@ -4603,13 +5450,13 @@ function renderCells(game, cells) {
 /** Lettera e tempo che manca; quando scade, il telefono consegna da solo quello che c'è scritto. */
 function showClock() {
   const game = play.game;
-  const on = !!game && !game.revealed && (game.kind === "cities" && game.input === "cities" || game.kind === "mime");
+  const on = !!game && !game.revealed && (game.kind === "cities" && game.input === "cities" || game.kind === "mime" || game.kind === "taboo" || game.input === "sequence");
   $("playClock").hidden = !on;
   if (!on) return;
   const left = Math.max(0, Math.ceil((play.until - performance.now()) / 1000));
-  $("playLetter").textContent = game.kind === "cities" ? game.letter || "" : "🎭";
+  $("playLetter").textContent = game.kind === "cities" ? game.letter || "" : game.kind === "taboo" ? "🤐" : game.kind === "sequence" ? "⏱️" : "🎭";
   $("playTime").textContent = left ? formatSeconds(left) : T.citiesOver;
-  $("playClock").classList.toggle("late", left <= 15);
+  $("playClock").classList.toggle("late", left <= (game.kind === "sequence" ? 3 : 15));
   // Se la consegna non riesce (rete debole, o una appena mandata) si riprova: la TV aspetta ancora un attimo.
   if (left === 0 && game.input === "cities" && !play.handing && performance.now() >= (play.handNext || 0)) {
     const text = sheetValues().join("\n");
@@ -4624,6 +5471,90 @@ setInterval(showClock, 250);
 $("playSheetSend").textContent = T.citiesSend;
 $("playSheetSend").addEventListener("click", handIn);
 $("playSkip").addEventListener("click", () => sendPlay({ command: "skip" }));
+
+// ---------------------------------------------------------------------------------------------
+// Lupi e villaggio, chi ci va più vicino, ripeti la sequenza
+// ---------------------------------------------------------------------------------------------
+/** Nello stesso ordine di T.wolvesRoles. */
+const WOLVES_ROLES = ["wolf", "seer", "guard", "villager"];
+$("playPeek").textContent = T.wolvesPeek;
+$("playPeek").addEventListener("click", () => {
+  play.peek = true;
+  renderPlay();
+  clearTimeout(play.peekTimer);
+  play.peekTimer = setTimeout(() => { play.peek = false; if (play.game) renderPlay(); }, 4000);
+});
+
+/** Gli anni si leggono senza punti, i numeri grandi con. */
+const readableNumber = (value) => Math.abs(value) < 10000 ? String(value) : Number(value).toLocaleString(document.documentElement.lang || undefined);
+
+$("playNumberSend").textContent = T.playSend;
+$("playQuestion").placeholder = T.closestAskText;
+$("playQuestion").setAttribute("aria-label", T.closestAskText);
+$("playNumberInput").setAttribute("aria-label", T.closestAskNumber);
+$("playNumberSend").addEventListener("click", sendNumber);
+$("playQuestion").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); $("playNumberInput").focus(); }
+});
+$("playNumberInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); sendNumber(); }
+});
+
+async function sendNumber() {
+  const asking = !!play.game && play.game.input === "ask";
+  // "1.200", "1 200" e "1200" sono lo stesso numero.
+  const number = $("playNumberInput").value.trim().replace(/[\s.,'’](?=\d{3}(\D|$))/g, "");
+  const question = $("playQuestion").value.trim();
+  const valid = /^-?\d{1,12}$/.test(number);
+  if (!valid || asking && !question) { $("playStatus").textContent = asking ? T.closestAskNeed : T.closestNeed; return; }
+  if (await sendPlay(asking ? { command: "ask", text: question, target: number } : { command: "number", target: number })) {
+    $("playNumberInput").value = "";
+    $("playQuestion").value = "";
+  }
+}
+
+const PADS = [["#E53935", "●"], ["#1E88E5", "▲"], ["#2E9E44", "■"], ["#E0A800", "★"]];
+play.taps = [];
+PADS.forEach(([color, shape], index) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.style.background = color;
+  button.textContent = shape;
+  button.setAttribute("aria-label", T.seqPads[index]);
+  button.addEventListener("click", () => {
+    const game = play.game;
+    if (!game || game.input !== "sequence" || play.taps.length >= game.length) return;
+    try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+    play.taps.push(index);
+    renderPlay();
+    if (play.taps.length === game.length) sendSequence(play.round, game.level);
+  });
+  $("padGrid").appendChild(button);
+});
+$("padUndo").textContent = T.seqUndo;
+$("padUndo").addEventListener("click", () => { play.taps.pop(); renderPlay(); });
+
+/** I tasti si accendono solo quando tocca ai telefoni; una sequenza completa non si corregge più. */
+function renderPads() {
+  const game = play.game;
+  const ready = game.input === "sequence" && play.taps.length < game.length;
+  document.querySelectorAll("#padGrid button").forEach((button) => { button.disabled = !ready; });
+  $("padUndo").hidden = !ready || !play.taps.length;
+  $("playTaps").textContent = play.taps.map((tap) => PADS[tap][1]).join("");
+}
+
+/** La sequenza parte da sola con l'ultimo tocco; se la rete fa i capricci si riprova finché c'è tempo. */
+async function sendSequence(round, level) {
+  const target = play.taps.join("");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (await sendPlay({ command: "sequence", target })) return;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const game = play.game;
+    if (!game || play.round !== round || game.level !== level || game.input !== "sequence") return;
+  }
+  play.taps = [];
+  renderPlay();
+}
 
 $("playTruthsSend").textContent = T.playSend;
 document.querySelectorAll("#playTruths .truth").forEach((row, index) => {
@@ -4833,7 +5764,9 @@ async function sendPlay(fields) {
     if (response.ok) {
       taken = true;
       if (body && body.status === "correct") celebrate();
-      status = body && body.status === "correct" ? T.guessRight : body && body.status === "wrong" ? T.guessWrong : T.playSent;
+      // In questi giochi la scheda dice già com'è andata, e non c'è niente da guardare sulla TV.
+      const quiet = play.game && ["taboo", "wolves", "sequence"].includes(play.game.kind);
+      status = quiet ? "" : body && body.status === "correct" ? T.guessRight : body && body.status === "wrong" ? T.guessWrong : T.playSent;
       if (fields.text !== undefined) $("playTextInput").value = "";
     } else if (response.status === 429) status = T.playRate;
     else if (response.status === 409) status = T.playClosed;
