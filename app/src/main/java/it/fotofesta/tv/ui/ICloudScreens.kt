@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -97,7 +96,7 @@ fun ICloudLinkScreen(
                     state.errorRes != null ->
                         Text(stringResource(state.errorRes), style = MaterialTheme.typography.bodyLarge, color = ErrorText)
                     state.token != null -> Column(
-                        Modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(18.dp),
+                        Modifier.background(SurfaceDark, Corners.Medium).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(state.name.ifBlank { stringResource(R.string.home_icloud_title) }, style = MaterialTheme.typography.titleLarge, color = TextPrimary)

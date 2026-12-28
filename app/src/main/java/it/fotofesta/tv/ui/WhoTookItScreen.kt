@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.SkipNext
@@ -143,7 +142,7 @@ fun WhoTookItScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () -> U
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             // La foto intera, con la stessa foto sfocata ai lati. La descrizione non dice il titolo:
             // "Foto di Giulia" svelerebbe la risposta a chi usa TalkBack.
-            Box(Modifier.weight(1.4f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(SurfaceDark)) {
+            Box(Modifier.weight(1.4f).fillMaxHeight().clip(Corners.Medium).background(SurfaceDark)) {
                 BlurredBackdrop(round.photo, Modifier.fillMaxSize())
                 PhotoContent(round.photo, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = stringResource(R.string.who_photo))
             }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -79,14 +78,14 @@ import it.fotofesta.tv.tv.TvFeatures
 fun FocusSurface(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = Corners.Small,
     color: Color = SurfaceRaised,
     contentColor: Color = TextPrimary,
     border: BorderStroke? = null,
     focusScale: Float = 1.06f,
     enabled: Boolean = true,
     role: Role = Role.Button,
-    /** Scheda-lampadina: con il fuoco si accende di questo colore invece di diventare bianca. */
+    /** Scheda-lampadina: con il fuoco si accende di questo colore, con il bordo bianco, invece di diventare bianca. */
     light: Color? = null,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
@@ -117,6 +116,7 @@ fun FocusSurface(
         .then(if (light != null) Modifier.halo(light) { focused } else Modifier)
         .clip(shape)
         .background(if (!focused) color else light ?: FocusWhite, shape)
+    if (light != null && focused) base = base.border(3.dp, FocusWhite, shape)
     if (border != null && !focused) base = base.border(border, shape)
     Box(
         base
@@ -149,7 +149,7 @@ fun TvButton(
     FocusSurface(
         onClick = onClick,
         modifier = modifier,
-        shape = CircleShape,
+        shape = Corners.Medium,
         color = when {
             selected -> Accent
             ghost -> Color.Transparent
@@ -186,21 +186,18 @@ fun TvIconButton(
     icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
-    FocusSurface(onClick = onClick, modifier = modifier, shape = CircleShape, color = SurfaceRaised.copy(alpha = .92f), focusScale = 1.1f) {
+    FocusSurface(onClick = onClick, modifier = modifier, shape = Corners.Medium, color = SurfaceRaised.copy(alpha = .92f), focusScale = 1.1f) {
         Box(Modifier.padding(11.dp), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
         }
     }
 }
 
-/**
- * Scheda della home e della guida: icona, nome e, per le sorgenti di foto, una descrizione. I nomi stanno
- * tutti alla stessa altezza, con qualunque descrizione. [badge] segna la sorgente in uso.
- */
+/** Scheda di una sorgente di foto nella home, con la sua [light]; [badge] segna quella in uso. */
 @Composable
 fun SourceTile(
     title: String,
-    subtitle: String?,
+    subtitle: String,
     icon: ImageVector,
     light: Color,
     onClick: () -> Unit,
@@ -210,30 +207,55 @@ fun SourceTile(
     FocusSurface(
         onClick = onClick,
         modifier = modifier.height(HOME_TILE_HEIGHT),
-        shape = RoundedCornerShape(TILE_CORNER),
-        color = SurfaceDark,
-        focusScale = 1.04f,
+        shape = Corners.Large,
+        color = light.unlit(),
         light = light,
     ) { focused ->
-        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
-            Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.weight(1f))
-                if (badge != null) {
-                    Text(badge, style = MaterialTheme.typography.labelSmall, color = if (focused) OnAccent else light, maxLines = 1)
+        Box(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(28.dp))
+                Column {
+                    Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Due righe: in francese e in tedesco una sola taglierebbe quasi tutte le descrizioni.
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
+                        color = if (focused) OnAccent else TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                // Due righe: in francese e in tedesco una sola taglierebbe quasi tutte le descrizioni.
+            if (badge != null) {
                 Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                    color = if (focused) OnAccent else TextSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    badge,
+                    Modifier.align(Alignment.TopEnd).background(if (focused) OnAccent else light, Corners.Tiny).padding(horizontal = 9.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (focused) light else OnAccent,
+                    maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+/** Scheda stretta con icona e nome, per Giochi e Impostazioni accanto alle sorgenti. */
+@Composable
+fun SmallTile(title: String, icon: ImageVector, light: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusSurface(
+        onClick = onClick,
+        modifier = modifier.height(HOME_TILE_HEIGHT),
+        shape = Corners.Large,
+        color = light.unlit(),
+        light = light,
+    ) { focused ->
+        Column(
+            Modifier.fillMaxSize().padding(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        ) {
+            Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(32.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -245,7 +267,7 @@ private val HOME_TILE_HEIGHT = 112.dp
 fun Badge(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier = modifier.background(Accent, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
+        modifier = modifier.background(Accent, Corners.Tiny).padding(horizontal = 9.dp, vertical = 3.dp),
         style = MaterialTheme.typography.labelSmall,
         color = OnAccent,
         maxLines = 1,
@@ -291,7 +313,7 @@ fun SettingsItem(
     FocusSurface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().semantics { if (state != null) stateDescription = state },
-        shape = RoundedCornerShape(12.dp),
+        shape = Corners.Small,
         color = SurfaceDark,
         focusScale = 1.025f,
         enabled = enabled,
@@ -332,7 +354,7 @@ fun SettingsItem(
  * il telecomando, e un bordo bianco dice dove si è arrivati.
  */
 @Composable
-fun Modifier.readable(shape: Shape = RoundedCornerShape(14.dp)): Modifier {
+fun Modifier.readable(shape: Shape = Corners.Medium): Modifier {
     var focused by remember { mutableStateOf(false) }
     return this.onFocusChanged { focused = it.isFocused }
         .border(2.dp, if (focused) FocusWhite else Color.Transparent, shape)
@@ -364,22 +386,23 @@ fun CategoryItem(
     onClick: () -> Unit,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
+    light: Color = Accent,
 ) {
     FocusSurface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocused() },
-        shape = RoundedCornerShape(10.dp),
+        shape = Corners.Small,
         color = if (selected) SurfaceRaised else Color.Transparent,
         contentColor = if (selected) TextPrimary else TextSecondary,
         focusScale = 1.03f,
     ) { focused ->
         Row(
             Modifier.fillMaxWidth()
-                .drawBehind { if (selected && !focused) drawRect(Accent, size = Size(4.dp.toPx(), size.height)) }
+                .drawBehind { if (selected && !focused) drawRect(light, size = Size(4.dp.toPx(), size.height)) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = if (focused) OnFocus else if (selected) Accent else TextSecondary, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = if (focused) OnFocus else light, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -390,11 +413,11 @@ fun CategoryItem(
 @Composable
 fun BrandMark(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(30.dp).background(Accent, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).background(Accent, Corners.Tiny), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Tv, contentDescription = null, tint = OnAccent, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 18.sp, lineHeight = 24.sp), color = TextPrimary, maxLines = 1)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = TextPrimary, maxLines = 1)
     }
 }
 
@@ -402,8 +425,8 @@ fun BrandMark(modifier: Modifier = Modifier) {
 @Composable
 fun PartyChip(text: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(Background.copy(alpha = .72f), CircleShape)
-            .border(1.dp, TextPrimary.copy(alpha = .18f), CircleShape)
+        modifier.background(Background.copy(alpha = .72f), Corners.Small)
+            .border(1.dp, TextPrimary.copy(alpha = .18f), Corners.Small)
             .padding(horizontal = 11.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -505,46 +528,6 @@ fun rememberExpandFocus(expanded: Boolean, prepare: suspend () -> Unit = {}): Fo
     return requester
 }
 
-/** Riga di un elenco: icona, nome e, se serve, un dettaglio. */
-@Composable
-fun ListRow(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-    enabled: Boolean = true,
-) {
-    FocusSurface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceDark,
-        focusScale = 1.02f,
-        enabled = enabled,
-    ) { focused ->
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, tint = if (focused) OnFocus else Accent, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail != null) {
-                    Text(
-                        detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (focused) OnFocusSecondary else TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
 /**
  * Campo di testo per il telecomando. Con le frecce il fuoco si ferma sul campo senza aprire la
  * tastiera, che coprirebbe metà schermata (errori, pulsanti, la didascalia del QR): si scrive dopo
@@ -592,7 +575,7 @@ fun TvTextField(
             keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
             colors = colors,
-            shape = RoundedCornerShape(12.dp),
+            shape = Corners.Small,
             textStyle = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth()
                 .focusRequester(field)

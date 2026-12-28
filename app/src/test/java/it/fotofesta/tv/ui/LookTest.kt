@@ -33,12 +33,11 @@ class LookTest {
     fun `tiles are readable both off and lit`() {
         for (light in Lights.all + TextSecondary) {
             readable("accesa", OnAccent, light, 7f)
-            readable("icona", light, SurfaceDark, 4.5f)
+            readable("spenta", TextPrimary, light.unlit(), 7f)
+            readable("spenta, descrizione", TextSecondary, light.unlit(), 4.5f)
             // Accesa e spenta si distinguono anche senza vedere i colori.
-            readable("fuoco", light, SurfaceDark, 3f)
+            readable("disegno e fuoco", light, light.unlit(), 3f)
         }
-        // Con il fuoco una scheda che non si può usare resta blu, ma si legge.
-        readable("non disponibile", TextPrimary, Outline, 4.5f)
     }
 
     @Test

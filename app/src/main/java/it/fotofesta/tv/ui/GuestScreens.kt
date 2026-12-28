@@ -193,8 +193,8 @@ private fun PartyIntro(
 @Composable
 internal fun Step(number: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(26.dp).background(SurfaceRaised, CircleShape), contentAlignment = Alignment.Center) {
-            Text(number.toString(), style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 18.sp), color = Lights.Amber)
+        Box(Modifier.size(26.dp).background(Lights.of(number - 1), CircleShape), contentAlignment = Alignment.Center) {
+            Text(number.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 18.sp), color = OnAccent)
         }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
@@ -255,15 +255,11 @@ private fun PartyInProgress(
                         }
                     }
                     if (recent.isNotEmpty()) {
-                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            recent.forEach { photo ->
-                                PhotoContent(
-                                    photo,
-                                    FitMode.CROP,
-                                    Modifier.size(width = 100.dp, height = 66.dp).clip(RoundedCornerShape(8.dp)).background(SurfaceDark),
-                                    contentDescription = null,
-                                    placeholder = false,
-                                )
+                        Row(Modifier.padding(top = 4.dp).wire(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            recent.forEachIndexed { index, photo ->
+                                HangingPrint(100.dp, 60.dp, if (index % 2 == 0) -2.5f else 2f, Lights.of(index), border = 4.dp) {
+                                    PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
+                                }
                             }
                         }
                     }
@@ -318,7 +314,7 @@ private fun PartyInProgress(
 @Composable
 private fun Stat(value: Int, label: String, highlight: Boolean) {
     Column(
-        Modifier.widthIn(min = 150.dp).background(SurfaceDark, RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 12.dp)
+        Modifier.widthIn(min = 150.dp).background(SurfaceDark, Corners.Small).padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
         Text(
             value.toString(),
@@ -344,7 +340,9 @@ private fun SendPanel(guests: GuestsUiState) {
             QrWithLabel(url, stringResource(R.string.guests_qr_send), stringResource(R.string.guests_qr_step_send), 140.dp)
         }
     } else {
-        QrCode(url, stringResource(R.string.guests_qr_send), Modifier.clip(RoundedCornerShape(16.dp)), size = 204.dp, padding = 16.dp)
+        HangingPrint(236.dp, 220.dp, 0f, Lights.Coral, string = 60.dp) {
+            QrCode(url, stringResource(R.string.guests_qr_send), Modifier.background(Color.White), size = 196.dp, padding = 12.dp)
+        }
     }
     Text(
         stringResource(R.string.guests_send_title),
@@ -374,7 +372,7 @@ private fun SendPanel(guests: GuestsUiState) {
 @Composable
 private fun QrWithLabel(value: String, description: String, label: String, size: Dp) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        QrCode(value, description, Modifier.clip(RoundedCornerShape(12.dp)), size = size - 20.dp, padding = 10.dp)
+        QrCode(value, description, Modifier.clip(Corners.Small), size = size - 20.dp, padding = 10.dp)
         Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = TextPrimary, textAlign = TextAlign.Center)
     }
 }
@@ -441,7 +439,7 @@ fun WaitingForGuests(guests: GuestsUiState, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.guests_waiting_title), style = MaterialTheme.typography.headlineLarge, color = TextPrimary, textAlign = TextAlign.Center)
         val url = guests.url
         if (url != null) {
-            QrCode(url, stringResource(R.string.guests_qr_send), Modifier.clip(RoundedCornerShape(16.dp)), size = 220.dp, padding = 16.dp)
+            QrCode(url, stringResource(R.string.guests_qr_send), Modifier.clip(Corners.Medium), size = 220.dp, padding = 16.dp)
             Text(
                 stringResource(R.string.guests_waiting_body),
                 style = MaterialTheme.typography.bodyLarge,
@@ -459,7 +457,7 @@ fun WaitingForGuests(guests: GuestsUiState, modifier: Modifier = Modifier) {
 fun SlideshowGuestQr(guests: GuestsUiState, modifier: Modifier = Modifier) {
     val url = guests.url
     Row(
-        modifier.background(Background.copy(alpha = .78f), RoundedCornerShape(12.dp)).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp),
+        modifier.background(Background.copy(alpha = .78f), Corners.Small).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (url != null) {
@@ -500,7 +498,7 @@ fun GuestReviewScreen(
 ) {
     Row(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         val photo = pending.firstOrNull()
-        Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+        Box(Modifier.weight(1f).fillMaxHeight().clip(Corners.Medium).background(Color.Black)) {
             if (photo != null) {
                 PhotoContent(photo, FitMode.CONTAIN, Modifier.fillMaxSize())
             }
@@ -621,7 +619,7 @@ fun DoorScreen(guestUrl: String?, arrivals: List<String>, onBack: () -> Unit) {
 @Composable
 private fun DoorCard(url: String, title: String, body: String) {
     Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        QrCode(url, title, Modifier.clip(RoundedCornerShape(16.dp)), size = 190.dp, padding = 12.dp)
+        QrCode(url, title, Modifier.clip(Corners.Medium), size = 190.dp, padding = 12.dp)
         Text(title, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         Text(body, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
     }

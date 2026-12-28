@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -56,7 +55,7 @@ fun GoogleConnectScreen(
             )
         }
         Box(
-            Modifier.fillMaxSize().background(SurfaceDark, RoundedCornerShape(16.dp)).padding(30.dp),
+            Modifier.fillMaxSize().background(SurfaceDark, Corners.Medium).padding(30.dp),
             contentAlignment = Alignment.Center,
         ) {
             when (state) {
@@ -65,7 +64,7 @@ fun GoogleConnectScreen(
                     Text(stringResource(R.string.google_preparing), style = MaterialTheme.typography.titleLarge)
                 }
                 is GoogleConnectState.WaitingForAuthorization -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(44.dp)) {
-                    QrCode(state.pageUrl, stringResource(R.string.google_qr_authorize), Modifier.clip(RoundedCornerShape(16.dp)), padding = 16.dp)
+                    QrCode(state.pageUrl, stringResource(R.string.google_qr_authorize), Modifier.clip(Corners.Medium), padding = 16.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(stringResource(R.string.google_step_scan), style = MaterialTheme.typography.headlineMedium)
                         Text(stringResource(R.string.google_phone_steps), style = MaterialTheme.typography.bodyLarge)
@@ -75,7 +74,7 @@ fun GoogleConnectScreen(
                     }
                 }
                 is GoogleConnectState.WaitingForPhotos -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(44.dp)) {
-                    QrCode(state.pickerUri, stringResource(R.string.google_qr_pick), Modifier.clip(RoundedCornerShape(16.dp)), padding = 16.dp)
+                    QrCode(state.pickerUri, stringResource(R.string.google_qr_pick), Modifier.clip(Corners.Medium), padding = 16.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(stringResource(R.string.google_step_pick), style = MaterialTheme.typography.headlineMedium)
                         Text(stringResource(R.string.google_pick_instructions), style = MaterialTheme.typography.bodyLarge)

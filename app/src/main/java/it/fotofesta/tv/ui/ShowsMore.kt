@@ -96,7 +96,7 @@ private fun NameColumn(title: String, names: List<String>, color: Color, modifie
                 pair.forEach { name ->
                     Text(
                         name,
-                        Modifier.weight(1f).background(SurfaceDark, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.weight(1f).background(SurfaceDark, Corners.Small).padding(horizontal = 14.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         maxLines = 1,
@@ -190,7 +190,7 @@ fun SoundShowScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
     val current = colors.getOrNull(index)
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ShowHeader(stringResource(R.string.show_sound), stringResource(R.string.show_sound_body), onBack)
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().weight(1f).clip(Corners.Large).background(Color.Black), contentAlignment = Alignment.Center) {
             if (current != null) {
                 PhotoContent(current.first, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
             } else if (colors.isNotEmpty()) {
@@ -432,7 +432,7 @@ fun ChaptersScreen(photos: List<PhotoItem>, chapters: List<PartyHub.ChapterMark>
             PhotoContent(photo, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
             Text(
                 mark.title.ifBlank { stringResource(R.string.chapters_first) },
-                Modifier.align(Alignment.TopStart).padding(36.dp).background(Background.copy(alpha = .7f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.align(Alignment.TopStart).padding(36.dp).background(Background.copy(alpha = .7f), Corners.Small).padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
             )
@@ -465,11 +465,11 @@ fun OnThisDayScreen(photos: List<Pair<PhotoItem, Long>>, onBack: () -> Unit, loa
             else -> quantityStringResource(R.plurals.awards_photo_count, photos.size)
         }, onBack)
         val current = photos.getOrNull(index % maxOf(photos.size, 1)) ?: return@Column
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.Black)) {
+        Box(Modifier.fillMaxWidth().weight(1f).clip(Corners.Large).background(Color.Black)) {
             PhotoContent(current.first, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
             Text(
                 quantityStringResource(R.plurals.on_this_day_years, PartyGames.yearsAgo(current.second, now)),
-                Modifier.align(Alignment.BottomStart).padding(24.dp).background(Accent, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.align(Alignment.BottomStart).padding(24.dp).background(Accent, Corners.Small).padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge,
                 color = OnAccent,
             )
@@ -516,10 +516,10 @@ fun DifferencesScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
             return@Column
         }
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))) {
+            Box(Modifier.weight(1f).fillMaxHeight().clip(Corners.Medium)) {
                 PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
             }
-            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))) {
+            Box(Modifier.weight(1f).fillMaxHeight().clip(Corners.Medium)) {
                 PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
                 Canvas(Modifier.fillMaxSize()) {
                     differences.forEach { diff ->
@@ -613,7 +613,7 @@ fun QuizScreen(
                 Text(item.question, style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
                 item.imageKey?.let { key ->
                     val image = rememberPartyImage(key) { loadImage(key) }
-                    Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceDark), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().weight(1f).clip(Corners.Medium).background(SurfaceDark), contentAlignment = Alignment.Center) {
                         image?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
                     }
                 }

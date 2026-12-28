@@ -13,13 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.material.icons.rounded.EmojiPeople
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.EmojiPeople
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HourglassTop
@@ -124,7 +123,7 @@ private fun arrivalTime(photo: PhotoItem): String {
 @Composable
 private fun ArrivalAward(icon: ImageVector, award: String, name: String, time: String) {
     Row(
-        Modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.background(SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -140,10 +139,10 @@ private fun ArrivalAward(icon: ImageVector, award: String, name: String, time: S
 @Composable
 private fun AwardCard(icon: ImageVector, award: String, name: String, detail: String, photo: PhotoItem, modifier: Modifier = Modifier) {
     Column(
-        modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(16.dp),
+        modifier.background(SurfaceDark, Corners.Medium).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Corners.Small)) {
             PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

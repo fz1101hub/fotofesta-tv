@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -127,7 +126,7 @@ fun VideoSlide(
             Text(
                 stringResource(R.string.video_unsupported),
                 modifier = Modifier.align(Alignment.Center)
-                    .background(Background.copy(alpha = .8f), RoundedCornerShape(12.dp))
+                    .background(Background.copy(alpha = .8f), Corners.Small)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,

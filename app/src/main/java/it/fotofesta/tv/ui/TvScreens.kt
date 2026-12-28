@@ -1,7 +1,5 @@
 package it.fotofesta.tv.ui
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -22,9 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -64,10 +63,10 @@ import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.tv.BuzzerRound
 import it.fotofesta.tv.tv.IpCamera
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 private val TEAM_COLORS = listOf(Color(0xFFFF5A5F), Color(0xFF3DA9FC), Color(0xFFFFC145), Color(0xFF4CD787))
 
@@ -135,8 +134,8 @@ fun BuzzerScreen(onBack: () -> Unit) {
                 val answering = team != null && team == winner
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
-                        .background(if (answering) color else SurfaceDark, RoundedCornerShape(18.dp))
-                        .border(2.dp, if (team != null) color else Outline, RoundedCornerShape(18.dp))
+                        .background(if (answering) color else SurfaceDark, Corners.Large)
+                        .border(2.dp, if (team != null) color else Outline, Corners.Large)
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -158,7 +157,7 @@ fun BuzzerScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, Corners.Large), contentAlignment = Alignment.Center) {
             val winnerIndex = winner?.let(teams::indexOf) ?: -1
             Text(
                 when {
@@ -307,7 +306,7 @@ fun CameraScreen(
                 PhoneKeyboardHint()
             }
         }
-        Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(SurfaceDark), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxHeight().clip(Corners.Large).background(SurfaceDark), contentAlignment = Alignment.Center) {
             val image = frame
             when {
                 image != null && !failed -> Image(image, contentDescription = stringResource(R.string.camera_title), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
@@ -324,10 +323,10 @@ fun CameraScreen(
 private fun ApplauseMeter(level: Float, record: Float) {
     val shown by animateFloatAsState(level, label = "applausi")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(17.dp)).background(SurfaceRaised)) {
+        Box(Modifier.fillMaxWidth().height(34.dp).clip(Corners.Small).background(SurfaceRaised)) {
             Box(
                 Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).fillMaxHeight()
-                    .background(if (shown > .8f) Accent else TEAM_COLORS[3], RoundedCornerShape(17.dp)),
+                    .background(if (shown > .8f) Accent else TEAM_COLORS[3], Corners.Small),
             )
         }
         Text(

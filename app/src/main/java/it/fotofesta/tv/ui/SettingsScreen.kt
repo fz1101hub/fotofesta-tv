@@ -1,5 +1,6 @@
 package it.fotofesta.tv.ui
 
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -42,33 +42,32 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.BuildConfig
 import it.fotofesta.tv.R
-import it.fotofesta.tv.store.StoreHome
-import it.fotofesta.tv.tv.TvFeatures
-import it.fotofesta.tv.model.AppState
-import it.fotofesta.tv.model.FitMode
-import it.fotofesta.tv.model.FrameStyle
 import it.fotofesta.tv.data.KEYSTONE_OPTIONS
 import it.fotofesta.tv.data.MARGIN_OPTIONS
 import it.fotofesta.tv.data.RESET_OPTIONS
 import it.fotofesta.tv.data.SPONSOR_OPTIONS
+import it.fotofesta.tv.model.AppState
+import it.fotofesta.tv.model.Countdown
+import it.fotofesta.tv.model.CountdownEvent
+import it.fotofesta.tv.model.FitMode
+import it.fotofesta.tv.model.FrameStyle
 import it.fotofesta.tv.model.PartyTemplate
 import it.fotofesta.tv.model.PhotoFilter
 import it.fotofesta.tv.model.PhotoLimit
 import it.fotofesta.tv.model.SettingsCategory
-import it.fotofesta.tv.model.SlideshowSettings
 import it.fotofesta.tv.model.SlideshowLayout
+import it.fotofesta.tv.model.SlideshowSettings
 import it.fotofesta.tv.model.TransitionType
-import it.fotofesta.tv.model.Countdown
-import it.fotofesta.tv.model.CountdownEvent
-import kotlin.math.roundToInt
-import android.text.format.DateFormat
+import it.fotofesta.tv.store.StoreHome
+import it.fotofesta.tv.tv.TvFeatures
 import java.util.Calendar
-import androidx.compose.ui.platform.LocalContext
+import kotlin.math.roundToInt
 
 /** Impostazioni che si scelgono da un elenco di valori, aperto al posto delle voci. */
 private enum class Picker { INTERVAL, TRANSITION, FIT, LAYOUT, SLEEP, COUNTDOWN_TIME, COUNTDOWN_EVENT, VOLUME, FILTER, TEMPLATE }
@@ -181,7 +180,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp, lineHeight = 30.sp), color = TextPrimary)
             Spacer(Modifier.height(12.dp))
-            categories.forEach { category ->
+            categories.forEachIndexed { index, category ->
                 CategoryItem(
                     stringResource(category.label),
                     category.icon,
@@ -192,6 +191,7 @@ fun SettingsScreen(
                     },
                     onFocused = { onCategory(category.value) },
                     modifier = Modifier.focusRequester(categoryFocus.getValue(category.value)),
+                    light = Lights.of(index),
                 )
             }
         }
@@ -856,7 +856,7 @@ fun SettingsScreen(
                             FocusSurface(
                                 onClick = {},
                                 modifier = Modifier.fillMaxWidth().then(toCategory),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = Corners.Small,
                                 color = SurfaceDark,
                                 focusScale = 1.015f,
                             ) { focused ->
@@ -873,7 +873,7 @@ fun SettingsScreen(
                                 FocusSurface(
                                     onClick = {},
                                     modifier = Modifier.fillMaxWidth().then(toCategory),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = Corners.Small,
                                     color = SurfaceDark,
                                     focusScale = 1.015f,
                                 ) { focused ->
@@ -883,7 +883,7 @@ fun SettingsScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         val text = stringResource(R.string.settings_privacy_link, policy.removePrefix("https://"))
-                                        QrCode(policy, text, Modifier.clip(RoundedCornerShape(10.dp)), size = 120.dp, padding = 8.dp)
+                                        QrCode(policy, text, Modifier.clip(Corners.Small), size = 120.dp, padding = 8.dp)
                                         Text(
                                             text,
                                             style = MaterialTheme.typography.bodyMedium,
@@ -944,7 +944,7 @@ private fun OptionsPanel(
             modifier = (if (chosen || (selectedIndex < 0 && index == 0)) Modifier.initialFocus(title) else Modifier)
                 .fillMaxWidth()
                 .then(itemModifier),
-            shape = RoundedCornerShape(12.dp),
+            shape = Corners.Small,
             color = SurfaceDark,
             focusScale = 1.025f,
         ) { focused ->

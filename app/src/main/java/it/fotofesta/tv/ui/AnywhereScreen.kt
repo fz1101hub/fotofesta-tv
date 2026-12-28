@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -78,7 +77,7 @@ fun AnywhereScreen(
 @Composable
 private fun KitItem(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).background(SurfaceRaised, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).background(SurfaceRaised, Corners.Small), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = Accent, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(16.dp))

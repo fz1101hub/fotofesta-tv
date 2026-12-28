@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -195,7 +194,7 @@ private fun NumberEditor(
     // In alto: la tastiera della TV copre la metà di sotto.
     Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.size(132.dp).background(Accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(132.dp).background(Accent, Corners.Large), contentAlignment = Alignment.Center) {
                 Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 72.sp, lineHeight = 80.sp, fontWeight = FontWeight.Black, color = OnAccent)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {

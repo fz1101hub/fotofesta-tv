@@ -119,7 +119,7 @@ private fun PuzzleLevelPicker(onPick: (PuzzleLevel) -> Unit, onBack: () -> Unit)
                     onClick = { onPick(level) },
                     modifier = Modifier.weight(1f).height(210.dp)
                         .then(if (level == PuzzleLevel.EASY) Modifier.initialFocus() else Modifier),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.Medium,
                     color = SurfaceDark,
                     border = BorderStroke(1.dp, TextPrimary.copy(alpha = .08f)),
                     focusScale = 1.04f,
@@ -286,7 +286,7 @@ private fun PuzzleBoardScreen(photos: List<PhotoItem>, level: PuzzleLevel, onCha
                         }
                         if (showPhoto) {
                             // La foto intera sopra il tabellone, finché non si nasconde.
-                            PieceImage(loaded, loaded.crop, Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)))
+                            PieceImage(loaded, loaded.crop, Modifier.fillMaxSize().clip(Corners.Tiny))
                         }
                     }
                 }

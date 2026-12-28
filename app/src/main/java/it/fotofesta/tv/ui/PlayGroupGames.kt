@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +57,7 @@ internal fun LikelyContent(game: PartyPlay.State) {
     val total = game.votes.values.sum()
     if (!game.revealed) {
         Column(
-            Modifier.fillMaxSize().background(SurfaceDark, RoundedCornerShape(20.dp)).padding(28.dp),
+            Modifier.fillMaxSize().background(SurfaceDark, Corners.Large).padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
@@ -91,7 +90,7 @@ internal fun CitiesContent(game: PartyPlay.State) {
     if (!game.voting && !game.revealed) {
         val seconds = secondsLeft(game.deadlineMillis)
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(Accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(Accent, Corners.Large), contentAlignment = Alignment.Center) {
                 Text(game.secret.orEmpty(), style = MaterialTheme.typography.displayLarge.copy(fontSize = 170.sp, lineHeight = 190.sp), color = OnAccent)
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,7 +131,7 @@ internal fun CitiesContent(game: PartyPlay.State) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(game.sheets) { _, sheet ->
                     Row(
-                        Modifier.fillMaxWidth().readable().background(SurfaceDark, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().readable().background(SurfaceDark, Corners.Small).padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -175,7 +174,7 @@ internal fun MimeContent(game: PartyPlay.State) {
     val count = quantityStringResource(R.plurals.play_mime_count, game.entries.size)
     if (!game.revealed) {
         val seconds = secondsLeft(game.deadlineMillis)
-        Row(Modifier.fillMaxSize().background(SurfaceDark, RoundedCornerShape(20.dp)).padding(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().background(SurfaceDark, Corners.Large).padding(28.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("🎭", style = MaterialTheme.typography.displayMedium)
                 Text(stringResource(R.string.play_mime_who), style = MaterialTheme.typography.titleLarge, color = TextSecondary)
@@ -191,7 +190,7 @@ internal fun MimeContent(game: PartyPlay.State) {
         game.secret?.let { Text(stringResource(R.string.play_mime_last, it), style = MaterialTheme.typography.titleMedium, color = TextSecondary) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(game.entries, key = { it.id }) { entry ->
-                Row(Modifier.fillMaxWidth().readable().background(SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().readable().background(SurfaceDark, Corners.Medium).padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(entry.text.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(entry.name ?: stringResource(R.string.play_mime_someone), style = MaterialTheme.typography.titleMedium, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -207,7 +206,7 @@ internal fun DareContent(game: PartyPlay.State) {
     val dare = game.dare
     val done = game.revealed && game.passed == true
     Column(
-        Modifier.fillMaxSize().background(if (done) Accent else SurfaceDark, RoundedCornerShape(20.dp)).padding(28.dp),
+        Modifier.fillMaxSize().background(if (done) Accent else SurfaceDark, Corners.Large).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {

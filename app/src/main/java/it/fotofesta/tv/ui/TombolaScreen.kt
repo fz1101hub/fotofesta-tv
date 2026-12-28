@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Casino
@@ -162,7 +161,7 @@ private fun TombolaBoard(drawn: List<Int>) {
                 row.forEach { number ->
                     val hit = number in out
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().background(if (number == last) FocusWhite else if (hit) Accent else SurfaceDark, RoundedCornerShape(8.dp)),
+                        Modifier.weight(1f).fillMaxHeight().background(if (number == last) FocusWhite else if (hit) Accent else SurfaceDark, Corners.Tiny),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -182,7 +181,7 @@ private fun TombolaBoard(drawn: List<Int>) {
 private fun LastNumber(number: Int, before: List<Int>, calls: TombolaCalls.Settings) {
     val tradition = stringResource(R.string.tombola_calls)
     Column(
-        Modifier.fillMaxWidth().background(Lights.Amber, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(Lights.Amber, Corners.Large).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black, color = OnAccent)
@@ -196,7 +195,7 @@ private fun LastNumber(number: Int, before: List<Int>, calls: TombolaCalls.Setti
 /** I cinque premi: quelli presi con chi li ha vinti, quello in palio in evidenza. */
 @Composable
 private fun Prizes(tombola: PartyTombola.State) {
-    Column(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(Modifier.fillMaxWidth().background(SurfaceDark, Corners.Medium).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         PartyTombola.Prize.entries.forEach { prize ->
             val win = tombola.wins.firstOrNull { it.prize == prize }
             val color: Color = when {

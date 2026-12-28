@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -57,7 +53,7 @@ import kotlinx.coroutines.delay
 // parole vietate, lupi e villaggio, ripeti la sequenza
 // ---------------------------------------------------------------------------------------------
 
-private val Card = RoundedCornerShape(20.dp)
+private val Card = Corners.Large
 
 /** Le due scelte una accanto all'altra; alla fine quanti stanno da una parte e dall'altra. */
 @Composable
@@ -71,8 +67,7 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
                 val winner = revealed && total > 0 && side.voters.size == most
                 val color = if (winner) OnAccent else TextPrimary
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(Card).background(if (winner) light else SurfaceDark)
-                        .drawBehind { drawRect(light, size = Size(size.width, 5.dp.toPx())) }.padding(20.dp),
+                    Modifier.weight(1f).fillMaxHeight().background(if (winner) light else light.unlit(), Card).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                 ) {
@@ -134,7 +129,7 @@ internal fun KnowContent(state: ChoiceState, revealed: Boolean) {
 @Composable
 private fun AnswerCard(option: Choice, modifier: Modifier) {
     Column(
-        modifier.background(if (option.right) Accent else SurfaceDark, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 8.dp),
+        modifier.background(if (option.right) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         Text(option.text, style = MaterialTheme.typography.titleLarge, color = if (option.right) OnAccent else TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -169,7 +164,7 @@ internal fun DictionaryContent(state: ChoiceState, voting: Boolean, revealed: Bo
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(lines, key = { "${it.id}$revealed" }) { line ->
                 Column(
-                    Modifier.fillMaxWidth().readable().background(if (line.right) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().readable().background(if (line.right) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     val color = if (line.right) OnAccent else TextPrimary
@@ -193,7 +188,7 @@ internal fun readableNumber(value: Long): String = if (abs(value) < 10_000) "$va
 internal fun ClosestContent(state: NumberState, photo: PhotoItem?, revealed: Boolean) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         if (photo != null && state.asker != null) {
-            PhotoContent(photo, FitMode.CONTAIN, Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, RoundedCornerShape(16.dp)))
+            PhotoContent(photo, FitMode.CONTAIN, Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, Corners.Medium))
         }
         val question = state.question
         val target = state.target
@@ -220,7 +215,7 @@ internal fun ClosestContent(state: NumberState, photo: PhotoItem?, revealed: Boo
                 itemsIndexed(state.ranking) { _, guess ->
                     val first = guess.distance == state.ranking.first().distance
                     Row(
-                        Modifier.fillMaxWidth().readable().background(if (first) Accent else SurfaceDark, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 9.dp),
+                        Modifier.fillMaxWidth().readable().background(if (first) Accent else SurfaceDark, Corners.Small).padding(horizontal = 16.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -251,7 +246,7 @@ internal fun TabooContent(state: TabooState, describer: String, revealed: Boolea
             state.scores.forEachIndexed { side, points ->
                 val playing = side == state.side && !revealed
                 Row(
-                    Modifier.background(if (playing) Accent else SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 8.dp),
+                    Modifier.background(if (playing) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(sideName(state, side), style = MaterialTheme.typography.titleMedium, color = if (playing) OnAccent else TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -276,7 +271,7 @@ internal fun TabooContent(state: TabooState, describer: String, revealed: Boolea
         state.last?.let { BigText(stringResource(R.string.taboo_time_up, it)) }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf(R.string.taboo_guessed to state.guessed, R.string.taboo_burned to state.burned).forEach { (title, words) ->
-                Column(Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, RoundedCornerShape(16.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, Corners.Medium).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("${stringResource(title)}: ${words.size}", style = MaterialTheme.typography.titleMedium, color = Accent)
                     Text(words.joinToString(" · "), style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 5, overflow = TextOverflow.Ellipsis)
                 }
@@ -359,7 +354,7 @@ internal fun WolvesContent(state: WolvesState) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             state.seats.forEach { seat ->
                 Row(
-                    Modifier.alpha(if (seat.alive || over) 1f else 0.6f).background(SurfaceDark, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    Modifier.alpha(if (seat.alive || over) 1f else 0.6f).background(SurfaceDark, Corners.Small).padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     seat.role?.let { Text(roleEmoji(it), style = MaterialTheme.typography.titleMedium) }

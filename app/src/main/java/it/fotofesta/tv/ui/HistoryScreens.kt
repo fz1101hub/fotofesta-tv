@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
@@ -41,10 +40,10 @@ import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PhotoItem
 import it.fotofesta.tv.model.PhotoRef
 import it.fotofesta.tv.model.SourceType
-import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** Nome della festa, o la sua data se non ne aveva uno. */
 @Composable
@@ -95,7 +94,7 @@ fun HistoryScreen(parties: List<PastParty>, enabled: Boolean, onOpen: (PastParty
                 FocusSurface(
                     onClick = { onOpen(party) },
                     modifier = if (index == 0) Modifier.initialFocus() else Modifier,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.Medium,
                     color = SurfaceDark,
                     focusScale = 1.03f,
                 ) { focused ->
@@ -175,7 +174,7 @@ fun PastPartyScreen(party: PastParty, onPlay: () -> Unit, onDelete: () -> Unit, 
                 LazyColumn(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
                     items(party.messages) { message ->
                         Column(
-                            Modifier.fillMaxWidth().readable().background(SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
+                            Modifier.fillMaxWidth().readable().background(SurfaceDark, Corners.Medium).padding(horizontal = 20.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Kicker(message.name ?: stringResource(R.string.guestbook_anonymous))
@@ -191,7 +190,7 @@ fun PastPartyScreen(party: PastParty, onPlay: () -> Unit, onDelete: () -> Unit, 
 @Composable
 private fun RankCard(title: String, ranks: List<PastParty.Rank>) {
     Column(
-        Modifier.fillMaxWidth().readable().clip(RoundedCornerShape(14.dp)).background(SurfaceDark).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().readable().clip(Corners.Medium).background(SurfaceDark).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Kicker(title)

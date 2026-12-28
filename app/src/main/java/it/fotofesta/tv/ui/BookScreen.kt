@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -133,7 +132,7 @@ private fun Reader(book: PartyBook.State.Ready, url: String?, loadPage: (Int) ->
         }
         Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (url != null) {
-                QrCode(url, stringResource(R.string.book_qr), Modifier.clip(RoundedCornerShape(14.dp)), size = 176.dp, padding = 12.dp)
+                QrCode(url, stringResource(R.string.book_qr), Modifier.clip(Corners.Medium), size = 176.dp, padding = 12.dp)
                 Text(stringResource(R.string.book_qr), style = MaterialTheme.typography.titleSmall, color = TextPrimary, textAlign = TextAlign.Center)
             }
             Text(

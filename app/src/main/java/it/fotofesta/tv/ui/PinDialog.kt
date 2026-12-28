@@ -1,7 +1,5 @@
 package it.fotofesta.tv.ui
 
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.Dialog
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +26,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import it.fotofesta.tv.R
 import it.fotofesta.tv.model.PinPurpose
 
@@ -63,7 +63,7 @@ fun PinDialog(purpose: PinPurpose, onSubmit: (String) -> Boolean, onCancel: () -
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.width(560.dp).background(SurfaceDark, RoundedCornerShape(24.dp)).padding(32.dp),
+            Modifier.width(560.dp).background(SurfaceDark, Corners.Large).padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -84,7 +84,7 @@ fun PinDialog(purpose: PinPurpose, onSubmit: (String) -> Boolean, onCancel: () -
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 repeat(PIN_DIGITS) { index ->
                     Box(
-                        Modifier.size(22.dp).background(if (index < pin.length) Accent else SurfaceRaised, RoundedCornerShape(11.dp)),
+                        Modifier.size(22.dp).background(if (index < pin.length) Accent else SurfaceRaised, CircleShape),
                     )
                 }
             }

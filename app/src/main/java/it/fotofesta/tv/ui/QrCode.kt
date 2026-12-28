@@ -29,7 +29,7 @@ fun QrCode(
     padding: Dp = 12.dp,
 ) {
     val bitmap = remember(value) { createQrBitmap(value) }
-    Box(modifier.background(Color.White, RoundedCornerShape(padding)).padding(padding)) {
+    Box(modifier.background(Color.White, Corners.Small).padding(padding)) {
         Image(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = description,

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -160,7 +159,7 @@ private fun Working(progress: Int, onCancel: () -> Unit) {
 private fun Ready(recap: PartyRecap.State.Ready, url: String?, onWatch: () -> Unit, onAgain: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
         if (url != null) {
-            QrCode(url, stringResource(R.string.recap_qr), Modifier.clip(RoundedCornerShape(16.dp)), size = 260.dp, padding = 16.dp)
+            QrCode(url, stringResource(R.string.recap_qr), Modifier.clip(Corners.Medium), size = 260.dp, padding = 16.dp)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.recap_ready), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)

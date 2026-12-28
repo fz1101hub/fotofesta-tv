@@ -1,8 +1,5 @@
 package it.fotofesta.tv.ui
 
-import it.fotofesta.tv.model.FrameStyle
-import it.fotofesta.tv.model.PartyTemplate
-import androidx.compose.ui.platform.LocalFocusManager
 import android.content.Context
 import android.media.ExifInterface
 import android.net.Uri
@@ -23,7 +20,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,26 +31,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.WineBar
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,12 +66,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,24 +85,24 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Scale
 import it.fotofesta.tv.R
-import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PartyHub
+import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PartySetup
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import it.fotofesta.tv.model.AppState
-import it.fotofesta.tv.model.FitMode
-import it.fotofesta.tv.model.PhotoCaption
-import it.fotofesta.tv.model.PhotoItem
-import it.fotofesta.tv.model.PhotoRef
-import it.fotofesta.tv.model.SlideshowSettings
-import it.fotofesta.tv.model.SourceType
-import it.fotofesta.tv.model.TransitionType
-import it.fotofesta.tv.model.SlideshowLayout
-import it.fotofesta.tv.model.mosaicSidePhotos
 import it.fotofesta.tv.model.Countdown
 import it.fotofesta.tv.model.CountdownEvent
 import it.fotofesta.tv.model.CountdownPhase
+import it.fotofesta.tv.model.FitMode
+import it.fotofesta.tv.model.FrameStyle
+import it.fotofesta.tv.model.PartyTemplate
+import it.fotofesta.tv.model.PhotoCaption
+import it.fotofesta.tv.model.PhotoItem
+import it.fotofesta.tv.model.PhotoRef
+import it.fotofesta.tv.model.SlideshowLayout
+import it.fotofesta.tv.model.SlideshowSettings
+import it.fotofesta.tv.model.SourceType
+import it.fotofesta.tv.model.TransitionType
+import it.fotofesta.tv.model.mosaicSidePhotos
 import java.io.File
 import java.text.DateFormat
 import java.util.Calendar
@@ -113,9 +111,10 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Una foto degli invitati arrivata da poco (o durante lo slideshow) merita i coriandoli. */
 private const val FRESH_PHOTO_MS = 60_000L
@@ -393,7 +392,7 @@ fun SlideshowScreen(
             Box(
                 Modifier.align(Alignment.TopEnd)
                     .padding(horizontal = 48.dp, vertical = 27.dp)
-                    .background(Background.copy(alpha = .6f), RoundedCornerShape(10.dp))
+                    .background(Background.copy(alpha = .6f), Corners.Small)
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) { ClockText() }
         }
@@ -519,7 +518,7 @@ private fun rememberCountdownPhase(settings: SlideshowSettings): CountdownPhase 
 private fun CountdownChip(phase: CountdownPhase.Showing, event: CountdownEvent) {
     Row(
         Modifier
-            .background(Background.copy(alpha = .72f), RoundedCornerShape(12.dp))
+            .background(Background.copy(alpha = .72f), Corners.Small)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -580,7 +579,7 @@ private fun MosaicSlide(photo: PhotoItem, side: List<PhotoItem>, state: AppState
                 if (motion) fadeIn(tween(750)) togetherWith fadeOut(tween(750)) else EnterTransition.None togetherWith ExitTransition.None
             },
             label = "mosaicMain",
-            modifier = Modifier.weight(2f).fillMaxHeight().clip(RoundedCornerShape(14.dp)),
+            modifier = Modifier.weight(2f).fillMaxHeight().clip(Corners.Medium),
         ) { item ->
             SlidePhoto(
                 item,
@@ -598,7 +597,7 @@ private fun MosaicSlide(photo: PhotoItem, side: List<PhotoItem>, state: AppState
                         if (motion) fadeIn(tween(750)) togetherWith fadeOut(tween(750)) else EnterTransition.None togetherWith ExitTransition.None
                     },
                     label = "mosaicSide$index",
-                    modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)),
+                    modifier = Modifier.weight(1f).fillMaxWidth().clip(Corners.Medium),
                 ) { tile ->
                     PhotoContent(
                         tile,

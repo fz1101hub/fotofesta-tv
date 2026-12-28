@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -224,7 +223,7 @@ private fun CamerasSection(devices: DevicesUiState, settings: SlideshowSettings,
 private fun Hint(text: String) {
     Text(
         text,
-        Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(SurfaceDark, Corners.Small).padding(horizontal = 16.dp, vertical = 10.dp),
         style = MaterialTheme.typography.bodyMedium,
         color = TextSecondary,
     )

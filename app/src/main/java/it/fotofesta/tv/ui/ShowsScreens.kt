@@ -156,26 +156,23 @@ fun ShowsScreen(
             R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
         )
     }
-    val hint = remember { LampHint() }
+    val firstNew = (main.size until tiles.size).firstOrNull { usable(tiles[it]) }
     val grid = rememberLazyGridState()
-    val expandFocus = rememberGridExpandFocus(showAll, grid, main.size)
+    val expandFocus = rememberGridExpandFocus(showAll, grid, firstNew)
     Column(Modifier.fillMaxSize().stage(Lights.Amber).padding(start = 48.dp, end = 48.dp, top = 36.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LampHeader(
-            stringResource(R.string.shows_kicker),
-            stringResource(R.string.games_shows_title),
-            stringResource(R.string.games_shows_body),
-            hint,
-            onBack,
-        )
+        Row(Modifier.fillMaxWidth()) {
+            SectionTitle(stringResource(R.string.shows_kicker), stringResource(R.string.games_shows_title), stringResource(R.string.games_shows_body), modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(16.dp))
+            TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+        }
         LampGrid(grid, Modifier.weight(1f)) {
             itemsIndexed(tiles, key = { index, _ -> lampKey(index, showAll, main.size) }) { index, tile ->
                 val focus = when (index) {
                     0 -> Modifier.initialFocus()
-                    main.size -> Modifier.focusRequester(expandFocus)
+                    firstNew -> Modifier.focusRequester(expandFocus)
                     else -> Modifier
                 }
-                val body = if (usable(tile)) stringResource(tile.body) else stringResource(R.string.games_need_photos, MIN_GAME_PHOTOS)
-                LampTile(stringResource(tile.title), body, tile.icon, Lights.of(index), hint, tile.onClick, focus, usable(tile))
+                LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(index), tile.onClick, focus, usable(tile))
             }
         }
     }
@@ -292,7 +289,7 @@ fun BarcodeScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
             if (colors.size < ordered.size) stringResource(R.string.barcode_loading, colors.size, ordered.size) else quantityStringResource(R.plurals.barcode_done, colors.size),
             onBack,
         )
-        Canvas(Modifier.fillMaxWidth().weight(1f).background(Color.Black, RoundedCornerShape(16.dp))) {
+        Canvas(Modifier.fillMaxWidth().weight(1f).background(Color.Black, Corners.Medium)) {
             if (colors.isEmpty()) return@Canvas
             val stripe = size.width / colors.size
             colors.forEachIndexed { index, color -> drawRect(color, Offset(index * stripe, 0f), Size(stripe + 1f, size.height)) }
@@ -610,7 +607,7 @@ fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Uni
             StatCard(stats.coins.toString(), stringResource(R.string.stats_coins), Modifier.weight(1f))
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, RoundedCornerShape(18.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, Corners.Large).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     stats.busiestHour?.let { stringResource(R.string.stats_busiest_value, "%02d:00".format(it)) } ?: stringResource(R.string.stats_no_photos),
                     style = MaterialTheme.typography.titleMedium,
@@ -635,7 +632,7 @@ fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Uni
             if (favorite != null) {
                 Column(Modifier.width(520.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Kicker(stringResource(R.string.stats_favorite))
-                    PhotoContent(favorite, FitMode.CROP, Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, RoundedCornerShape(18.dp)))
+                    PhotoContent(favorite, FitMode.CROP, Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, Corners.Large))
                 }
             }
         }
@@ -644,7 +641,7 @@ fun StatsScreen(stats: PartyShows.Stats, favorite: PhotoItem?, onBack: () -> Uni
 
 @Composable
 private fun StatCard(value: String, label: String, modifier: Modifier) {
-    Column(modifier.fillMaxHeight().background(SurfaceDark, RoundedCornerShape(18.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxHeight().background(SurfaceDark, Corners.Large).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(value, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black), color = Accent, maxLines = 1)
         Text(label, style = MaterialTheme.typography.bodyLarge, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

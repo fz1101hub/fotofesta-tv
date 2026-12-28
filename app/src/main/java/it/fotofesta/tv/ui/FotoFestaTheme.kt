@@ -1,5 +1,6 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -10,28 +11,39 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
 
 // "Ora blu": una festa in giardino quando il cielo è ancora blu e si accendono le lampadine. Fondi blu
-// notte tutti uguali, testi bianco caldo (almeno 7:1), il corallo del logo come colore dell'app. Le cinque
-// luci (Lights) colorano solo l'icona di una scheda e, quando è scelta, la scheda intera. Il fuoco del telecomando resta la cosa più luminosa: bianco pieno
+// notte, testi bianco caldo (almeno 7:1), il corallo del logo come colore dell'app e cinque luci
+// (Lights) per distinguere le schede. Il fuoco del telecomando resta la cosa più luminosa: bianco pieno
 // sui pulsanti, la luce accesa sulle schede.
-val Background = Color(0xFF0C142E)
-val SurfaceDark = Color(0xFF1E2955)
-val SurfaceRaised = Color(0xFF2C396D)
-val Outline = Color(0xFF475792)
+val Background = Color(0xFF0D1530)
+val SurfaceDark = Color(0xFF212D5E)
+val SurfaceRaised = Color(0xFF32407A)
+val Outline = Color(0xFF4F5F9C)
 val TextPrimary = Color(0xFFFFF9F0)
 val TextSecondary = Color(0xFFCFD7F0)
 val TextTertiary = Color(0xFFA3AFD6)
 val Accent = Color(0xFFFF7A57)
 val OnAccent = Color(0xFF1A0B06)
 val FocusWhite = Color(0xFFFFFFFF)
-val OnFocus = Color(0xFF0C142E)
+val OnFocus = Color(0xFF0D1530)
 val OnFocusSecondary = Color(0xFF3D4871)
 val SwitchOff = Color(0xFF5B6AA0)
 val SwitchThumbOff = Color(0xFFDCE2F5)
 val ErrorText = Color(0xFFFFA48F)
+
+/** Gli angoli di schede, riquadri, pulsanti ed etichette: tutti qui, così si cambiano in un punto solo. */
+object Corners {
+    val Large = RoundedCornerShape(LARGE_CORNER)
+    val Medium = RoundedCornerShape(10.dp)
+    val Small = RoundedCornerShape(8.dp)
+    val Tiny = RoundedCornerShape(6.dp)
+}
+
+val LARGE_CORNER = 12.dp
 
 /** Le lampadine della festa: una per scheda, sempre nello stesso ordine. Sopra ci si scrive con [OnAccent]. */
 object Lights {
@@ -55,7 +67,7 @@ val Figtree = FontFamily(
 )
 
 /**
- * Caprasimo (licenza SIL OFL): morbido e caldo come un invito, solo per i titoli delle schermate e i numeri grandi. Ha un
+ * Caprasimo (licenza SIL OFL): morbido e caldo come un invito, solo per i titoli e i numeri grandi. Ha un
  * peso solo, dichiarato per tutti: altrimenti Android ingrosserebbe da sé i titoli chiesti in grassetto.
  */
 val Caprasimo = FontFamily(
@@ -107,7 +119,7 @@ private val TvTypography = Typography(
     headlineLarge = title(38, 44),
     headlineMedium = title(29, 34),
     headlineSmall = style(22, FontWeight.Bold, 29, tracking = -0.1),
-    titleLarge = style(22, FontWeight.ExtraBold, 28, tracking = -0.2),
+    titleLarge = title(22, 27),
     titleMedium = style(16, FontWeight.Bold, 21),
     titleSmall = style(15, FontWeight.Bold, 20),
     bodyLarge = style(17, FontWeight.Normal, 24),

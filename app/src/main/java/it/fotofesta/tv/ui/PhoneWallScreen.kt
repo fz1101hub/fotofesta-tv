@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Celebration
@@ -87,7 +86,7 @@ fun PhoneWallScreen(
 @Composable
 private fun PhoneGrid(wall: PhoneWall.State, photo: PhotoItem?) {
     val ratio = wall.columns * PHONE_WIDTH / (wall.rows * PHONE_HEIGHT)
-    Box(Modifier.aspectRatio(ratio).clip(RoundedCornerShape(10.dp))) {
+    Box(Modifier.aspectRatio(ratio).clip(Corners.Small)) {
         if (photo != null) PhotoContent(photo, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
         Column(Modifier.fillMaxSize()) {
             repeat(wall.rows) { row ->
@@ -97,8 +96,8 @@ private fun PhoneGrid(wall: PhoneWall.State, photo: PhotoItem?) {
                         val taken = slot < wall.players.size
                         Box(
                             Modifier.weight(1f).fillMaxSize().padding(3.dp)
-                                .border(3.dp, if (taken) Color.White else Outline, RoundedCornerShape(10.dp))
-                                .background(if (photo == null) SurfaceDark else Color.Transparent, RoundedCornerShape(10.dp)),
+                                .border(3.dp, if (taken) Color.White else Outline, Corners.Small)
+                                .background(if (photo == null) SurfaceDark else Color.Transparent, Corners.Small),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (taken && photo == null) {

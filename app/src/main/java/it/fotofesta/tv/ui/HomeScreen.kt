@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -73,7 +74,7 @@ fun HomeScreen(
     val inUse = stringResource(R.string.home_in_use)
     Box(Modifier.fillMaxSize().stage()) {
         PhotoLine(state)
-        Row(Modifier.padding(start = 48.dp, top = 46.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 48.dp, top = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             BrandMark()
             Spacer(Modifier.width(18.dp))
             ClockText()
@@ -172,8 +173,8 @@ fun HomeScreen(
                     Modifier.weight(1f),
                     badge = inUse.takeIf { collection.source == SourceType.DEMO },
                 )
-                SourceTile(stringResource(R.string.home_tile_games), null, Icons.Rounded.SportsEsports, Lights.Rose, onGames, Modifier.weight(1f))
-                SourceTile(stringResource(R.string.action_settings), null, Icons.Rounded.Settings, TextSecondary, onSettings, Modifier.weight(1f))
+                SmallTile(stringResource(R.string.home_tile_games), Icons.Rounded.SportsEsports, Lights.Rose, onGames, Modifier.width(108.dp))
+                SmallTile(stringResource(R.string.action_settings), Icons.Rounded.Settings, TextSecondary, onSettings, Modifier.width(108.dp))
             }
         }
     }
@@ -214,13 +215,13 @@ private fun heroStyle(title: String): TextStyle {
 private val HERO_WIDTH = 400.dp
 
 /** Una stampa appesa: dove sta la molletta (con [y] a zero, sul filo), quanto è grande, quanto è storta. */
-private class Hook(val x: Dp, val y: Dp, val width: Dp, val height: Dp, val tilt: Float)
+private class Hook(val x: Dp, val y: Dp, val width: Dp, val height: Dp, val tilt: Float, val peg: Color)
 
-// La più grande vicino al titolo; accanto, senza toccarla, due piccole una sotto l'altra. In ordine di importanza.
+// La più grande vicino al titolo; a destra due più piccole, una appesa sotto l'altra. In ordine di disegno.
 private val HOOKS = listOf(
-    Hook(604.dp, 0.dp, 280.dp, 236.dp, -1.2f),
-    Hook(840.dp, 0.dp, 144.dp, 110.dp, 1.4f),
-    Hook(840.dp, 155.dp, 144.dp, 110.dp, -1f),
+    Hook(850.dp, 202.dp, 190.dp, 122.dp, 3f, Lights.Sky),
+    Hook(838.dp, 0.dp, 214.dp, 148.dp, -3f, Lights.Rose),
+    Hook(604.dp, 0.dp, 316.dp, 226.dp, -2f, Lights.Mint),
 )
 
 /**
@@ -231,7 +232,7 @@ private val HOOKS = listOf(
 private fun PhotoLine(state: AppState) {
     val photos = remember(state.photos) { state.photos.asSequence().filterNot { it.video }.take(BACKDROP_PHOTOS).toList() }
     val count = minOf(HOOKS.size, photos.size)
-    val hooks = HOOKS.take(count)
+    val hooks = HOOKS.takeLast(count)
     var turn by remember(photos) { mutableIntStateOf(0) }
     LaunchedEffect(photos) {
         while (photos.size > HOOKS.size) {
@@ -239,8 +240,11 @@ private fun PhotoLine(state: AppState) {
             turn++
         }
     }
-    // Si cambia a turno, dalla più grande. Ogni posto avanza di [count] foto.
-    fun shown(place: Int): PhotoItem = photos[(place + count * ((turn + count - 1 - place) / count)) % photos.size]
+    // Il posto più grande è l'ultimo della lista ed è il primo a cambiare. Ogni posto avanza di [count] foto.
+    fun shown(place: Int): PhotoItem {
+        val order = count - 1 - place
+        return photos[(order + count * ((turn + count - 1 - order) / count)) % photos.size]
+    }
     Garland(state.guests.active, spans = 1, drop = LINE_DROP, bulbs = 15)
     hooks.forEachIndexed { place, hook ->
         val photo = shown(place)
@@ -248,7 +252,7 @@ private fun PhotoLine(state: AppState) {
         val reduced = LocalReducedMotion.current
         LaunchedEffect(photo.id) {
             if (turn > 0 && !reduced) {
-                swing.snapTo(3f)
+                swing.snapTo(5f)
                 swing.animateTo(0f, spring(dampingRatio = .18f, stiffness = 26f))
             }
         }
@@ -257,12 +261,13 @@ private fun PhotoLine(state: AppState) {
             hook.width,
             hook.height,
             hook.tilt,
-            Modifier.offset(x = hook.x - hook.width / 2, y = if (hook.y > 0.dp) hook.y else LINE_DROP * (4 * x * (1 - x)) - 6.dp).graphicsLayer {
+            hook.peg,
+            Modifier.offset(x = hook.x - hook.width / 2, y = if (hook.y > 0.dp) hook.y else LINE_DROP * (4 * x * (1 - x)) - 8.dp).graphicsLayer {
                 rotationZ = swing.value
                 transformOrigin = TransformOrigin(.5f, 0f)
             },
             caption = photo.sender,
-            string = if (hook.y > 0.dp) 14.dp else 0.dp,
+            string = if (hook.y > 0.dp) 16.dp else 0.dp,
         ) {
             Crossfade(photo, animationSpec = if (reduced) snap() else tween(900), label = "homePrint") {
                 PhotoContent(it, FitMode.CROP, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)

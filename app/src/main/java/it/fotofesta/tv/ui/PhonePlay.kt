@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +51,7 @@ fun PhonePlayPanel(play: PhonePlay, revealed: Boolean, modifier: Modifier = Modi
         }
     }
     Column(
-        modifier.background(SurfaceDark, RoundedCornerShape(16.dp)).padding(16.dp),
+        modifier.background(SurfaceDark, Corners.Medium).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // Con la classifica il QR lascia il posto ai punti: nella colonna stretta, sotto quattro risposte,
@@ -107,7 +106,7 @@ fun ChoiceLabel(text: String, highlighted: Boolean, modifier: Modifier = Modifie
     Text(
         text,
         modifier = modifier.fillMaxWidth()
-            .background(if (highlighted) Accent else SurfaceRaised, RoundedCornerShape(50))
+            .background(if (highlighted) Accent else SurfaceRaised, Corners.Small)
             .padding(horizontal = 22.dp, vertical = 9.dp),
         style = MaterialTheme.typography.labelLarge,
         color = if (highlighted) OnAccent else TextPrimary,

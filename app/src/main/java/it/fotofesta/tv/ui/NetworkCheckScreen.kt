@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -66,7 +65,7 @@ fun NetworkCheckScreen(check: NetworkCheck, guests: GuestsUiState, onRetry: () -
             if (check.phone != CheckStatus.OK) {
                 guests.url?.let { url ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QrCode(url, stringResource(R.string.check_phone), Modifier.clip(RoundedCornerShape(16.dp)), size = 200.dp, padding = 14.dp)
+                        QrCode(url, stringResource(R.string.check_phone), Modifier.clip(Corners.Medium), size = 200.dp, padding = 14.dp)
                         Text(stringResource(R.string.check_phone_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.width(220.dp))
                     }
                 }
@@ -84,7 +83,7 @@ private fun CheckRow(status: CheckStatus, title: String, detail: String, waiting
         CheckStatus.WAITING -> TextTertiary to Icons.Rounded.HourglassTop
     }
     Row(
-        Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(SurfaceDark, Corners.Medium).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

@@ -1,5 +1,6 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +66,7 @@ fun MemoryGameScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
         round++
     }
 
-    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp)) {
+    Column(Modifier.fillMaxSize().stage().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(
                 stringResource(R.string.memory_kicker, moves),
@@ -79,8 +81,8 @@ fun MemoryGameScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             modifier = Modifier.weight(1f),
-            // Spazio per l'alone della carta scelta, che l'elenco taglierebbe.
-            contentPadding = PaddingValues(vertical = 20.dp),
+            // Spazio per la carta scelta, che si ingrandisce: l'elenco la taglierebbe.
+            contentPadding = PaddingValues(vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -113,17 +115,19 @@ fun MemoryGameScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
                     modifier = Modifier.aspectRatio(1.45f)
                         .then(if (index == 0) Modifier.initialFocus(round) else Modifier)
                         .semantics { contentDescription = cardDescription },
-                    shape = RoundedCornerShape(TILE_CORNER),
+                    shape = Corners.Medium,
                     color = SurfaceDark,
                     focusScale = 1.05f,
-                    light = Accent,
                 ) { focused ->
-                    // Con il fuoco la foto ha una cornice accesa.
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    // Con il fuoco la carta ha una cornice bianca.
+                    Box(Modifier.fillMaxSize().padding(if (focused) 5.dp else 0.dp)) {
                         if (card.revealed || card.matched) {
-                            PhotoContent(card.photo, FitMode.CROP, Modifier.fillMaxSize().padding(if (focused) 5.dp else 0.dp).clip(RoundedCornerShape(12.dp)), contentDescription = null)
+                            PhotoContent(card.photo, FitMode.CROP, Modifier.fillMaxSize().clip(Corners.Small), contentDescription = null)
                         } else {
-                            Text("?", style = MaterialTheme.typography.displayLarge, color = if (focused) OnAccent else Accent)
+                            Box(
+                                Modifier.fillMaxSize().clip(Corners.Small).background(Brush.linearGradient(listOf(Accent, Color(0xFF8E3420)))),
+                                contentAlignment = Alignment.Center,
+                            ) { Text("?", style = MaterialTheme.typography.displayLarge, color = OnAccent) }
                         }
                     }
                 }

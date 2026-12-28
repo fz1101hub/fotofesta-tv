@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Campaign
@@ -167,7 +166,7 @@ fun BoxScope.MessageBanner(messages: List<PartyHub.Message>, top: Dp) {
         val message = current ?: return@AnimatedVisibility
         Column(
             Modifier.widthIn(max = 800.dp)
-                .background(SurfaceRaised.copy(alpha = .94f), RoundedCornerShape(18.dp))
+                .background(SurfaceRaised.copy(alpha = .94f), Corners.Large)
                 .padding(horizontal = 26.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -214,12 +213,11 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
         val current = poll
         if (play == null) return@Column
         if (current == null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(presets.size) { index ->
                     val preset = presets[index]
-                    ListRow(
+                    TvButton(
                         preset.question,
-                        Icons.Rounded.Poll,
                         onClick = {
                             val choices = preset.choices ?: candidates().shuffled().take(MAX_NAME_CHOICES)
                             if (choices.size >= 2) {
@@ -229,6 +227,7 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
                             }
                         },
                         modifier = if (index == firstReady) Modifier.initialFocus() else Modifier,
+                        icon = Icons.Rounded.Poll,
                         enabled = preset.choices != null || names.size >= 2,
                     )
                 }
@@ -274,9 +273,9 @@ fun PollScreen(play: PhonePlay?, candidates: () -> List<String>, onBack: () -> U
 @Composable
 private fun PollBar(label: String, votes: Int, fraction: Float, highlighted: Boolean) {
     Box(
-        Modifier.fillMaxWidth().height(58.dp).background(SurfaceDark, RoundedCornerShape(14.dp)),
+        Modifier.fillMaxWidth().height(58.dp).background(SurfaceDark, Corners.Medium),
     ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(if (highlighted) Accent else SurfaceRaised, RoundedCornerShape(14.dp)))
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(if (highlighted) Accent else SurfaceRaised, Corners.Medium))
         Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label,
@@ -382,7 +381,7 @@ fun LotteryScreen(candidates: () -> List<String>, onBack: () -> Unit) {
             TvButton(stringResource(R.string.action_back), onBack, modifier = if (count == 0) Modifier.initialFocus() else Modifier, icon = Icons.AutoMirrored.Rounded.ArrowBack)
         }
         Box(
-            Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, RoundedCornerShape(20.dp)),
+            Modifier.fillMaxWidth().weight(1f).background(SurfaceDark, Corners.Large),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -495,8 +494,8 @@ fun GuestbookScreen(
 private fun MessageCard(message: PartyHub.Message, pending: Boolean, actions: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .background(SurfaceDark, RoundedCornerShape(16.dp))
-            .then(if (pending) Modifier.background(Accent.copy(alpha = .08f), RoundedCornerShape(16.dp)) else Modifier)
+            .background(SurfaceDark, Corners.Medium)
+            .then(if (pending) Modifier.background(Accent.copy(alpha = .08f), Corners.Medium) else Modifier)
             .padding(horizontal = 22.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -540,7 +539,7 @@ fun BoxScope.AnnouncementOverlay(announcement: PartyHub.Announcement?) {
         val shown = visible ?: return@AnimatedVisibility
         Column(
             Modifier.widthIn(max = 1100.dp)
-                .background(Accent, RoundedCornerShape(28.dp))
+                .background(Accent, Corners.Large)
                 .padding(horizontal = 48.dp, vertical = 34.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -565,7 +564,7 @@ fun DirectorBadge(director: PartyHub.Director?) {
     if (remaining <= 0) return
     Row(
         Modifier
-            .background(SurfaceRaised.copy(alpha = .94f), RoundedCornerShape(50))
+            .background(SurfaceRaised.copy(alpha = .94f), Corners.Large)
             .padding(horizontal = 22.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -637,7 +636,7 @@ fun BoxScope.QuietOverlay(untilMillis: Long) {
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .45f)))
     Column(
         Modifier.align(Alignment.Center)
-            .background(SurfaceRaised.copy(alpha = .94f), RoundedCornerShape(28.dp))
+            .background(SurfaceRaised.copy(alpha = .94f), Corners.Large)
             .padding(horizontal = 48.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -654,7 +653,7 @@ fun BoxScope.DisposableBadge(shots: Int) {
     Row(
         Modifier.align(Alignment.BottomEnd)
             .padding(end = 48.dp, bottom = 120.dp)
-            .background(SurfaceRaised.copy(alpha = .94f), RoundedCornerShape(50))
+            .background(SurfaceRaised.copy(alpha = .94f), Corners.Large)
             .padding(horizontal = 22.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

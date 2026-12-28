@@ -32,26 +32,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.PartySetup
 import it.fotofesta.tv.model.FrameStyle
 import it.fotofesta.tv.model.PartyTheme
+import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.util.Calendar
 
 /** Colori della festa: quello scelto dalla regia ("#ff4f9a") passa davanti a quelli del tema. */
 fun PartySetup.Brand.colors(theme: PartyTheme): List<Color> {
@@ -107,7 +107,7 @@ fun BoxScope.EventFrame(style: FrameStyle, brand: PartySetup.Brand, logo: ImageB
             if (name.isNotBlank() || logo != null) {
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 14.dp)
-                        .background(accent, RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
+                        .background(accent, RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp))
                         .padding(horizontal = 22.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -187,7 +187,7 @@ fun BoxScope.ScheduleBadge(schedule: List<PartySetup.Slot>, modifier: Modifier =
     val minute = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
     val next = schedule.firstOrNull { it.minuteOfDay >= minute && it.minuteOfDay - minute <= SCHEDULE_AHEAD_MINUTES } ?: return
     Column(
-        modifier.widthIn(max = 420.dp).background(Background.copy(alpha = .78f), RoundedCornerShape(14.dp))
+        modifier.widthIn(max = 420.dp).background(Background.copy(alpha = .78f), Corners.Medium)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
         Kicker(stringResource(if (next.minuteOfDay == minute) R.string.schedule_now else R.string.schedule_soon))
@@ -217,8 +217,8 @@ fun BoxScope.RivalPartyOverlay(slideTick: Int) {
         modifier = Modifier.align(Alignment.TopCenter).padding(top = 27.dp),
     ) {
         Row(
-            Modifier.widthIn(max = 640.dp).background(SurfaceDark.copy(alpha = .95f), RoundedCornerShape(18.dp))
-                .border(2.dp, Lights.Rose, RoundedCornerShape(18.dp))
+            Modifier.widthIn(max = 640.dp).background(SurfaceDark.copy(alpha = .95f), Corners.Large)
+                .border(2.dp, Lights.Rose, Corners.Large)
                 .padding(horizontal = 22.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -250,7 +250,7 @@ fun BoredTvOverlay(lastPhotoMillis: Long, modifier: Modifier = Modifier) {
     val visible = quiet >= BORED_AFTER_MS && (quiet - BORED_AFTER_MS) % BORED_CYCLE_MS < BORED_SHOW_MS
     AnimatedVisibility(visible, enter = fadeIn(tween(600)), exit = fadeOut(tween(600)), modifier = modifier) {
         Row(
-            Modifier.widthIn(max = 520.dp).background(Background.copy(alpha = .88f), RoundedCornerShape(18.dp))
+            Modifier.widthIn(max = 520.dp).background(Background.copy(alpha = .88f), Corners.Large)
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),

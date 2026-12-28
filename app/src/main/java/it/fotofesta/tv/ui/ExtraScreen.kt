@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -291,7 +290,7 @@ private fun WallScreen(client: ExtraScreenClient, party: ExtraScreenClient.Party
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 96.dp)
-                    .background(Color.Black.copy(alpha = .55f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    .background(Color.Black.copy(alpha = .55f), Corners.Small).padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
         state?.announcement?.let { text ->
@@ -301,7 +300,7 @@ private fun WallScreen(client: ExtraScreenClient, party: ExtraScreenClient.Party
                 color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).widthIn(max = 900.dp)
-                    .background(Accent, RoundedCornerShape(24.dp)).padding(horizontal = 32.dp, vertical = 24.dp),
+                    .background(Accent, Corners.Large).padding(horizontal = 32.dp, vertical = 24.dp),
             )
         }
         Row(
@@ -312,7 +311,7 @@ private fun WallScreen(client: ExtraScreenClient, party: ExtraScreenClient.Party
             val ticker = state?.messages.orEmpty().joinToString("   ✦   ")
             Text(ticker, style = MaterialTheme.typography.titleMedium, color = TextSecondary, maxLines = 1, modifier = Modifier.weight(1f).basicMarquee())
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                QrCode(party.guestUrl, stringResource(R.string.guests_qr_send), Modifier.clip(RoundedCornerShape(10.dp)), size = 120.dp, padding = 8.dp)
+                QrCode(party.guestUrl, stringResource(R.string.guests_qr_send), Modifier.clip(Corners.Small), size = 120.dp, padding = 8.dp)
                 Text(stringResource(R.string.guests_qr_send), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
             }
         }

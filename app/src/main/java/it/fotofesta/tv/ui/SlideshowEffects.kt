@@ -1,7 +1,6 @@
 package it.fotofesta.tv.ui
 
 import android.view.KeyEvent
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -33,17 +32,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import it.fotofesta.tv.model.PartyTheme
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -54,14 +53,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
+import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.model.FitMode
+import it.fotofesta.tv.model.PartyTheme
 import it.fotofesta.tv.model.PhotoFilter
 import it.fotofesta.tv.model.PhotoItem
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import it.fotofesta.tv.guests.PartyHub
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 
 // ---------------------------------------------------------------------------------------------
 // Effetti dello slideshow: filtri, zapping, coriandoli, TG, sigla, pila di polaroid, totem
@@ -212,7 +212,7 @@ fun BoxScope.NewsOverlay(title: String, headline: String?, ticker: List<String>)
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 30.dp)) {
         Row(
             Modifier.padding(start = 48.dp, bottom = 8.dp)
-                .background(Color(0xFFC62828), RoundedCornerShape(8.dp))
+                .background(Color(0xFFC62828), Corners.Tiny)
                 .padding(horizontal = 14.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -393,7 +393,7 @@ fun BoxScope.ArrivalOverlay(arrivals: Flow<PartyHub.Arrival>) {
         Modifier.align(Alignment.Center)
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF7A57), Color(0xFFFF4F9A), Color(0xFF8B6CFF))),
-                RoundedCornerShape(28.dp),
+                Corners.Large,
             )
             .padding(horizontal = 56.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

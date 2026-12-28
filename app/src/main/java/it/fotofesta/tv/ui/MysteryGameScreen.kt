@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
@@ -136,7 +135,7 @@ fun MysteryGameScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () ->
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Box(
-                Modifier.weight(1.25f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(SurfaceDark),
+                Modifier.weight(1.25f).fillMaxHeight().clip(Corners.Medium).background(SurfaceDark),
                 contentAlignment = Alignment.Center,
             ) {
                 when {
