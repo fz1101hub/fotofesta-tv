@@ -51,7 +51,9 @@ const tvServer = (tv) => http.createServer((request, response) => {
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": CALENDAR_POLICY });
         return response.end(fs.readFileSync(path.join(DIR, "calendar.html")));
       case "/state": return json(tv.calendarStatus || 200, tv.calendar || {});
-      case "/photo": return jpeg();
+      case "/photo":
+        tv.parallel++; tv.maxParallel = Math.max(tv.maxParallel, tv.parallel); tv.photoRequests++;
+        return setTimeout(() => { tv.parallel--; jpeg(); }, 15);
       case "/media": {
         const query = Object.fromEntries(url.searchParams);
         if (tv.mediaDown > 0) { tv.mediaDown--; request.socket.destroy(); return; }
@@ -1029,6 +1031,20 @@ test("calendario: più foto insieme vanno nelle caselle libere, saltando quelle 
   await page.waitForFunction(() => /Foto e video mandati: 2/.test(document.getElementById("status").textContent));
   equal(tv.calendar.boxes.map((box) => box.kind[0]).join(""), "spppss", "caselle");
 }, { tv: { calendar: calendar() } });
+
+test("calendario: le foto delle caselle arrivano una alla volta, e solo quelle nuove si richiedono", async (page, tv) => {
+  const shown = (n) => page.evaluate((i) => document.getElementById("grid").children[i - 1].style.backgroundImage.includes("blob:"), n);
+  await until(async () => (await Promise.all([1, 2, 4, 5, 6].map(shown))).every(Boolean), "miniature");
+  equal(await shown(3), false, "casella a sorpresa");
+  equal(tv.maxParallel, 1, "miniature insieme");
+  await page.click(".box:nth-child(4)");
+  equal(await page.isVisible("#preview"), true, "anteprima");
+  await page.setInputFiles("#file", await photoFile(page, "a.png", 300, 200));
+  await page.waitForFunction(() => document.getElementById("boxStatus").textContent === "È sulla TV!");
+  await until(() => tv.photoRequests === 6, "si richiede solo quella cambiata");
+  await page.click("#surprise");
+  await page.waitForSelector("#preview", { state: "hidden" });
+}, { tv: { calendar: (() => { const it = calendar(); it.boxes.forEach((box, i) => { if (i !== 2) { box.kind = "photo"; box.picture = true; } }); return it; })() } });
 
 test("calendario: casella già aperta, TV piena, video troppo grande e pagina chiusa", async (page, tv) => {
   await page.waitForSelector(".box:nth-child(6)");

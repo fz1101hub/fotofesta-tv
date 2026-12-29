@@ -56,13 +56,17 @@ public enum BestPhotos {
         for group in groups {
             let best = group.max { ($0.reactions, $0.look?.sharpness ?? sharp) < ($1.reactions, $1.look?.sharpness ?? sharp) }
             for shot in group where shot.reactions == 0 {
-                if shot.id != best?.id || (shot.look?.sharpness ?? sharp) < sharp { skipped.insert(shot.id) }
+                if shot.id != best?.id || shot.look.map(isBlurred) == true { skipped.insert(shot.id) }
             }
         }
         return shots.count - skipped.count < minLeft ? [] : skipped
     }
 
-    private static func alike(_ a: Look, _ b: Look) -> Bool {
+    /// Foto sfocata o mossa.
+    public static func isBlurred(_ look: Look) -> Bool { (look.sharpness ?? sharp) < sharp }
+
+    /// Due foto quasi uguali.
+    public static func alike(_ a: Look, _ b: Look) -> Bool {
         (a.print ^ b.print).nonzeroBitCount <= printBits &&
             zip(a.colors, b.colors).reduce(0) { $0 + abs($1.0 - $1.1) } <= colorSteps * a.colors.count
     }

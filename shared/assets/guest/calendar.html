@@ -208,8 +208,8 @@ let state = null;
 let current = 0;
 let busy = false;
 let closed = false;
-/** Cambia a ogni invio: la foto di una casella si richiede solo quando è nuova. */
-let turn = 0;
+/** Foto delle caselle già arrivate, per numero. */
+const pictures = new Map();
 
 class Failure extends Error {}
 
@@ -246,7 +246,41 @@ async function refresh() {
 }
 
 const day = (box) => new Date(box.day + "T12:00:00").toLocaleDateString(LANG, { day: "numeric", month: "short" });
-const picture = (box) => address("/photo", { n: box.n, v: turn });
+
+/** Mostra le foto delle caselle, chiedendole una alla volta: la TV accetta poche connessioni insieme. */
+let loading = false;
+async function loadPictures() {
+  if (loading) return;
+  loading = true;
+  const missing = () => !closed && state.boxes.find((box) => box.picture && !pictures.has(box.n));
+  for (let box = missing(); box; box = missing()) {
+    let url = "";
+    pictures.set(box.n, url);
+    try {
+      const response = await fetch(address("/photo", { n: box.n }), { cache: "no-store" });
+      if (response.ok) url = URL.createObjectURL(await response.blob());
+    } catch (e) {}
+    // Cambiata mentre arrivava: si richiede.
+    if (!pictures.has(box.n)) { if (url) URL.revokeObjectURL(url); continue; }
+    pictures.set(box.n, url);
+    paint(box.n);
+  }
+  loading = false;
+}
+
+function forget(number) {
+  if (pictures.get(number)) URL.revokeObjectURL(pictures.get(number));
+  pictures.delete(number);
+}
+
+function paint(number) {
+  const url = pictures.get(number);
+  const button = $("grid").children[number - 1];
+  if (button) button.style.backgroundImage = url ? 'url("' + url + '")' : "";
+  if (number !== current) return;
+  $("preview").hidden = !url;
+  if (url) $("preview").src = url; else $("preview").removeAttribute("src");
+}
 
 function draw() {
   const grid = $("grid");
@@ -259,10 +293,11 @@ function draw() {
     button.innerHTML = box.n + (box.kind === "video" ? FILM : box.kind === "photo" ? PICTURE : box.note ? HEART : "") + "<small></small>";
     button.querySelector("small").textContent = day(box);
     button.setAttribute("aria-label", named(T.box, box.n) + ", " + day(box) + ", " + what);
-    if (box.picture) button.style.backgroundImage = 'url("' + picture(box) + '")';
     button.onclick = () => open(box.n);
     grid.append(button);
+    paint(box.n);
   }
+  loadPictures();
 }
 
 function open(number) {
@@ -281,8 +316,7 @@ function show() {
   const chosen = box.kind !== "surprise";
   $("boxTitle").textContent = named(T.box, box.n) + " · " + day(box);
   $("boxText").textContent = box.opened ? T.openedText : chosen ? T.chosen : T.surpriseText;
-  $("preview").hidden = !box.picture;
-  if (box.picture) $("preview").src = picture(box); else $("preview").removeAttribute("src");
+  paint(current);
   $("choose").textContent = chosen ? T.change : T.choose;
   $("choose").hidden = box.opened;
   $("surprise").hidden = box.opened || !chosen;
@@ -390,7 +424,7 @@ async function put(number, file, onProgress) {
   } else {
     await send(number, await shrink(file), "photo", onProgress);
   }
-  turn++;
+  forget(number);
 }
 
 async function work(statusId, barId, job, quiet) {
@@ -433,7 +467,7 @@ $("file").onchange = () => {
 $("surprise").onclick = () => work("boxStatus", "bar", async () => {
   await saveNote();
   await call("/clear", { n: current }, { method: "POST", body: "" });
-  turn++;
+  forget(current);
   return "";
 });
 $("note").onchange = () => work("boxStatus", "bar", async () => (await saveNote()) ? T.noteSaved : null, true);
