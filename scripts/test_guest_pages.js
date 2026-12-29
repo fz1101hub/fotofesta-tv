@@ -11,6 +11,14 @@ const CONFIG = { maxWidth: 1920, maxHeight: 1080, fit: "contain", quality: 0.88,
 const JPEG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
 const POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src data:; connect-src 'self'";
 
+const CALENDAR_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; img-src 'self' blob: data:; media-src blob:";
+
+/** Calendario a sorpresa di sei caselle: la prima già aperta, la seconda con una foto scelta. */
+const calendar = () => ({
+  title: "Il nostro Avvento", maxSide: 1920, maxVideoBytes: 3e6, chunk: 1000,
+  boxes: [1, 2, 3, 4, 5, 6].map((n) => ({ n, day: "2026-12-0" + n, kind: n === 2 ? "photo" : "surprise", note: "", opened: n === 1, picture: n === 2 })),
+});
+
 /** Stato della TV finta, cambiato dalle prove. */
 function freshTv() {
   return {
@@ -38,7 +46,25 @@ const tvServer = (tv) => http.createServer((request, response) => {
     };
     const jpeg = () => { response.writeHead(200, { "Content-Type": "image/jpeg" }); response.end(JPEG); };
     switch (url.pathname) {
-      case "/": return page("index.html");
+      case "/":
+        if (!tv.calendar) return page("index.html");
+        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": CALENDAR_POLICY });
+        return response.end(fs.readFileSync(path.join(DIR, "calendar.html")));
+      case "/state": return json(tv.calendarStatus || 200, tv.calendar || {});
+      case "/photo": return jpeg();
+      case "/media": {
+        const query = Object.fromEntries(url.searchParams);
+        if (tv.mediaDown > 0) { tv.mediaDown--; request.socket.destroy(); return; }
+        if (tv.mediaError) return json(tv.mediaError.status, { error: tv.mediaError.error });
+        tv.pieces = tv.pieces || [];
+        tv.pieces.push(Object.assign({ size: body.length, head: body.subarray(0, 3).toString("hex") }, query));
+        const box = tv.calendar.boxes[query.n - 1];
+        if (Number(query.at) + body.length < Number(query.total)) return json(200, { status: "more", at: Number(query.at) + body.length });
+        box.kind = query.kind; box.picture = true;
+        return json(200, { status: "ok" });
+      }
+      case "/note": tv.calendar.boxes[url.searchParams.get("n") - 1].note = body.toString(); return json(200, { status: "ok" });
+      case "/clear": Object.assign(tv.calendar.boxes[url.searchParams.get("n") - 1], { kind: "surprise", picture: false }); return json(200, { status: "ok" });
       case "/wall": return page("wall.html");
       case "/door": return page("door.html");
       case "/party": return json(tv.status, tv.status === 200 ? tv.party : { error: "key" });
@@ -961,6 +987,82 @@ test("regia: descrizioni dei numeri della tombola, scritte qui o sulla TV", asyn
   await until(async () => (await field()).endsWith("L'Italia"), "dopo il salvataggio si segue di nuovo la TV");
 });
 
+/** Una foto vera, più grande dello schermo della TV. */
+const photoFile = async (page, name = "foto.png", width = 3000, height = 2000) => ({
+  name, mimeType: "image/png",
+  buffer: Buffer.from((await page.evaluate(([w, h]) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const context = canvas.getContext("2d");
+    for (let i = 0; i < 40; i++) { context.fillStyle = "hsl(" + i * 9 + ",80%,55%)"; context.fillRect(i * w / 40, 0, w / 40, h); }
+    return canvas.toDataURL("image/png");
+  }, [width, height])).split(",")[1], "base64"),
+});
+
+test("calendario: una foto con dedica in una casella, a pezzi e ridotta", async (page, tv) => {
+  await page.waitForSelector(".box:nth-child(6)");
+  equal(await page.textContent("#title"), "Il nostro Avvento", "titolo");
+  await page.click(".box:nth-child(3)");
+  await page.fill("#note", "  Il primo Natale insieme ");
+  tv.mediaDown = 1;
+  await page.setInputFiles("#file", await photoFile(page));
+  await page.waitForFunction(() => document.getElementById("boxStatus").textContent === "È sulla TV!");
+  equal(tv.calendar.boxes[2].kind, "photo", "casella 3");
+  equal(tv.calendar.boxes[2].note, "Il primo Natale insieme", "dedica");
+  if (tv.pieces.length < 2) throw new Error("la foto doveva andare a pezzi");
+  equal(tv.pieces[0].head, "ffd8ff", "JPEG");
+  equal(tv.pieces.map((piece) => Number(piece.at)).join(), tv.pieces.map((_, index) => index * 20000).join(), "pezzi in ordine");
+  equal(new Set(tv.pieces.map((piece) => piece.id)).size, 1, "un solo invio");
+  await page.click("#surprise");
+  await page.waitForFunction(() => document.getElementById("surprise").hidden);
+  equal(tv.calendar.boxes[2].kind, "surprise", "di nuovo a sorpresa");
+  await page.fill("#note", "");
+  await page.click("#close");
+  await page.waitForSelector("#sheet", { state: "hidden" });
+  equal(tv.calendar.boxes[2].note, "", "dedica tolta");
+}, { tv: { calendar: Object.assign(calendar(), { chunk: 20000 }) } });
+
+test("calendario: più foto insieme vanno nelle caselle libere, saltando quelle aperte e scelte", async (page, tv) => {
+  await page.waitForSelector("#many:not(:disabled)");
+  const photo = await photoFile(page, "a.png", 300, 200);
+  await page.setInputFiles("#files", [photo, { name: "rotto.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no") }, photo]);
+  await page.waitForFunction(() => /Foto e video mandati: 2/.test(document.getElementById("status").textContent));
+  equal(tv.calendar.boxes.map((box) => box.kind[0]).join(""), "spppss", "caselle");
+}, { tv: { calendar: calendar() } });
+
+test("calendario: casella già aperta, TV piena, video troppo grande e pagina chiusa", async (page, tv) => {
+  await page.waitForSelector(".box:nth-child(6)");
+  await page.click(".box:nth-child(1)");
+  equal(await page.isVisible("#choose"), false, "aperta: niente scelta");
+  equal(await page.isDisabled("#note"), true, "aperta: niente dedica");
+  await page.click("#close");
+  await page.click(".box:nth-child(4)");
+  await page.setInputFiles("#file", { name: "film.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3000001) });
+  await page.waitForFunction(() => /troppo grande/.test(document.getElementById("boxStatus").textContent));
+  tv.mediaError = { status: 507, error: "full" };
+  await page.setInputFiles("#file", await photoFile(page, "a.png", 300, 200));
+  await page.waitForFunction(() => /più spazio/.test(document.getElementById("boxStatus").textContent));
+  tv.mediaError = { status: 403, error: "key" };
+  await page.setInputFiles("#file", await photoFile(page, "a.png", 300, 200));
+  await page.waitForFunction(() => /inquadra di nuovo/.test(document.getElementById("intro").textContent));
+  equal(await page.isVisible("#grid"), false, "griglia nascosta");
+}, { tv: { calendar: calendar() } });
+
+for (const [locale, code] of [["it-IT", "it"], ["en-US", "en"], ["fr-FR", "fr"], ["es-ES", "es"], ["de-DE", "de"]]) {
+  test("calendario: niente esce dallo schermo in " + code, async (page, tv) => {
+    tv.calendar.boxes[3].note = "Ciao";
+    await page.reload();
+    await page.waitForSelector(".box:nth-child(6)");
+    equal(await page.evaluate("document.documentElement.lang"), code, "lingua");
+    const wide = () => page.evaluate("Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.querySelector('.panel').scrollWidth - document.querySelector('.panel').clientWidth)");
+    if (await wide() > 0) throw new Error("pagina troppo larga");
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/calendar-" + code + ".png", fullPage: true });
+    await page.click(".box:nth-child(2)");
+    if (await wide() > 0) throw new Error("casella troppo larga");
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/calendar-" + code + "-box.png" });
+  }, { locale, viewport: { width: 340, height: 700 }, tv: { calendar: calendar() } });
+}
+
 test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) => {
   await sameTexts(page, "TEXTS");
   equal(await page.evaluate("[1, 3, 5, 12, 22].map((n) => TEXTS.pl.votes(n)).join()"), "1 głos,3 głosy,5 głosów,12 głosów,22 głosy", "polacco");
@@ -972,6 +1074,8 @@ test("lingue: stesse voci e stessi segnaposto in tutte le pagine", async (page) 
   await sameTexts(page, "CARD_TEXTS");
   for (const path of ["/recap?k=chiave", "/souvenir?k=chiave", "/book?k=chiave", "/wall?k=chiave"]) { await page.goto(root + path); await sameTexts(page, "TEXTS"); }
 });
+
+test("calendario: stesse voci in tutte le lingue", async (page) => sameTexts(page, "TEXTS"), { tv: { calendar: calendar() } });
 
 // Ogni lingua sul suo telefono: la pagina la riconosce e nessun testo esce dallo schermo più stretto.
 for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"], ["pl-PL", "pl"], ["uk-UA", "uk"], ["zh-CN", "zh"], ["ja-JP", "en"]]) {

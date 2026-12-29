@@ -47,14 +47,17 @@ object BestPhotos {
         for (group in groups) {
             val best = group.maxWith(compareBy<Shot> { it.reactions }.thenBy { it.look?.sharpness ?: SHARP })
             for (shot in group) {
-                val blurred = (shot.look?.sharpness ?: SHARP) < SHARP
-                if (shot.reactions == 0 && (shot !== best || blurred)) skipped += shot.id
+                if (shot.reactions == 0 && (shot !== best || shot.look?.let(::blurred) == true)) skipped += shot.id
             }
         }
         return if (shots.size - skipped.size < MIN_LEFT) emptySet() else skipped
     }
 
-    private fun alike(a: Look?, b: Look): Boolean {
+    /** Foto sfocata o mossa. */
+    fun blurred(look: Look): Boolean = (look.sharpness ?: SHARP) < SHARP
+
+    /** Due foto quasi uguali. */
+    fun alike(a: Look?, b: Look): Boolean {
         if (a == null || java.lang.Long.bitCount(a.print xor b.print) > PRINT_BITS) return false
         return a.colors.indices.sumOf { abs(a.colors[it] - b.colors[it]) } <= COLOR_STEPS * a.colors.size
     }
