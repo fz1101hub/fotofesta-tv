@@ -180,7 +180,7 @@ struct MemoryGameView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(stage(64))
+        .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
         .onAppear { if cards.isEmpty { newGame() } }
     }
@@ -297,7 +297,7 @@ struct MysteryGameView: View {
             }
             .frame(width: stage(640), alignment: .leading)
         }
-        .padding(stage(64))
+        .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
         .onAppear { if answer == nil { newRound() } }
         // Le foto arrivate intanto possono bastare per cominciare.

@@ -95,7 +95,7 @@ struct WhoTookItView: View {
             }
             .frame(width: stage(640), alignment: .leading)
         }
-        .padding(stage(64))
+        .padding(tv(64, mac: 0))
     }
 
     @ViewBuilder

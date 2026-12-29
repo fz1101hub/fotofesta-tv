@@ -44,7 +44,7 @@ struct DoorView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(stage(80))
+        .padding(tv(80, mac: 0))
         .passiveScreen()
     }
 }
@@ -95,7 +95,7 @@ struct PhoneWallView: View {
             Text(L("phone_wall.tip")).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
             Spacer()
         }
-        .padding(stage(80))
+        .padding(tv(80, mac: 0))
         .focusScope(namespace)
         .onAppear { if guests.phoneWallState == nil { guests.startPhoneWall() } }
         .onDisappear { guests.stopPhoneWall() }
