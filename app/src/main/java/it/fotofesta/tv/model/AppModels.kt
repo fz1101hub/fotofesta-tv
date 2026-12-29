@@ -416,13 +416,6 @@ data class ICloudLinkState(
     val savedName: String? = null,
 )
 
-data class MemoryCard(
-    val key: Int,
-    val photo: PhotoItem,
-    val revealed: Boolean = false,
-    val matched: Boolean = false,
-)
-
 /** Passi della guida iniziale. */
 enum class GuideStep { PHOTOS, PARTY, QR }
 

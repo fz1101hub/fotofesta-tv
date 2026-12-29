@@ -55,7 +55,8 @@ fun WhoTookItScreen(photos: List<PhotoItem>, phones: PhonePlay?, onBack: () -> U
     var roundNumber by remember { mutableIntStateOf(0) }
     // Non è uno State osservato: serve solo a non riproporre subito la stessa foto.
     val previousPhotoId = remember { arrayOfNulls<String>(1) }
-    val round = remember(roundNumber, photos) {
+    // La domanda resta com'è anche se intanto arrivano foto nuove dagli invitati.
+    val round = remember(roundNumber) {
         // canPlay è vero, quindi c'è sempre una domanda.
         WhoTookIt.round(photos, previousPhotoId[0])!!.also { previousPhotoId[0] = it.photo.id }
     }

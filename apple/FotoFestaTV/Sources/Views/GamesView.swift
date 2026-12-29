@@ -145,88 +145,114 @@ private struct GameCardLabel: View {
 
 struct MemoryGameView: View {
     @Environment(AppModel.self) private var model
-    @State private var cards: [Card] = []
-    @State private var moves = 0
-    @State private var checking = false
+    @State private var game: MemoryGame?
+    @State private var level = MemoryLevel.easy
+    @State private var teams = false
+    /// Cambia a ogni partita: il controllo in sospeso di quella di prima non vale più.
     @State private var gameID = UUID()
 
-    struct Card: Identifiable {
-        let id: Int
-        let photo: Photo
-        var revealed = false
-        var matched = false
-    }
-
     var body: some View {
-        let complete = !cards.isEmpty && cards.allSatisfy(\.matched)
         VStack(alignment: .leading, spacing: stage(32)) {
-            HStack {
+            HStack(spacing: stage(24)) {
                 VStack(alignment: .leading, spacing: stage(8)) {
-                    Text(L("memory.kicker", moves)).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
-                    Text(complete ? L("memory.complete", moves) : L("memory.find_pairs")).font(stageFont(.title).bold())
+                    Text(kicker).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
+                    Text(headline).font(stageFont(.title).bold()).lineLimit(2).minimumScaleFactor(0.6)
                 }
-                Spacer()
-                Button(L("memory.new_game")) { newGame() }
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stage(32)), count: 4), spacing: stage(32)) {
-                ForEach(cards.indices, id: \.self) { index in
-                    Button {
-                        reveal(index)
-                    } label: {
-                        cardFace(cards[index], position: index)
+                Spacer(minLength: 0)
+                if game?.fresh != false {
+                    let levels = MemoryGame.levels(photos: model.stillPhotos.count)
+                    if levels.count > 1 {
+                        Button(L("memory.level", levelName)) {
+                            level = levels[((levels.firstIndex(of: level) ?? 0) + 1) % levels.count]
+                            newGame()
+                        }
                     }
-                    .cardButtonStyle()
+                    Button(L(teams ? "memory.solo" : "memory.teams")) {
+                        teams.toggle()
+                        newGame()
+                    }
+                } else {
+                    Button(L("memory.new_game")) { newGame() }
+                }
+            }
+            if let game {
+                VStack(spacing: stage(32)) {
+                    ForEach(Array(stride(from: 0, to: game.cards.count, by: game.columns)), id: \.self) { start in
+                        HStack(spacing: stage(32)) {
+                            ForEach(start..<(start + game.columns), id: \.self) { index in
+                                if index < game.cards.count {
+                                    Button { reveal(index) } label: { cardFace(game.cards[index], height: game.cards.count > 8 ? 210 : 300) }
+                                        .cardButtonStyle()
+                                } else {
+                                    Color.clear.frame(height: 0)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
-        .onAppear { if cards.isEmpty { newGame() } }
+        .onAppear { if game == nil { newGame() } }
         // Le foto arrivate intanto bastano per cominciare.
-        .onChange(of: model.stillPhotos.count) { if cards.isEmpty { newGame() } }
+        .onChange(of: model.stillPhotos.count) { if game == nil { newGame() } }
         .windowTitle(L("games.memory_title"))
     }
 
+    private var levelName: String {
+        switch level {
+        case .easy: L("puzzle.level_easy")
+        case .medium: L("puzzle.level_medium")
+        case .hard: L("puzzle.level_hard")
+        }
+    }
+
+    private var names: [String] { ["A", "B"].map { L("taboo.side", $0) } }
+
+    private var kicker: String {
+        guard let game, game.teams else { return L("memory.kicker", game?.moves ?? 0) }
+        return zip(names, game.scores).map { "\($0): \($1)" }.joined(separator: " · ")
+    }
+
+    private var headline: String {
+        guard let game, game.teams else { return game?.complete == true ? L("memory.complete", game?.moves ?? 0) : L("memory.find_pairs") }
+        guard game.complete else { return L("memory.turn", names[game.turn]) }
+        return game.leader.map { L("teams.winner", names[$0]) } ?? L("teams.tie", names.joined(separator: " · "))
+    }
+
     @ViewBuilder
-    private func cardFace(_ card: Card, position: Int) -> some View {
+    private func cardFace(_ card: MemoryGame.Card, height: CGFloat) -> some View {
         ZStack {
             if card.revealed || card.matched {
                 PhotoImage(photo: card.photo, fitMode: .crop, maxPixelSize: 800, accessibilityLabel: card.matched ? L("memory.card_matched", card.photo.title) : card.photo.title)
             } else {
                 LinearGradient(colors: [Theme.panel(0.34), Theme.panel(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
                 Text("?").font(.system(size: stage(80), weight: .bold)).foregroundStyle(Theme.text)
-                    .accessibilityLabel(Text(L("memory.card_covered", position + 1)))
+                    .accessibilityLabel(Text(L("memory.card_covered", card.id + 1)))
             }
         }
-        .frame(height: stage(220))
+        .frame(maxWidth: .infinity)
+        .frame(height: stage(height))
     }
 
     private func newGame() {
-        let chosen = Array(model.stillPhotos.shuffled().prefix(4))
-        cards = (chosen + chosen).shuffled().enumerated().map { Card(id: $0.offset, photo: $0.element) }
-        moves = 0
-        checking = false
+        guard !model.stillPhotos.isEmpty else { return }
+        game = MemoryGame(photos: model.stillPhotos, level: level, teams: teams)
         gameID = UUID()
     }
 
     private func reveal(_ index: Int) {
-        guard !checking, cards.indices.contains(index), !cards[index].revealed, !cards[index].matched else { return }
-        cards[index].revealed = true
-        let open = cards.indices.filter { cards[$0].revealed && !cards[$0].matched }
-        guard open.count == 2 else { return }
-        moves += 1
-        checking = true
-        let same = cards[open[0]].photo.id == cards[open[1]].photo.id
-        let game = gameID
+        guard game?.reveal(index) == true else { return }
+        let current = gameID
+        let pause = game?.pair == true ? 450 : 900
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: same ? 450_000_000 : 900_000_000)
-            // Una nuova partita nel frattempo invalida il controllo (gli id delle carte sono solo posizioni).
-            guard gameID == game else { return }
-            for position in open {
-                if same { cards[position].matched = true } else { cards[position].revealed = false }
-            }
-            checking = false
+            try? await Task.sleep(for: .milliseconds(pause))
+            // Una nuova partita nel frattempo invalida il controllo.
+            guard gameID == current else { return }
+            game?.settle()
+            if game?.complete == true { PartySynth.playFanfare() }
         }
     }
 }
