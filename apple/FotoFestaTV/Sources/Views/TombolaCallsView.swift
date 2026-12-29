@@ -144,7 +144,7 @@ private struct NumberEditor: View {
                     model.hearTombola(TombolaCalls.clean(text).map { TombolaCalls.Call(number: number, name: $0, voice: nil) } ?? usual)
                 }
                 if saved != nil {
-                    Button(L("tombola.custom_remove"), role: .destructive) {
+                    Button(L("tombola.custom_remove"), role: deleteRole) {
                         model.setTombolaName(number, nil)
                         dismiss()
                     }

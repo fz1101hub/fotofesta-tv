@@ -521,7 +521,7 @@ struct CalendarEditView: View {
                 NavigationLink(value: Route.calendarSetup) { Label(L("calendar.plan"), systemImage: "calendar") }
                 Button { session.drawAgain() } label: { Label(L("calendar.draw_again"), systemImage: "dice") }
                     .disabled(session.filling)
-                Button(role: .destructive) { confirming = true } label: { Label(L("calendar.delete"), systemImage: "trash") }
+                Button(role: deleteRole) { confirming = true } label: { Label(L("calendar.delete"), systemImage: "trash") }
             }
             .focusSection()
             BoxGrid(calendar: calendar) { box, size in
@@ -536,6 +536,8 @@ struct CalendarEditView: View {
                         // Le sorprese non dicono nemmeno se sono già state pescate.
                         mark: box.opened ? "checkmark" : box.chosen ? (box.media?.video == true ? "film" : "photo") : box.note != nil ? "heart.fill" : nil
                     )
+                    // Su tvOS una scheda disattivata non arrotonda più gli angoli.
+                    .clipShape(RoundedRectangle(cornerRadius: box.opened ? tv(24, mac: 10) : 0, style: .continuous))
                 }
                 .cardButtonStyle()
                 .disabled(box.opened)
@@ -608,7 +610,11 @@ struct CalendarBoxView: View {
     @ViewBuilder
     private func inside(_ calendar: SurpriseCalendar, _ box: SurpriseCalendar.Box, _ session: CalendarSession) -> some View {
         if box.chosen, let picture = session.picture(of: box) {
-            Color.black.overlay { PhotoImage(photo: picture, maxPixelSize: 1920) }
+            // La foto intera, con intorno la sua sfocatura.
+            ZStack {
+                BlurredBackdrop(photo: picture)
+                PhotoImage(photo: picture, maxPixelSize: 1920)
+            }
         } else {
             Theme.panel(0.14).overlay {
                 Image(systemName: box.chosen ? "film" : "gift.fill")

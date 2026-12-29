@@ -16,7 +16,7 @@ on:
       only:
         description: "Che cosa eseguire"
         type: choice
-        options: [tutto, mac]
+        options: [tutto, mac, calendario]
         default: tutto
 
 permissions:
@@ -59,7 +59,9 @@ jobs:
       - name: Progetto Xcode
         run: xcodegen generate
 
+      # Con "calendario" bastano le build delle schermate.
       - name: Compilazione tvOS senza firma
+        if: inputs.only != 'calendario'
         run: |
           xcodebuild build \
             -project FotoFestaTV.xcodeproj \
@@ -71,6 +73,7 @@ jobs:
       # Firma ad hoc (nessun team): l'app si apre su un Mac Apple Silicon, che non avvia binari senza
       # firma. Per il Mac App Store serve la firma con il team (docs/PUBLISHING.md).
       - name: Compilazione macOS con firma ad hoc
+        if: inputs.only != 'calendario'
         run: |
           xcodebuild build \
             -project FotoFestaTV.xcodeproj \
@@ -82,6 +85,7 @@ jobs:
           ditto -c -k --keepParent "build/mac/Build/Products/Release/FotoFesta TV.app" build/FotoFesta-TV-mac.zip
 
       - name: App Mac di prova
+        if: inputs.only != 'calendario'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: FotoFesta-TV-mac
@@ -103,7 +107,7 @@ jobs:
 
       - name: Schermate dal simulatore tvOS
         if: steps.shots.outputs.run == 'true'
-        run: scripts/screenshots.sh it
+        run: scripts/screenshots.sh it ${{ inputs.only == 'calendario' && 'calendario' || 'tutto' }}
 
       - name: Carica le schermate
         if: ${{ !cancelled() && steps.shots.outputs.run == 'true' }}
@@ -150,7 +154,7 @@ jobs:
 
       - name: Finestre dell'app per Mac
         if: steps.shots.outputs.run == 'true'
-        run: scripts/mac_screenshots.sh it
+        run: scripts/mac_screenshots.sh it ${{ inputs.only == 'calendario' && 'calendario' || 'tutto' }}
 
       - name: Carica le finestre
         if: ${{ !cancelled() && steps.shots.outputs.run == 'true' }}

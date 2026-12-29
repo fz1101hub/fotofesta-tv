@@ -39,6 +39,14 @@ extension Image {
 }
 #endif
 
+/// Ruolo dei pulsanti che cancellano, fuori dagli elenchi e dagli avvisi: su tvOS `.destructive` li fa
+/// rosso su rosso e non si leggono.
+#if os(tvOS)
+let deleteRole: ButtonRole? = nil
+#else
+let deleteRole: ButtonRole? = .destructive
+#endif
+
 extension View {
     /// Schede della home e dei giochi: su Apple TV lo stile `.card` del sistema (sollevamento e ombra
     /// con il fuoco); sul Mac una scheda che risponde al puntatore.

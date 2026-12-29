@@ -1,11 +1,13 @@
 #!/bin/bash
 # Schermate dell'app nel simulatore Apple TV, una per scenario (vedi ScreenshotScenario.swift).
-# Uso, dalla cartella apple dopo `xcodegen generate`: scripts/screenshots.sh [lingua]
+# Uso, dalla cartella apple dopo `xcodegen generate`: scripts/screenshots.sh [lingua] [calendario]
 # Le PNG a piena risoluzione finiscono in build/screenshots; alla fine il log riporta anche una
 # versione ridotta di ogni schermata in base64, fra "===SHOT nome===" e "===END===".
 set -euo pipefail
 
 LANGUAGE="${1:-it}"
+# "calendario": solo le schermate del calendario, per provarne una modifica in pochi minuti.
+ONLY="${2:-tutto}"
 case "$LANGUAGE" in
   it) LOCALE=it_IT ;; fr) LOCALE=fr_FR ;; es) LOCALE=es_ES ;; de) LOCALE=de_DE ;; *) LOCALE=en_US ;;
 esac
@@ -128,6 +130,20 @@ answer_phones() {
   echo
 }
 
+# Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
+calendar() {
+  local screen
+  for screen in grid short finished note door edit change box box_chosen pick phone home setup; do
+    launch "calendar_$screen"
+    capture "calendar_$screen" 8
+  done
+}
+
+if [ "$ONLY" = calendario ]; then
+  calendar
+  exit 0
+fi
+
 for scenario in "${SCENARIOS[@]}"; do
   launch "$scenario"
   capture "$scenario" 10
@@ -216,11 +232,7 @@ for screen in guide_photos guide_party guide_qr essential_games essential_party_
   launch "$screen"
   capture "$screen" 6
 done
-# Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
-for screen in grid short finished note door edit change box box_chosen pick phone home setup; do
-  launch "calendar_$screen"
-  capture "calendar_$screen" 8
-done
+calendar
 # Mosaico alla fine: cambia l'impostazione salvata. Dopo due cambi di foto le caselle sono piene.
 launch mosaic
 capture mosaic 20

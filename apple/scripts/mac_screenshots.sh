@@ -1,10 +1,12 @@
 #!/bin/bash
 # Schermate dell'app per Mac: ogni scenario di ScreenshotScenario.swift in una finestra vera, in chiaro e in
-# scuro. Uso, dalla cartella apple dopo `xcodegen generate`: scripts/mac_screenshots.sh [lingua]
+# scuro. Uso, dalla cartella apple dopo `xcodegen generate`: scripts/mac_screenshots.sh [lingua] [calendario]
 # Se l'app si chiude da sola o la finestra non compare, il passo fallisce.
 set -euo pipefail
 
 LANGUAGE="${1:-it}"
+# "calendario": solo le schermate del calendario.
+ONLY="${2:-tutto}"
 case "$LANGUAGE" in
   it) LOCALE=it_IT ;; fr) LOCALE=fr_FR ;; es) LOCALE=es_ES ;; de) LOCALE=de_DE ;; *) LOCALE=en_US ;;
 esac
@@ -84,6 +86,21 @@ shot() {
   stop
 }
 
+# Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
+calendar() {
+  local scenario
+  for scenario in calendar_grid calendar_edit calendar_home calendar_setup; do
+    shot "$scenario" 8 Light
+    shot "$scenario" 8 Dark
+  done
+  for scenario in short finished note door change box box_chosen pick phone setup; do shot "calendar_$scenario" 8 Light; done
+}
+
+if [ "$ONLY" = calendario ]; then
+  calendar
+  exit "$FAILED"
+fi
+
 # I giochi prima della festa: chiusa a metà, la festa riprende e alla raccolta restano le sue foto.
 for scenario in home settings_slideshow settings_party games puzzle_game memory guests party_slideshow network library \
   wave_party_games wave_shows wave_tombola wave_teams history; do
@@ -97,12 +114,7 @@ for screen in guest_wifi announce guestbook awards poll tombola_calls door museu
 done
 for scenario in settings_music settings_venue settings_devices settings_privacy guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
 shot after_show 9 Light
-# Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
-for scenario in calendar_grid calendar_edit calendar_home calendar_setup; do
-  shot "$scenario" 8 Light
-  shot "$scenario" 8 Dark
-done
-for screen in short finished note door change box box_chosen pick phone setup; do shot "calendar_$screen" 8 Light; done
+calendar
 # Il bingo si riempie un numero alla volta.
 shot wave_bingo 20 Light
 ls "$OUT"/*.png | wc -l
