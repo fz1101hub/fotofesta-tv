@@ -69,13 +69,13 @@ private struct LevelCardLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: stage(14)) {
             PuzzleGridShape(level: level)
-                .stroke(Color.primary, lineWidth: stage(4))
+                .stroke(Theme.text, lineWidth: stage(4))
                 .frame(width: stage(192), height: stage(108))
             Spacer(minLength: 0)
             Text(puzzleLevelName(level)).font(stageFont(.title2).bold())
             Text(LP("puzzle.pieces", level.pieces)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(Theme.text)
         .padding(stage(36))
         .frame(width: stage(520), height: stage(340), alignment: .leading)
         .background(LinearGradient(colors: [Theme.panel(0.26), Theme.panel(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))

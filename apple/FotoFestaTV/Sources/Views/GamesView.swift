@@ -192,7 +192,7 @@ struct MemoryGameView: View {
                 PhotoImage(photo: card.photo, fitMode: .crop, maxPixelSize: 800, accessibilityLabel: card.matched ? L("memory.card_matched", card.photo.title) : card.photo.title)
             } else {
                 LinearGradient(colors: [Theme.panel(0.34), Theme.panel(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Text("?").font(.system(size: stage(80), weight: .bold)).foregroundStyle(.primary)
+                Text("?").font(.system(size: stage(80), weight: .bold)).foregroundStyle(Theme.text)
                     .accessibilityLabel(Text(L("memory.card_covered", position + 1)))
             }
         }

@@ -60,17 +60,19 @@ I protocolli (luci, IPP, ESC/POS, FTP, ZIP, ricevute, scaletta, chiosco, configu
 
 ## App per Mac
 
-Il target `FotoFestaMac` compila per macOS 14 o successivo gli stessi sorgenti SwiftUI dell'app Apple TV e lo stesso pacchetto `FotoFestaCore`: schermate, slideshow, giochi, festa con i telefoni, Google Foto, libreria Foto e cartelle di rete sono identici. Il Mac collegato a un televisore o a un proiettore (cavo HDMI o AirPlay verso una Apple TV) fa da schermo della festa.
-
-Le differenze stanno tutte in `FotoFestaTV/Sources/Platform.swift`:
+Il target `FotoFestaMac` compila per macOS 14 o successivo gli stessi sorgenti SwiftUI dell'app Apple TV e lo stesso pacchetto `FotoFestaCore`: slideshow, giochi, festa con i telefoni, Google Foto, libreria Foto e cartelle di rete fanno le stesse cose. L'aspetto invece è quello di ciascuna piattaforma: su Apple TV i componenti di tvOS (schede `.card`, menu e moduli di sistema), sul Mac quelli di macOS. Il Mac collegato a un televisore o a un proiettore (cavo HDMI o AirPlay verso una Apple TV) fa da schermo della festa.
 
 | Su Apple TV | Su Mac |
 | --- | --- |
-| Schede `.card` che si sollevano con il fuoco | Schede che si ingrandiscono al passaggio del mouse |
-| Telecomando: frecce, Play/Pausa, Menu | Frecce, barra spaziatrice ed Esc nello slideshow; mouse e trackpad ovunque |
+| Home a schede, una schermata alla volta | Barra laterale con le sezioni (foto, festa, giochi) e barra degli strumenti con "Avvia la festa" e "Avvia slideshow" |
+| Impostazioni in una schermata | Finestra Impostazioni (⌘,) divisa in schede |
+| Telecomando: frecce, Play/Pausa, Menu | Menu con scorciatoie (⌘1…⌘9 per le sezioni, ⌘[ per tornare indietro, ⌥⌘P per lo slideshow, ⌘← e ⌘→ per le foto); nello slideshow anche frecce, barra spaziatrice ed Esc |
+| Sempre scura | Aspetto chiaro o scuro e colore in risalto scelti in Impostazioni di Sistema; slideshow e spettacoli sempre scuri |
+| Misure fisse per lo schermo della TV | Schermate di gestione con i caratteri standard di macOS; giochi, tombola e spettacoli in proporzione alla finestra, così a schermo intero si leggono da lontano |
 | Schermo sempre acceso con `isIdleTimerDisabled` | `ProcessInfo.beginActivity(.idleDisplaySleepDisabled)` durante slideshow e festa |
-| `UIImage`, `AVPlayerLayer` in una `UIView` | `NSImage`, `AVPlayerLayer` in una `NSView` |
-| Una scena a tutto schermo | Una sola finestra (niente due server della festa), a tutto schermo con ⌃⌘F; l'app si chiude con l'ultima finestra |
+| Una scena a tutto schermo | Una sola finestra principale (niente due server della festa), a tutto schermo con ⌃⌘F; chiusa quella l'app termina |
+
+Il codice solo per Mac sta in `FotoFestaTV/Sources/Mac` (barra laterale, menu, Impostazioni, home, invitati, cartelle di rete); le altre differenze in `Platform.swift` e in `Stage.swift`, dove `stage()` dà le misure delle schermate da guardare e `tv(_:mac:)` quelle di gestione. `scripts/mac_screenshots.sh` fotografa le finestre vere, in chiaro e in scuro: nella CI con "Run workflow" → `mac`.
 
 I testi che citano Apple TV, telecomando o Impostazioni di tvOS hanno una versione per Mac in `scripts/translations/mac.json`, che `strings.py` trasforma in `FotoFestaMac/Resources/<lingua>.lproj/Mac.strings`; `L()` guarda prima lì. Icona e logo sono in `FotoFestaMac/Resources/Assets.xcassets`. L'app gira nella sandbox (`FotoFestaMac.entitlements`: rete in uscita, server della festa in entrata, libreria Foto, file scelti dall'utente, fotocamera e USB per la cabina e la fotocamera collegata) con hardened runtime. Sul Mac la ricerca dei server DLNA in multicast non richiede entitlement speciali.
 

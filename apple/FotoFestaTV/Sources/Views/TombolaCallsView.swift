@@ -95,7 +95,7 @@ struct TombolaCallsView: View {
                 .frame(width: tv(56, mac: 26), alignment: .leading)
             Text(model.tombolaCall(number).name ?? "")
                 .font(.callout)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Theme.text)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if own { Image(systemName: "pencil").font(.callout).foregroundStyle(Theme.highlight) }

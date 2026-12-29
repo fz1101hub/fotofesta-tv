@@ -13,6 +13,7 @@ enum Theme {
     static let onHighlight = Color.white
     static let background = Color(nsColor: .windowBackgroundColor)
     static let secondaryText = Color.secondary
+    static let text = Color.primary
     #else
     /// Unico colore per i dettagli da notare ("In uso", ora della pausa automatica): l'arancione di
     /// sistema, che si adatta da solo al contrasto aumentato.
@@ -21,6 +22,8 @@ enum Theme {
     static let background = Color.black
     /// Testo secondario su fondo scuro, più chiaro del grigio di sistema per la lettura da lontano.
     static let secondaryText = Color(hex: 0xC8CDD6)
+    /// Testo sopra un riquadro o una scheda: sul Mac segue l'aspetto chiaro o scuro.
+    static let text = Color.white
     #endif
     static let error = Color.red
 

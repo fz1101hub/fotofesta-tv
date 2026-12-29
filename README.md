@@ -73,7 +73,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Lingue | Italiano, inglese, francese, spagnolo e tedesco, anche nella pagina per i telefoni degli invitati, che segue la lingua del telefono e parla anche portoghese, romeno, polacco, ucraino e cinese (da far rileggere a madrelingua); inglese per le altre lingue | Pronta |
 | Google Play | Banner Leanback 320×180 nell’app; per la scheda icona 512×512, grafica 1024×500 e banner TV 1280×720; AAB firmato | Pronta |
 | Apple TV | App tvOS 17+ con icona a livelli, Top Shelf, nelle stesse cinque lingue | Compilata e testata nella CI; da provare su una Apple TV ([apple/README.md](apple/README.md)) |
-| Mac | App macOS 14+ con gli stessi sorgenti SwiftUI, mouse e tastiera, sandbox, stesso bundle ID per l’acquisto universale | Compilata nella CI con firma ad hoc (artifact `FotoFesta-TV-mac`); da provare su un Mac ([apple/README.md](apple/README.md#app-per-mac)) |
+| Mac | App macOS 14+ con gli stessi sorgenti SwiftUI e l’aspetto delle app di macOS (barra laterale, finestra Impostazioni, menu, chiaro o scuro), sandbox, stesso bundle ID per l’acquisto universale | Compilata nella CI con firma ad hoc (artifact `FotoFesta-TV-mac`); da provare su un Mac ([apple/README.md](apple/README.md#app-per-mac)) |
 
 ## Scelta dell’approccio
 

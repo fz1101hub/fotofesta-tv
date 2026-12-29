@@ -249,7 +249,7 @@ struct SendPanel: View {
     private func labeledQR(_ text: String, description: String, label: String) -> some View {
         VStack(spacing: Self.spacing / 2) {
             QRCodeView(text: text, accessibilityLabel: description, size: Self.half)
-                .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: tv(22, mac: 10), style: .continuous))
             Text(label).font(.headline).multilineTextAlignment(.center)
         }
     }
@@ -334,7 +334,7 @@ struct GuestReviewView: View {
 
     var body: some View {
         let pending = model.pendingGuestPhotos
-        VStack(alignment: .leading, spacing: pageSpacing) {
+        VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
             ScreenTitle(title: L("guests.title"), subtitle: L("guests.pending", pending.count))
             if let photo = pending.first {
                 HStack(alignment: .top, spacing: tv(64, mac: 20)) {

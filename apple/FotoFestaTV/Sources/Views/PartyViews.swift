@@ -278,7 +278,7 @@ private struct PollBar: View {
                     Text(LP("poll.votes", votes)).font(stageFont(.headline))
                 }
             }
-            .foregroundStyle(highlighted ? Theme.onStrong : Color.primary)
+            .foregroundStyle(highlighted ? Theme.onStrong : Theme.text)
             .padding(.horizontal, stage(28))
         }
         .frame(height: stage(76))
