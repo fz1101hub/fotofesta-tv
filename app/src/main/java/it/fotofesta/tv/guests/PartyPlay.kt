@@ -12,8 +12,9 @@ import kotlin.random.Random
  * paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia
  * vincente, due verità e una bugia, patata bollente, chi è più probabile, nomi cose città, mimo e
  * obbligo o verità; con uno stato tutto loro (vedi [TableGame]) preferiresti, chi ci va più vicino, quanto
- * mi conosci, dizionario pazzo, parole vietate, lupi e villaggio e ripeti la sequenza. In più la caccia al QR, i telefoni come luci e le monete della festa, che ogni
- * gioco assegna; [teams], [bingo] e [tombola] restano invece aperti sotto agli altri giochi.
+ * mi conosci, dizionario pazzo, parole vietate, lupi e villaggio, ripeti la sequenza e i giochi con le foto
+ * (mercante in fiera, la conferenza, prima o dopo, foto e indizio, finisci il fumetto, doppiaggio dal vivo).
+ * In più la caccia al QR, i telefoni come luci e le monete della festa, che ogni gioco assegna; [teams], [bingo] e [tombola] restano invece aperti sotto agli altri giochi.
  *
  * La TV sceglie il gioco e i testi (già tradotti: parole da disegnare, missioni, frasi); la pagina dei
  * telefoni legge da [phoneJson] cosa mostrare e manda i contributi con [handle]. I nomi degli
@@ -52,6 +53,12 @@ class PartyPlay(
         TABOO("taboo"),
         WOLVES("wolves"),
         SEQUENCE("sequence"),
+        MERCHANT("merchant"),
+        TALK("talk"),
+        TIMELINE("timeline"),
+        CLUE("clue"),
+        COMIC("comic"),
+        DUB("dub"),
     }
 
     /** Contributo di un telefono: una frase, un disegno o un tentativo. */
@@ -115,6 +122,8 @@ class PartyPlay(
         val passed: Boolean? = null,
         /** Giochi con uno stato loro: cosa mostrare. */
         val table: TableState? = null,
+        /** Quanti telefoni con la pagina aperta devono ancora rispondere o votare; null dove non si aspetta nessuno. */
+        val waiting: Int? = null,
     )
 
     /** Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa. */
@@ -208,8 +217,9 @@ class PartyPlay(
     private val coins = LinkedHashMap<String, Int>()
     /** Ultima volta che ogni telefono ha chiesto lo stato: chi ha la pagina aperta adesso. */
     private val lastSeen = HashMap<String, Long>()
-    /** Chi è stato scelto l'ultima volta in ogni gioco: non tocca due volte di fila alla stessa persona. */
-    private val lastChosen = HashMap<Kind, String>()
+    /** Quante volte è toccato a ognuno stasera, in tutti i giochi, e chi è stato l'ultimo: il turno gira. */
+    private val turns = HashMap<String, Int>()
+    private var lastTurn: String? = null
     /** Domande, parole e sfide già uscite stasera: si ripetono solo quando sono finite. */
     private val used = HashMap<Kind, MutableSet<String>>()
     private val lastEntry = HashMap<String, Long>()
@@ -228,14 +238,15 @@ class PartyPlay(
      * iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
      * della foto. "Nomi, cose, città" riceve le categorie e, in [more], le lettere; "Obbligo o verità"
      * le verità e, in [more], gli obblighi; "Chi ci va più vicino?" senza [pool] fa scrivere la domanda a un
-     * invitato. Restituisce null se servono invitati con il nome e non ce ne sono abbastanza; la patata
+     * invitato; i giochi con le foto ne ricevono gli identificativi in [more] (per "Prima o dopo?" con la data,
+     * "foto=millisecondi"). Restituisce null se servono invitati con il nome e non ce ne sono abbastanza; la patata
      * bollente, il mimo e gli altri giochi in [needed] vogliono la pagina aperta su più telefoni.
      */
     fun start(kind: Kind, prompt: String, pool: List<String> = emptyList(), more: List<String> = emptyList()): State? {
         val state = synchronized(this) {
             val now = nowMillis()
             if (kind in TABLE_GAMES) {
-                val game = tableGameLocked(kind, pool, now) ?: return null
+                val game = tableGameLocked(kind, pool, more, now) ?: return null
                 running = Running(
                     kind, UUID.randomUUID().toString().take(12), GuestSender.clean(prompt, MAX_PROMPT_LENGTH) ?: "",
                     special = null, secret = null, pool = emptyList(), more = emptyList(), momentAtMillis = 0, startedAtMillis = now, game = game,
@@ -246,20 +257,21 @@ class PartyPlay(
             val everyone = hub.participants()
             val people = when (kind) {
                 Kind.POTATO, Kind.MIME -> presentLocked(now)
+                // Chi ha chiuso la pagina non sa che tocca a lui: si sceglie tra chi ce l'ha aperta, se c'è qualcuno.
+                in NEEDS_SPECIAL -> presentLocked(now).ifEmpty { everyone }
                 else -> everyone
             }
             if (kind in NEEDS_SPECIAL && people.isEmpty()) return null
-            if (kind in NEEDS_TWO && people.size < 2) return null
+            if (kind in NEEDS_TWO && (if (kind == Kind.DARE) everyone else people).size < 2) return null
             val special = when (kind) {
                 !in NEEDS_SPECIAL -> null
-                // Non tocca due volte di fila alla stessa persona, se ce n'è un'altra.
-                Kind.TRUTHS, Kind.MIME, Kind.DARE -> people.filter { it.player != lastChosen[kind] }.ifEmpty { people }.let { it[random.nextInt(it.size)] }
-                else -> people[random.nextInt(people.size)]
+                // La patata parte da chiunque, e se la talpa girasse a turno si capirebbe chi è.
+                Kind.POTATO, Kind.MOLE -> people[random.nextInt(people.size)]
+                else -> turnLocked(people)
             }
-            if (special != null) lastChosen[kind] = special.player
             val secret = when (kind) {
-                Kind.DRAW_GUESS, Kind.MOLE, Kind.WHISPER, Kind.POTATO -> pool.takeIf { it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
-                Kind.STORY, Kind.RECREATE, Kind.CAPTION -> pool.firstOrNull()
+                Kind.DRAW_GUESS, Kind.MOLE, Kind.WHISPER, Kind.POTATO, Kind.STORY -> freshLocked(kind, pool)
+                Kind.RECREATE, Kind.CAPTION -> pool.firstOrNull()
                 Kind.LIKELY, Kind.MIME -> freshLocked(kind, pool) ?: return null
                 Kind.CITIES -> if (pool.isEmpty()) return null else freshLocked(kind, more) ?: return null
                 else -> null
@@ -291,24 +303,53 @@ class PartyPlay(
         return state
     }
 
-    private fun tableGameLocked(kind: Kind, pool: List<String>, now: Long): TableGame? {
-        val table = GameTable(random, hub::participants, { presentLocked(nowMillis()) }, { hub.nameOf(it) ?: PhoneGame.DEFAULT_NAME }, ::addCoins) { freshLocked(kind, it) }
-        val line = if (kind in setOf(Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY)) table.fresh(pool) else null
+    private fun tableGameLocked(kind: Kind, pool: List<String>, photos: List<String>, now: Long): TableGame? {
+        val table = GameTable(
+            random, hub::participants, { presentLocked(nowMillis()) }, { hub.nameOf(it) ?: PhoneGame.DEFAULT_NAME }, ::addCoins,
+            fresh = { freshLocked(kind, it) }, caption = ::captionLocked,
+        )
+        val line = if (kind in ONE_LINE) table.fresh(pool) else null
         return when (kind) {
             Kind.RATHER -> line?.let { RatherGame(table, it) }
             Kind.KNOW -> line?.takeIf { hub.participants().size > 1 }?.let { KnowGame(table, know, it) }
             Kind.DICTIONARY -> line?.let { DictionaryGame(table, it) }
             Kind.CLOSEST -> if (line != null) ClosestGame(table, line, null) else {
-                val people = presentLocked(now)
-                val asker = people.filter { it.player != lastChosen[kind] }.ifEmpty { people }.randomOrNull(random) ?: return null
-                lastChosen[kind] = asker.player
-                ClosestGame(table, null, asker)
+                presentLocked(now).takeIf { it.isNotEmpty() }?.let { ClosestGame(table, null, turnLocked(it)) }
             }
             Kind.TABOO -> TabooGame.start(table, taboo, teams, pool, now)
             Kind.WOLVES -> presentLocked(now).takeIf { it.size >= WolvesGame.NEEDED }?.let { WolvesGame(table, it, now) }
             Kind.SEQUENCE -> if (presentLocked(now).isEmpty()) null else SequenceGame(table, now)
+            Kind.MERCHANT -> presentLocked(now).takeIf { it.size >= MerchantGame.NEEDED && photos.size >= MerchantGame.MIN_CARDS }
+                ?.let { MerchantGame(table, it, photos, now) }
+            Kind.TALK -> presentLocked(now).ifEmpty { hub.participants() }.takeIf { it.isNotEmpty() && photos.size >= StageGame.MIN_PHOTOS }
+                ?.let { StageGame(table, listOf(turnLocked(it)), line ?: return null, photos.take(StageGame.PHOTOS), StageGame.PHOTO_MS) }
+            Kind.DUB -> presentLocked(now).takeIf { it.size >= StageGame.DUB_NEEDED && photos.isNotEmpty() }?.let { people ->
+                val first = turnLocked(people)
+                // In due soli uno doppia e l'altro giudica.
+                val voices = if (people.size > 2) listOf(first, turnLocked(people - first)) else listOf(first)
+                StageGame(table, voices, line ?: return null, photos.take(1), StageGame.DUB_MS)
+            }
+            Kind.TIMELINE -> TimelineGame.pick(TimelineGame.read(photos), random)?.takeIf { presentLocked(now).isNotEmpty() }?.let { TimelineGame(table, it, now) }
+            Kind.CLUE -> presentLocked(now).takeIf { it.size >= ClueGame.NEEDED && photos.size >= ClueGame.MIN_PHOTOS }
+                ?.let { ClueGame(table, turnLocked(it), photos) }
+            Kind.COMIC -> line?.takeIf { photos.size >= ComicGame.PHOTOS }?.let { ComicGame(table, photos.take(ComicGame.PHOTOS), it) }
             else -> null
         }
+    }
+
+    /** A chi tocca: chi stasera ha avuto meno turni, mai due volte di fila la stessa persona se ce n'è un'altra. */
+    private fun turnLocked(people: List<PartyHub.Participant>): PartyHub.Participant {
+        val others = people.filter { it.player != lastTurn }.ifEmpty { people }
+        val fewest = others.minOf { turns[it.player] ?: 0 }
+        val chosen = others.filter { (turns[it.player] ?: 0) == fewest }.let { it[random.nextInt(it.size)] }
+        turns[chosen.player] = fewest + 1
+        lastTurn = chosen.player
+        return chosen
+    }
+
+    private fun captionLocked(photo: String, caption: Caption) {
+        captions[photo] = caption
+        while (captions.size > MAX_TAGS) captions.remove(captions.keys.first())
     }
 
     /** "Quanto mi conosci?": dalla prossima domanda si fa indovinare qualcun altro. */
@@ -377,10 +418,7 @@ class PartyPlay(
                 current.entries.filter { it.id in votes }.maxByOrNull { votes.getValue(it.id) }?.let { best ->
                     current.best = best
                     addCoins(best.player, 5)
-                    current.secret?.let { photo ->
-                        captions[photo] = Caption(best.text.orEmpty(), best.name)
-                        while (captions.size > MAX_TAGS) captions.remove(captions.keys.first())
-                    }
+                    current.secret?.let { photo -> captionLocked(photo, Caption(best.text.orEmpty(), best.name)) }
                 }
             }
             if (current.kind == Kind.TRUTHS && current.statements.isNotEmpty()) {
@@ -581,7 +619,8 @@ class PartyPlay(
             coins.clear()
             lastEntry.clear()
             lastSeen.clear()
-            lastChosen.clear()
+            turns.clear()
+            lastTurn = null
             used.clear()
             know.reset()
             taboo.reset()
@@ -959,7 +998,21 @@ class PartyPlay(
             noes = if (current.kind == Kind.DARE) current.votes.values.count { it == NAY } else 0,
             passed = current.passed,
             table = current.game?.state(),
+            waiting = waitsLocked(current)?.let { waits -> presentLocked(nowMillis()).count { waits(it.player) } },
         )
+    }
+
+    /** Da chi ci si aspetta ancora una risposta; null nei giochi in cui ognuno fa quando vuole. */
+    private fun waitsLocked(current: Running): ((String) -> Boolean)? {
+        val game = current.game
+        return when {
+            !current.open -> null
+            game != null -> game::waits
+            current.kind == Kind.LIKELY || current.voting && current.kind in setOf(Kind.CAPTION, Kind.MOLE) -> { player -> player !in current.votes }
+            current.kind == Kind.CAPTION -> { player -> current.entries.none { it.player == player } }
+            current.kind == Kind.TRUTHS && current.statements.isNotEmpty() -> { player -> player != current.special?.player && player !in current.votes }
+            else -> null
+        }
     }
 
     private fun gameJsonLocked(current: Running, player: String, now: Long): JSONObject {
@@ -979,6 +1032,7 @@ class PartyPlay(
             Kind.DRAW_GUESS -> {
                 input = if (you) "draw" else "text"
                 if (you) json.put("secret", current.secret)
+                else if (!current.revealed) current.secret?.let { hint(it, now - current.startedAtMillis) }?.let { json.put("hint", it) }
                 current.winner?.let { json.put("winner", it.name) }
                 if (current.revealed) json.put("answer", current.secret)
             }
@@ -1029,7 +1083,7 @@ class PartyPlay(
                 current.entries.firstOrNull { it.player == player }?.let { json.put("previous", it.text) }
                 if (current.voting) {
                     input = "choice"
-                    json.put("options", options(current.entries.filter { it.player != player }.map { it.id to it.text.orEmpty() }))
+                    json.put("options", options(ballotFor(player, current.entries.filter { it.player != player }).map { it.id to it.text.orEmpty() }))
                     current.votes[player]?.let { json.put("voted", it) }
                 } else {
                     input = "text"
@@ -1119,7 +1173,8 @@ class PartyPlay(
                     current.passed?.let { json.put("passed", it) }
                 }
             }
-            Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE ->
+            Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE,
+            Kind.MERCHANT, Kind.TALK, Kind.TIMELINE, Kind.CLUE, Kind.COMIC, Kind.DUB ->
                 input = current.game?.phone(player, json, now) ?: "none"
         }
         if (!current.open) input = "none"
@@ -1156,12 +1211,15 @@ class PartyPlay(
         current.received[to.player] = (current.received[to.player] ?: 0) + 1
     }
 
+    /** Un testo del gioco [kind] che stasera non è ancora uscito, per quelli scelti prima di cominciare. */
+    fun fresh(kind: Kind, pool: List<String>): String? = synchronized(this) { freshLocked(kind, pool) }
+
     /** Un testo di [pool] che stasera non è ancora uscito; quando sono finiti si ricomincia. */
     private fun freshLocked(kind: Kind, pool: List<String>): String? {
         if (pool.isEmpty()) return null
         val seen = used.getOrPut(kind) { HashSet() }
         // Conta solo la domanda: "quante foto sono arrivate?" è la stessa anche quando la risposta è cambiata.
-        fun key(text: String) = if (kind in TABLE_GAMES && kind != Kind.RATHER) text.substringBeforeLast('=') else text
+        fun key(text: String) = if (kind in TABLE_GAMES && kind != Kind.RATHER && kind != Kind.COMIC) text.substringBeforeLast('=') else text
         if (pool.all { key(it) in seen }) seen.removeAll(pool.map(::key).toSet())
         return pool.filter { key(it) !in seen }.let { it[random.nextInt(it.size)] }.also { seen += key(it) }
     }
@@ -1300,9 +1358,16 @@ class PartyPlay(
         const val MOMENT_WINDOW_MS = 60_000L
         const val TREASURE_MS = 30_000L
         const val MAX_CAPTION_LENGTH = 80
+        /** Quante frasi si leggono al massimo su un telefono prima di votare. */
+        const val MAX_BALLOT = 12
+        /** Da quante lettere si perdona un errore di battitura: "gatto" e "ghetto" restano diversi. */
+        private const val FORGIVING_LENGTH = 6
         const val MAX_STATEMENT_LENGTH = 100
         /** Un telefono che ha chiesto lo stato da poco ha la pagina aperta (la chiede ogni secondo e mezzo). */
         const val PRESENT_MS = 10_000L
+        /** Disegna e indovina: quando arrivano gli aiuti. */
+        const val HINT_LENGTH_MS = 40_000L
+        const val HINT_LETTER_MS = 75_000L
         /** La patata scoppia a caso tra 25 secondi e un minuto. */
         const val POTATO_MIN_MS = 25_000L
         const val POTATO_SPREAD_MS = 35_000L
@@ -1322,17 +1387,32 @@ class PartyPlay(
         const val AYE = "yes"
         const val NAY = "no"
         /** Giochi in cui la TV chiama [tick] mentre si gioca. */
-        val TIMED = setOf(Kind.POTATO, Kind.CITIES, Kind.MIME, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE)
+        val TIMED = setOf(Kind.POTATO, Kind.CITIES, Kind.MIME, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE, Kind.MERCHANT, Kind.TALK, Kind.TIMELINE, Kind.DUB)
         /** Giochi con regole e stato loro ([TableGame]). */
-        private val TABLE_GAMES = setOf(Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE)
+        private val TABLE_GAMES = setOf(
+            Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TABOO, Kind.WOLVES, Kind.SEQUENCE,
+            Kind.MERCHANT, Kind.TALK, Kind.TIMELINE, Kind.CLUE, Kind.COMIC, Kind.DUB,
+        )
+        /** Quelli che per cominciare pescano una riga dai loro testi. */
+        private val ONE_LINE = setOf(Kind.RATHER, Kind.CLOSEST, Kind.KNOW, Kind.DICTIONARY, Kind.TALK, Kind.COMIC, Kind.DUB)
         /** Comandi che valgono anche durante quei giochi. */
         private val PARTY_COMMANDS = setOf("hello", "treasure", "team", "bingo", "tombola")
+
+        /** Foto che servono ai giochi che le usano. */
+        const val MIN_MERCHANT_PHOTOS = MerchantGame.MIN_CARDS
+        const val MIN_CLUE_PHOTOS = ClueGame.MIN_PHOTOS
+
+        /** "Prima o dopo?": le foto ("foto=millisecondi") sono abbastanza e di momenti diversi. */
+        fun canOrder(dated: List<String>): Boolean = TimelineGame.pick(TimelineGame.read(dated), Random(1)) != null
 
         /** Telefoni con la pagina aperta che servono per cominciare; 0 se si può sempre. */
         fun needed(kind: Kind): Int = when (kind) {
             Kind.TABOO -> TabooGame.NEEDED
             Kind.WOLVES -> WolvesGame.NEEDED
-            Kind.SEQUENCE -> 1
+            Kind.MERCHANT -> MerchantGame.NEEDED
+            Kind.CLUE -> ClueGame.NEEDED
+            Kind.DUB -> StageGame.DUB_NEEDED
+            Kind.SEQUENCE, Kind.TIMELINE -> 1
             else -> 0
         }
         private val NEEDS_SPECIAL = setOf(Kind.DRAW_GUESS, Kind.MOLE, Kind.PAPARAZZI, Kind.TRUTHS, Kind.POTATO, Kind.MIME, Kind.DARE)
@@ -1408,12 +1488,57 @@ class PartyPlay(
             }
         }
 
-        /** "Gatto", "il gatto!", "GATTÒ" valgono tutti "gatto". */
+        /** Disegna e indovina: dopo un po' si vede quanto è lunga la parola, poi con che lettera comincia. */
+        fun hint(word: String, elapsedMillis: Long): String? {
+            if (elapsedMillis < HINT_LENGTH_MS) return null
+            return word.mapIndexed { index, char ->
+                when {
+                    char == ' ' -> " "
+                    index == 0 && elapsedMillis >= HINT_LETTER_MS || !char.isLetterOrDigit() -> char.uppercase()
+                    else -> "_"
+                }
+            }.joinToString(" ")
+        }
+
+        /**
+         * Gioco a sorpresa: i giochi da provare, in ordine. Prima quelli che stasera non si sono ancora fatti,
+         * a caso, poi quelli fatti ([played], dal più lontano). Restano fuori quelli che durano tutta la festa.
+         */
+        fun surprises(played: List<Kind>, random: Random): List<Kind> {
+            val kinds = Kind.entries - setOf(Kind.CAPSULE, Kind.MISSIONS, Kind.PAPARAZZI)
+            return (kinds - played.toSet()).shuffled(random) + played.filter { it in kinds }
+        }
+
+        /** "Gatto", "il gatto!", "GATTÒ" valgono tutti "gatto"; nelle parole lunghe si perdona una lettera sbagliata. */
         fun guessMatches(guess: String, word: String): Boolean {
             val target = normalize(word)
             if (target.isEmpty()) return false
-            val typed = normalize(guess)
-            return typed == target || typed.split(' ').contains(target)
+            val size = target.count { it == ' ' } + 1
+            return normalize(guess).split(' ').windowed(size) { it.joinToString(" ") }
+                .any { it == target || target.length >= FORGIVING_LENGTH && oneSlip(it, target) }
+        }
+
+        /** Una lettera in più, in meno, diversa o scambiata con la vicina: "chittarra", "bicicleta", "elefnate". */
+        private fun oneSlip(typed: String, target: String): Boolean {
+            if (kotlin.math.abs(typed.length - target.length) > 1) return false
+            val same = typed.zip(target).takeWhile { (a, b) -> a == b }.size
+            val left = typed.drop(same)
+            val right = target.drop(same)
+            return when {
+                typed.length > target.length -> left.drop(1) == right
+                typed.length < target.length -> left == right.drop(1)
+                else -> left.drop(1) == right.drop(1) || left.length > 1 && left[0] == right[1] && left[1] == right[0] && left.drop(2) == right.drop(2)
+            }
+        }
+
+        /**
+         * Le frasi da votare sul telefono di [player]: tutte se sono poche, altrimenti [MAX_BALLOT], diverse da
+         * un telefono all'altro, così nessuno ne scorre quaranta e nessuna frase resta fuori.
+         */
+        fun <T> ballotFor(player: String, lines: List<T>): List<T> {
+            if (lines.size <= MAX_BALLOT) return lines
+            val start = Math.floorMod(player.fold(0) { sum, char -> (sum * 31 + char.code) % 1_000_003 }, lines.size)
+            return List(MAX_BALLOT) { lines[(start + it) % lines.size] }
         }
 
         private fun normalize(value: String): String =

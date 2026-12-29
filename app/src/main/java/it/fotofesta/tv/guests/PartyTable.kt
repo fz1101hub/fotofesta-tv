@@ -15,6 +15,8 @@ internal class GameTable(
     val reward: (player: String, amount: Int) -> Unit,
     /** Un testo che stasera non è ancora uscito. */
     val fresh: (List<String>) -> String?,
+    /** Frase da tenere sotto a una foto fino alla fine della festa. */
+    val caption: (photo: String, caption: PartyPlay.Caption) -> Unit,
 )
 
 /** Cosa mostra la TV di un gioco che ha uno stato suo. */
@@ -72,6 +74,9 @@ internal abstract class TableGame(protected val table: GameTable) {
     /** Il pulsante della TV che mostra il risultato: qui si danno le monete. */
     open fun finish(now: Long): Boolean = false
 
+    /** Tocca a questo telefono e non ha ancora risposto: la TV conta quelli che mancano. */
+    open fun waits(player: String): Boolean = false
+
     /** Il tempo che passa; true se è cambiato qualcosa. */
     open fun tick(now: Long): Boolean = false
 
@@ -100,6 +105,8 @@ internal class RatherGame(table: GameTable, line: String) : TableGame(table) {
     init {
         voting = true
     }
+
+    override fun waits(player: String) = open && player !in votes
 
     override fun finish(now: Long): Boolean {
         val counts = sides.indices.map { side -> votes.values.count { it == side } }
@@ -155,6 +162,8 @@ internal class KnowGame(table: GameTable, private val memory: KnowMemory, line: 
 
     override val special get() = memory.person
     private val truth: Int? get() = memory.person?.let { votes[it.player] }
+
+    override fun waits(player: String) = open && memory.person != null && player != memory.person?.player && player !in votes
 
     override fun finish(now: Long): Boolean {
         val truth = truth ?: return false
@@ -226,6 +235,8 @@ internal class DictionaryGame(table: GameTable, line: String) : TableGame(table)
     private val written = LinkedHashMap<String, String>()
     private var ballot = emptyList<Ballot>()
     private val votes = LinkedHashMap<String, String>()
+
+    override fun waits(player: String) = open && if (voting) player !in votes else player !in written
 
     /** Si vota: con tante definizioni se ne pescano poche, altrimenti nessuno le legge tutte. */
     override fun advance(now: Long): Boolean {
@@ -307,6 +318,8 @@ internal class ClosestGame(table: GameTable, line: String?, private val asker: P
     private val guesses = LinkedHashMap<String, Long>()
 
     override val special get() = asker
+
+    override fun waits(player: String) = open && question != null && player != asker?.player && player !in guesses
 
     private fun ranking(): List<Pair<String, Long>> {
         val target = target ?: return emptyList()

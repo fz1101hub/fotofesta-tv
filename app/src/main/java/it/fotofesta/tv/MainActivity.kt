@@ -562,6 +562,7 @@ class MainActivity : ComponentActivity() {
                                 partyActive = state.guests.active && state.guests.url != null,
                                 play = state.play,
                                 onStart = { viewModel.startPlay(it) },
+                                onSurprise = viewModel::startSurprise,
                                 onTournament = { viewModel.navigate(Destination.TOURNAMENT) },
                                 onBets = { viewModel.navigate(Destination.BETS) },
                                 onToast = { viewModel.navigate(Destination.TOAST) },
@@ -590,6 +591,7 @@ class MainActivity : ComponentActivity() {
                                 onChangePerson = viewModel::changePerson,
                                 onAskGuest = viewModel::askGuest,
                                 onVoice = viewModel::toggleGameVoice,
+                                onPhoto = viewModel::collectionPhoto,
                             )
                             Destination.TOURNAMENT -> {
                                 val photos = remember { state.photos.filterNot { it.video } }

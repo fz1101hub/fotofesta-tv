@@ -896,6 +896,125 @@ test("ripeti la sequenza: i tasti si accendono al momento giusto e la risposta p
   await until(async () => (await text(page, "playInfo")).includes("Sara"), "vince");
 });
 
+const choiceTexts = (page) => page.evaluate(() => Array.from(document.querySelectorAll("#playChoices button")).map((b) => b.textContent));
+
+test("mercante in fiera: si offre finché ci sono gettoni, poi le proprie carte escono", async (page, tv) => {
+  const game = { round: "f1", kind: "merchant", prompt: "Offrite", open: true, voting: false, revealed: false, input: "auction", phase: "sale", lot: 7, bid: 4, bidder: "Sara", purse: 7, top: false, sold: false, left: 12000,
+    cards: [{ n: 3, out: false }] };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(() => visible(page, "playChoices"), "offerte");
+  equal((await choiceTexts(page)).join("|"), "Offri 5|Offri 6", "nove sono troppi per sette gettoni");
+  equal((await text(page, "playInfo")).includes("Sara offre 4"), true, "chi è in testa");
+  equal((await text(page, "playList")).trim(), "Carta 3", "la propria carta");
+  equal(await visible(page, "playClock"), true, "il tempo");
+  await shot(page, "mercante");
+  tv.actionStatus = 410;
+  await page.click("#playChoices button:nth-child(1)");
+  await until(async () => (await text(page, "playStatus")) === (await page.evaluate("T.mercLate")), "qualcuno è stato più veloce");
+  tv.actionStatus = 200;
+  await page.click("#playChoices button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "bid" && a.target === "6" && a.round === "f1"), "offerta");
+  Object.assign(game, { input: "none", top: true, bid: 6, bidder: "Io" });
+  await until(async () => (await text(page, "playInfo")).includes("Per ora è tua, per 6") && !(await choiceTexts(page)).length, "in testa");
+  Object.assign(game, { phase: "draw", lot: undefined, left: undefined, cards: [{ n: 3, out: true }, { n: 7, out: false }] });
+  await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.mercDraw")) && (await text(page, "playList")).includes("Carta 3 · uscita"), "estrazione");
+  Object.assign(game, { cards: [{ n: 3, out: true }, { n: 7, out: true }] });
+  await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.mercLost")), "perse");
+  Object.assign(game, { phase: "over", open: false, revealed: true, cards: [{ n: 3, out: true }, { n: 7, out: false, prize: 2 }] });
+  await until(async () => (await text(page, "playSecret")).includes("🥈") && (await text(page, "playSecret")).includes("7"), "vince");
+});
+
+test("la conferenza: chi parla manda avanti le foto, gli altri giudicano", async (page, tv) => {
+  const game = { round: "c1", kind: "talk", prompt: "Massima serietà", open: true, voting: false, revealed: false, input: "go", phase: "ready", you: true, special: "Io", secret: "Storia segreta del divano", step: 0, count: 5 };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await choiceTexts(page)).join() === "Comincio!", "comincia");
+  await page.click("#playChoices button");
+  await until(() => tv.actions.some((a) => a.command === "go" && a.target === "0"), "cominciata");
+  Object.assign(game, { phase: "show", step: 1, left: 20000 });
+  await until(async () => (await choiceTexts(page)).join() === "Prossima foto" && (await text(page, "playInfo")).includes("Foto 1 di 5"), "prima foto");
+  await shot(page, "conferenza");
+  await page.click("#playChoices button");
+  await until(() => tv.actions.some((a) => a.command === "go" && a.target === "1"), "seconda foto");
+  Object.assign(game, { you: false, special: "Marco", input: "none" });
+  await until(async () => (await text(page, "playInfo")).includes("Ascolta Marco") && !(await choiceTexts(page)).length, "chi ascolta");
+  Object.assign(game, { phase: "vote", input: "choice", voting: true });
+  await until(async () => (await choiceTexts(page)).length === 4, "giudizi");
+  equal((await choiceTexts(page))[0], "🏆 Da premio!", "il migliore in cima");
+  await page.click("#playChoices button:nth-child(1)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "3"), "giudicata");
+  Object.assign(game, { phase: "over", open: false, voting: false, revealed: true, input: "none", mark: 2, left: undefined });
+  await until(async () => (await text(page, "playInfo")).includes("👏 Convincente"), "verdetto");
+  Object.assign(game, { round: "c2", kind: "dub", open: true, revealed: false, mark: undefined, phase: "show", input: "none", you: true, step: 1, count: 1, left: 40000 });
+  await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.stageDub")), "doppiaggio");
+});
+
+test("prima o dopo: i posti hanno le date, con l'ora della TV", async (page, tv) => {
+  const at = (...date) => Date.UTC(...date);
+  const game = { round: "d1", kind: "timeline", prompt: "Mettetela al suo posto", open: true, voting: false, revealed: false, input: "choice", phase: "guess", grain: "month", level: 2, count: 5, points: 1, left: 20000,
+    gaps: [{ id: "2-0", before: at(2019, 2, 1) }, { id: "2-1", after: at(2019, 2, 1), before: at(2021, 6, 31, 23, 30) }, { id: "2-2", after: at(2021, 6, 31, 23, 30) }] };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await choiceTexts(page)).length === 3, "posti");
+  equal((await choiceTexts(page)).join("|"), "Prima di marzo 2019|Tra marzo 2019 e luglio 2021|Dopo luglio 2021", "date");
+  await shot(page, "prima-o-dopo");
+  await page.click("#playChoices button:nth-child(2)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "2-1"), "scelto");
+  Object.assign(game, { phase: "result", input: "none", voted: "2-1", right: true, date: at(2020, 0, 5), left: undefined });
+  await until(async () => (await text(page, "playInfo")) === "✅ Giusto!" && (await text(page, "playSecret")).includes("gennaio 2020"), "giusta");
+  Object.assign(game, { phase: "guess", input: "choice", voted: undefined, level: 3, grain: "time", left: 20000, gaps: [{ id: "3-0", before: at(2024, 6, 1, 21, 5) }, { id: "3-1", after: at(2024, 6, 1, 21, 5) }] });
+  await until(async () => (await choiceTexts(page)).join("|") === "Prima di 21:05|Dopo 21:05", "ore");
+  Object.assign(game, { phase: "over", open: false, revealed: true, input: "none", points: 4 });
+  await until(async () => (await text(page, "playInfo")).includes("4 su 5"), "fine");
+});
+
+test("foto e indizio: un numero e una frase, poi gli altri indovinano", async (page, tv) => {
+  const game = { round: "i1", kind: "clue", prompt: "Un indizio", open: true, voting: false, revealed: false, input: "clue", you: true, special: "Io", count: 8 };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => (await choiceTexts(page)).join("") === "12345678" && await visible(page, "playText"), "numeri e frase");
+  await page.fill("#playTextInput", "Il silenzio");
+  await page.click("#playTextSend");
+  await until(async () => (await text(page, "playStatus")) === (await page.evaluate("T.clueSet")), "manca la foto");
+  equal(tv.actions.length, 0, "niente alla TV");
+  await page.click("#playChoices button:nth-child(3)");
+  equal(tv.actions.length, 0, "il numero da solo non parte");
+  await shot(page, "indizio");
+  await page.click("#playTextSend");
+  await until(() => tv.actions.some((a) => a.command === "clue" && a.target === "2" && a.text === "Il silenzio"), "indizio mandato");
+  Object.assign(game, { round: "i2", you: false, special: "Sara", input: "none" });
+  await until(async () => (await text(page, "playInfo")).includes("Sara sceglie") && !(await visible(page, "playText")), "si aspetta");
+  Object.assign(game, { input: "choice", voting: true, secret: "Il silenzio" });
+  await until(async () => (await choiceTexts(page)).length === 8, "si vota");
+  await page.click("#playChoices button:nth-child(5)");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "4"), "votato");
+  Object.assign(game, { open: false, voting: false, revealed: true, input: "none", voted: "4", answer: 5, right: true });
+  await until(async () => (await text(page, "playInfo")).includes("Era la foto 5") && (await text(page, "playInfo")).includes("✅"), "indovinato");
+});
+
+test("finisci il fumetto: le prime due battute si leggono, la terza si scrive e si vota", async (page, tv) => {
+  const game = { round: "b1", kind: "comic", prompt: "L’ultima battuta", open: true, voting: false, revealed: false, input: "text", lines: ["Nessuno si muova.", "Non sento più il piede."], sent: false };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(async () => await visible(page, "playText") && (await text(page, "playList")).includes("Non sento più il piede."), "battute");
+  equal(await page.evaluate(() => document.getElementById("playTextInput").maxLength), 80, "corta come una vignetta");
+  await shot(page, "fumetto-battuta");
+  await page.fill("#playTextInput", "Era il cane.");
+  await page.click("#playTextSend");
+  await until(() => tv.actions.some((a) => a.text === "Era il cane." && !a.command), "battuta mandata");
+  Object.assign(game, { voting: true, input: "choice", options: [{ id: "1", text: "Scappiamo!" }] });
+  await until(async () => (await choiceTexts(page)).join() === "Scappiamo!", "si vota");
+  await page.click("#playChoices button");
+  await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "1"), "votata");
+  Object.assign(game, { open: false, voting: false, revealed: true, input: "none", winner: "Sara", won: false, answer: "Scappiamo!" });
+  await until(async () => (await text(page, "playSecret")) === "Scappiamo!" && (await text(page, "playInfo")).includes("Sara"), "la migliore");
+});
+
+test("disegna e indovina: dopo un po' arriva un aiuto", async (page, tv) => {
+  const game = { round: "a1", kind: "draw_guess", prompt: "Indovinate", open: true, voting: false, revealed: false, input: "text", you: false, special: "Sara" };
+  tv.party.play = { now: Date.now(), coins: 0, game };
+  await until(() => visible(page, "playText"), "si scrive");
+  equal(await visible(page, "playSecret"), false, "ancora niente");
+  game.hint = "G _ _ _ _";
+  await until(async () => (await text(page, "playSecret")) === "Aiuto: G _ _ _ _", "aiuto");
+});
+
 test("bingo e squadre: insieme agli altri giochi, la TV dice cosa è segnato", async (page, tv) => {
   const cells = ["Qualcuno balla scalzo", "Un brindisi in tre", "Qualcuno chiede la password del Wi-Fi", "Un selfie in cinque", "Una mossa di ballo degli anni Ottanta", "F", "G", "H", "I"];
   const bingo = { cells, marks: cells.map(() => false), line: false, full: false, finished: false };

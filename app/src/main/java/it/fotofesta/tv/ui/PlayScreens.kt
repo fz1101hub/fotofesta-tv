@@ -26,8 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -50,10 +51,14 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EmojiPeople
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Palette
@@ -65,11 +70,14 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.ThumbsUpDown
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VoiceOverOff
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.WineBar
 import androidx.compose.material3.Icon
@@ -104,12 +112,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
 import it.fotofesta.tv.guests.ChoiceState
+import it.fotofesta.tv.guests.ClueState
+import it.fotofesta.tv.guests.ComicState
+import it.fotofesta.tv.guests.MerchantState
 import it.fotofesta.tv.guests.NumberState
 import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PartyTeams
 import it.fotofesta.tv.guests.SequenceState
+import it.fotofesta.tv.guests.StageState
 import it.fotofesta.tv.guests.TabooState
+import it.fotofesta.tv.guests.TimelineState
 import it.fotofesta.tv.guests.WolvesState
 import it.fotofesta.tv.model.FitMode
 import it.fotofesta.tv.model.PhotoItem
@@ -153,6 +166,12 @@ private fun kindTitle(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.TABOO -> R.string.play_title_taboo
     PartyPlay.Kind.WOLVES -> R.string.play_title_wolves
     PartyPlay.Kind.SEQUENCE -> R.string.play_title_sequence
+    PartyPlay.Kind.MERCHANT -> R.string.play_title_merchant
+    PartyPlay.Kind.TALK -> R.string.play_title_talk
+    PartyPlay.Kind.TIMELINE -> R.string.play_title_timeline
+    PartyPlay.Kind.CLUE -> R.string.play_title_clue
+    PartyPlay.Kind.COMIC -> R.string.play_title_comic
+    PartyPlay.Kind.DUB -> R.string.play_title_dub
 }
 
 private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
@@ -181,6 +200,12 @@ private fun kindBody(kind: PartyPlay.Kind): Int = when (kind) {
     PartyPlay.Kind.TABOO -> R.string.play_body_taboo
     PartyPlay.Kind.WOLVES -> R.string.play_body_wolves
     PartyPlay.Kind.SEQUENCE -> R.string.play_body_sequence
+    PartyPlay.Kind.MERCHANT -> R.string.play_body_merchant
+    PartyPlay.Kind.TALK -> R.string.play_body_talk
+    PartyPlay.Kind.TIMELINE -> R.string.play_body_timeline
+    PartyPlay.Kind.CLUE -> R.string.play_body_clue
+    PartyPlay.Kind.COMIC -> R.string.play_body_comic
+    PartyPlay.Kind.DUB -> R.string.play_body_dub
 }
 
 private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
@@ -209,19 +234,23 @@ private fun kindIcon(kind: PartyPlay.Kind): ImageVector = when (kind) {
     PartyPlay.Kind.TABOO -> Icons.Rounded.Block
     PartyPlay.Kind.WOLVES -> Icons.Rounded.NightsStay
     PartyPlay.Kind.SEQUENCE -> Icons.Rounded.TouchApp
+    PartyPlay.Kind.MERCHANT -> Icons.Rounded.Gavel
+    PartyPlay.Kind.TALK -> Icons.Rounded.Mic
+    PartyPlay.Kind.TIMELINE -> Icons.Rounded.History
+    PartyPlay.Kind.CLUE -> Icons.Rounded.VisibilityOff
+    PartyPlay.Kind.COMIC -> Icons.Rounded.Forum
+    PartyPlay.Kind.DUB -> Icons.Rounded.VoiceOverOff
 }
 
 private class PlayTile(val title: Int, val body: Int, val icon: ImageVector, val onClick: () -> Unit)
 
-/** Giochi mostrati per primi, e da soli nella modalità Essenziale. */
-private val MAIN_KINDS = listOf(PartyPlay.Kind.DRAW_GUESS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.MISSIONS, PartyPlay.Kind.STORY)
-
-/** Tutti i giochi con i telefoni, in una griglia; in fondo i telefoni come luci. */
+/** Tutti i giochi con i telefoni, a gruppi; in fondo i telefoni come luci. La modalità Essenziale mostra solo il primo gruppo. */
 @Composable
 fun PartyGamesScreen(
     partyActive: Boolean,
     play: PlayUiState,
     onStart: (PartyPlay.Kind) -> Boolean,
+    onSurprise: () -> Unit,
     onTournament: () -> Unit,
     onBets: () -> Unit,
     onToast: () -> Unit,
@@ -235,22 +264,37 @@ fun PartyGamesScreen(
     showAll: Boolean = true,
     onShowAll: () -> Unit = {},
 ) {
-    val kinds = { list: List<PartyPlay.Kind> -> list.map { kind -> PlayTile(kindTitle(kind), kindBody(kind), kindIcon(kind)) { onStart(kind) } } }
-    val main = kinds(MAIN_KINDS) + listOf(
-        PlayTile(R.string.play_title_tombola, R.string.play_body_tombola, Icons.Rounded.ConfirmationNumber, onTombola),
-        PlayTile(R.string.play_title_tournament, R.string.play_body_tournament, Icons.Rounded.EmojiEvents, onTournament),
-        PlayTile(R.string.play_title_toast, R.string.play_body_toast, Icons.Rounded.WineBar, onToast),
-        PlayTile(R.string.play_title_treasure, R.string.play_body_treasure, Icons.Rounded.QrCode2, onTreasure),
+    fun kind(kind: PartyPlay.Kind) = PlayTile(kindTitle(kind), kindBody(kind), kindIcon(kind)) { onStart(kind) }
+    fun kinds(vararg list: PartyPlay.Kind) = list.map(::kind)
+    val main = listOf(PlayTile(R.string.play_title_surprise, R.string.play_body_surprise, Icons.Rounded.Shuffle, onSurprise)) +
+        kinds(PartyPlay.Kind.DRAW_GUESS, PartyPlay.Kind.DRAWING_WALL, PartyPlay.Kind.MISSIONS, PartyPlay.Kind.STORY) + listOf(
+            PlayTile(R.string.play_title_tombola, R.string.play_body_tombola, Icons.Rounded.ConfirmationNumber, onTombola),
+            PlayTile(R.string.play_title_tournament, R.string.play_body_tournament, Icons.Rounded.EmojiEvents, onTournament),
+        )
+    val groups = listOf(
+        R.string.play_group_start to main + kind(PartyPlay.Kind.MERCHANT),
+        R.string.play_group_photos to kinds(
+            PartyPlay.Kind.TALK, PartyPlay.Kind.CLUE, PartyPlay.Kind.COMIC, PartyPlay.Kind.TIMELINE,
+            PartyPlay.Kind.DUB, PartyPlay.Kind.CAPTION, PartyPlay.Kind.RECREATE, PartyPlay.Kind.PAPARAZZI,
+        ),
+        R.string.play_group_people to kinds(
+            PartyPlay.Kind.KNOW, PartyPlay.Kind.RATHER, PartyPlay.Kind.LIKELY, PartyPlay.Kind.TRUTHS,
+            PartyPlay.Kind.DARE, PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.MOLE, PartyPlay.Kind.CAPSULE,
+        ),
+        R.string.play_group_words to kinds(PartyPlay.Kind.CITIES, PartyPlay.Kind.DICTIONARY, PartyPlay.Kind.WHISPER, PartyPlay.Kind.CLOSEST),
+        R.string.play_group_action to kinds(PartyPlay.Kind.MIME, PartyPlay.Kind.POTATO, PartyPlay.Kind.SEQUENCE, PartyPlay.Kind.SAME_MOMENT),
+        R.string.play_group_prizes to listOf(PlayTile(R.string.play_title_teams, R.string.play_body_teams, Icons.Rounded.Groups, onTeams)) +
+            kinds(PartyPlay.Kind.TABOO, PartyPlay.Kind.WOLVES) + listOf(
+                PlayTile(R.string.play_title_bingo, R.string.play_body_bingo, Icons.Rounded.GridOn, onBingo),
+                PlayTile(R.string.play_title_toast, R.string.play_body_toast, Icons.Rounded.WineBar, onToast),
+                PlayTile(R.string.play_title_treasure, R.string.play_body_treasure, Icons.Rounded.QrCode2, onTreasure),
+                PlayTile(R.string.play_title_bets, R.string.play_body_bets, Icons.Rounded.Payments, onBets),
+                PlayTile(R.string.play_title_coins, R.string.play_body_coins, Icons.Rounded.Savings, onCoins),
+            ),
     )
-    val others = kinds(PartyPlay.Kind.entries - MAIN_KINDS.toSet()) + listOf(
-        PlayTile(R.string.play_title_bingo, R.string.play_body_bingo, Icons.Rounded.GridOn, onBingo),
-        PlayTile(R.string.play_title_teams, R.string.play_body_teams, Icons.Rounded.Groups, onTeams),
-        PlayTile(R.string.play_title_bets, R.string.play_body_bets, Icons.Rounded.Payments, onBets),
-        PlayTile(R.string.play_title_coins, R.string.play_body_coins, Icons.Rounded.Savings, onCoins),
-    )
-    val tiles = main + if (showAll) others else listOf(PlayTile(R.string.hub_show_all, R.string.hub_show_all_games, Icons.Rounded.Apps, onShowAll))
     val grid = rememberLazyGridState()
-    val expandFocus = rememberGridExpandFocus(showAll, grid, main.size)
+    // La prima scheda nuova prende il posto di "Mostra tutto"; davanti c'è il titolo del gruppo.
+    val expandFocus = rememberGridExpandFocus(showAll, grid, main.size + 1)
     Box(Modifier.fillMaxSize().stage()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
@@ -263,14 +307,22 @@ fun PartyGamesScreen(
                 Spacer(Modifier.width(16.dp))
                 TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
             }
-            LampGrid(grid, Modifier.weight(1f), bleed = false) {
-                itemsIndexed(tiles, key = { index, _ -> lampKey(index, showAll, main.size) }) { index, tile ->
-                    val focus = when (index) {
-                        0 -> Modifier.initialFocus()
-                        main.size -> Modifier.focusRequester(expandFocus)
-                        else -> Modifier
+            LampGrid(grid, Modifier.weight(1f), bleed = false, titled = showAll) {
+                var first = 0
+                (if (showAll) groups else listOf(null to main + PlayTile(R.string.hub_show_all, R.string.hub_show_all_games, Icons.Rounded.Apps, onShowAll))).forEach { (title, tiles) ->
+                    if (title != null) item(key = "title$title", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(title), Modifier.padding(top = if (title == R.string.play_group_start) 0.dp else 8.dp), style = MaterialTheme.typography.titleMedium, color = Lights.Amber)
                     }
-                    LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(index), tile.onClick, focus, partyActive || tile.title == R.string.hub_show_all)
+                    val start = first
+                    gridItemsIndexed(tiles, key = { _, tile -> tile.title }) { index, tile ->
+                        val focus = when (start + index) {
+                            0 -> Modifier.initialFocus()
+                            main.size -> Modifier.focusRequester(expandFocus)
+                            else -> Modifier
+                        }
+                        LampTile(stringResource(tile.title), stringResource(tile.body), tile.icon, Lights.of(start + index), tile.onClick, focus, partyActive || tile.title == R.string.hub_show_all)
+                    }
+                    first += tiles.size
                 }
             }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -311,6 +363,8 @@ fun PlayScreen(
     /** "Chi ci va più vicino?": la prossima domanda la scrive un invitato guardando una foto. */
     onAskGuest: () -> Unit = {},
     onVoice: () -> Unit = {},
+    /** Foto della raccolta con quell'identificativo, per i giochi che le mostrano. */
+    onPhoto: (String) -> PhotoItem? = { null },
 ) {
     val game = play.game
     if (game != null && game.kind in PartyPlay.TIMED && game.open) {
@@ -336,11 +390,11 @@ fun PlayScreen(
         if (game == null) return@Column
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                PlayContent(game, photos, original)
+                PlayContent(game, photos, original, onPhoto)
             }
             // La tabella di "Nomi, cose, città" e un villaggio numeroso hanno bisogno di tutta la larghezza.
             val village = (game.table as? WolvesState)?.seats?.size ?: 0
-            if ((game.kind != PartyPlay.Kind.CITIES || !game.voting && !game.revealed) && village <= 12) PlaySidePanel(play, url, Modifier.width(320.dp))
+            if ((game.kind != PartyPlay.Kind.CITIES || !game.voting && !game.revealed) && village <= 12 && !needsWidth(game.table)) PlaySidePanel(play, url, Modifier.width(320.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Il pulsante che porta avanti il gioco; senza battute o senza le tre frasi non c'è niente da votare.
@@ -374,7 +428,7 @@ fun PlayScreen(
             }
             if (game.kind == PartyPlay.Kind.KNOW && game.special != null) TvButton(stringResource(R.string.know_change), onChangePerson)
             if (game.kind == PartyPlay.Kind.CLOSEST) TvButton(stringResource(R.string.closest_ask), onAskGuest)
-            if (game.kind == PartyPlay.Kind.WOLVES) TvButton(stringResource(R.string.tombola_voice), onVoice, icon = Icons.Rounded.RecordVoiceOver, selected = play.gameVoice)
+            if (game.kind == PartyPlay.Kind.WOLVES || game.kind == PartyPlay.Kind.MERCHANT) TvButton(stringResource(R.string.tombola_voice), onVoice, icon = Icons.Rounded.RecordVoiceOver, selected = play.gameVoice)
         }
     }
 }
@@ -395,10 +449,11 @@ private fun tableStep(game: PartyPlay.State): Pair<Int, Boolean>? = when (val ta
     } to true
     // Qui a mandare avanti il gioco è il tempo.
     is TabooState, is SequenceState, null -> null
+    is MerchantState, is StageState, is TimelineState, is ClueState, is ComicState -> photoGameStep(table, game.voting)
 }
 
 @Composable
-private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoItem>, original: PhotoItem?) {
+private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoItem>, original: PhotoItem?, photo: (String) -> PhotoItem?) {
     when (game.kind) {
         PartyPlay.Kind.DRAW_GUESS -> Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             val drawing = game.entries.lastOrNull { it.drawing != null }?.drawing
@@ -409,8 +464,11 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
                 when {
                     winner != null -> BigText(stringResource(R.string.play_guessed, winner.name, game.secret.orEmpty()))
                     game.revealed -> BigText(stringResource(R.string.play_word, game.secret.orEmpty()))
-                    else -> game.entries.filter { it.text != null }.takeLast(GUESSES_SHOWN).asReversed().forEach { guess ->
-                        Text("${guess.name ?: "?"}: ${guess.text}", style = MaterialTheme.typography.titleMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    else -> {
+                        DrawingHint(game)
+                        game.entries.filter { it.text != null }.takeLast(GUESSES_SHOWN).asReversed().forEach { guess ->
+                            Text("${guess.name ?: "?"}: ${guess.text}", style = MaterialTheme.typography.titleMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -418,7 +476,7 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
         PartyPlay.Kind.DRAWING_WALL -> {
             val drawings = game.entries.filter { it.drawing != null }
             if (drawings.isEmpty()) PlayWaiting(stringResource(R.string.play_waiting)) else LazyVerticalGrid(columns = GridCells.Fixed(5), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                itemsIndexed(drawings.takeLast(MAX_WALL), key = { _, entry -> entry.id }) { _, entry ->
+                gridItemsIndexed(drawings.takeLast(MAX_WALL), key = { _, entry -> entry.id }) { _, entry ->
                     Column(Modifier.readable(Corners.Medium), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         DrawingCanvas(entry.drawing, Modifier.fillMaxWidth().aspectRatio(1f))
                         Text(entry.name ?: "?", style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -507,19 +565,39 @@ private fun PlayContent(game: PartyPlay.State, photos: (String) -> List<PhotoIte
         PartyPlay.Kind.DARE -> DareContent(game)
         PartyPlay.Kind.RATHER, PartyPlay.Kind.CLOSEST, PartyPlay.Kind.KNOW, PartyPlay.Kind.DICTIONARY,
         PartyPlay.Kind.TABOO, PartyPlay.Kind.WOLVES, PartyPlay.Kind.SEQUENCE,
+        PartyPlay.Kind.MERCHANT, PartyPlay.Kind.TALK, PartyPlay.Kind.TIMELINE, PartyPlay.Kind.CLUE, PartyPlay.Kind.COMIC, PartyPlay.Kind.DUB,
         -> when (val table = game.table) {
             is ChoiceState -> when (game.kind) {
-                PartyPlay.Kind.KNOW -> KnowContent(table, game.revealed)
-                PartyPlay.Kind.DICTIONARY -> DictionaryContent(table, game.voting, game.revealed)
-                else -> RatherContent(table, game.revealed)
+                PartyPlay.Kind.KNOW -> KnowContent(table, game.revealed, game.waiting)
+                PartyPlay.Kind.DICTIONARY -> DictionaryContent(table, game.voting, game.revealed, game.waiting)
+                else -> RatherContent(table, game.revealed, game.waiting)
             }
-            is NumberState -> ClosestContent(table, original, game.revealed)
+            is NumberState -> ClosestContent(table, original, game.revealed, game.waiting)
             is TabooState -> TabooContent(table, game.special?.name ?: "?", game.revealed)
             is WolvesState -> WolvesContent(table)
             is SequenceState -> SequenceContent(table)
+            is MerchantState -> MerchantContent(table, photo)
+            is StageState -> StageContent(table, dub = game.kind == PartyPlay.Kind.DUB, game.waiting, photo)
+            is TimelineState -> TimelineContent(table, game.waiting, photo)
+            is ClueState -> ClueContent(table, game.waiting, photo)
+            is ComicState -> ComicContent(table, game.voting, game.revealed, game.waiting, photo)
             null -> Unit
         }
     }
+}
+
+/** Disegna e indovina: dopo un po' quante lettere ha la parola, poi anche la prima. */
+@Composable
+private fun DrawingHint(game: PartyPlay.State) {
+    val word = game.secret ?: return
+    fun now() = PartyPlay.hint(word, System.currentTimeMillis() - game.startedAtMillis)
+    val hint by produceState(now(), game.round) {
+        while (true) {
+            value = now()
+            delay(1_000)
+        }
+    }
+    hint?.let { Text(stringResource(R.string.play_hint, it), style = MaterialTheme.typography.headlineSmall, color = Accent, maxLines = 2) }
 }
 
 /** La foto e, accanto, quante battute sono arrivate, poi le battute da votare e alla fine la vincente. */
@@ -534,7 +612,10 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!game.voting && !game.revealed) {
-                PlayWaiting(if (game.entries.isEmpty()) stringResource(R.string.play_waiting) else quantityStringResource(R.plurals.play_captions, game.entries.size))
+                PlayWaiting(
+                    if (game.entries.isEmpty()) stringResource(R.string.play_waiting) else
+                        "${quantityStringResource(R.plurals.play_captions, game.entries.size)}\n\n${answersText(game.entries.distinctBy { it.player }.size, game.waiting)}",
+                )
                 return@Column
             }
             val best = game.best
@@ -547,7 +628,10 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 game.revealed -> BigText(stringResource(R.string.play_caption_none))
-                else -> Text(stringResource(R.string.play_caption_vote), style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+                else -> Column {
+                    Text(stringResource(R.string.play_caption_vote), style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+                    Text(answersText(game.entryVotes.values.sum(), game.waiting), style = MaterialTheme.typography.titleMedium, color = Accent)
+                }
             }
             val shown = if (game.revealed) game.entries.sortedByDescending { game.entryVotes[it.id] ?: 0 } else game.entries
             // Alla fine l'ordine cambia: la lista riparte dall'alto, dalla vincente.
@@ -604,7 +688,7 @@ private fun TruthsContent(game: PartyPlay.State) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!game.revealed) Text(quantityStringResource(R.plurals.poll_votes, game.statementVotes.sum()), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+            if (!game.revealed) Text(answersText(game.statementVotes.sum(), game.waiting), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
         }
         val total = game.statementVotes.sum().coerceAtLeast(1)
         game.statements.forEachIndexed { index, statement ->
@@ -711,7 +795,7 @@ private fun PhotoGrid(photos: List<PhotoItem>, empty: String?, columns: Int = 4)
         return
     }
     LazyVerticalGrid(columns = GridCells.Fixed(columns), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        itemsIndexed(photos.takeLast(MAX_GRID_PHOTOS), key = { _, photo -> photo.id }) { _, photo ->
+        gridItemsIndexed(photos.takeLast(MAX_GRID_PHOTOS), key = { _, photo -> photo.id }) { _, photo ->
             Column(Modifier.readable(Corners.Small), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PhotoContent(photo, FitMode.CROP, Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(SurfaceDark, Corners.Small), placeholder = false)
                 photo.sender?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -1131,7 +1215,7 @@ fun BingoScreen(partyActive: Boolean, bingo: PartyBingo.State?, url: String?, on
                         columns = GridCells.Fixed(3),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) { itemsIndexed(bingo.cards) { index, card -> BingoCard(index, card) } }
+                    ) { gridItemsIndexed(bingo.cards) { index, card -> BingoCard(index, card) } }
                 }
             }
             if (url != null) QrPanel(url, Modifier.width(280.dp))

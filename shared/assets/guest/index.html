@@ -286,6 +286,8 @@
   /* Parole vietate: le cinque da non dire, e il pulsante degli avversari grande quanto serve */
   #playForbidden { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 .7rem; padding: 0; list-style: none; }
   #playForbidden li { display: block; padding: 8px 14px; border-radius: 999px; background: var(--err-bg); color: var(--err); font: 700 1rem/1.25 var(--display); }
+  #playChoices.numbers { grid-template-columns: repeat(4, 1fr); }
+  #playChoices.numbers button { min-height: 62px; padding: 8px; text-align: center; font: 800 1.35rem/1.1 var(--display); }
   #playChoices.one button { min-height: 72px; background: var(--party); color: var(--on-accent); font: 900 1.25rem/1.2 var(--display); text-align: center; }
   /* Ripeti la sequenza: gli stessi colori e le stesse forme della TV */
   .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: .6rem; touch-action: manipulation; }
@@ -1099,6 +1101,56 @@ const IT = {
   seqWinner: "🏆 Vince %s!",
   seqNone: "Non ha risposto nessuno.",
   seqUndo: "Cancella l’ultimo",
+  t_merchant: "Mercante in fiera",
+  t_talk: "La conferenza",
+  t_timeline: "Prima o dopo?",
+  t_clue: "Foto e indizio",
+  t_comic: "Finisci il fumetto",
+  t_dub: "Doppiaggio dal vivo",
+  mercLot: "All’asta la carta %s: guardala sulla TV.",
+  mercOpen: "Nessuno ha ancora offerto.",
+  mercBid: "%1 offre %2.",
+  mercTop: "Per ora è tua, per %s.",
+  mercPurse: "I tuoi gettoni: %s",
+  mercOffer: "Offri %s",
+  mercSold: "Aggiudicata a %1 per %2.",
+  mercUnsold: "Nessuna offerta: resta al mercante.",
+  mercCard: "Carta %s",
+  mercOut: "uscita",
+  mercDraw: "Le carte escono a una a una: tieni d’occhio le tue.",
+  mercNone: "Non hai carte: tifa per qualcuno!",
+  mercLost: "Le tue carte sono uscite. Sarà per la prossima!",
+  mercWon: "Hai vinto con la carta %s!",
+  mercLate: "Qualcuno ha offerto prima di te.",
+  stageYou: "Tocca a te! Quando sei in piedi, comincia.",
+  stageWait: "%s si sta preparando…",
+  stageStart: "Comincio!",
+  stageNext: "Prossima foto",
+  stagePhoto: "Foto %1 di %2. Continua a parlare!",
+  stageDub: "Il video è muto: le voci le fate voi!",
+  stageListen: "Ascolta %s: tra poco giudichi tu.",
+  stageJudged: "La sala sta giudicando…",
+  stageVote: "Com’è andata?",
+  stageMarks: ["Da dormire", "Quasi", "Convincente", "Da premio!"],
+  stageVerdict: "Il verdetto: %s",
+  stageNone: "Non ha votato nessuno: applauso comunque!",
+  timeWhere: "Quando è stata scattata la foto sulla TV?",
+  timeBefore: "Prima di %s",
+  timeBetween: "Tra %1 e %2",
+  timeAfter: "Dopo %s",
+  timeRight: "✅ Giusto!",
+  timeWrong: "Non era lì.",
+  timeDate: "Data della foto: %s",
+  timeEnd: "Ne hai indovinate %1 su %2.",
+  clueYou: "Scegli in segreto una foto sulla TV e scrivi un indizio: né troppo facile né troppo difficile.",
+  clueSet: "Servono il numero della foto e l’indizio.",
+  clueWait: "%s sceglie una foto e scrive un indizio…",
+  cluePick: "Di quale foto si parla?",
+  clueMine: "Gli altri stanno indovinando…",
+  clueAnswer: "Era la foto %s.",
+  clueRight: "✅ Indovinato!",
+  comicWrite: "Guarda le tre foto sulla TV e scrivi l’ultima battuta.",
+  drawHint: "Aiuto: %s",
   seqPads: ["Rosso, cerchio", "Blu, triangolo", "Verde, quadrato", "Giallo, stella"],
 };
 const EN = {
@@ -1515,6 +1567,56 @@ const EN = {
   seqWinner: "🏆 %s wins!",
   seqNone: "Nobody answered.",
   seqUndo: "Undo the last one",
+  t_merchant: "The photo fair",
+  t_talk: "The lecture",
+  t_timeline: "Before or after?",
+  t_clue: "Photo and clue",
+  t_comic: "Finish the comic",
+  t_dub: "Live dubbing",
+  mercLot: "Card %s is up for auction: look at it on the TV.",
+  mercOpen: "Nobody has made an offer yet.",
+  mercBid: "%1 offers %2.",
+  mercTop: "It’s yours for now, for %s.",
+  mercPurse: "Your tokens: %s",
+  mercOffer: "Offer %s",
+  mercSold: "Sold to %1 for %2.",
+  mercUnsold: "No offers: the merchant keeps it.",
+  mercCard: "Card %s",
+  mercOut: "out",
+  mercDraw: "The cards leave one by one: keep an eye on yours.",
+  mercNone: "You have no cards: cheer for someone!",
+  mercLost: "Your cards are out. Better luck next time!",
+  mercWon: "You won with card %s!",
+  mercLate: "Someone made that offer before you.",
+  stageYou: "Your turn! Start when you’re on your feet.",
+  stageWait: "%s is getting ready…",
+  stageStart: "Start!",
+  stageNext: "Next photo",
+  stagePhoto: "Photo %1 of %2. Keep talking!",
+  stageDub: "The video is silent: you do the voices!",
+  stageListen: "Listen to %s: you’ll be the judge.",
+  stageJudged: "The room is deciding…",
+  stageVote: "How did it go?",
+  stageMarks: ["Sent me to sleep", "Almost", "Convincing", "Give them a prize!"],
+  stageVerdict: "The verdict: %s",
+  stageNone: "Nobody voted: a round of applause anyway!",
+  timeWhere: "When was the photo on the TV taken?",
+  timeBefore: "Before %s",
+  timeBetween: "Between %1 and %2",
+  timeAfter: "After %s",
+  timeRight: "✅ Right!",
+  timeWrong: "Not there.",
+  timeDate: "Date of the photo: %s",
+  timeEnd: "You got %1 out of %2.",
+  clueYou: "Choose a photo on the TV in secret and write a clue: not too easy, not too hard.",
+  clueSet: "Both the photo number and the clue are needed.",
+  clueWait: "%s is choosing a photo and writing a clue…",
+  cluePick: "Which photo is it about?",
+  clueMine: "The others are guessing…",
+  clueAnswer: "It was photo %s.",
+  clueRight: "✅ You guessed it!",
+  comicWrite: "Look at the three photos on the TV and write the last line.",
+  drawHint: "Hint: %s",
   seqPads: ["Red, circle", "Blue, triangle", "Green, square", "Yellow, star"],
 };
 const FR = {
@@ -1931,6 +2033,56 @@ const FR = {
   seqWinner: "🏆 %s gagne !",
   seqNone: "Personne n’a répondu.",
   seqUndo: "Effacer la dernière",
+  t_merchant: "La foire aux photos",
+  t_talk: "La conférence",
+  t_timeline: "Avant ou après ?",
+  t_clue: "Photo et indice",
+  t_comic: "Finis la BD",
+  t_dub: "Doublage en direct",
+  mercLot: "La carte %s est aux enchères : regardez-la sur le téléviseur.",
+  mercOpen: "Personne n’a encore fait d’offre.",
+  mercBid: "%1 propose %2.",
+  mercTop: "Elle est à vous pour l’instant, pour %s.",
+  mercPurse: "Vos jetons : %s",
+  mercOffer: "Offrir %s",
+  mercSold: "Adjugée à %1 pour %2.",
+  mercUnsold: "Aucune offre : le marchand la garde.",
+  mercCard: "Carte %s",
+  mercOut: "sortie",
+  mercDraw: "Les cartes sortent une à une : surveillez les vôtres.",
+  mercNone: "Vous n’avez pas de carte : encouragez quelqu’un !",
+  mercLost: "Vos cartes sont sorties. Ce sera pour la prochaine fois !",
+  mercWon: "Vous gagnez avec la carte %s !",
+  mercLate: "Quelqu’un a fait cette offre avant vous.",
+  stageYou: "À vous ! Commencez quand vous êtes debout.",
+  stageWait: "%s se prépare…",
+  stageStart: "Je commence !",
+  stageNext: "Photo suivante",
+  stagePhoto: "Photo %1 sur %2. Continuez à parler !",
+  stageDub: "La vidéo est muette : à vous de faire les voix !",
+  stageListen: "Écoutez %s : bientôt, c’est vous qui jugez.",
+  stageJudged: "La salle délibère…",
+  stageVote: "Alors, verdict ?",
+  stageMarks: ["À dormir debout", "Presque", "Convaincant", "Un prix !"],
+  stageVerdict: "Le verdict : %s",
+  stageNone: "Personne n’a voté : applaudissements quand même !",
+  timeWhere: "Quand la photo du téléviseur a-t-elle été prise ?",
+  timeBefore: "Avant : %s",
+  timeBetween: "Entre %1 et %2",
+  timeAfter: "Après : %s",
+  timeRight: "✅ Bravo !",
+  timeWrong: "Ce n’était pas là.",
+  timeDate: "Date de la photo : %s",
+  timeEnd: "Vous en avez trouvé %1 sur %2.",
+  clueYou: "Choisissez en secret une photo du téléviseur et écrivez un indice : ni trop facile, ni trop difficile.",
+  clueSet: "Il faut le numéro de la photo et l’indice.",
+  clueWait: "%s choisit une photo et écrit un indice…",
+  cluePick: "De quelle photo s’agit-il ?",
+  clueMine: "Les autres cherchent…",
+  clueAnswer: "C’était la photo %s.",
+  clueRight: "✅ Trouvé !",
+  comicWrite: "Regardez les trois photos sur le téléviseur et écrivez la dernière réplique.",
+  drawHint: "Indice : %s",
   seqPads: ["Rouge, cercle", "Bleu, triangle", "Vert, carré", "Jaune, étoile"],
 };
 const ES = {
@@ -2347,6 +2499,56 @@ const ES = {
   seqWinner: "🏆 ¡Gana %s!",
   seqNone: "No ha respondido nadie.",
   seqUndo: "Borrar el último",
+  t_merchant: "La feria de las fotos",
+  t_talk: "La conferencia",
+  t_timeline: "¿Antes o después?",
+  t_clue: "Foto y pista",
+  t_comic: "Termina el cómic",
+  t_dub: "Doblaje en directo",
+  mercLot: "Sale a subasta la carta %s: mírala en la TV.",
+  mercOpen: "Nadie ha ofrecido todavía.",
+  mercBid: "%1 ofrece %2.",
+  mercTop: "De momento es tuya, por %s.",
+  mercPurse: "Tus fichas: %s",
+  mercOffer: "Ofrecer %s",
+  mercSold: "Adjudicada a %1 por %2.",
+  mercUnsold: "Sin ofertas: se la queda el mercader.",
+  mercCard: "Carta %s",
+  mercOut: "fuera",
+  mercDraw: "Las cartas salen una a una: vigila las tuyas.",
+  mercNone: "No tienes cartas: ¡anima a alguien!",
+  mercLost: "Tus cartas han salido. ¡Otra vez será!",
+  mercWon: "¡Has ganado con la carta %s!",
+  mercLate: "Alguien ha ofrecido eso antes que tú.",
+  stageYou: "¡Te toca! Empieza cuando estés de pie.",
+  stageWait: "%s se está preparando…",
+  stageStart: "¡Empiezo!",
+  stageNext: "Siguiente foto",
+  stagePhoto: "Foto %1 de %2. ¡Sigue hablando!",
+  stageDub: "El vídeo no tiene sonido: ¡las voces las ponéis vosotros!",
+  stageListen: "Escucha a %s: dentro de poco juzgas tú.",
+  stageJudged: "La sala está decidiendo…",
+  stageVote: "¿Qué tal ha ido?",
+  stageMarks: ["Para dormir", "Casi", "Convincente", "¡De premio!"],
+  stageVerdict: "El veredicto: %s",
+  stageNone: "No ha votado nadie: ¡un aplauso igualmente!",
+  timeWhere: "¿Cuándo se hizo la foto de la TV?",
+  timeBefore: "Antes de %s",
+  timeBetween: "Entre %1 y %2",
+  timeAfter: "Después de %s",
+  timeRight: "✅ ¡Correcto!",
+  timeWrong: "No iba ahí.",
+  timeDate: "Fecha de la foto: %s",
+  timeEnd: "Has acertado %1 de %2.",
+  clueYou: "Elige en secreto una foto de la TV y escribe una pista: ni muy fácil ni muy difícil.",
+  clueSet: "Hacen falta el número de la foto y la pista.",
+  clueWait: "%s elige una foto y escribe una pista…",
+  cluePick: "¿De qué foto se trata?",
+  clueMine: "Los demás están adivinando…",
+  clueAnswer: "Era la foto %s.",
+  clueRight: "✅ ¡Acertaste!",
+  comicWrite: "Mira las tres fotos en la TV y escribe la última frase.",
+  drawHint: "Ayuda: %s",
   seqPads: ["Rojo, círculo", "Azul, triángulo", "Verde, cuadrado", "Amarillo, estrella"],
 };
 const DE = {
@@ -2763,6 +2965,56 @@ const DE = {
   seqWinner: "🏆 %s gewinnt!",
   seqNone: "Niemand hat geantwortet.",
   seqUndo: "Letzte löschen",
+  t_merchant: "Der Fotobasar",
+  t_talk: "Der Vortrag",
+  t_timeline: "Vorher oder nachher?",
+  t_clue: "Foto und Hinweis",
+  t_comic: "Das letzte Wort",
+  t_dub: "Live-Synchro",
+  mercLot: "Karte %s wird versteigert: Schau sie dir auf dem Fernseher an.",
+  mercOpen: "Noch hat niemand geboten.",
+  mercBid: "%1 bietet %2.",
+  mercTop: "Im Moment gehört sie dir, für %s.",
+  mercPurse: "Deine Münzen für die Auktion: %s",
+  mercOffer: "%s bieten",
+  mercSold: "Verkauft an %1 für %2.",
+  mercUnsold: "Kein Gebot: Der Händler behält sie.",
+  mercCard: "Karte %s",
+  mercOut: "raus",
+  mercDraw: "Die Karten scheiden nacheinander aus: Behalte deine im Auge.",
+  mercNone: "Du hast keine Karten: Drück jemandem die Daumen!",
+  mercLost: "Deine Karten sind raus. Nächstes Mal klappt’s!",
+  mercWon: "Du gewinnst mit Karte %s!",
+  mercLate: "Jemand hat das schon vor dir geboten.",
+  stageYou: "Du bist dran! Fang an, wenn du stehst.",
+  stageWait: "%s macht sich bereit…",
+  stageStart: "Los!",
+  stageNext: "Nächstes Foto",
+  stagePhoto: "Foto %1 von %2. Sprich weiter!",
+  stageDub: "Das Video ist stumm: Die Stimmen macht ihr!",
+  stageListen: "Hör %s zu: Gleich urteilst du.",
+  stageJudged: "Das Publikum urteilt…",
+  stageVote: "Wie war’s?",
+  stageMarks: ["Zum Einschlafen", "Fast", "Überzeugend", "Preisverdächtig!"],
+  stageVerdict: "Das Urteil: %s",
+  stageNone: "Niemand hat abgestimmt: trotzdem Applaus!",
+  timeWhere: "Wann wurde das Foto auf dem Fernseher aufgenommen?",
+  timeBefore: "Vor: %s",
+  timeBetween: "Zwischen %1 und %2",
+  timeAfter: "Nach: %s",
+  timeRight: "✅ Richtig!",
+  timeWrong: "Da gehört es nicht hin.",
+  timeDate: "Datum des Fotos: %s",
+  timeEnd: "Du hattest %1 von %2 richtig.",
+  clueYou: "Wähle heimlich ein Foto auf dem Fernseher und schreib einen Hinweis: nicht zu leicht, nicht zu schwer.",
+  clueSet: "Es fehlt noch die Nummer des Fotos oder der Hinweis.",
+  clueWait: "%s wählt ein Foto und schreibt einen Hinweis…",
+  cluePick: "Um welches Foto geht es?",
+  clueMine: "Die anderen raten…",
+  clueAnswer: "Es war Foto %s.",
+  clueRight: "✅ Erraten!",
+  comicWrite: "Schau dir die drei Fotos auf dem Fernseher an und schreib den letzten Satz.",
+  drawHint: "Tipp: %s",
   seqPads: ["Rot, Kreis", "Blau, Dreieck", "Grün, Quadrat", "Gelb, Stern"],
 };
 /** Plurali: in polacco e ucraino 2–4 e 5+ hanno forme diverse, in romeno da 20 in su serve "de". */
@@ -3184,6 +3436,56 @@ const PT = {
   seqWinner: "🏆 %s ganhou!",
   seqNone: "Ninguém respondeu.",
   seqUndo: "Apagar a última",
+  t_merchant: "A feira das fotos",
+  t_talk: "A palestra",
+  t_timeline: "Antes ou depois?",
+  t_clue: "Foto e pista",
+  t_comic: "Termine a BD",
+  t_dub: "Dobragem ao vivo",
+  mercLot: "A carta %s está em leilão: veja-a na TV.",
+  mercOpen: "Ainda ninguém fez uma oferta.",
+  mercBid: "%1 oferece %2.",
+  mercTop: "Por agora é sua, por %s.",
+  mercPurse: "As suas fichas: %s",
+  mercOffer: "Oferecer %s",
+  mercSold: "Vendida a %1 por %2.",
+  mercUnsold: "Sem ofertas: fica para o mercador.",
+  mercCard: "Carta %s",
+  mercOut: "fora",
+  mercDraw: "As cartas saem uma a uma: fique de olho nas suas.",
+  mercNone: "Não tem cartas: torça por alguém!",
+  mercLost: "As suas cartas saíram. Fica para a próxima!",
+  mercWon: "Ganhou com a carta %s!",
+  mercLate: "Alguém fez essa oferta antes.",
+  stageYou: "É a sua vez! Comece quando estiver de pé.",
+  stageWait: "%s está a preparar-se…",
+  stageStart: "Começar!",
+  stageNext: "Próxima foto",
+  stagePhoto: "Foto %1 de %2. Continue a falar!",
+  stageDub: "O vídeo não tem som: as vozes são vossas!",
+  stageListen: "Ouça %s: daqui a pouco é você quem julga.",
+  stageJudged: "A sala está a decidir…",
+  stageVote: "Como correu?",
+  stageMarks: ["De adormecer", "Quase", "Convincente", "Merece um prémio!"],
+  stageVerdict: "O veredicto: %s",
+  stageNone: "Ninguém votou: aplausos na mesma!",
+  timeWhere: "Quando foi tirada a foto da TV?",
+  timeBefore: "Antes de %s",
+  timeBetween: "Entre %1 e %2",
+  timeAfter: "Depois de %s",
+  timeRight: "✅ Certo!",
+  timeWrong: "Não era ali.",
+  timeDate: "Data da foto: %s",
+  timeEnd: "Acertou %1 de %2.",
+  clueYou: "Escolha em segredo uma foto da TV e escreva uma pista: nem muito fácil nem muito difícil.",
+  clueSet: "Faltam o número da foto e a pista.",
+  clueWait: "%s está a escolher uma foto e a escrever uma pista…",
+  cluePick: "De que foto se trata?",
+  clueMine: "Os outros estão a adivinhar…",
+  clueAnswer: "Era a foto %s.",
+  clueRight: "✅ Adivinhou!",
+  comicWrite: "Veja as três fotos na TV e escreva a última fala.",
+  drawHint: "Ajuda: %s",
   seqPads: ["Vermelho, círculo", "Azul, triângulo", "Verde, quadrado", "Amarelo, estrela"],
 };
 const RO = {
@@ -3600,6 +3902,56 @@ const RO = {
   seqWinner: "🏆 Câștigă %s!",
   seqNone: "Nu a răspuns nimeni.",
   seqUndo: "Șterge ultima",
+  t_merchant: "Târgul de fotografii",
+  t_talk: "Conferința",
+  t_timeline: "Înainte sau după?",
+  t_clue: "Fotografie și indiciu",
+  t_comic: "Termină banda desenată",
+  t_dub: "Dublaj în direct",
+  mercLot: "Cartea %s este la licitație: privește-o la TV.",
+  mercOpen: "Nimeni nu a oferit încă.",
+  mercBid: "%1 oferă %2.",
+  mercTop: "Deocamdată e a ta, pentru %s.",
+  mercPurse: "Jetoanele tale: %s",
+  mercOffer: "Oferă %s",
+  mercSold: "Adjudecată de %1 pentru %2.",
+  mercUnsold: "Nicio ofertă: rămâne la negustor.",
+  mercCard: "Cartea %s",
+  mercOut: "ieșită",
+  mercDraw: "Cărțile ies una câte una: fii cu ochii pe ale tale.",
+  mercNone: "Nu ai cărți: ține cu cineva!",
+  mercLost: "Cărțile tale au ieșit. Data viitoare!",
+  mercWon: "Ai câștigat cu cartea %s!",
+  mercLate: "Cineva a oferit asta înaintea ta.",
+  stageYou: "E rândul tău! Începe când ești în picioare.",
+  stageWait: "%s se pregătește…",
+  stageStart: "Încep!",
+  stageNext: "Fotografia următoare",
+  stagePhoto: "Fotografia %1 din %2. Vorbește în continuare!",
+  stageDub: "Filmul nu are sunet: vocile le faceți voi!",
+  stageListen: "Ascultă: %s. În curând judeci tu.",
+  stageJudged: "Sala decide…",
+  stageVote: "Cum a fost?",
+  stageMarks: ["De adormit", "Aproape", "Convingător", "De premiu!"],
+  stageVerdict: "Verdictul: %s",
+  stageNone: "Nu a votat nimeni: aplauze oricum!",
+  timeWhere: "Când a fost făcută fotografia de pe TV?",
+  timeBefore: "Înainte de %s",
+  timeBetween: "Între %1 și %2",
+  timeAfter: "După %s",
+  timeRight: "✅ Corect!",
+  timeWrong: "Nu era acolo.",
+  timeDate: "Data fotografiei: %s",
+  timeEnd: "Ai ghicit %1 din %2.",
+  clueYou: "Alege în secret o fotografie de pe TV și scrie un indiciu: nici prea ușor, nici prea greu.",
+  clueSet: "Sunt necesare numărul fotografiei și indiciul.",
+  clueWait: "%s alege o fotografie și scrie un indiciu…",
+  cluePick: "Despre ce fotografie este vorba?",
+  clueMine: "Ceilalți ghicesc…",
+  clueAnswer: "Era fotografia %s.",
+  clueRight: "✅ Ai ghicit!",
+  comicWrite: "Privește cele trei fotografii de pe TV și scrie ultima replică.",
+  drawHint: "Ajutor: %s",
   seqPads: ["Roșu, cerc", "Albastru, triunghi", "Verde, pătrat", "Galben, stea"],
 };
 const PL = {
@@ -4016,6 +4368,56 @@ const PL = {
   seqWinner: "🏆 Wygrywa %s!",
   seqNone: "Nikt nie odpowiedział.",
   seqUndo: "Usuń ostatni",
+  t_merchant: "Targ zdjęć",
+  t_talk: "Wykład",
+  t_timeline: "Przed czy po?",
+  t_clue: "Zdjęcie i wskazówka",
+  t_comic: "Dokończ komiks",
+  t_dub: "Dubbing na żywo",
+  mercLot: "Licytacja karty %s: zobacz ją na telewizorze.",
+  mercOpen: "Nikt jeszcze nie licytuje.",
+  mercBid: "%1 daje %2.",
+  mercTop: "Na razie jest twoja, za %s.",
+  mercPurse: "Twoje żetony: %s",
+  mercOffer: "Daję %s",
+  mercSold: "Sprzedana: %1, za %2.",
+  mercUnsold: "Brak ofert: zostaje u kupca.",
+  mercCard: "Karta %s",
+  mercOut: "odpadła",
+  mercDraw: "Karty odpadają jedna po drugiej: pilnuj swoich.",
+  mercNone: "Nie masz kart: kibicuj komuś!",
+  mercLost: "Twoje karty odpadły. Może następnym razem!",
+  mercWon: "Wygrywasz kartą %s!",
+  mercLate: "Ktoś zaoferował to przed tobą.",
+  stageYou: "Twoja kolej! Zacznij, kiedy wstaniesz.",
+  stageWait: "%s się przygotowuje…",
+  stageStart: "Zaczynam!",
+  stageNext: "Następne zdjęcie",
+  stagePhoto: "Zdjęcie %1 z %2. Mów dalej!",
+  stageDub: "Film jest niemy: głosy to wy!",
+  stageListen: "Teraz mówi %s. Za chwilę oceniasz ty.",
+  stageJudged: "Sala ocenia…",
+  stageVote: "Jak poszło?",
+  stageMarks: ["Można zasnąć", "Prawie", "Przekonujące", "Należy się nagroda!"],
+  stageVerdict: "Werdykt: %s",
+  stageNone: "Nikt nie głosował: i tak brawa!",
+  timeWhere: "Kiedy zrobiono zdjęcie z telewizora?",
+  timeBefore: "Przed: %s",
+  timeBetween: "Między: %1 – %2",
+  timeAfter: "Po: %s",
+  timeRight: "✅ Dobrze!",
+  timeWrong: "To nie tam.",
+  timeDate: "Data zdjęcia: %s",
+  timeEnd: "Trafione: %1 z %2.",
+  clueYou: "Wybierz w tajemnicy zdjęcie z telewizora i napisz wskazówkę: ani za łatwą, ani za trudną.",
+  clueSet: "Potrzebny jest numer zdjęcia i wskazówka.",
+  clueWait: "%s wybiera zdjęcie i pisze wskazówkę…",
+  cluePick: "O które zdjęcie chodzi?",
+  clueMine: "Inni zgadują…",
+  clueAnswer: "To było zdjęcie %s.",
+  clueRight: "✅ Zgadnięte!",
+  comicWrite: "Zobacz trzy zdjęcia na telewizorze i napisz ostatnią kwestię.",
+  drawHint: "Podpowiedź: %s",
   seqPads: ["Czerwony, koło", "Niebieski, trójkąt", "Zielony, kwadrat", "Żółty, gwiazda"],
 };
 const UK = {
@@ -4432,6 +4834,56 @@ const UK = {
   seqWinner: "🏆 Перемагає %s!",
   seqNone: "Ніхто не відповів.",
   seqUndo: "Стерти останній",
+  t_merchant: "Ярмарок фотографій",
+  t_talk: "Лекція",
+  t_timeline: "До чи після?",
+  t_clue: "Фото й підказка",
+  t_comic: "Закінчи комікс",
+  t_dub: "Дубляж наживо",
+  mercLot: "На аукціоні картка %s: подивися на неї на телевізорі.",
+  mercOpen: "Ще ніхто не запропонував.",
+  mercBid: "%1 пропонує %2.",
+  mercTop: "Поки що вона твоя, за %s.",
+  mercPurse: "Твої жетони: %s",
+  mercOffer: "Дати %s",
+  mercSold: "Продано: %1, за %2.",
+  mercUnsold: "Немає пропозицій: лишається в купця.",
+  mercCard: "Картка %s",
+  mercOut: "вибула",
+  mercDraw: "Картки вибувають одна за одною: стеж за своїми.",
+  mercNone: "У тебе немає карток: уболівай за когось!",
+  mercLost: "Твої картки вибули. Пощастить наступного разу!",
+  mercWon: "Ти виграєш із карткою %s!",
+  mercLate: "Хтось запропонував це раніше.",
+  stageYou: "Твоя черга! Починай, коли встанеш.",
+  stageWait: "%s готується…",
+  stageStart: "Починаю!",
+  stageNext: "Наступне фото",
+  stagePhoto: "Фото %1 з %2. Говори далі!",
+  stageDub: "Відео без звуку: голоси робите ви!",
+  stageListen: "Зараз говорить %s. Скоро оцінюєш ти.",
+  stageJudged: "Зала вирішує…",
+  stageVote: "Як вийшло?",
+  stageMarks: ["Можна заснути", "Майже", "Переконливо", "Гідно призу!"],
+  stageVerdict: "Вердикт: %s",
+  stageNone: "Ніхто не проголосував: усе одно оплески!",
+  timeWhere: "Коли зроблено фото на телевізорі?",
+  timeBefore: "До: %s",
+  timeBetween: "Між: %1 – %2",
+  timeAfter: "Після: %s",
+  timeRight: "✅ Правильно!",
+  timeWrong: "Не там.",
+  timeDate: "Дата фото: %s",
+  timeEnd: "Вгадано %1 з %2.",
+  clueYou: "Потай вибери фото на телевізорі й напиши підказку: не надто легку й не надто складну.",
+  clueSet: "Потрібні номер фото й підказка.",
+  clueWait: "%s вибирає фото й пише підказку…",
+  cluePick: "Про яке фото йдеться?",
+  clueMine: "Інші вгадують…",
+  clueAnswer: "Це було фото %s.",
+  clueRight: "✅ Вгадано!",
+  comicWrite: "Подивися на три фото на телевізорі й напиши останню репліку.",
+  drawHint: "Підказка: %s",
   seqPads: ["Червоний, коло", "Синій, трикутник", "Зелений, квадрат", "Жовтий, зірка"],
 };
 const ZH = {
@@ -4848,6 +5300,56 @@ const ZH = {
   seqWinner: "🏆 %s 获胜！",
   seqNone: "没有人回答。",
   seqUndo: "删除最后一个",
+  t_merchant: "照片集市",
+  t_talk: "即兴讲座",
+  t_timeline: "之前还是之后？",
+  t_clue: "照片与线索",
+  t_comic: "续写漫画",
+  t_dub: "现场配音",
+  mercLot: "正在拍卖第 %s 张：请看电视。",
+  mercOpen: "还没有人出价。",
+  mercBid: "%1 出价 %2。",
+  mercTop: "目前归你，出价 %s。",
+  mercPurse: "你的筹码：%s",
+  mercOffer: "出价 %s",
+  mercSold: "%1 以 %2 拍得。",
+  mercUnsold: "无人出价：归商人所有。",
+  mercCard: "第 %s 张",
+  mercOut: "已出局",
+  mercDraw: "卡片正一张张出局：盯紧你的卡。",
+  mercNone: "你没有卡片：给别人加油吧！",
+  mercLost: "你的卡片都出局了，下次再来！",
+  mercWon: "你凭第 %s 张获胜！",
+  mercLate: "有人先出了这个价。",
+  stageYou: "轮到你了！站起来后就开始吧。",
+  stageWait: "%s 正在准备……",
+  stageStart: "开始！",
+  stageNext: "下一张照片",
+  stagePhoto: "第 %1 张，共 %2 张。继续讲！",
+  stageDub: "视频没有声音：由你们来配音！",
+  stageListen: "请听 %s 讲：等会儿由你打分。",
+  stageJudged: "大家正在打分……",
+  stageVote: "表现如何？",
+  stageMarks: ["听得想睡", "差一点", "很有说服力", "该得奖！"],
+  stageVerdict: "结果：%s",
+  stageNone: "没有人打分：还是鼓个掌吧！",
+  timeWhere: "电视上的照片是什么时候拍的？",
+  timeBefore: "%s 之前",
+  timeBetween: "%1 和 %2 之间",
+  timeAfter: "%s 之后",
+  timeRight: "✅ 答对了！",
+  timeWrong: "不在那里。",
+  timeDate: "拍摄时间：%s",
+  timeEnd: "你答对了 %1 / %2。",
+  clueYou: "悄悄选一张电视上的照片，写一条线索：不要太简单，也不要太难。",
+  clueSet: "需要照片编号和线索。",
+  clueWait: "%s 正在选照片、写线索……",
+  cluePick: "说的是哪张照片？",
+  clueMine: "其他人正在猜……",
+  clueAnswer: "是第 %s 张照片。",
+  clueRight: "✅ 猜对了！",
+  comicWrite: "看电视上的三张照片，写出最后一句台词。",
+  drawHint: "提示：%s",
   seqPads: ["红色，圆形", "蓝色，三角形", "绿色，正方形", "黄色，星形"],
 };
 const TEXTS = { it: IT, en: EN, fr: FR, es: ES, de: DE, pt: PT, ro: RO, pl: PL, uk: UK, zh: ZH };
@@ -5147,6 +5649,7 @@ function renderPlay() {
       else if (game.revealed) info = T.guessAnswer.replace("%s", () => game.answer || "");
       else if (game.you) secret = T.drawYou.replace("%s", () => game.secret || "");
       else info = T.drawGuess.replace("%s", () => game.special || "");
+      if (game.hint) secret = T.drawHint.replace("%s", () => game.hint);
       break;
     case "wall": info = T.wallHint; break;
     case "story":
@@ -5315,6 +5818,74 @@ function renderPlay() {
       }
       break;
     }
+    case "merchant": {
+      const cards = game.cards || [];
+      const prize = cards.filter((card) => card.prize).sort((a, b) => a.prize - b.prize)[0];
+      if (game.phase === "sale") {
+        info = T.mercLot.replace("%s", () => game.lot) + " ";
+        if (game.sold) info += game.bidder ? T.mercSold.replace("%1", () => game.bidder).replace("%2", () => game.bid) : T.mercUnsold;
+        else {
+          info += game.top ? T.mercTop.replace("%s", () => game.bid) : game.bidder ? T.mercBid.replace("%1", () => game.bidder).replace("%2", () => game.bid) : T.mercOpen;
+          if (input === "auction") choices = [1, 2, 5].map((more) => (game.bid | 0) + more).filter((offer) => offer <= game.purse).map((offer) => ({ id: String(offer), text: T.mercOffer.replace("%s", () => offer), command: "bid" }));
+        }
+        secret = T.mercPurse.replace("%s", () => game.purse);
+      } else if (prize) { info = ""; secret = MEDALS[prize.prize - 1] + " " + T.mercWon.replace("%s", () => prize.n); }
+      else info = !cards.length ? T.mercNone : cards.every((card) => card.out) || game.revealed ? T.mercLost : T.mercDraw;
+      list = cards.map((card) => (card.prize ? MEDALS[card.prize - 1] + " " : "") + T.mercCard.replace("%s", () => card.n) + (card.out ? " · " + T.mercOut : ""));
+      if (!list.length) list = null;
+      break;
+    }
+    case "talk":
+    case "dub": {
+      const who = game.special || "";
+      secret = game.secret || "";
+      if (game.revealed) info = game.mark === undefined ? T.stageNone : T.stageVerdict.replace("%s", () => MARKS[game.mark] + " " + T.stageMarks[game.mark]);
+      else if (game.phase === "vote") {
+        info = game.you ? T.stageJudged : T.stageVote;
+        if (!game.you) choices = T.stageMarks.map((mark, index) => ({ id: String(index), text: MARKS[index] + " " + mark })).reverse();
+      } else if (!game.you) info = (game.phase === "ready" ? T.stageWait : T.stageListen).replace("%s", () => who);
+      else {
+        info = game.phase === "ready" ? T.stageYou : kind === "dub" ? T.stageDub : T.stagePhoto.replace("%1", () => game.step).replace("%2", () => game.count);
+        if (input === "go") choices = [{ id: String(game.step), text: game.phase === "ready" ? T.stageStart : T.stageNext, command: "go" }];
+      }
+      break;
+    }
+    case "timeline":
+      if (game.revealed) info = T.timeEnd.replace("%1", () => game.points | 0).replace("%2", () => game.count);
+      else if (game.phase === "result") {
+        info = game.voted === undefined ? "" : game.right ? T.timeRight : T.timeWrong;
+        secret = T.timeDate.replace("%s", () => photoMoment(game.date, game.grain));
+      } else {
+        info = game.level + "/" + game.count + " · " + T.timeWhere;
+        choices = (game.gaps || []).map(({ id, after, before }) => ({
+          id,
+          text: after === undefined ? T.timeBefore.replace("%s", () => photoMoment(before, game.grain))
+            : before === undefined ? T.timeAfter.replace("%s", () => photoMoment(after, game.grain))
+            : T.timeBetween.replace("%1", () => photoMoment(after, game.grain)).replace("%2", () => photoMoment(before, game.grain)),
+        }));
+      }
+      break;
+    case "clue": {
+      const numbers = Array.from({ length: game.count | 0 }, (_, index) => ({ id: String(index), text: String(index + 1) }));
+      secret = game.secret || "";
+      if (game.revealed) info = T.clueAnswer.replace("%s", () => game.answer) + (game.right ? " " + T.clueRight : "");
+      else if (input === "clue") { info = T.clueYou; choices = numbers; }
+      else if (!secret) info = T.clueWait.replace("%s", () => game.special || "");
+      else if (game.you) info = T.clueMine;
+      else { info = T.cluePick; choices = numbers; }
+      break;
+    }
+    case "comic":
+      if (game.revealed) {
+        info = game.won ? T.captionWon : game.winner ? T.captionWinner.replace("%s", () => game.winner) : T.captionNone;
+        secret = game.answer || "";
+      } else if (game.voting) { info = T.captionVote; choices = game.options || []; }
+      else {
+        info = game.previous ? T.captionMine : T.comicWrite;
+        secret = game.previous || "";
+        list = game.lines || null;
+      }
+      break;
     case "sequence":
       if (game.revealed) info = game.won ? T.seqWon : game.winner ? T.seqWinner.replace("%s", () => game.winner) : T.seqNone;
       else if (!game.playing) info = T.seqOut;
@@ -5326,7 +5897,7 @@ function renderPlay() {
   }
   const hot = kind === "potato" && !game.revealed && !!game.you;
   // Nei lupi tutti vengono chiamati insieme, fase per fase: la vibrazione non dice niente sui ruoli.
-  const called = hot || input === "mime" || input === "dare" || input === "taboo" || input === "ask" ? "si" : input === "seen" || input === "wolves" ? game.phase + game.night : "";
+  const called = hot || ["mime", "dare", "taboo", "ask", "go", "clue"].includes(input) ? "si" : input === "seen" || input === "wolves" ? game.phase + game.night : "";
   $("play").classList.toggle("hot", hot);
   if (called && called !== play.hot) {
     // Arriva all'improvviso: il telefono vibra e la scheda viene in vista, ovunque si sia nella pagina.
@@ -5342,7 +5913,7 @@ function renderPlay() {
   if (previousDrawing) drawStrokes($("playPrevious"), parseDrawing(previousDrawing));
   $("playList").hidden = !list;
   // I numeri servono solo dove l'ordine conta.
-  $("playList").classList.toggle("plain", ["rather", "know", "dictionary", "closest", "taboo", "wolves"].includes(kind));
+  $("playList").classList.toggle("plain", ["rather", "know", "dictionary", "closest", "taboo", "wolves", "merchant", "comic"].includes(kind));
   syncList($("playList"), (list || []).map((text, index) => ({ key: index + ":" + text, text })), (row) => {
     const li = document.createElement("li");
     li.textContent = row.text;
@@ -5358,8 +5929,9 @@ function renderPlay() {
   renderChoices(kind, choices, game);
   $("playChoices").classList.toggle("one", choices.length === 1 && !!choices[0].command);
   $("playDraw").hidden = input !== "draw";
-  $("playText").hidden = input !== "text";
-  $("playTextInput").maxLength = kind === "caption" ? 80 : kind === "dictionary" ? 100 : 200;
+  $("playChoices").classList.toggle("numbers", kind === "clue");
+  $("playText").hidden = input !== "text" && input !== "clue";
+  $("playTextInput").maxLength = kind === "caption" || kind === "comic" || kind === "clue" ? 80 : kind === "dictionary" ? 100 : 200;
   $("playTruths").hidden = input !== "truths";
   $("playCities").hidden = input !== "cities";
   if (input === "cities") buildSheet(game);
@@ -5384,9 +5956,11 @@ function renderChoices(kind, choices, game) {
   const box = $("playChoices");
   const options = choices.map((choice) => typeof choice === "string" ? { id: choice, text: choice } : choice);
   // Nel mimo tutti i pulsanti si possono premere più volte: nessuno resta scelto.
-  const chosen = kind === "compliments" ? play.target : kind === "mime" || kind === "taboo" ? null : game.voted;
+  // Il nome a cui mandare il complimento e la foto dell'indizio partono insieme al testo.
+  const picking = kind === "compliments" || game.input === "clue";
+  const chosen = picking ? play.target : kind === "mime" || kind === "taboo" ? null : game.voted;
   const mark = () => box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b.dataset.id === chosen));
-  const names = JSON.stringify(options) + kind + play.round;
+  const names = JSON.stringify(options) + kind + play.round + picking;
   if (box.dataset.names === names && box.childElementCount === options.length) { mark(); return; }
   box.dataset.names = names;
   box.textContent = "";
@@ -5396,7 +5970,7 @@ function renderChoices(kind, choices, game) {
     button.textContent = text;
     button.dataset.id = id;
     button.addEventListener("click", () => {
-      if (kind === "compliments") {
+      if (picking) {
         play.target = id;
         box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b === button));
       } else sendPlay({ command: command ? command : kind === "potato" ? "pass" : kind === "mime" ? "guessed" : kind === "dare" && !play.game.choice ? "dare" : "vote", target: id });
@@ -5410,7 +5984,7 @@ function renderChoices(kind, choices, game) {
 // riceve la patata deve accorgersene subito, e lo stop deve arrivare in tempo per consegnare.
 setInterval(() => {
   const game = play.game;
-  if (game && !game.revealed && (game.kind === "potato" || game.kind === "taboo" || game.kind === "sequence" || game.input === "cities") && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
+  if (game && !game.revealed && (game.kind === "potato" || game.kind === "taboo" || game.kind === "sequence" || game.input === "cities" || game.phase === "sale" || game.input === "go") && !poll.busy && !poll.misses && performance.now() >= poll.notBefore) pollGame();
 }, 700);
 
 /** Nomi, cose, città: una riga per categoria; chi ricarica la pagina ritrova quello che aveva consegnato. */
@@ -5496,13 +6070,14 @@ function renderCells(game, cells) {
 /** Lettera e tempo che manca; quando scade, il telefono consegna da solo quello che c'è scritto. */
 function showClock() {
   const game = play.game;
-  const on = !!game && !game.revealed && (game.kind === "cities" && game.input === "cities" || game.kind === "mime" || game.kind === "taboo" || game.input === "sequence");
+  const on = !!game && !game.revealed && (game.kind === "cities" && game.input === "cities" || game.kind === "mime" || game.kind === "taboo" || game.input === "sequence"
+    || game.left !== undefined && ["merchant", "talk", "dub", "timeline"].includes(game.kind));
   $("playClock").hidden = !on;
   if (!on) return;
   const left = Math.max(0, Math.ceil((play.until - performance.now()) / 1000));
-  $("playLetter").textContent = game.kind === "cities" ? game.letter || "" : game.kind === "taboo" ? "🤐" : game.kind === "sequence" ? "⏱️" : "🎭";
+  $("playLetter").textContent = game.kind === "cities" ? game.letter || "" : game.kind === "taboo" ? "🤐" : game.kind === "mime" ? "🎭" : "⏱️";
   $("playTime").textContent = left ? formatSeconds(left) : T.citiesOver;
-  $("playClock").classList.toggle("late", left <= (game.kind === "sequence" ? 3 : 15));
+  $("playClock").classList.toggle("late", left <= (game.kind === "sequence" || game.kind === "merchant" ? 3 : ["talk", "dub", "timeline"].includes(game.kind) ? 5 : 15));
   // Se la consegna non riesce (rete debole, o una appena mandata) si riprova: la TV aspetta ancora un attimo.
   if (left === 0 && game.input === "cities" && !play.handing && performance.now() >= (play.handNext || 0)) {
     const text = sheetValues().join("\n");
@@ -5532,6 +6107,20 @@ $("playPeek").addEventListener("click", () => {
 });
 
 /** Gli anni si leggono senza punti, i numeri grandi con. */
+const MEDALS = ["🥇", "🥈", "🥉"];
+/** Le stesse facce della TV, dal voto più basso al più alto. */
+const MARKS = ["😴", "🤔", "👏", "🏆"];
+/** La data di una foto, precisa quanto serve; la TV la manda con la sua ora, senza fuso. */
+const MOMENTS = {
+  month: { month: "long", year: "numeric" },
+  day: { day: "numeric", month: "long", year: "numeric" },
+  time: { hour: "numeric", minute: "2-digit" },
+  moment: { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" },
+};
+function photoMoment(millis, grain) {
+  const options = Object.assign({ timeZone: "UTC" }, MOMENTS[grain] || MOMENTS.day);
+  try { return new Intl.DateTimeFormat(document.documentElement.lang || undefined, options).format(millis); } catch (e) { return new Date(millis).toISOString().slice(0, 16).replace("T", " "); }
+}
 const readableNumber = (value) => Math.abs(value) < 10000 ? String(value) : Number(value).toLocaleString(document.documentElement.lang || undefined);
 
 $("playNumberSend").textContent = T.playSend;
@@ -5816,10 +6405,11 @@ async function sendPlay(fields) {
       taken = true;
       if (body && body.status === "correct") celebrate();
       // In questi giochi la scheda dice già com'è andata, e non c'è niente da guardare sulla TV.
-      const quiet = play.game && ["taboo", "wolves", "sequence"].includes(play.game.kind);
+      const quiet = play.game && ["taboo", "wolves", "sequence", "merchant", "talk", "dub", "timeline"].includes(play.game.kind);
       status = quiet ? "" : body && body.status === "correct" ? T.guessRight : body && body.status === "wrong" ? T.guessWrong : T.playSent;
       if (fields.text !== undefined) $("playTextInput").value = "";
     } else if (response.status === 429) status = T.playRate;
+    else if (response.status === 410 && fields.command === "bid") status = T.mercLate;
     else if (response.status === 409) status = T.playClosed;
     else if (response.status === 423) status = T.quietRefused;
   } catch (e) {}
@@ -5835,7 +6425,13 @@ $("playTextInput").addEventListener("keydown", (event) => {
 
 function sendPlayText() {
   const text = $("playTextInput").value.trim();
-  if (!text || !play.game) return;
+  if (!play.game) return;
+  if (play.game.input === "clue") {
+    if (!text || !play.target) { $("playStatus").textContent = T.clueSet; return; }
+    sendPlay({ command: "clue", target: play.target, text });
+    return;
+  }
+  if (!text) return;
   if (play.game.kind === "compliments" && !play.target) { $("playStatus").textContent = T.playNeedTarget; return; }
   const fields = { text: Array.from(text).slice(0, 200).join("") };
   if (play.game.kind === "compliments") fields.target = play.target;

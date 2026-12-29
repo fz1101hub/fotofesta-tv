@@ -225,11 +225,13 @@ fun Modifier.wire(): Modifier = drawBehind {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun LampGrid(state: LazyGridState, modifier: Modifier = Modifier, bleed: Boolean = true, content: LazyGridScope.() -> Unit) {
+fun LampGrid(state: LazyGridState, modifier: Modifier = Modifier, bleed: Boolean = true, titled: Boolean = false, content: LazyGridScope.() -> Unit) {
     val density = LocalDensity.current
     val bottom = if (bleed) 36.dp else 26.dp
-    val keepVisible = remember(density, bottom) {
-        with(density) { KeepVisible(GRID_TOP.toPx(), bottom.toPx() - 1f) }
+    // Sopra alla prima riga di un gruppo resta visibile anche il suo titolo.
+    val top = if (titled) GRID_TITLE else GRID_TOP
+    val keepVisible = remember(density, bottom, top) {
+        with(density) { KeepVisible(top.toPx(), bottom.toPx() - 1f) }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides keepVisible) {
         LazyVerticalGrid(
@@ -245,6 +247,7 @@ fun LampGrid(state: LazyGridState, modifier: Modifier = Modifier, bleed: Boolean
 }
 
 private val GRID_TOP = 20.dp
+private val GRID_TITLE = 52.dp
 private val GRID_SIDE = 26.dp
 
 /** Più larga dello spazio che ha, di [side] per parte: l'alone delle schede ai lati non viene tagliato. */

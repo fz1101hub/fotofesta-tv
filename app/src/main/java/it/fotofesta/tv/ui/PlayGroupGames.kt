@@ -63,7 +63,7 @@ internal fun LikelyContent(game: PartyPlay.State) {
         ) {
             Text(game.secret.orEmpty(), style = MaterialTheme.typography.displaySmall, color = TextPrimary, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
             // Quanti, ma non per chi: vedere i voti farebbe cambiare idea.
-            Text(quantityStringResource(R.plurals.poll_votes, total), style = MaterialTheme.typography.titleLarge, color = Accent)
+            Text(answersText(total, game.waiting), style = MaterialTheme.typography.titleLarge, color = Accent)
         }
         return
     }

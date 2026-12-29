@@ -57,7 +57,7 @@ private val Card = Corners.Large
 
 /** Le due scelte una accanto all'altra; alla fine quanti stanno da una parte e dall'altra. */
 @Composable
-internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
+internal fun RatherContent(state: ChoiceState, revealed: Boolean, waiting: Int?) {
     val total = state.options.sumOf { it.voters.size }
     val most = state.options.maxOf { it.voters.size }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -83,13 +83,13 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
                 }
             }
         }
-        if (!revealed) Text(quantityStringResource(R.plurals.poll_votes, state.answered), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, color = Accent, textAlign = TextAlign.Center)
+        if (!revealed) Text(answersText(state.answered, waiting), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, color = Accent, textAlign = TextAlign.Center)
     }
 }
 
 /** Chi si fa indovinare, la domanda con le quattro risposte e, alla fine, quella giusta e chi l'ha presa. */
 @Composable
-internal fun KnowContent(state: ChoiceState, revealed: Boolean) {
+internal fun KnowContent(state: ChoiceState, revealed: Boolean, waiting: Int?) {
     val person = state.person
     if (person == null) {
         Column(
@@ -120,7 +120,7 @@ internal fun KnowContent(state: ChoiceState, revealed: Boolean) {
                     stringResource(if (state.personReady) R.string.know_ready else R.string.know_thinking, person),
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(stringResource(R.string.play_answers, state.answered), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+                Text(answersText(state.answered, waiting), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
             }
         }
     }
@@ -141,7 +141,7 @@ private fun AnswerCard(option: Choice, modifier: Modifier) {
 
 /** La parola strana, poi le definizioni tutte uguali e infine chi le ha inventate. */
 @Composable
-internal fun DictionaryContent(state: ChoiceState, voting: Boolean, revealed: Boolean) {
+internal fun DictionaryContent(state: ChoiceState, voting: Boolean, revealed: Boolean, waiting: Int?) {
     if (state.options.isEmpty()) {
         Column(
             Modifier.fillMaxSize().background(SurfaceDark, Card).padding(28.dp),
@@ -150,14 +150,14 @@ internal fun DictionaryContent(state: ChoiceState, voting: Boolean, revealed: Bo
         ) {
             Text(state.question.orEmpty(), style = MaterialTheme.typography.displayMedium, color = Accent, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.dictionary_writing), style = MaterialTheme.typography.titleLarge, color = TextPrimary, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(R.string.play_answers, state.answered), style = MaterialTheme.typography.titleLarge, color = TextSecondary)
+            Text(answersText(state.answered, waiting), style = MaterialTheme.typography.titleLarge, color = TextSecondary)
         }
         return
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(state.question.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (voting) Text(quantityStringResource(R.plurals.poll_votes, state.answered), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+            if (voting) Text(answersText(state.answered, waiting), style = MaterialTheme.typography.titleMedium, color = TextSecondary)
         }
         // Alla fine quella vera va in cima.
         val lines = if (revealed) state.options.sortedByDescending { it.right } else state.options
@@ -185,7 +185,7 @@ internal fun readableNumber(value: Long): String = if (abs(value) < 10_000) "$va
 
 /** La domanda (con la foto, se l'ha scritta un invitato) e poi chi si è avvicinato di più. */
 @Composable
-internal fun ClosestContent(state: NumberState, photo: PhotoItem?, revealed: Boolean) {
+internal fun ClosestContent(state: NumberState, photo: PhotoItem?, revealed: Boolean, waiting: Int?) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         if (photo != null && state.asker != null) {
             PhotoContent(photo, FitMode.CONTAIN, Modifier.weight(1f).fillMaxHeight().background(SurfaceDark, Corners.Medium))
@@ -203,7 +203,7 @@ internal fun ClosestContent(state: NumberState, photo: PhotoItem?, revealed: Boo
                     style = if (state.asker == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
                     color = TextPrimary, textAlign = TextAlign.Center, maxLines = 6, overflow = TextOverflow.Ellipsis,
                 )
-                if (question != null) Text(stringResource(R.string.play_answers, state.answered), style = MaterialTheme.typography.titleLarge, color = Accent)
+                if (question != null) Text(answersText(state.answered, waiting), style = MaterialTheme.typography.titleLarge, color = Accent)
             }
             return@Row
         }

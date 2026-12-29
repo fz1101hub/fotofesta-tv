@@ -26,20 +26,25 @@ import it.fotofesta.tv.google.HttpStatusException
 import it.fotofesta.tv.calendar.CalendarOccasion
 import it.fotofesta.tv.calendar.CalendarSession
 import it.fotofesta.tv.guests.ChoiceState
+import it.fotofesta.tv.guests.ClueState
+import it.fotofesta.tv.guests.ComicState
 import it.fotofesta.tv.guests.GuestParty
 import it.fotofesta.tv.guests.GuestPhotoStore
 import it.fotofesta.tv.guests.GuestVideoStore
 import it.fotofesta.tv.guests.NightlyReset
 import it.fotofesta.tv.guests.HostRemote
+import it.fotofesta.tv.guests.MerchantState
 import it.fotofesta.tv.guests.NumberState
 import it.fotofesta.tv.guests.PartyCommand
 import it.fotofesta.tv.guests.PartyHub
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PastParty
 import it.fotofesta.tv.guests.SequenceState
+import it.fotofesta.tv.guests.StageState
 import it.fotofesta.tv.guests.TableState
 import it.fotofesta.tv.guests.TabooState
 import it.fotofesta.tv.guests.TimeCapsule
+import it.fotofesta.tv.guests.TimelineState
 import it.fotofesta.tv.guests.WifiNetwork
 import it.fotofesta.tv.guests.WolvesState
 import it.fotofesta.tv.guests.guestPhotoId
@@ -1213,14 +1218,63 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         private set
 
     /** Nuovo gioco [kind] con i testi tradotti; false (con un messaggio) se mancano invitati con il nome. */
-    fun startPlay(kind: PartyPlay.Kind): Boolean = startPlay(kind, askGuest = false)
+    fun startPlay(kind: PartyPlay.Kind): Boolean {
+        if (kind != PartyPlay.Kind.TIMELINE) return startPlay(kind, askGuest = false)
+        // Le date si leggono dai file: con tante foto ci vuole un momento.
+        viewModelScope.launch { startPlay(kind, askGuest = false, dated = datedPhotos()) }
+        return true
+    }
 
-    private fun startPlay(kind: PartyPlay.Kind, askGuest: Boolean): Boolean {
+    /** I giochi fatti stasera, dal più lontano: il gioco a sorpresa ne propone uno nuovo. */
+    private val playedKinds = ArrayList<PartyPlay.Kind>()
+
+    /** Gioco a sorpresa: il primo che si può fare con gli invitati e le foto che ci sono. */
+    fun startSurprise() {
+        viewModelScope.launch {
+            val dated = datedPhotos()
+            val kind = PartyPlay.surprises(playedKinds, kotlin.random.Random).firstOrNull { startPlay(it, askGuest = false, dated = dated, quiet = true) }
+            if (kind == null) showMessage(context.getString(R.string.play_need_names))
+        }
+    }
+
+    /** Foto della raccolta con la data, come le vuole "Prima o dopo?": una parte a caso, se sono tante. */
+    private suspend fun datedPhotos(): List<String> {
+        val stills = _state.value.photos.filterNot { it.video }.shuffled().take(MAX_DATED_SCAN)
+        val now = System.currentTimeMillis()
+        return withContext(Dispatchers.IO) {
+            stills.mapNotNull { photo ->
+                // Una macchina fotografica con l'orologio mai regolato scrive date impossibili.
+                (takenAt(photo) ?: photo.receivedAtMillis)?.takeIf { it in FIRST_PHOTO_MS..now }?.let { "${photo.id}=$it" }
+            }
+        }
+    }
+
+    /** Foto della raccolta con quell'identificativo, per i giochi che la mostrano. */
+    fun collectionPhoto(id: String): PhotoItem? = _state.value.photos.firstOrNull { it.id == id }
+
+    /** [dated]: le foto con la data; [quiet]: se il gioco non può partire si prova con un altro, senza messaggi. */
+    private fun startPlay(kind: PartyPlay.Kind, askGuest: Boolean, dated: List<String> = emptyList(), quiet: Boolean = false): Boolean {
+        fun refuse(message: String): Boolean {
+            if (!quiet) showMessage(message)
+            return false
+        }
+        val stills = _state.value.photos.filterNot { it.video }
+        val needed = when (kind) {
+            PartyPlay.Kind.MERCHANT -> PartyPlay.MIN_MERCHANT_PHOTOS
+            PartyPlay.Kind.TALK, PartyPlay.Kind.COMIC -> 3
+            PartyPlay.Kind.CLUE -> PartyPlay.MIN_CLUE_PHOTOS
+            PartyPlay.Kind.RECREATE, PartyPlay.Kind.CAPTION -> 1
+            PartyPlay.Kind.DUB -> if (_state.value.photos.isEmpty()) 1 else 0
+            PartyPlay.Kind.CLOSEST -> if (askGuest) 1 else 0
+            else -> 0
+        }
+        if (needed > stills.size) return refuse(context.getString(R.string.games_need_photos, needed))
+        if (kind == PartyPlay.Kind.TIMELINE && !PartyPlay.canOrder(dated)) return refuse(context.getString(R.string.timeline_no_dates))
         fun texts(id: Int) = context.getString(id).split('|').map(String::trim).filter(String::isNotEmpty).shuffled()
         val people = partyHub.participants()
         val (prompt, pool) = when (kind) {
             PartyPlay.Kind.DRAW_GUESS -> context.getString(R.string.play_prompt_draw_guess) to texts(R.string.play_words)
-            PartyPlay.Kind.DRAWING_WALL -> texts(R.string.play_wall_themes).first() to emptyList<String>()
+            PartyPlay.Kind.DRAWING_WALL -> (partyPlay.fresh(kind, texts(R.string.play_wall_themes)) ?: "") to emptyList<String>()
             PartyPlay.Kind.STORY -> context.getString(R.string.play_prompt_story) to texts(R.string.play_story_starts)
             PartyPlay.Kind.WHISPER -> context.getString(R.string.play_prompt_whisper) to texts(R.string.play_whisper_phrases)
             PartyPlay.Kind.COMPLIMENTS -> context.getString(R.string.play_prompt_compliments) to emptyList<String>()
@@ -1228,13 +1282,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.PAPARAZZI -> context.getString(R.string.play_prompt_paparazzi) to emptyList<String>()
             PartyPlay.Kind.SAME_MOMENT -> context.getString(R.string.play_prompt_moment) to emptyList<String>()
             PartyPlay.Kind.RECREATE, PartyPlay.Kind.CAPTION -> {
-                val stills = _state.value.photos.filterNot { it.video }
-                val original = if (kind == PartyPlay.Kind.CAPTION) captionCandidate(stills) else stills.randomOrNull()
+                val original = (if (kind == PartyPlay.Kind.CAPTION) captionCandidate(stills) else stills.randomOrNull()) ?: return false
                 playPhoto = original
-                if (original == null) {
-                    showMessage(context.getString(R.string.games_need_photos, 1))
-                    return false
-                }
                 context.getString(if (kind == PartyPlay.Kind.CAPTION) R.string.play_prompt_caption else R.string.play_prompt_recreate) to listOf(original.id)
             }
             PartyPlay.Kind.TRUTHS -> context.getString(R.string.play_prompt_truths) to emptyList<String>()
@@ -1251,11 +1300,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.CLOSEST -> {
                 playPhoto = null
                 if (askGuest) {
-                    playPhoto = _state.value.photos.filterNot { it.video }.randomOrNull()
-                    if (playPhoto == null) {
-                        showMessage(context.getString(R.string.games_need_photos, 1))
-                        return false
-                    }
+                    playPhoto = stills.randomOrNull()
                     context.getString(R.string.play_prompt_closest_ask) to emptyList<String>()
                 } else {
                     context.getString(R.string.play_prompt_closest) to (partyFacts(people.size) + texts(R.string.play_closest_facts)).shuffled()
@@ -1266,16 +1311,27 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.TABOO -> context.getString(R.string.play_prompt_taboo) to texts(R.string.play_taboo_cards)
             PartyPlay.Kind.WOLVES -> context.getString(R.string.play_prompt_wolves) to emptyList<String>()
             PartyPlay.Kind.SEQUENCE -> context.getString(R.string.play_prompt_sequence) to emptyList<String>()
+            PartyPlay.Kind.MERCHANT -> context.getString(R.string.play_prompt_merchant) to emptyList<String>()
+            PartyPlay.Kind.TALK -> context.getString(R.string.play_prompt_talk) to texts(R.string.play_talk_titles)
+            PartyPlay.Kind.TIMELINE -> context.getString(R.string.play_prompt_timeline) to emptyList<String>()
+            PartyPlay.Kind.CLUE -> context.getString(R.string.play_prompt_clue) to emptyList<String>()
+            PartyPlay.Kind.COMIC -> context.getString(R.string.play_prompt_comic) to texts(R.string.play_comic_lines)
+            PartyPlay.Kind.DUB -> context.getString(R.string.play_prompt_dub) to texts(R.string.play_dub_scenes)
         }
         val more = when (kind) {
             PartyPlay.Kind.CITIES -> texts(R.string.play_cities_letters)
             PartyPlay.Kind.DARE -> texts(if (adultDares && adultDaresAllowed) R.string.play_dares_adult else R.string.play_dares_all)
+            PartyPlay.Kind.MERCHANT, PartyPlay.Kind.TALK, PartyPlay.Kind.CLUE -> stills.shuffled().map { it.id }
+            // La battuta resta sotto all'ultima foto: meglio una che non ne ha ancora una.
+            PartyPlay.Kind.COMIC -> stills.shuffled().take(3).sortedByDescending { partyPlay.caption(it.id) != null }.map { it.id }
+            PartyPlay.Kind.DUB -> listOfNotNull(dubCandidate()?.id)
+            PartyPlay.Kind.TIMELINE -> dated
             else -> emptyList()
         }
         if (partyPlay.start(kind, prompt, pool, more) == null) {
-            val needed = PartyPlay.needed(kind)
-            showMessage(
-                if (needed > 1) context.getString(R.string.play_need_many, needed) else context.getString(
+            val phones = PartyPlay.needed(kind)
+            return refuse(
+                if (phones > 1) context.getString(R.string.play_need_many, phones) else context.getString(
                     when {
                         kind == PartyPlay.Kind.POTATO || kind == PartyPlay.Kind.MIME -> R.string.play_need_open
                         kind in setOf(PartyPlay.Kind.COMPLIMENTS, PartyPlay.Kind.LIKELY, PartyPlay.Kind.DARE, PartyPlay.Kind.KNOW) && people.isNotEmpty() -> R.string.play_need_two
@@ -1283,8 +1339,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                 )
             )
-            return false
         }
+        playedKinds.remove(kind)
+        playedKinds += kind
         navigate(Destination.PLAY)
         return true
     }
@@ -1306,6 +1363,16 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         startPlay(PartyPlay.Kind.KNOW)
     }
 
+    /** Da doppiare: meglio un video degli invitati, poi uno qualunque; senza video si dà voce a una foto. */
+    private fun dubCandidate(): PhotoItem? {
+        val others = _state.value.photos.filter { it.id != dubbed }.ifEmpty { _state.value.photos }
+        val chosen = others.filter { it.video && it.guestPhotoId != null }.randomOrNull() ?: others.filter { it.video }.randomOrNull() ?: others.randomOrNull()
+        dubbed = chosen?.id
+        return chosen
+    }
+
+    private var dubbed: String? = null
+
     /** Una foto degli invitati ancora senza didascalia, se c'è; altrimenti una qualunque. */
     private fun captionCandidate(stills: List<PhotoItem>): PhotoItem? {
         val fresh = stills.filter { partyPlay.caption(it.id) == null && it.id != playPhoto?.id }
@@ -1321,6 +1388,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     private fun someoneRight(table: TableState?): Boolean = when (table) {
         is ChoiceState -> table.options.any { it.right && it.voters.isNotEmpty() }
         is NumberState -> table.ranking.isNotEmpty()
+        is ClueState -> table.right?.let { table.voters[it].isNotEmpty() } ?: false
+        is ComicState -> table.best != null
         else -> false
     }
 
@@ -1334,22 +1403,46 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             is WolvesState -> table.phase == WolvesState.Phase.OVER
             is SequenceState -> table.winners.isNotEmpty()
             is TabooState -> game.revealed
+            is MerchantState -> table.phase == MerchantState.Phase.OVER
+            is StageState -> table.average != null
+            is TimelineState -> table.phase == TimelineState.Phase.OVER && table.scores.isNotEmpty()
             else -> return
         }
-        val phase = "${game.round} $over ${(table as? WolvesState)?.let { "${it.phase} ${it.night}" }}"
+        val phase = "${game.round} $over ${(table as? WolvesState)?.let { "${it.phase} ${it.night}" }} ${(table as? MerchantState)?.let { "${it.lot} ${it.sold} ${it.lastOut}" }}"
         synchronized(this) {
             if (phase == toldPhase) return
             toldPhase = phase
         }
-        if (!over && table !is WolvesState) return
+        if (!over && table !is WolvesState && table !is MerchantState) return
         // Dopo che la schermata è cambiata: un gioco lasciato indietro non parla sopra allo slideshow.
         viewModelScope.launch(Dispatchers.Main) {
             if (_state.value.destination != Destination.PLAY) return@launch
             if (over) Fanfare.play()
-            if (table !is WolvesState || !gameVoice) return@launch
+            if (!gameVoice) return@launch
+            val story = when (table) {
+                is WolvesState -> wolvesStory(table) { id, values -> context.getString(id, *values) }
+                is MerchantState -> merchantCall(table)
+                else -> null
+            } ?: return@launch
             if (over) delay(FANFARE_MS)
-            say(wolvesStory(table) { id, values -> context.getString(id, *values) })
+            say(story)
         }
+    }
+
+    /** Il mercante grida la carta all'asta, chi se la prende e le ultime che escono; le prime escono troppo in fretta. */
+    private fun merchantCall(table: MerchantState): String? {
+        val lot = table.lot
+        val bidder = table.bidder
+        if (table.phase == MerchantState.Phase.SALE && lot != null) return when {
+            !table.sold -> context.getString(R.string.merchant_lot, lot + 1)
+            bidder != null -> context.getString(R.string.merchant_sold, bidder, table.bid)
+            else -> context.getString(R.string.merchant_unsold)
+        }
+        val out = table.lastOut ?: return context.getString(R.string.merchant_draw)
+        val card = table.cards[out]
+        if (card.prize == null && table.cards.count { !it.out && it.prize == null } > MERCHANT_CALLED) return null
+        val owner = card.owners.joinToString(", ").ifEmpty { context.getString(R.string.merchant_bank) }
+        return context.getString(if (card.prize != null) R.string.merchant_finalist else R.string.merchant_out, out + 1, owner)
     }
 
     /** Giochi a tempo: la TV controlla più volte al secondo se la patata scoppia o se il tempo è finito. */
@@ -3730,6 +3823,12 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         const val HOT_FOLDER_MS = 20_000L
         const val FTP_USER = "fotofesta"
         const val MAX_ON_THIS_DAY_SCAN = 3_000
+        /** "Prima o dopo?": di quante foto si legge la data. */
+        const val MAX_DATED_SCAN = 150
+        /** 1° gennaio 1900: prima non ci sono foto di famiglia, solo date sbagliate. */
+        const val FIRST_PHOTO_MS = -2_208_988_800_000L
+        /** Mercante in fiera: quando restano così poche carte la voce le chiama tutte. */
+        const val MERCHANT_CALLED = 7
         const val REVIEW_MIN_PHOTOS = 10
         const val REVIEW_EVERY_MS = 90L * 24 * 60 * 60_000
         /** Sotto questo segnale (dBm) i telefoni lontani dalla TV mandano le foto a fatica. */
