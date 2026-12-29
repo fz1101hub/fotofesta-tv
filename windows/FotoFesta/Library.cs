@@ -30,7 +30,7 @@ public sealed class Library
 
     /// <summary>Le foto dimostrative, finché non ce ne sono altre.</summary>
     private static readonly Lazy<Album?> Demo = new(() =>
-        MediaLibrary.Scan([Path.Combine(AppContext.BaseDirectory, "Demo")]).FirstOrDefault() is { } demo ? demo with { Name = App.Text["collection.demo"] } : null);
+        MediaLibrary.Scan(new[] { Path.Combine(AppContext.BaseDirectory, "Demo") }).FirstOrDefault() is { } demo ? demo with { Name = App.Text["collection.demo"] } : null);
 
     public bool IsDemo => Albums.Count == 0;
 
@@ -45,7 +45,7 @@ public sealed class Library
         get
         {
             IEnumerable<MediaItem> items = IsDemo ? Demo.Value?.Items ?? [] : Current?.Items ?? Albums.SelectMany(album => album.Items);
-            return [.. items.Where(item => Settings.Videos || !item.IsVideo)];
+            return items.Where(item => Settings.Videos || !item.IsVideo).ToList();
         }
     }
 
