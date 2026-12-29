@@ -48,3 +48,8 @@ apple/fastlane/metadata/review_information/demo_password.txt
 vendor/bundle/
 .bundle/
 node_modules/
+
+# App Windows
+windows/**/bin/
+windows/**/obj/
+windows/build/

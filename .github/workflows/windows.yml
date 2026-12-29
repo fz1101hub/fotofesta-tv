@@ -1,0 +1,59 @@
+name: Windows CI
+
+# Test del nucleo, app per Windows 10 e 11 e schermate dell'app vera, su un runner Windows.
+
+on:
+  push:
+    # Il ramo di lavoro: finché questo file non è in main, l'avvio a mano non c'è.
+    branches: [main, ccr-d516be89-jvozfa]
+    paths: ["windows/**", "apple/FotoFestaTV/Resources/Demo/**", ".github/workflows/windows.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["windows/**", "apple/FotoFestaTV/Resources/Demo/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Test del nucleo
+        run: |
+          dotnet --version
+          dotnet run --project FotoFesta.Core.Tests
+
+      - name: App
+        run: dotnet publish FotoFesta/FotoFesta.csproj -c Release -p:Platform=x64 -o build/FotoFesta
+
+      - name: Schermate
+        run: scripts/screenshots.ps1 -App build/FotoFesta -Out build/schermate
+
+      - name: Carica le schermate
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: FotoFesta-Windows-schermate
+          path: windows/build/schermate
+          if-no-files-found: warn
+
+      - name: Carica l'app
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: FotoFesta-Windows
+          path: windows/build/FotoFesta
