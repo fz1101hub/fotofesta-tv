@@ -107,6 +107,8 @@ Shot 'impostazioni-scuro' 'settings' -Theme 'Dark'
 Shot 'slideshow' 'slideshow' -Album 'Settimana in montagna' -Seconds 9
 Shot 'slideshow-verticale' 'slideshow' -Album 'Ritratti'
 Shot 'slideshow-comandi' 'slideshow' -Album 'Compleanno di Giulia' -Seconds 3
+# Dopo lo slideshow la finestra torna com'era.
+Shot 'home-dopo' 'after' -Album 'Compleanno di Giulia'
 # Nomi con caratteri che negli indirizzi hanno un altro significato.
 Shot 'slideshow-nome' 'slideshow' -Album 'Festa #1 100%25 di Niccolò'
 Shot 'slideshow-video' 'slideshow' -Album 'Video'

@@ -43,8 +43,6 @@ public sealed partial class MainWindow : Window
         this.library = library;
         Title = "FotoFesta";
         SystemBackdrop = new MicaBackdrop();
-        ExtendsContentIntoTitleBar = true;
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "FotoFesta.ico"));
         titleBar.IconSource = new ImageIconSource { ImageSource = Ui.Picture(Path.Combine(AppContext.BaseDirectory, "FotoFesta.png"), 48) };
         titleBar.PaneToggleRequested += (_, _) => navigation.IsPaneOpen = !navigation.IsPaneOpen;
@@ -76,12 +74,11 @@ public sealed partial class MainWindow : Window
         root.KeyboardAccelerators.Add(full);
         root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         Content = root;
-        SetTitleBar(titleBar);
+        Frame(true);
 
-        Native.BlackBackground(this);
         AppWindow.Changed += (_, args) =>
         {
-            if (args.DidPresenterChange) Native.Border(this, AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen);
+            if (args.DidPresenterChange) Frame(AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen);
         };
         library.Changed += Refresh;
         library.SaveFailed += () => Say(App.Text["settings.save_failed"]);
@@ -92,6 +89,22 @@ public sealed partial class MainWindow : Window
     }
 
     private static NavigationViewItem Item(string glyph, string text) => new NavigationViewItem { Icon = Ui.Icon(glyph), Content = text };
+
+    /// <summary>
+    /// Bordo e barra del titolo dell'app; a schermo intero nessuno dei due, o in cima resta scoperta una riga
+    /// di un punto, bianca: su un televisore si vede.
+    /// </summary>
+    private void Frame(bool on)
+    {
+        Native.Border(this, on);
+        ExtendsContentIntoTitleBar = on;
+        titleBar.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (!on) return;
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        SetTitleBar(titleBar);
+        // I pulsanti della finestra sono nuovi: riprendono il colore giusto per quello che hanno sotto.
+        ApplyTheme(navigation.Content is HomePage);
+    }
 
     /// <summary>Misura di partenza: comoda, ma mai più grande dello schermo.</summary>
     private void Place()
@@ -116,6 +129,11 @@ public sealed partial class MainWindow : Window
             case "menu": navigation.IsPaneOpen = true; break;
             case "settings": navigation.SelectedItem = navigation.SettingsItem; break;
             case "slideshow": StartSlideshow(); break;
+            case "after":
+                StartSlideshow();
+                await Task.Delay(2500);
+                CloseSlideshow();
+                break;
         }
     }
 
@@ -225,12 +243,6 @@ internal static partial class Native
     [LibraryImport("user32.dll")]
     private static partial uint GetDpiForWindow(nint window);
 
-    [LibraryImport("user32.dll", EntryPoint = "SetClassLongPtrW")]
-    private static partial nint SetClassLongPtr(nint window, int index, nint value);
-
-    [LibraryImport("gdi32.dll")]
-    private static partial nint GetStockObject(int index);
-
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(nint window, uint attribute, in uint value, uint size);
 
@@ -238,9 +250,6 @@ internal static partial class Native
 
     /// <summary>Ingrandimento dello schermo in cui sta la finestra: 1 al 100%.</summary>
     public static double Scale(Window window) => GetDpiForWindow(Handle(window)) / 96.0;
-
-    /// <summary>Fondo nero sotto l'interfaccia: a schermo intero ne resta scoperta una riga in cima, che sarebbe bianca.</summary>
-    public static void BlackBackground(Window window) => SetClassLongPtr(Handle(window), -10, GetStockObject(4));
 
     /// <summary>Il bordo sottile di Windows 11, da togliere a schermo intero. Su Windows 10 non c'è: la richiesta si ignora.</summary>
     public static void Border(Window window, bool on) => DwmSetWindowAttribute(Handle(window), 34, on ? 0xFFFF_FFFF : 0xFFFF_FFFE, sizeof(uint));
