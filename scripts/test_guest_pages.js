@@ -944,8 +944,8 @@ test("la conferenza: chi parla manda avanti le foto, gli altri giudicano", async
   await until(() => tv.actions.some((a) => a.command === "vote" && a.target === "3"), "giudicata");
   Object.assign(game, { phase: "over", open: false, voting: false, revealed: true, input: "none", mark: 2, left: undefined });
   await until(async () => (await text(page, "playInfo")).includes("👏 Convincente"), "verdetto");
-  Object.assign(game, { round: "c2", kind: "dub", open: true, revealed: false, mark: undefined, phase: "show", input: "none", you: true, step: 1, count: 1, left: 40000 });
-  await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.stageDub")), "doppiaggio");
+  Object.assign(game, { round: "c2", kind: "dub", open: true, revealed: false, mark: undefined, phase: "show", input: "go", you: true, step: 1, count: 1, left: 40000 });
+  await until(async () => (await text(page, "playInfo")) === (await page.evaluate("T.stageDub")) && (await choiceTexts(page)).join() === "Ho finito!", "doppiaggio");
 });
 
 test("prima o dopo: i posti hanno le date, con l'ora della TV", async (page, tv) => {

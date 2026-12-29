@@ -5,7 +5,8 @@ import Foundation
 /// paparazzi, lo stesso istante, ricrea la foto, chi è la talpa, capsula del tempo, didascalia vincente,
 /// due verità e una bugia, patata bollente, chi è più probabile, nomi cose città, mimo e obbligo o verità;
 /// con uno stato tutto loro (vedi `TableGame`) preferiresti, chi ci va più vicino, quanto mi conosci,
-/// dizionario pazzo, parole vietate, lupi e villaggio e ripeti la sequenza. In più la caccia al QR, i telefoni come luci e le monete
+/// dizionario pazzo, parole vietate, lupi e villaggio, ripeti la sequenza e i giochi con le foto (mercante in
+/// fiera, la conferenza, prima o dopo, foto e indizio, finisci il fumetto, doppiaggio dal vivo). In più la caccia al QR, i telefoni come luci e le monete
 /// della festa, che ogni gioco assegna; `teams`, `bingo` e `tombola` restano invece aperti sotto agli altri
 /// giochi.
 ///
@@ -41,6 +42,12 @@ public final class PartyPlay: @unchecked Sendable {
         case taboo
         case wolves
         case sequence
+        case merchant
+        case talk
+        case timeline
+        case clue
+        case comic
+        case dub
     }
 
     /// Nomi, cose, città: una risposta, quanti la contestano e i punti che vale.
@@ -111,6 +118,8 @@ public final class PartyPlay: @unchecked Sendable {
         public let passed: Bool?
         /// Giochi con uno stato loro: cosa mostrare.
         public let table: TableState?
+        /// Quanti telefoni con la pagina aperta devono ancora rispondere o votare; nil dove non si aspetta nessuno.
+        public let waiting: Int?
     }
 
     /// Didascalia vincente di una foto: resta sotto la foto nello slideshow fino alla fine della festa.
@@ -163,6 +172,13 @@ public final class PartyPlay: @unchecked Sendable {
     public static let momentWindow: TimeInterval = 60
     public static let treasureTime: TimeInterval = 30
     public static let maxCaptionLength = 80
+    /// Quante frasi si leggono al massimo su un telefono prima di votare.
+    public static let maxBallot = 12
+    /// Da quante lettere si perdona un errore di battitura: "gatto" e "ghetto" restano diversi.
+    private static let forgivingLength = 6
+    /// Disegna e indovina: quando arrivano gli aiuti.
+    public static let hintLengthTime: TimeInterval = 40
+    public static let hintLetterTime: TimeInterval = 75
     public static let maxStatementLength = 100
     /// Un telefono che ha chiesto lo stato da poco ha la pagina aperta (la chiede ogni secondo e mezzo).
     public static let presentTime: TimeInterval = 10
@@ -185,18 +201,32 @@ public final class PartyPlay: @unchecked Sendable {
     public static let aye = "yes"
     public static let nay = "no"
     /// Giochi in cui la TV chiama `tick` mentre si gioca.
-    public static let timed: Set<Kind> = [.potato, .cities, .mime, .taboo, .wolves, .sequence]
+    public static let timed: Set<Kind> = [.potato, .cities, .mime, .taboo, .wolves, .sequence, .merchant, .talk, .timeline, .dub]
     /// Giochi con regole e stato loro (`TableGame`).
-    private static let tableGames: Set<Kind> = [.rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence]
+    private static let tableGames: Set<Kind> = [
+        .rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence, .merchant, .talk, .timeline, .clue, .comic, .dub,
+    ]
+    /// Quelli che per cominciare pescano una riga dai loro testi.
+    private static let oneLine: Set<Kind> = [.rather, .closest, .know, .dictionary, .talk, .comic, .dub]
     /// Comandi che valgono anche durante quei giochi.
     private static let partyCommands: Set<String> = ["hello", "treasure", "team", "bingo", "tombola"]
+
+    /// Foto che servono ai giochi che le usano.
+    public static let minMerchantPhotos = MerchantGame.minCards
+    public static let minCluePhotos = ClueGame.minPhotos
+
+    /// "Prima o dopo?": le foto ("foto=millisecondi") sono abbastanza e di momenti diversi.
+    public static func canOrder(_ dated: [String]) -> Bool { TimelineGame.pick(TimelineGame.read(dated)) != nil }
 
     /// Telefoni con la pagina aperta che servono per cominciare; 0 se si può sempre.
     public static func needed(_ kind: Kind) -> Int {
         switch kind {
         case .taboo: TabooGame.needed
         case .wolves: WolvesGame.needed
-        case .sequence: 1
+        case .merchant: MerchantGame.needed
+        case .clue: ClueGame.needed
+        case .dub: StageGame.dubNeeded
+        case .sequence, .timeline: 1
         default: 0
         }
     }
@@ -292,8 +322,9 @@ public final class PartyPlay: @unchecked Sendable {
     private var captionOrder: [String] = []
     /// Ultima volta che ogni telefono ha chiesto lo stato: chi ha la pagina aperta adesso.
     private var lastSeen: [String: Date] = [:]
-    /// Chi è stato scelto l'ultima volta in ogni gioco: non tocca due volte di fila alla stessa persona.
-    private var lastChosen: [Kind: String] = [:]
+    /// Quante volte è toccato a ognuno stasera, in tutti i giochi, e chi è stato l'ultimo: il turno gira.
+    private var turns: [String: Int] = [:]
+    private var lastTurn: String?
     /// Domande, parole e sfide già uscite stasera: si ripetono solo quando sono finite.
     private var used: [Kind: Set<String>] = [:]
     private var coins: [String: Int] = [:]
@@ -321,14 +352,15 @@ public final class PartyPlay: @unchecked Sendable {
     /// iniziali, penitenze); per "Ricrea la foto" e "Didascalia vincente" il primo è l'identificativo
     /// della foto. "Nomi, cose, città" riceve le categorie e, in `more`, le lettere; "Obbligo o verità" le
     /// verità e, in `more`, gli obblighi; "Chi ci va più vicino?" senza `pool` fa scrivere la domanda a un
-    /// invitato. Restituisce nil se servono invitati con il nome e non ce ne sono abbastanza; la patata
+    /// invitato; i giochi con le foto ne ricevono gli identificativi in `more` (per "Prima o dopo?" con la data,
+    /// "foto=millisecondi"). Restituisce nil se servono invitati con il nome e non ce ne sono abbastanza; la patata
     /// bollente, il mimo e gli altri giochi in `needed` vogliono la pagina aperta su più telefoni.
     @discardableResult
     public func start(_ kind: Kind, prompt: String, pool: [String] = [], more: [String] = []) -> State? {
         lock.withLock {
             let current = now()
             if Self.tableGames.contains(kind) {
-                guard let game = tableGameLocked(kind, pool: pool, now: current) else { return nil }
+                guard let game = tableGameLocked(kind, pool: pool, photos: more, now: current) else { return nil }
                 let next = Running(
                     kind: kind, round: String(UUID().uuidString.prefix(12)), prompt: GuestSender.clean(prompt, maxLength: Self.maxPromptLength) ?? "",
                     special: nil, secret: nil, pool: [], more: [], momentAt: nil, startedAt: current, burstAt: .distantFuture
@@ -338,24 +370,26 @@ public final class PartyPlay: @unchecked Sendable {
                 revision += 1
                 return stateLocked()
             }
-            let people = kind == .potato || kind == .mime ? presentLocked(current) : hub.participants()
+            let everyone = hub.participants()
+            let present = presentLocked(current)
+            let people: [PartyHub.Participant]
+            switch kind {
+            case .potato, .mime: people = present
+            // Chi ha chiuso la pagina non sa che tocca a lui: si sceglie tra chi ce l'ha aperta, se c'è qualcuno.
+            case _ where Self.needsSpecial.contains(kind): people = present.isEmpty ? everyone : present
+            default: people = everyone
+            }
             if Self.needsSpecial.contains(kind), people.isEmpty { return nil }
-            if Self.needsTwo.contains(kind), people.count < 2 { return nil }
+            if Self.needsTwo.contains(kind), (kind == .dare ? everyone : people).count < 2 { return nil }
             var special: PartyHub.Participant?
             if Self.needsSpecial.contains(kind) {
-                var candidates = people
-                if [.truths, .mime, .dare].contains(kind) {
-                    // Non tocca due volte di fila alla stessa persona, se ce n'è un'altra.
-                    let others = people.filter { $0.player != lastChosen[kind] }
-                    if !others.isEmpty { candidates = others }
-                }
-                special = candidates[pick(candidates.count)]
-                lastChosen[kind] = special?.player
+                // La patata parte da chiunque, e se la talpa girasse a turno si capirebbe chi è.
+                special = kind == .potato || kind == .mole ? people[pick(people.count)] : turnLocked(people)
             }
             let secret: String?
             switch kind {
-            case .drawGuess, .mole, .whisper, .potato: secret = pool.isEmpty ? nil : pool[pick(pool.count)]
-            case .story, .recreate, .caption: secret = pool.first
+            case .drawGuess, .mole, .whisper, .potato, .story: secret = freshLocked(kind, from: pool)
+            case .recreate, .caption: secret = pool.first
             case .likely, .mime:
                 secret = freshLocked(kind, from: pool)
                 if secret == nil { return nil }
@@ -390,15 +424,18 @@ public final class PartyPlay: @unchecked Sendable {
         }
     }
 
-    private func tableGameLocked(_ kind: Kind, pool: [String], now current: Date) -> TableGame? {
+    private func tableGameLocked(_ kind: Kind, pool: [String], photos: [String], now current: Date) -> TableGame? {
         let table = GameTable(
             pick: { [unowned self] in pick($0) },
             everyone: { [hub] in hub.participants() },
             present: { [unowned self] in presentLocked(now()) },
             nameOf: { [hub] in hub.nameOf($0) ?? PhoneGame.defaultName },
             reward: { [unowned self] in addCoins($0, $1) },
-            fresh: { [unowned self] in freshLocked(kind, from: $0) }
+            fresh: { [unowned self] in freshLocked(kind, from: $0) },
+            caption: { [unowned self] in captionLocked($0, $1) }
         )
+        let present = presentLocked(current)
+        if Self.oneLine.contains(kind), kind != .closest, pool.isEmpty { return nil }
         switch kind {
         case .rather: return table.fresh(pool).map { RatherGame(table: table, line: $0) }
         case .know:
@@ -407,18 +444,53 @@ public final class PartyPlay: @unchecked Sendable {
         case .dictionary: return table.fresh(pool).map { DictionaryGame(table: table, line: $0) }
         case .closest:
             if let line = table.fresh(pool) { return ClosestGame(table: table, line: line, asker: nil) }
-            let people = presentLocked(current)
-            let others = people.filter { $0.player != lastChosen[kind] }
-            guard let asker = table.random(others.isEmpty ? people : others) else { return nil }
-            lastChosen[kind] = asker.player
-            return ClosestGame(table: table, line: nil, asker: asker)
+            return present.isEmpty ? nil : ClosestGame(table: table, line: nil, asker: turnLocked(present))
         case .taboo: return TabooGame.start(table: table, memory: taboo, teams: teams, pool: pool, now: current)
         case .wolves:
-            let people = presentLocked(current)
-            return people.count >= WolvesGame.needed ? WolvesGame(table: table, people: people, now: current) : nil
-        case .sequence: return presentLocked(current).isEmpty ? nil : SequenceGame(table: table, now: current)
+            return present.count >= WolvesGame.needed ? WolvesGame(table: table, people: present, now: current) : nil
+        case .sequence: return present.isEmpty ? nil : SequenceGame(table: table, now: current)
+        case .merchant:
+            guard present.count >= MerchantGame.needed, photos.count >= MerchantGame.minCards else { return nil }
+            return MerchantGame(table: table, people: present, photos: photos, now: current)
+        case .talk:
+            let people = present.isEmpty ? hub.participants() : present
+            guard !people.isEmpty, photos.count >= StageGame.minPhotos, let line = table.fresh(pool) else { return nil }
+            return StageGame(table: table, performers: [turnLocked(people)], title: line, media: Array(photos.prefix(StageGame.photos)), showTime: StageGame.photoTime)
+        case .dub:
+            guard present.count >= StageGame.dubNeeded, let media = photos.first, let line = table.fresh(pool) else { return nil }
+            var voices = [turnLocked(present)]
+            // In due soli uno doppia e l'altro giudica.
+            if present.count > 2 { voices.append(turnLocked(present.filter { $0 != voices[0] })) }
+            return StageGame(table: table, performers: voices, title: line, media: [media], showTime: StageGame.dubTime)
+        case .timeline:
+            guard !present.isEmpty, let picked = TimelineGame.pick(table.shuffled(TimelineGame.read(photos))) else { return nil }
+            return TimelineGame(table: table, picked: picked, now: current)
+        case .clue:
+            guard present.count >= ClueGame.needed, photos.count >= ClueGame.minPhotos else { return nil }
+            return ClueGame(table: table, narrator: turnLocked(present), photos: photos)
+        case .comic:
+            guard photos.count >= ComicGame.photos, let line = table.fresh(pool) else { return nil }
+            return ComicGame(table: table, photos: Array(photos.prefix(ComicGame.photos)), line: line)
         default: return nil
         }
+    }
+
+    /// A chi tocca: chi stasera ha avuto meno turni, mai due volte di fila la stessa persona se ce n'è un'altra.
+    private func turnLocked(_ people: [PartyHub.Participant]) -> PartyHub.Participant {
+        let others = people.filter { $0.player != lastTurn }
+        let candidates = others.isEmpty ? people : others
+        let fewest = candidates.map { turns[$0.player] ?? 0 }.min() ?? 0
+        let next = candidates.filter { (turns[$0.player] ?? 0) == fewest }
+        let chosen = next[pick(next.count)]
+        turns[chosen.player] = fewest + 1
+        lastTurn = chosen.player
+        return chosen
+    }
+
+    private func captionLocked(_ photo: String, _ caption: Caption) {
+        if captions[photo] == nil { captionOrder.append(photo) }
+        captions[photo] = caption
+        while captionOrder.count > Self.maxTags { captions[captionOrder.removeFirst()] = nil }
     }
 
     /// "Quanto mi conosci?": dalla prossima domanda si fa indovinare qualcun altro.
@@ -487,11 +559,7 @@ public final class PartyPlay: @unchecked Sendable {
                 if let best = best?.entry {
                     current.best = best
                     addCoins(best.player, 5)
-                    if let photo = current.secret {
-                        if captions[photo] == nil { captionOrder.append(photo) }
-                        captions[photo] = Caption(text: best.text ?? "", name: best.name)
-                        while captionOrder.count > Self.maxTags { captions[captionOrder.removeFirst()] = nil }
-                    }
+                    if let photo = current.secret { captionLocked(photo, Caption(text: best.text ?? "", name: best.name)) }
                 }
             }
             if current.kind == .truths, !current.statements.isEmpty {
@@ -682,7 +750,8 @@ public final class PartyPlay: @unchecked Sendable {
             captions = [:]
             captionOrder = []
             lastSeen = [:]
-            lastChosen = [:]
+            turns = [:]
+            lastTurn = nil
             used = [:]
             coins = [:]
             coinOrder = []
@@ -1087,8 +1156,23 @@ public final class PartyPlay: @unchecked Sendable {
             ayes: opinions.filter { $0 == Self.aye }.count,
             noes: opinions.filter { $0 == Self.nay }.count,
             passed: current.passed,
-            table: current.game?.state()
+            table: current.game?.state(),
+            waiting: waitsLocked(current).map { waits in presentLocked(now()).filter { waits($0.player) }.count }
         )
+    }
+
+    /// Da chi ci si aspetta ancora una risposta; nil nei giochi in cui ognuno fa quando vuole.
+    private func waitsLocked(_ current: Running) -> ((String) -> Bool)? {
+        guard current.open else { return nil }
+        if let game = current.game { return game.waits }
+        func silent(_ player: String) -> Bool { !current.votes.contains { $0.voter == player } }
+        switch current.kind {
+        case .likely: return silent
+        case .caption where current.voting, .mole where current.voting: return silent
+        case .caption: return { player in !current.entries.contains { $0.player == player } }
+        case .truths where !current.statements.isEmpty: return { player in player != current.special?.player && silent(player) }
+        default: return nil
+        }
     }
 
     private func gameJSONLocked(_ current: Running, player: String, now time: Date) -> [String: Any] {
@@ -1108,7 +1192,9 @@ public final class PartyPlay: @unchecked Sendable {
         switch current.kind {
         case .drawGuess:
             input = you ? "draw" : "text"
-            if you, let secret = current.secret { json["secret"] = secret }
+            if let secret = current.secret {
+                if you { json["secret"] = secret } else if !current.revealed, let hint = Self.hint(secret, elapsed: time.timeIntervalSince(current.startedAt)) { json["hint"] = hint }
+            }
             if let winner = current.winner { json["winner"] = winner.name }
             if current.revealed, let secret = current.secret { json["answer"] = secret }
         case .drawingWall:
@@ -1159,7 +1245,7 @@ public final class PartyPlay: @unchecked Sendable {
             if let mine = current.entries.first(where: { $0.player == player })?.text { json["previous"] = mine }
             if current.voting {
                 input = "choice"
-                json["options"] = current.entries.filter { $0.player != player }.map { ["id": $0.id, "text": $0.text ?? ""] }
+                json["options"] = Self.ballot(for: player, current.entries.filter { $0.player != player }).map { ["id": $0.id, "text": $0.text ?? ""] }
                 if let voted = current.votes.last(where: { $0.voter == player }) { json["voted"] = voted.suspect }
             } else {
                 input = "text"
@@ -1241,7 +1327,7 @@ public final class PartyPlay: @unchecked Sendable {
             } else if you {
                 input = "dare"
             }
-        case .rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence:
+        case .rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence, .merchant, .talk, .timeline, .clue, .comic, .dub:
             input = current.game?.phone(player, &json, time) ?? "none"
         }
         if !current.open { input = "none" }
@@ -1296,12 +1382,15 @@ public final class PartyPlay: @unchecked Sendable {
         current.received[person.player, default: 0] += 1
     }
 
+    /// Un testo del gioco `kind` che stasera non è ancora uscito, per quelli scelti prima di cominciare.
+    public func fresh(_ kind: Kind, from pool: [String]) -> String? { lock.withLock { freshLocked(kind, from: pool) } }
+
     /// Un testo di `pool` che stasera non è ancora uscito; quando sono finiti si ricomincia.
     private func freshLocked(_ kind: Kind, from pool: [String]) -> String? {
         guard !pool.isEmpty else { return nil }
         // Conta solo la domanda: "quante foto sono arrivate?" è la stessa anche quando la risposta è cambiata.
         func key(_ text: String) -> String {
-            guard Self.tableGames.contains(kind), kind != .rather, let index = text.lastIndex(of: "=") else { return text }
+            guard Self.tableGames.contains(kind), kind != .rather, kind != .comic, let index = text.lastIndex(of: "=") else { return text }
             return String(text[..<index])
         }
         if pool.allSatisfy({ used[kind, default: []].contains(key($0)) }) { used[kind]?.subtract(pool.map(key)) }
@@ -1498,12 +1587,55 @@ public final class PartyPlay: @unchecked Sendable {
         }
     }
 
-    /// "Gatto", "il gatto!", "GATTÒ" valgono tutti "gatto".
+    /// Disegna e indovina: dopo un po' si vede quanto è lunga la parola, poi con che lettera comincia.
+    public static func hint(_ word: String, elapsed: TimeInterval) -> String? {
+        guard elapsed >= hintLengthTime else { return nil }
+        return word.enumerated().map { index, char in
+            if char == " " { return " " }
+            return index == 0 && elapsed >= hintLetterTime || !(char.isLetter || char.isNumber) ? char.uppercased() : "_"
+        }.joined(separator: " ")
+    }
+
+    /// Gioco a sorpresa: i giochi da provare, in ordine. Prima quelli che stasera non si sono ancora fatti, a
+    /// caso, poi quelli fatti (`played`, dal più lontano). Restano fuori quelli che durano tutta la festa.
+    public static func surprises(played: [Kind], random: (Int) -> Int = { Int.random(in: 0..<$0) }) -> [Kind] {
+        let kinds = Kind.allCases.filter { ![.capsule, .missions, .paparazzi].contains($0) }
+        var fresh = kinds.filter { !played.contains($0) }
+        for index in stride(from: fresh.count - 1, to: 0, by: -1) { fresh.swapAt(index, min(max(random(index + 1), 0), index)) }
+        return fresh + played.filter(kinds.contains)
+    }
+
+    /// "Gatto", "il gatto!", "GATTÒ" valgono tutti "gatto"; nelle parole lunghe si perdona una lettera sbagliata.
     public static func guessMatches(_ guess: String, word: String) -> Bool {
         let target = normalize(word)
         guard !target.isEmpty else { return false }
-        let typed = normalize(guess)
-        return typed == target || typed.split(separator: " ").contains { String($0) == target }
+        let size = target.split(separator: " ").count
+        let typed = normalize(guess).split(separator: " ")
+        guard typed.count >= size else { return false }
+        return (0...(typed.count - size)).contains { start in
+            let words = typed[start..<(start + size)].joined(separator: " ")
+            return words == target || target.count >= forgivingLength && oneSlip(Array(words), Array(target))
+        }
+    }
+
+    /// Una lettera in più, in meno, diversa o scambiata con la vicina: "chittarra", "bicicleta", "elefnate".
+    private static func oneSlip(_ typed: [Character], _ target: [Character]) -> Bool {
+        guard abs(typed.count - target.count) <= 1 else { return false }
+        let same = zip(typed, target).prefix { $0 == $1 }.count
+        let left = typed.dropFirst(same)
+        let right = target.dropFirst(same)
+        if typed.count > target.count { return left.dropFirst().elementsEqual(right) }
+        if typed.count < target.count { return left.elementsEqual(right.dropFirst()) }
+        if left.dropFirst().elementsEqual(right.dropFirst()) { return true }
+        return left.count > 1 && left.prefix(2).reversed().elementsEqual(right.prefix(2)) && left.dropFirst(2).elementsEqual(right.dropFirst(2))
+    }
+
+    /// Le frasi da votare sul telefono di `player`: tutte se sono poche, altrimenti `maxBallot`, diverse da un
+    /// telefono all'altro, così nessuno ne scorre quaranta e nessuna frase resta fuori.
+    public static func ballot<Line>(for player: String, _ lines: [Line]) -> [Line] {
+        guard lines.count > maxBallot else { return lines }
+        let start = player.utf16.reduce(0) { ($0 * 31 + Int($1)) % 1_000_003 } % lines.count
+        return (0..<maxBallot).map { lines[(start + $0) % lines.count] }
     }
 
     /// "la Spezia" e "l'Aquila" valgono per la S e per la A: un articolo corto davanti non conta, ma vale anche la L.

@@ -2,11 +2,12 @@
 # Schermate dell'app nell'emulatore Android TV, una per scenario (vedi
 # app/src/debug/java/it/fotofesta/tv/ScreenshotScenario.kt).
 # Uso, dalla cartella principale, con l'emulatore acceso e l'APK di debug compilato:
-#   scripts/android_screenshots.sh <lingua> <store|checks|waves|calendar>
+#   scripts/android_screenshots.sh <lingua> <store|checks|waves|calendar|games>
 # "store": le schermate per Google Play a piena risoluzione (JPEG 1920x1080). "checks": tutte le
 # schermate, ridotte, comprese cartelle condivise, cartelle di rete e video dai server di
 # scripts/android_test_servers.sh. "waves": le schermate delle funzioni per la festa (giochi con i
-# telefoni, spettacoli, ingresso, dispositivi) con una festa piena. "calendar": il calendario a sorpresa. Le PNG finiscono in build/screenshots/<lingua>-<insieme>; alla fine il
+# telefoni, spettacoli, ingresso, dispositivi) con una festa piena. "calendar": il calendario a sorpresa.
+# "games": il menu dei giochi con i telefoni e i giochi con le foto, nei momenti che contano. Le PNG finiscono in build/screenshots/<lingua>-<insieme>; alla fine il
 # log riporta ogni schermata in JPEG base64, fra "===SHOT nome===" e "===END===". Il passo fallisce se
 # l'app si chiude da sola o se uno scenario non arriva alla sua schermata.
 set -euo pipefail
@@ -125,6 +126,25 @@ elif [ "$SET" = calendar ]; then
   adb shell settings put global animator_duration_scale 10
   shoot calendar_door 6
   adb shell settings put global animator_duration_scale 0
+elif [ "$SET" = games ]; then
+  shoot wave_party_games 3
+  shoot essential_games 3
+  # Il menu più in basso, con i gruppi e i loro titoli.
+  launch wave_party_games
+  settled 90 3
+  for page in 1 2 3; do
+    for _ in 1 2; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.4; done
+    sleep 1
+    adb exec-out screencap -p > "$OUT/party_games_$page.png"
+    SHOTS+=("party_games_$page")
+  done
+  for game in merchant talk timeline clue comic dub draw_guess caption likely rather know; do
+    shoot "play_$game" 2
+  done
+  for moment in talk_ready talk_vote timeline_result clue_vote comic_write comic_vote dub_vote; do
+    shoot "photo_$moment" 2
+  done
+  shoot photo_merchant_draw 1 150
 elif [ "$SET" = waves ]; then
   for screen in guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
     bingo tombola tombola_calls teams shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \

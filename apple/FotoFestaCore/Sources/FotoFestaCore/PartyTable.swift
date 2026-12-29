@@ -12,6 +12,8 @@ struct GameTable {
     let reward: (_ player: String, _ amount: Int) -> Void
     /// Un testo che stasera non è ancora uscito.
     let fresh: ([String]) -> String?
+    /// Frase da tenere sotto a una foto fino alla fine della festa.
+    let caption: (_ photo: String, _ caption: PartyPlay.Caption) -> Void
 
     func shuffled<Element>(_ list: [Element]) -> [Element] {
         var result = list
@@ -52,6 +54,11 @@ public enum TableState: Equatable, Sendable {
     case taboo(TabooState)
     case wolves(WolvesState)
     case sequence(SequenceState)
+    case merchant(MerchantState)
+    case stage(StageState)
+    case timeline(TimelineState)
+    case clue(ClueState)
+    case comic(ComicState)
 }
 
 /// Una risposta tra cui scegliere: chi l'ha scritta e chi l'ha scelta si sanno solo alla fine.
@@ -115,6 +122,9 @@ class TableGame {
     /// Il pulsante della TV che mostra il risultato: qui si danno le monete.
     func finish(_ now: Date) -> Bool { false }
 
+    /// Tocca a questo telefono e non ha ancora risposto: la TV conta quelli che mancano.
+    func waits(_ player: String) -> Bool { false }
+
     /// Il tempo che passa; true se è cambiato qualcosa.
     func tick(_ now: Date) -> Bool { false }
 
@@ -155,6 +165,8 @@ final class RatherGame: TableGame {
         super.init(table: table)
         voting = true
     }
+
+    override func waits(_ player: String) -> Bool { open && votes[player] == nil }
 
     private var counts: [Int] { sides.indices.map { side in votes.entries.filter { $0.value == side }.count } }
 
@@ -221,6 +233,10 @@ final class KnowGame: TableGame {
     }
 
     override var special: PartyHub.Participant? { memory.person }
+    override func waits(_ player: String) -> Bool {
+        open && memory.person != nil && player != memory.person?.player && votes[player] == nil
+    }
+
     private var truth: Int? { memory.person.flatMap { votes[$0.player] } }
 
     override func finish(_ now: Date) -> Bool {
@@ -305,6 +321,8 @@ final class DictionaryGame: TableGame {
         (word, definition) = Self.split(line)
         super.init(table: table)
     }
+
+    override func waits(_ player: String) -> Bool { open && (voting ? votes[player] == nil : written[player] == nil) }
 
     /// Si vota: con tante definizioni se ne pescano poche, altrimenti nessuno le legge tutte.
     override func advance(_ now: Date) -> Bool {
@@ -395,6 +413,8 @@ final class ClosestGame: TableGame {
     }
 
     override var special: PartyHub.Participant? { asker }
+
+    override func waits(_ player: String) -> Bool { open && question != nil && player != asker?.player && guesses[player] == nil }
 
     private func ranking() -> [(player: String, value: Int64, distance: Int64)] {
         guard let target else { return [] }

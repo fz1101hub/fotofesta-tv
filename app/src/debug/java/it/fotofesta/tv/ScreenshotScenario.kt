@@ -11,8 +11,13 @@ import it.fotofesta.tv.calendar.CalendarOccasion
 import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyHistory
 import it.fotofesta.tv.guests.ChoiceState
+import it.fotofesta.tv.guests.ComicState
+import it.fotofesta.tv.guests.MerchantState
 import it.fotofesta.tv.guests.PartyPlay
 import it.fotofesta.tv.guests.PastParty
+import it.fotofesta.tv.guests.StageState
+import it.fotofesta.tv.guests.TableState
+import it.fotofesta.tv.guests.TimelineState
 import it.fotofesta.tv.guests.guestPhotoId
 import it.fotofesta.tv.guests.TombolaCalls
 import it.fotofesta.tv.media.PartyBook
@@ -337,6 +342,10 @@ object ScreenshotScenario {
                         repeat(vm.state.value.photos.size * 2) { if (current() != captioned) vm.next() }
                         check(current() == captioned) { "La foto con la didascalia non è nello slideshow" }
                     }
+                    // Un gioco con le foto in un momento preciso: "photo_merchant_draw".
+                    scenario.startsWith("photo_") -> scenario.removePrefix("photo_").split('_').let { (kind, moment) ->
+                        playGame(PartyPlay.Kind.valueOf(kind.uppercase()), moment)
+                    }
                     scenario.startsWith("play_") -> playGame(PartyPlay.Kind.valueOf(scenario.removePrefix("play_").uppercase()))
                     scenario.startsWith("settings_") -> {
                         fresh()
@@ -494,13 +503,15 @@ object ScreenshotScenario {
             until("schermata $destination") { it.destination == destination }
         }
 
-        private suspend fun playGame(kind: PartyPlay.Kind) {
+        private suspend fun playGame(kind: PartyPlay.Kind, moment: String = "") {
             fullParty()
             // Un villaggio più grande della festa di prova.
             if (kind == PartyPlay.Kind.WOLVES) EXTRAS.forEachIndexed { index, name -> services.partyHub.join("telefono-prova-${PEOPLE.size + index}", name) }
             // La patata, il mimo e altri giochi vogliono i telefoni con la pagina aperta.
             services.partyHub.participants().forEach { services.partyPlay.phoneJson(it.player) }
-            check(vm.startPlay(kind)) { "Il gioco $kind non parte" }
+            // Le foto demo non hanno la data: per "Prima o dopo?" se ne inventa una a testa.
+            val dated = vm.state.value.photos.filterNot { it.video }.mapIndexed { index, photo -> "${photo.id}=${1_325_000_000_000L + index * 37_000_000_000L}" }
+            check(vm.startPlay(kind, askGuest = false, dated = dated)) { "Il gioco $kind non parte" }
             until("gioco $kind") { it.destination == Destination.PLAY }
             when (kind) {
                 PartyPlay.Kind.CAPTION -> {
@@ -568,6 +579,62 @@ object ScreenshotScenario {
                         phone(describer, "command" to "guessed")
                     }
                 }
+                PartyPlay.Kind.MERCHANT -> {
+                    phone(0, "command" to "bid", "target" to "2")
+                    phone(1, "command" to "bid", "target" to "3")
+                    if (moment == "draw") {
+                        // Un'offerta per ogni carta, poi l'estrazione: le aste durano qualche secondo l'una.
+                        var sold = -1
+                        waitGame(100_000) {
+                            val table = it as MerchantState
+                            val lot = table.lot
+                            if (table.phase == MerchantState.Phase.SALE && lot != null && lot != sold && !table.sold) {
+                                sold = lot
+                                services.partyPlay.handle(mapOf("player" to "telefono-prova-${sold % PEOPLE.size}", "round" to services.partyPlay.current()!!.round, "command" to "bid", "target" to "1"))
+                            }
+                            table.phase == MerchantState.Phase.DRAW && table.cards.count { card -> card.out } >= 6
+                        }
+                    }
+                }
+                PartyPlay.Kind.TALK, PartyPlay.Kind.DUB -> {
+                    if (moment != "ready") {
+                        val performers = (services.partyPlay.current()!!.table as StageState).performers
+                        val steps = if (kind == PartyPlay.Kind.TALK && moment != "vote") 2 else (services.partyPlay.current()!!.table as StageState).media.size
+                        val speaker = PEOPLE.indexOf(performers.first())
+                        repeat(steps + if (moment == "vote") 1 else 0) { step ->
+                            delay(PartyPlay.ENTRY_GAP_MS + 200)
+                            phone(speaker, "command" to "go", "target" to "$step")
+                        }
+                        if (moment == "vote") PEOPLE.indices.filter { PEOPLE[it] !in performers }.take(1).forEach { phone(it, "command" to "vote", "target" to "3") }
+                    }
+                }
+                PartyPlay.Kind.TIMELINE -> {
+                    repeat(if (moment == "result") 1 else 2) { level ->
+                        if (level > 0) waitGame(15_000) { (it as TimelineState).phase == TimelineState.Phase.GUESS && it.round == level + 1 }
+                        PEOPLE.indices.forEach { index ->
+                            val gaps = JSONObject(services.partyPlay.phoneJson("telefono-prova-$index")).getJSONObject("game").getJSONArray("gaps")
+                            phone(index, "command" to "vote", "target" to gaps.getJSONObject(index % gaps.length()).getString("id"))
+                        }
+                    }
+                    if (moment != "result") waitGame(15_000) { (it as TimelineState).phase == TimelineState.Phase.GUESS && it.round == 3 }
+                }
+                PartyPlay.Kind.CLUE -> {
+                    val teller = PEOPLE.indexOf(services.partyPlay.current()!!.special!!.name)
+                    phone(teller, "command" to "clue", "target" to "2", "text" to "Il silenzio prima della torta")
+                    val others = PEOPLE.indices.filter { it != teller }
+                    (if (moment == "vote") others.take(1) else others).forEach { phone(it, "command" to "vote", "target" to if (it % 2 == 0) "2" else "5") }
+                    if (moment != "vote") vm.playReveal()
+                }
+                PartyPlay.Kind.COMIC -> {
+                    if (moment != "write") {
+                        listOf("E infatti era finita la pizza.", "Chiamate la nonna, lei sa cosa fare!", "Nessuno saprà mai che siamo stati noi, a parte tutti quelli che guardano la TV").forEachIndexed { index, line -> phone(index, "text" to line) }
+                        vm.playVoting()
+                        delay(PartyPlay.ENTRY_GAP_MS + 200)
+                        val best = (services.partyPlay.current()!!.table as ComicState).options.first { it.text.startsWith("Chiamate") }.id
+                        listOf(0, 2, 3).forEach { phone(it, "command" to "vote", "target" to best) }
+                        if (moment != "vote") vm.playReveal()
+                    }
+                }
                 PartyPlay.Kind.WOLVES -> {
                     (PEOPLE + EXTRAS).indices.forEach { phone(it, "command" to "seen") }
                     vm.playTick()
@@ -580,13 +647,25 @@ object ScreenshotScenario {
             }
         }
 
-        /** Un comando dei giochi, come dalla pagina del telefono di prova numero [index]. */
+        /** Aspetta che il gioco al tavolo arrivi a [reached], mandandolo avanti come fa la TV. */
+        private suspend fun waitGame(millis: Long, reached: (TableState) -> Boolean) {
+            val done = withTimeoutOrNull(millis) {
+                while (services.partyPlay.current()?.table?.let(reached) != true) {
+                    vm.playTick()
+                    delay(300)
+                }
+                true
+            }
+            check(done == true) { "Il gioco non arriva alla fase voluta" }
+        }
+
         /** Smorfia napoletana e qualche descrizione scritta per la festa. */
         private fun tombolaNames() {
             services.partySetup.setTombolaStyle(TombolaCalls.Style.SMORFIA)
             services.partySetup.setTombolaNames("22 Zio Carlo dopo il brindisi\n47 La nonna che bara\n77 Le gambe di zia Pina\n90 La paura del conto")
         }
 
+        /** Un comando dei giochi, come dalla pagina del telefono di prova numero [index]. */
         private fun phone(index: Int, vararg fields: Pair<String, String>) {
             val round = services.partyPlay.current()?.round.orEmpty()
             val status = services.partyPlay.handle(mapOf("player" to "telefono-prova-$index", "round" to round, *fields)).first

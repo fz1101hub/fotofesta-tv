@@ -285,8 +285,8 @@ internal class StageGame(
     override fun handle(player: String, form: Map<String, String>, now: Long): PartyPlay.Result {
         when (form["command"]) {
             "go" -> {
-                // L'indice evita che un doppio tocco salti una foto.
-                if (!onStage(player) || phase != StageState.Phase.READY && (phase != StageState.Phase.SHOW || index == media.lastIndex)) return PartyPlay.Result.CLOSED
+                // L'indice evita che un doppio tocco salti una foto. All'ultima vuol dire "ho finito": si vota.
+                if (!onStage(player) || phase != StageState.Phase.READY && phase != StageState.Phase.SHOW) return PartyPlay.Result.CLOSED
                 if (form["target"]?.toIntOrNull() != step()) return PartyPlay.Result.CLOSED
                 advance(now)
             }
@@ -313,8 +313,7 @@ internal class StageGame(
         if (phase == StageState.Phase.SHOW || phase == StageState.Phase.VOTE) json.put("left", (deadline - now).coerceAtLeast(0))
         average()?.takeIf { revealed }?.let { json.put("mark", Math.round(it)) }
         return when (phase) {
-            StageState.Phase.READY -> if (you) "go" else "none"
-            StageState.Phase.SHOW -> if (you && index < media.lastIndex) "go" else "none"
+            StageState.Phase.READY, StageState.Phase.SHOW -> if (you) "go" else "none"
             StageState.Phase.VOTE -> if (you) "none" else "choice"
             StageState.Phase.OVER -> "none"
         }

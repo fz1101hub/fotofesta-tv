@@ -154,8 +154,9 @@ class PartyPhotoGamesTest {
         assertEquals(1, table<StageState>().index)
         repeat(3) { pass(StageGame.PHOTO_MS) }
         assertEquals(4, table<StageState>().index)
-        assertEquals("sull'ultima foto non c'è niente da mandare avanti", "none", game(speaker).getString("input"))
-        play.startVoting()
+        assertEquals(409, send(others[0], "go", 5))
+        assertEquals("all'ultima foto si dice di aver finito", 200, send(speaker, "go", 5))
+        assertEquals("none", game(speaker).getString("input"))
         assertEquals(StageState.Phase.VOTE, table<StageState>().phase)
         open(4)
         assertEquals("nessuno si vota da solo", 409, send(speaker, "vote", 3))
@@ -196,7 +197,7 @@ class PartyPhotoGamesTest {
         names.forEach { assertTrue(game(id(it)).getBoolean("you")) }
         assertEquals(names.joinToString(" + "), game(ids[0]).getString("special"))
         assertEquals(200, send(id(names[1]), "go", 0))
-        assertEquals("none", game(id(names[0])).getString("input"))
+        assertEquals("possono finire prima", "go", game(id(names[0])).getString("input"))
         pass(StageGame.DUB_MS)
         assertEquals(StageState.Phase.VOTE, table<StageState>().phase)
         assertEquals(409, send(id(names[1]), "vote", 3))

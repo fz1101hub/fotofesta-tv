@@ -286,7 +286,7 @@
   /* Parole vietate: le cinque da non dire, e il pulsante degli avversari grande quanto serve */
   #playForbidden { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 .7rem; padding: 0; list-style: none; }
   #playForbidden li { display: block; padding: 8px 14px; border-radius: 999px; background: var(--err-bg); color: var(--err); font: 700 1rem/1.25 var(--display); }
-  #playChoices.numbers { grid-template-columns: repeat(4, 1fr); }
+  #playChoices.numbers { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
   #playChoices.numbers button { min-height: 62px; padding: 8px; text-align: center; font: 800 1.35rem/1.1 var(--display); }
   #playChoices.one button { min-height: 72px; background: var(--party); color: var(--on-accent); font: 900 1.25rem/1.2 var(--display); text-align: center; }
   /* Ripeti la sequenza: gli stessi colori e le stesse forme della TV */
@@ -1126,6 +1126,7 @@ const IT = {
   stageWait: "%s si sta preparando…",
   stageStart: "Comincio!",
   stageNext: "Prossima foto",
+  stageDone: "Ho finito!",
   stagePhoto: "Foto %1 di %2. Continua a parlare!",
   stageDub: "Il video è muto: le voci le fate voi!",
   stageListen: "Ascolta %s: tra poco giudichi tu.",
@@ -1592,6 +1593,7 @@ const EN = {
   stageWait: "%s is getting ready…",
   stageStart: "Start!",
   stageNext: "Next photo",
+  stageDone: "I’m done!",
   stagePhoto: "Photo %1 of %2. Keep talking!",
   stageDub: "The video is silent: you do the voices!",
   stageListen: "Listen to %s: you’ll be the judge.",
@@ -2058,6 +2060,7 @@ const FR = {
   stageWait: "%s se prépare…",
   stageStart: "Je commence !",
   stageNext: "Photo suivante",
+  stageDone: "J’ai fini !",
   stagePhoto: "Photo %1 sur %2. Continuez à parler !",
   stageDub: "La vidéo est muette : à vous de faire les voix !",
   stageListen: "Écoutez %s : bientôt, c’est vous qui jugez.",
@@ -2524,6 +2527,7 @@ const ES = {
   stageWait: "%s se está preparando…",
   stageStart: "¡Empiezo!",
   stageNext: "Siguiente foto",
+  stageDone: "¡He terminado!",
   stagePhoto: "Foto %1 de %2. ¡Sigue hablando!",
   stageDub: "El vídeo no tiene sonido: ¡las voces las ponéis vosotros!",
   stageListen: "Escucha a %s: dentro de poco juzgas tú.",
@@ -2990,6 +2994,7 @@ const DE = {
   stageWait: "%s macht sich bereit…",
   stageStart: "Los!",
   stageNext: "Nächstes Foto",
+  stageDone: "Fertig!",
   stagePhoto: "Foto %1 von %2. Sprich weiter!",
   stageDub: "Das Video ist stumm: Die Stimmen macht ihr!",
   stageListen: "Hör %s zu: Gleich urteilst du.",
@@ -3461,6 +3466,7 @@ const PT = {
   stageWait: "%s está a preparar-se…",
   stageStart: "Começar!",
   stageNext: "Próxima foto",
+  stageDone: "Terminar!",
   stagePhoto: "Foto %1 de %2. Continue a falar!",
   stageDub: "O vídeo não tem som: as vozes são vossas!",
   stageListen: "Ouça %s: daqui a pouco é você quem julga.",
@@ -3927,6 +3933,7 @@ const RO = {
   stageWait: "%s se pregătește…",
   stageStart: "Încep!",
   stageNext: "Fotografia următoare",
+  stageDone: "Gata!",
   stagePhoto: "Fotografia %1 din %2. Vorbește în continuare!",
   stageDub: "Filmul nu are sunet: vocile le faceți voi!",
   stageListen: "Ascultă: %s. În curând judeci tu.",
@@ -4393,6 +4400,7 @@ const PL = {
   stageWait: "%s się przygotowuje…",
   stageStart: "Zaczynam!",
   stageNext: "Następne zdjęcie",
+  stageDone: "Gotowe!",
   stagePhoto: "Zdjęcie %1 z %2. Mów dalej!",
   stageDub: "Film jest niemy: głosy to wy!",
   stageListen: "Teraz mówi %s. Za chwilę oceniasz ty.",
@@ -4859,6 +4867,7 @@ const UK = {
   stageWait: "%s готується…",
   stageStart: "Починаю!",
   stageNext: "Наступне фото",
+  stageDone: "Готово!",
   stagePhoto: "Фото %1 з %2. Говори далі!",
   stageDub: "Відео без звуку: голоси робите ви!",
   stageListen: "Зараз говорить %s. Скоро оцінюєш ти.",
@@ -5325,6 +5334,7 @@ const ZH = {
   stageWait: "%s 正在准备……",
   stageStart: "开始！",
   stageNext: "下一张照片",
+  stageDone: "讲完了！",
   stagePhoto: "第 %1 张，共 %2 张。继续讲！",
   stageDub: "视频没有声音：由你们来配音！",
   stageListen: "请听 %s 讲：等会儿由你打分。",
@@ -5846,7 +5856,7 @@ function renderPlay() {
       } else if (!game.you) info = (game.phase === "ready" ? T.stageWait : T.stageListen).replace("%s", () => who);
       else {
         info = game.phase === "ready" ? T.stageYou : kind === "dub" ? T.stageDub : T.stagePhoto.replace("%1", () => game.step).replace("%2", () => game.count);
-        if (input === "go") choices = [{ id: String(game.step), text: game.phase === "ready" ? T.stageStart : T.stageNext, command: "go" }];
+        if (input === "go") choices = [{ id: String(game.step), text: game.phase === "ready" ? T.stageStart : game.step < game.count ? T.stageNext : T.stageDone, command: "go" }];
       }
       break;
     }
@@ -5972,6 +5982,7 @@ function renderChoices(kind, choices, game) {
     button.addEventListener("click", () => {
       if (picking) {
         play.target = id;
+        if ($("playStatus").textContent === T.clueSet) $("playStatus").textContent = "";
         box.querySelectorAll("button").forEach((b) => b.classList.toggle("mine", b === button));
       } else sendPlay({ command: command ? command : kind === "potato" ? "pass" : kind === "mime" ? "guessed" : kind === "dare" && !play.game.choice ? "dare" : "vote", target: id });
     });

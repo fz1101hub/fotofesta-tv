@@ -1253,7 +1253,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     fun collectionPhoto(id: String): PhotoItem? = _state.value.photos.firstOrNull { it.id == id }
 
     /** [dated]: le foto con la data; [quiet]: se il gioco non può partire si prova con un altro, senza messaggi. */
-    private fun startPlay(kind: PartyPlay.Kind, askGuest: Boolean, dated: List<String> = emptyList(), quiet: Boolean = false): Boolean {
+    internal fun startPlay(kind: PartyPlay.Kind, askGuest: Boolean, dated: List<String> = emptyList(), quiet: Boolean = false): Boolean {
         fun refuse(message: String): Boolean {
             if (!quiet) showMessage(message)
             return false
