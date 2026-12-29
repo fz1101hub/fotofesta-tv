@@ -65,12 +65,13 @@ function Shot([string]$Name, [string]$Screen, [string]$Theme = 'Light', [string]
     $env:FOTOFESTA_DATA = $data; $env:FOTOFESTA_SCREENSHOT = $Screen; $env:FOTOFESTA_LANGUAGE = $Language
     # Il puntatore in un angolo, o la scheda sotto si solleva.
     [Win]::SetCursorPos(5, 5) | Out-Null
-    $process = Start-Process -PassThru (Join-Path $App 'FotoFesta.exe')
+    $log = Join-Path $data 'uscita.txt'
+    $process = Start-Process -PassThru (Join-Path $App 'FotoFesta.exe') -RedirectStandardError $log
     Start-Sleep $Seconds
     $process.Refresh()
     if ($process.HasExited -or (Test-Path (Join-Path $data 'errore.txt'))) {
         Write-Host "::error::L'app si e' chiusa o ha dato un errore in $Name (codice $($process.ExitCode))"
-        Get-Content (Join-Path $data 'errore.txt') -ErrorAction SilentlyContinue
+        Get-Content (Join-Path $data 'errore.txt'), $log -ErrorAction SilentlyContinue | Select-Object -First 60
         $script:failed = $true
     }
     if (-not $process.HasExited) {
@@ -89,6 +90,8 @@ function Shot([string]$Name, [string]$Screen, [string]$Theme = 'Light', [string]
         Stop-Process $process -Force
     }
     $process.WaitForExit()
+    # Se non parte nemmeno la prima volta, le altre direbbero la stessa cosa.
+    if ($script:failed -and $Name -eq 'home') { exit 1 }
 }
 
 # Il primo avvio dopo la compilazione è più lento.
