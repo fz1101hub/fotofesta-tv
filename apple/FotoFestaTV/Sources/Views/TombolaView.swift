@@ -48,7 +48,7 @@ struct TombolaView: View {
                 if partyOn {
                     HStack(alignment: .top, spacing: 40) {
                         board.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        side.frame(width: 440)
+                        side.frame(width: 540)
                     }
                     buttons
                 }
@@ -87,7 +87,7 @@ struct TombolaView: View {
     private var side: some View {
         VStack(spacing: 20) {
             if let last = tombola?.drawn.last {
-                LastNumber(number: last, call: model.tombolaCall(last).name, before: Array((tombola?.drawn ?? []).dropLast().suffix(4).reversed()))
+                LastNumber(number: last, call: model.tombolaCall(last).name, before: Array((tombola?.drawn ?? []).dropLast().suffix(6).reversed()))
             }
             if tombola?.drawn.isEmpty != false, let url = model.guests.url {
                 PartyQRPanel(url: url, text: L("tombola.scan"))
@@ -164,22 +164,56 @@ private struct TombolaBoard: View {
     }
 }
 
+/// L'ultimo numero: la pallina appena pescata e, grande, come si chiama (smorfia, bingo o la descrizione di
+/// chi organizza), da leggere dal divano. Sotto, le palline di prima.
 private struct LastNumber: View {
     let number: Int
     let call: String?
     let before: [Int]
 
+    /// La parola più lunga sta su una riga: il testo si rimpicciolisce, ma non si spezza.
+    private func size(_ call: String) -> CGFloat {
+        let longest = call.split(separator: " ").map(\.count).max() ?? 1
+        return min(54, 470 / CGFloat(max(longest, 1)))
+    }
+
     var body: some View {
-        VStack(spacing: 4) {
-            Text("\(number)").font(.system(size: 120, weight: .black, design: .rounded)).lineLimit(1)
-            if let call { Text(call).font(.headline).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center) }
-            if !before.isEmpty { Text(before.map(String.init).joined(separator: "  ·  ")).font(.callout) }
+        VStack(alignment: call == nil ? .center : .leading, spacing: 18) {
+            HStack(spacing: 24) {
+                TombolaBall(number: number, size: 172)
+                if let call {
+                    Text(call)
+                        .font(.system(size: size(call), weight: .bold, design: .rounded))
+                        .lineLimit(4)
+                        .minimumScaleFactor(0.45)
+                        .frame(maxWidth: .infinity, maxHeight: 172, alignment: .leading)
+                }
+            }
+            if !before.isEmpty {
+                HStack(spacing: 14) {
+                    ForEach(before, id: \.self) { TombolaBall(number: $0, size: 60) }
+                }
+            }
         }
-        .foregroundStyle(Theme.onHighlight)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(Theme.highlight, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: call == nil ? .center : .leading)
+        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+}
+
+/// Pallina della tombola: colorata, con il numero scuro sul tondo chiaro.
+private struct TombolaBall: View {
+    let number: Int
+    let size: CGFloat
+
+    var body: some View {
+        Text("\(number)")
+            .font(.system(size: size * 0.44, weight: .black, design: .rounded))
+            .foregroundStyle(Color.black)
+            .lineLimit(1)
+            .frame(width: size, height: size)
+            .background(Color.white, in: Circle().inset(by: size * 0.12))
+            .background(Theme.highlight.gradient, in: Circle())
     }
 }
 

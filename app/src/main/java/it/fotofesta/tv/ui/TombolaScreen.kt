@@ -1,8 +1,11 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,11 +34,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
@@ -114,8 +127,8 @@ fun TombolaScreen(
                     else -> TombolaBoard(drawn)
                 }
             }
-            Column(Modifier.width(290.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                drawn.lastOrNull()?.let { LastNumber(it, drawn.dropLast(1).takeLast(4).asReversed(), calls) }
+            Column(Modifier.width(372.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (drawn.isNotEmpty()) LastNumber(drawn, calls, Modifier.weight(1f))
                 if (drawn.isEmpty() && url != null) QrPanel(url, Modifier.fillMaxWidth(), text = stringResource(R.string.tombola_scan))
                 else if (tombola != null) Prizes(tombola)
             }
@@ -150,7 +163,7 @@ fun TombolaScreen(
     }
 }
 
-/** I novanta numeri, dieci per riga come sul tabellone di cartone: accesi quelli usciti, in evidenza l'ultimo. */
+/** I novanta numeri, dieci per riga come sul tabellone di cartone: accesi quelli usciti, l'ultimo del colore della sua pallina. */
 @Composable
 private fun TombolaBoard(drawn: List<Int>) {
     val out = remember(drawn) { drawn.toSet() }
@@ -161,14 +174,14 @@ private fun TombolaBoard(drawn: List<Int>) {
                 row.forEach { number ->
                     val hit = number in out
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().background(if (number == last) FocusWhite else if (hit) AccentFill else SurfaceDark, Corners.Tiny),
+                        Modifier.weight(1f).fillMaxHeight().background(if (number == last) ballLight(drawn.lastIndex) else if (hit) AccentFill else SurfaceDark, Corners.Tiny),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             "$number",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (hit) FontWeight.Black else FontWeight.Medium,
-                            color = if (number == last) OnFocus else if (hit) OnAccent else TextSecondary,
+                            color = if (number == last) OnLight else if (hit) OnAccent else TextSecondary,
                         )
                     }
                 }
@@ -177,18 +190,92 @@ private fun TombolaBoard(drawn: List<Int>) {
     }
 }
 
+/**
+ * L'ultimo numero: la pallina appena pescata e, grande quanto ci sta, come si chiama (smorfia, bingo o la
+ * descrizione di chi organizza), da leggere dal divano. Sotto, le palline di prima.
+ */
 @Composable
-private fun LastNumber(number: Int, before: List<Int>, calls: TombolaCalls.Settings) {
-    val tradition = stringResource(R.string.tombola_calls)
+private fun LastNumber(drawn: List<Int>, calls: TombolaCalls.Settings, modifier: Modifier = Modifier) {
+    val number = drawn.last()
+    val light = ballLight(drawn.lastIndex)
+    val name = TombolaCalls.call(number, calls, stringResource(R.string.tombola_calls)).name
+    val reduced = LocalReducedMotion.current
+    val pop = remember(number) { Animatable(if (reduced) 1f else .5f) }
+    LaunchedEffect(number) { pop.animateTo(1f, spring(dampingRatio = .45f, stiffness = 320f)) }
     Column(
-        Modifier.fillMaxWidth().background(Lights.Amber, Corners.Large).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier.fillMaxWidth().background(light.unlit(), Corners.Large).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black, color = OnLight)
-        TombolaCalls.call(number, calls, tradition).name?.let {
-            Text(it, style = MaterialTheme.typography.titleMedium, color = OnLight, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val ball = minOf(maxHeight, MAX_BALL)
+            Row(
+                Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp, if (name == null) Alignment.CenterHorizontally else Alignment.Start),
+            ) {
+                Ball(
+                    number, light, ball,
+                    Modifier.graphicsLayer {
+                        scaleX = pop.value
+                        scaleY = pop.value
+                    }.drawBehind { drawCircle(Brush.radialGradient(listOf(light.copy(alpha = .5f), light.copy(alpha = 0f)), radius = size.width * .72f), size.width * .72f) },
+                )
+                if (name != null) FittedTitle(name, Modifier.weight(1f).fillMaxHeight())
+            }
         }
-        if (before.isNotEmpty()) Text(before.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = OnLight)
+        if (drawn.size > 1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, if (name == null) Alignment.CenterHorizontally else Alignment.Start)) {
+                for (index in drawn.lastIndex - 1 downTo maxOf(0, drawn.lastIndex - BEFORE)) Ball(drawn[index], ballLight(index), 34.dp)
+            }
+        }
+    }
+}
+
+/** Pallina della tombola: colorata, con il numero scuro sul tondo chiaro. Il numero segue la pallina, non i caratteri di sistema. */
+@Composable
+private fun Ball(number: Int, light: Color, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).drawBehind {
+            val r = this.size.minDimension / 2
+            drawCircle(
+                Brush.radialGradient(
+                    0f to lerp(light, Color.White, .45f), .55f to light, 1f to lerp(light, Color.Black, .3f),
+                    center = Offset(r * .7f, r * .5f), radius = r * 1.7f,
+                ),
+            )
+            drawCircle(TextPrimary, r * .76f)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        val text = with(LocalDensity.current) { (size * .45f).toSp() }
+        Text("$number", style = MaterialTheme.typography.displayLarge.copy(fontSize = text, lineHeight = text), color = OnFocus, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Il colore della pallina uscita per [index]-esima: cambia a ogni numero. Senza l'azzurro, che sul tabellone è di quelle già uscite. */
+private fun ballLight(index: Int): Color = BALLS[index.mod(BALLS.size)]
+
+/**
+ * [text] nel carattere dei titoli, nella misura più grande che sta nello spazio senza spezzare le parole.
+ * L'articolo ("’A Maronna") resta con la sua parola, se così la scritta è comunque grande.
+ */
+@Composable
+private fun FittedTitle(text: String, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val base = MaterialTheme.typography.displayLarge
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val (shown, style) = remember(text, width, height, base, measurer) {
+            fun fits(candidate: String, style: TextStyle) =
+                candidate.split(' ').all { measurer.measure(it, style, softWrap = false).size.width <= width } &&
+                    measurer.measure(candidate, style, constraints = Constraints(maxWidth = width)).size.height <= height
+            val styles = NAME_SIZES.map { base.copy(fontSize = it.sp, lineHeight = (it * 1.18f).sp) }
+            val tied = text.replace(ARTICLE, "$1\u00A0")
+            styles.filter { it.fontSize.value >= TIED_FROM }.firstOrNull { fits(tied, it) }?.let { tied to it }
+                ?: (text to (styles.firstOrNull { fits(text, it) } ?: styles.last()))
+        }
+        Text(shown, style = style, color = TextPrimary, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -226,5 +313,11 @@ private fun Prizes(tombola: PartyTombola.State) {
 }
 
 private const val BOARD_COLUMNS = 10
+private const val BEFORE = 6
+private val MAX_BALL = 132.dp
+private val BALLS = listOf(Lights.Amber, Lights.Rose, Lights.Mint, Lights.Lilac)
+private val NAME_SIZES = listOf(40, 37, 34, 31, 28, 26, 24, 22, 20, 18, 16)
+private const val TIED_FROM = 28f
+private val ARTICLE = Regex("^(\\S{1,2}) ")
 private const val AUTO_MS = 6_000L
 private const val AUTO_AFTER_WIN_MS = 12_000L
