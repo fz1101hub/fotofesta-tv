@@ -42,8 +42,8 @@ final class CalendarKeeper {
                 // Riempita nel frattempo, dal telefono o perché l'hanno aperta.
                 guard box.media == nil else { return true }
                 guard let drawn = await surprises.draw() else { return false }
-                put(number, drawn.photo, drawn.content, chosen: false)
-                return true
+                // Non salvata (memoria piena): si riprova quando la casella si apre, non all'infinito.
+                return put(number, drawn.photo, drawn.content, chosen: false) || store.calendar?.box(number)?.media != nil
             }
             guard filled else { return false }
         }

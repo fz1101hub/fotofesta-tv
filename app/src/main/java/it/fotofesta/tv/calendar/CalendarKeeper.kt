@@ -62,7 +62,8 @@ class CalendarKeeper(
                 val now = store.calendar.value ?: return false
                 if (now.box(number)?.let { it.media == null } == true) {
                     val drawn = draw.draw() ?: return false
-                    put(number, drawn.item, drawn.content, chosen = false)
+                    // Non salvata (memoria piena): si riprova quando la casella si apre, non all'infinito.
+                    if (!put(number, drawn.item, drawn.content, chosen = false) && store.calendar.value?.box(number)?.media == null) return false
                 }
             }
         }
