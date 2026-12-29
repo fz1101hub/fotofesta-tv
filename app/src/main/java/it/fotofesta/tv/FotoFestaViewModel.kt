@@ -23,6 +23,8 @@ import it.fotofesta.tv.google.GoogleImportFlow
 import it.fotofesta.tv.google.LanPhoneConsent
 import it.fotofesta.tv.google.GooglePhotosStream
 import it.fotofesta.tv.google.HttpStatusException
+import it.fotofesta.tv.calendar.CalendarOccasion
+import it.fotofesta.tv.calendar.CalendarSession
 import it.fotofesta.tv.guests.ChoiceState
 import it.fotofesta.tv.guests.GuestParty
 import it.fotofesta.tv.guests.GuestPhotoStore
@@ -204,6 +206,9 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
     /** Dopo una festa riuscita: l'attività chiede una recensione allo store. */
     val reviewRequests = _reviewRequests.asSharedFlow()
     private var unlockedUntil = 0L
+
+    /** Da dove si è aperto il calendario: la home o gli spettacoli. */
+    private var calendarReturnTo = Destination.SHOWS
     private val _exitRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Il chiosco ha confermato l'uscita dall'app con il PIN. */
@@ -271,6 +276,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         )
     )
     val state = _state.asStateFlow()
+
+    val calendar = CalendarSession(context, services.calendar, viewModelScope, ::calendarCollection, { baseIsDemo }, ::showMessage)
 
     init {
         playbackOrder.reset(demoPhotos.size, _state.value.settings.shuffle)
@@ -354,6 +361,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
         }
+        viewModelScope.launch { calendar.state.collect { calendar -> _state.update { it.copy(calendar = calendar) } } }
         services.screen = this
         partyHub.onChange = ::refreshParty
         viewModelScope.launch {
@@ -1975,6 +1983,11 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             _state.update { it.copy(pinRequest = PinPurpose.SETTINGS) }
             return
         }
+        // Le caselle del calendario le apre chiunque; prepararle no.
+        if ((destination == Destination.CALENDAR_SETUP || destination == Destination.CALENDAR_EDIT) && kioskLocked()) {
+            _state.update { it.copy(pinRequest = PinPurpose.CALENDAR) }
+            return
+        }
         _state.update { it.copy(destination = destination, message = null) }
     }
 
@@ -2028,6 +2041,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
                 showMessage(context.getString(R.string.message_kiosk_off))
             }
             PinPurpose.SETTINGS -> navigate(Destination.SETTINGS)
+            PinPurpose.CALENDAR -> navigate(if (_state.value.calendar.calendar == null) Destination.CALENDAR_SETUP else Destination.CALENDAR_EDIT)
             PinPurpose.END_PARTY -> endGuestParty()
             PinPurpose.EXIT -> _exitRequests.tryEmit(Unit)
             PinPurpose.SET -> Unit
@@ -2038,6 +2052,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** Ogni venti secondi: momenti della scaletta da annunciare e azzeramento notturno. */
     private fun tickClock() {
+        this.calendar.tick()
         val calendar = java.util.Calendar.getInstance()
         val hour = calendar.get(java.util.Calendar.HOUR_OF_DAY)
         val minute = hour * 60 + calendar.get(java.util.Calendar.MINUTE)
@@ -2175,6 +2190,16 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             Destination.GUEST_WIFI -> navigate(wifiReturnTo)
             Destination.HISTORY -> navigate(Destination.SETTINGS)
             Destination.PAST_PARTY -> navigate(Destination.HISTORY)
+            Destination.CALENDAR -> if (_state.value.calendar.shown != null) calendar.close() else navigate(calendarReturnTo)
+            Destination.CALENDAR_SETUP -> navigate(if (_state.value.calendar.calendar == null) calendarReturnTo else Destination.CALENDAR_EDIT)
+            Destination.CALENDAR_EDIT -> navigate(Destination.CALENDAR)
+            Destination.CALENDAR_BOX -> navigate(Destination.CALENDAR_EDIT)
+            Destination.CALENDAR_PICK -> navigate(Destination.CALENDAR_BOX)
+            Destination.CALENDAR_PHONE -> {
+                calendar.stopPage()
+                calendar.fill()
+                navigate(Destination.CALENDAR_EDIT)
+            }
             Destination.FILE_BROWSER -> if (_state.value.browser.directory != null) browserUp() else closeBrowser()
             Destination.ICLOUD_LINK -> closeICloudLink()
             Destination.SMB_LOGIN -> closeSmbLogin()
@@ -3258,6 +3283,40 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         if (!keeps) _state.update { it.copy(message = context.getString(R.string.message_guests_ended)) }
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Calendario a sorpresa
+    // -----------------------------------------------------------------------------------------
+
+    /** Apre il calendario, o la schermata per crearlo se non c'è ancora. */
+    fun openCalendar() {
+        calendarReturnTo = if (_state.value.destination == Destination.HOME) Destination.HOME else Destination.SHOWS
+        calendar.tick()
+        // Se intanto si è scelta una raccolta, le caselle rimaste vuote si riempiono adesso.
+        calendar.fill()
+        navigate(if (_state.value.calendar.calendar == null) Destination.CALENDAR_SETUP else Destination.CALENDAR)
+    }
+
+    fun planCalendar(occasion: CalendarOccasion, title: String, lastDay: java.time.LocalDate, count: Int) =
+        calendar.plan(occasion, title, lastDay, count) { navigate(Destination.CALENDAR_EDIT) }
+
+    fun deleteCalendar() = calendar.delete { navigate(calendarReturnTo) }
+
+    fun editCalendarBox(number: Int) {
+        calendar.edit(number)
+        navigate(Destination.CALENDAR_BOX)
+    }
+
+    fun chooseForCalendar(item: PhotoItem) =
+        calendar.choose(_state.value.calendar.editing, item) { if (_state.value.destination == Destination.CALENDAR_PICK) navigate(Destination.CALENDAR_BOX) }
+
+    fun prepareCalendarFromPhone() {
+        calendar.startPage()
+        navigate(Destination.CALENDAR_PHONE)
+    }
+
+    /** La raccolta scelta, senza le foto degli invitati: da qui si pescano e si scelgono le sorprese. */
+    fun calendarCollection(): List<PhotoItem> = if (_state.value.settings.videos) basePhotos else basePhotos.filterNot { it.video }
+
     fun openPastParty(id: String) {
         _state.update { it.copy(openPastParty = id) }
         navigate(Destination.PAST_PARTY)
@@ -3618,6 +3677,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         context.resources.getQuantityString(id, count, count)
 
     override fun onCleared() {
+        calendar.stopPage()
         pairingServer?.close()
         icloudRefreshJob?.cancel()
         googleJob?.cancel()

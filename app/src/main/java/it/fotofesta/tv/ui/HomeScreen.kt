@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Groups
@@ -69,6 +70,7 @@ fun HomeScreen(
     onStartParty: () -> Unit,
     onSettings: () -> Unit,
     onGames: () -> Unit,
+    onCalendar: () -> Unit = {},
 ) {
     val collection = state.collection
     val inUse = stringResource(R.string.home_in_use)
@@ -119,6 +121,14 @@ fun HomeScreen(
                     if (state.guests.active) onGuests else onStartParty,
                     icon = Icons.Rounded.Groups,
                 )
+                // C'è una casella del calendario da aprire: è la sorpresa di oggi, va vista subito.
+                state.calendar.calendar?.waiting(state.calendar.today)?.takeIf { it.isNotEmpty() }?.let { waiting ->
+                    TvButton(
+                        if (waiting.size == 1) stringResource(R.string.calendar_home_one, waiting.first()) else stringResource(R.string.calendar_home_many, waiting.size),
+                        onCalendar,
+                        icon = Icons.Rounded.CardGiftcard,
+                    )
+                }
             }
         }
 

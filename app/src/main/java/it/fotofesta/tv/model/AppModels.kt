@@ -3,6 +3,7 @@ package it.fotofesta.tv.model
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import it.fotofesta.tv.R
+import it.fotofesta.tv.calendar.CalendarUiState
 import it.fotofesta.tv.guests.PartyHub
 
 enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZLE, WHO_TOOK_IT, POLL, LOTTERY, GOOGLE_CONNECT, GUESTS, GUEST_REVIEW, AWARDS, GUESTBOOK, ANNOUNCE, GUEST_WIFI, FILE_BROWSER, ICLOUD_LINK, SMB_LOGIN,
@@ -11,7 +12,8 @@ enum class Destination { HOME, SETTINGS, SLIDESHOW, GAMES, MEMORY, MYSTERY, PUZZ
     BUZZER, CAMERA, DOOR, EXTRA_SCREEN, ANYWHERE, PHONE_WALL, NETWORK_CHECK,
     ABSENT, ARTWORK, SOUND_SHOW, LIVING_QR, DREAM, MUSEUM, CHAPTERS, ON_THIS_DAY,
     DIFFERENCES, QUIZ_HOSTS, QUIZ_KIDS, QUIZ_SONGS, DEVICES, GUIDE,
-    HISTORY, PAST_PARTY }
+    HISTORY, PAST_PARTY,
+    CALENDAR, CALENDAR_SETUP, CALENDAR_EDIT, CALENDAR_BOX, CALENDAR_PICK, CALENDAR_PHONE }
 
 enum class TransitionType(@StringRes val labelRes: Int) {
     FADE(R.string.transition_fade),
@@ -298,7 +300,7 @@ data class NetworkCheck(
 enum class CheckStatus { WAITING, OK, WARN, FAIL }
 
 /** Perché si chiede il PIN del chiosco. */
-enum class PinPurpose { SET, DISABLE, SETTINGS, END_PARTY, EXIT }
+enum class PinPurpose { SET, DISABLE, SETTINGS, END_PARTY, EXIT, CALENDAR }
 
 /** Cornice dell'evento: nessuna, fascia in alto con nome e logo, bordo nei colori della festa, bordo con i simboli del tema. */
 enum class FrameStyle { NONE, BAND, BORDER, THEME }
@@ -478,6 +480,8 @@ data class AppState(
     val book: it.fotofesta.tv.media.PartyBook.State = it.fotofesta.tv.media.PartyBook.State.None,
     /** PIN del chiosco da scrivere, con il motivo; null se non serve. */
     val pinRequest: PinPurpose? = null,
+    /** Calendario a sorpresa. */
+    val calendar: CalendarUiState = CalendarUiState(),
     val networkCheck: NetworkCheck = NetworkCheck(),
     val devices: DevicesUiState = DevicesUiState(),
 )

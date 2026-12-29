@@ -9,6 +9,12 @@ on:
     branches: [main]
     paths-ignore: ["apple/**", "site/**", "docs/**", "**.md"]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Quali schermate fare nell'emulatore
+        type: choice
+        options: [tutte, calendario]
+        default: tutte
 
 permissions:
   contents: read
@@ -107,15 +113,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { language: it, set: checks }
-          - { language: it, set: waves }
-          - { language: de, set: waves }
-          - { language: it, set: store }
-          - { language: en, set: store }
-          - { language: fr, set: store }
-          - { language: es, set: store }
-          - { language: de, set: store }
+        include: >-
+          ${{ fromJSON(inputs.only == 'calendario' && '[
+            {"language": "it", "set": "calendar"}, {"language": "de", "set": "calendar"}
+          ]' || '[
+            {"language": "it", "set": "checks"}, {"language": "it", "set": "waves"}, {"language": "de", "set": "waves"},
+            {"language": "it", "set": "store"}, {"language": "en", "set": "store"}, {"language": "fr", "set": "store"},
+            {"language": "es", "set": "store"}, {"language": "de", "set": "store"},
+            {"language": "it", "set": "calendar"}, {"language": "de", "set": "calendar"}
+          ]') }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 

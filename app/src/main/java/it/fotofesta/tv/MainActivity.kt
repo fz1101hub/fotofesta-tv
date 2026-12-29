@@ -67,6 +67,12 @@ import it.fotofesta.tv.model.WhoTookIt
 import it.fotofesta.tv.store.StoreReview
 import it.fotofesta.tv.store.StoreUpdates
 import it.fotofesta.tv.tv.TvFeatures
+import it.fotofesta.tv.ui.CalendarBoxScreen
+import it.fotofesta.tv.ui.CalendarEditScreen
+import it.fotofesta.tv.ui.CalendarPhoneScreen
+import it.fotofesta.tv.ui.CalendarPickScreen
+import it.fotofesta.tv.ui.CalendarScreen
+import it.fotofesta.tv.ui.CalendarSetupScreen
 import it.fotofesta.tv.ui.AbsentScreen
 import it.fotofesta.tv.ui.Accent
 import it.fotofesta.tv.ui.AnnounceScreen
@@ -283,7 +289,9 @@ class MainActivity : ComponentActivity() {
                     Destination.QUIZ_HOSTS, Destination.QUIZ_KIDS, Destination.QUIZ_SONGS -> true
                     Destination.BUZZER, Destination.CAMERA, Destination.DOOR, Destination.EXTRA_SCREEN, Destination.ANYWHERE, Destination.PHONE_WALL, Destination.NETWORK_CHECK -> true
                     // Il QR per incollare il link dell'album deve restare visibile.
-                    Destination.ICLOUD_LINK -> true
+                    Destination.ICLOUD_LINK, Destination.CALENDAR_PHONE -> true
+                    // Una casella aperta si guarda con calma, anche se è un video lungo.
+                    Destination.CALENDAR -> state.calendar.shown != null
                     else -> false
                 }
                 DisposableEffect(keepScreenOn) {
@@ -332,6 +340,7 @@ class MainActivity : ComponentActivity() {
                                 onStartParty = viewModel::startPartyAndPlay,
                                 onSettings = { viewModel.navigate(Destination.SETTINGS) },
                                 onGames = { viewModel.navigate(Destination.GAMES) },
+                                onCalendar = viewModel::openCalendar,
                             )
                             Destination.GUIDE -> GuideScreen(
                                 step = state.guide ?: GuideStep.PHOTOS,
@@ -460,7 +469,7 @@ class MainActivity : ComponentActivity() {
                                 onTeletext = { viewModel.navigate(Destination.TELETEXT) },
                                 onSky = { viewModel.navigate(Destination.SKY) },
                                 onStats = { viewModel.navigate(Destination.STATS) },
-                                onMore = { viewModel.navigate(it) },
+                                onMore = { if (it == Destination.CALENDAR) viewModel.openCalendar() else viewModel.navigate(it) },
                                 enoughPhotos = state.photos.count { !it.video } >= 2,
                                 onBack = { viewModel.navigate(Destination.GAMES) },
                                 showAll = showAll,
@@ -721,6 +730,54 @@ class MainActivity : ComponentActivity() {
                                     onBack = viewModel::back,
                                 )
                             }
+                            Destination.CALENDAR -> CalendarScreen(
+                                state = state.calendar,
+                                sound = state.settings.videoSound,
+                                picture = viewModel.calendar::picture,
+                                onOpen = viewModel.calendar::open,
+                                onStep = viewModel.calendar::step,
+                                onReplay = viewModel.calendar::replay,
+                                onStopReplay = viewModel.calendar::stopReplay,
+                                onPrepare = { viewModel.navigate(Destination.CALENDAR_EDIT) },
+                                onAudible = { viewModel.setVideoAudible("calendar", it) },
+                                onBack = viewModel::back,
+                            )
+                            Destination.CALENDAR_SETUP -> CalendarSetupScreen(
+                                calendar = state.calendar.calendar,
+                                today = state.calendar.today,
+                                collection = state.collection.title,
+                                demo = state.collection.source == SourceType.DEMO || state.collection.source == SourceType.GUESTS,
+                                onSave = viewModel::planCalendar,
+                                onBack = viewModel::back,
+                            )
+                            Destination.CALENDAR_EDIT -> CalendarEditScreen(
+                                state = state.calendar,
+                                onBox = viewModel::editCalendarBox,
+                                onPhone = viewModel::prepareCalendarFromPhone,
+                                onPlan = { viewModel.navigate(Destination.CALENDAR_SETUP) },
+                                onDrawAgain = viewModel.calendar::drawAgain,
+                                onDelete = viewModel::deleteCalendar,
+                                onBack = viewModel::back,
+                            )
+                            Destination.CALENDAR_BOX -> state.calendar.calendar?.let { calendar ->
+                                CalendarBoxScreen(
+                                    calendar = calendar,
+                                    number = state.calendar.editing,
+                                    picture = viewModel.calendar::picture,
+                                    onChoose = { viewModel.navigate(Destination.CALENDAR_PICK) },
+                                    onSurprise = { viewModel.calendar.surprise(state.calendar.editing) },
+                                    onNote = { viewModel.calendar.setNote(state.calendar.editing, it) },
+                                    onBack = viewModel::back,
+                                )
+                            }
+                            Destination.CALENDAR_PICK -> CalendarPickScreen(
+                                number = state.calendar.editing,
+                                items = remember(state.collection) { viewModel.calendarCollection() },
+                                copying = state.calendar.copying,
+                                onPick = viewModel::chooseForCalendar,
+                                onBack = viewModel::back,
+                            )
+                            Destination.CALENDAR_PHONE -> CalendarPhoneScreen(state.calendar, onBack = viewModel::back)
                             Destination.ANNOUNCE -> AnnounceScreen(
                                 onAnnounce = { viewModel.announce(it) },
                                 onBack = { viewModel.navigate(Destination.GUESTS) },

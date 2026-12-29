@@ -3,6 +3,8 @@ package it.fotofesta.tv
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
+import it.fotofesta.tv.calendar.CalendarKeeper
+import it.fotofesta.tv.calendar.CalendarStore
 import it.fotofesta.tv.files.FileBrowser
 import it.fotofesta.tv.google.GoogleAuthRepository
 import it.fotofesta.tv.google.GooglePhotosPickerRepository
@@ -122,6 +124,16 @@ class AppServices(context: Context) {
 
     /** Feste passate, se si è scelto di tenerle: restano sulla TV e fuori dai backup. */
     val history = PartyHistory(java.io.File(context.noBackupFilesDir, "party_history"))
+
+    /** Calendario a sorpresa: le caselle e le copie delle loro foto, fuori dai backup. */
+    val calendar = CalendarKeeper(
+        context.applicationContext,
+        CalendarStore(File(context.noBackupFilesDir, "surprise_calendar")),
+        googleStream,
+        googleSelection,
+        videoDataSources,
+        screenSize(context).longEdge,
+    )
 
     /** Video ricordo della festa, montato dalla TV. */
     val recap = PartyRecap(context.applicationContext)

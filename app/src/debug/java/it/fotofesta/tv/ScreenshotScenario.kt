@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
+import it.fotofesta.tv.calendar.CalendarKeeper
+import it.fotofesta.tv.calendar.CalendarOccasion
 import it.fotofesta.tv.guests.PartyBingo
 import it.fotofesta.tv.guests.PartyHistory
 import it.fotofesta.tv.guests.ChoiceState
@@ -40,6 +42,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.LocalDate
 import java.util.Calendar
 
 /**
@@ -133,6 +136,8 @@ object ScreenshotScenario {
                         vm.openPastParty(vm.state.value.pastParties.first().id)
                     }
                 }
+                "calendar_setup", "calendar_new", "calendar_edit", "calendar_box", "calendar_box_chosen", "calendar_pick", "calendar_phone",
+                "calendar", "calendar_home", "calendar_short", "calendar_finished", "calendar_note", "calendar_door" -> calendar(scenario.removePrefix("calendar").removePrefix("_"))
                 // Fa davvero un video: prova il codificatore dell'emulatore.
                 "recap_ready" -> {
                     party(listOf("Giulia", "Marco", "Sara"))
@@ -370,6 +375,57 @@ object ScreenshotScenario {
             fresh()
             vm.useDemoAndPlay()
             until("slideshow") { it.destination == Destination.SLIDESHOW }
+        }
+
+        /** Calendario a sorpresa con le foto demo: oggi tocca alla casella 8 di 24, e la 5 è rimasta indietro. */
+        private suspend fun calendar(screen: String) {
+            demo()
+            vm.back()
+            val today = LocalDate.now()
+            val keeper = services.calendar
+            val photos = vm.calendarCollection().filterNot { it.video }
+            withContext(Dispatchers.IO) { keeper.store.delete() }
+            if (screen != "setup") {
+                withContext(Dispatchers.IO) {
+                    when (screen) {
+                        "short", "finished" -> keeper.store.plan(CalendarOccasion.BIRTHDAY, "", today.plusDays(if (screen == "short") 3 else 0), 7)
+                        else -> keeper.store.plan(CalendarOccasion.ADVENT, "", today.plusDays(16), 24)
+                    }
+                    if (screen != "new") {
+                        keeper.store.setNote(8, "La prima neve insieme: vi ricordate che freddo?")
+                        keeper.store.setNote(12, "Ancora dodici giorni!")
+                        check(keeper.choose(10, photos.first()) == CalendarKeeper.Result.OK) { "foto non messa nella casella" }
+                        val opened = when (screen) {
+                            "short" -> listOf(1, 2, 3)
+                            "finished" -> (1..7).toList()
+                            else -> listOf(1, 2, 3, 4, 6, 7)
+                        }
+                        opened.forEach { check(keeper.open(it, photos) != null) { "casella $it non aperta" } }
+                    }
+                }
+                until("calendario") { it.calendar.calendar == keeper.store.calendar.value }
+            } else {
+                until("nessun calendario") { it.calendar.calendar == null }
+            }
+            when (screen) {
+                "home" -> Unit
+                "new", "edit" -> vm.navigate(Destination.CALENDAR_EDIT)
+                "box" -> vm.editCalendarBox(12)
+                "box_chosen" -> vm.editCalendarBox(10)
+                "pick" -> {
+                    vm.editCalendarBox(12)
+                    vm.navigate(Destination.CALENDAR_PICK)
+                }
+                "phone" -> {
+                    vm.prepareCalendarFromPhone()
+                    until("indirizzo della pagina", 30_000) { !it.calendar.pageUrl.isNullOrEmpty() }
+                }
+                else -> vm.openCalendar()
+            }
+            if (screen == "note" || screen == "door") {
+                vm.calendar.open(8)
+                until("casella aperta") { it.calendar.shown != null }
+            }
         }
 
         /** Festa piena: foto, arrivi, dediche, reazioni, scaletta, invitati attesi e quiz. Un nome è lungo apposta. */

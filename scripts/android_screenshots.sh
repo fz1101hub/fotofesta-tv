@@ -2,11 +2,11 @@
 # Schermate dell'app nell'emulatore Android TV, una per scenario (vedi
 # app/src/debug/java/it/fotofesta/tv/ScreenshotScenario.kt).
 # Uso, dalla cartella principale, con l'emulatore acceso e l'APK di debug compilato:
-#   scripts/android_screenshots.sh <lingua> <store|checks|waves>
+#   scripts/android_screenshots.sh <lingua> <store|checks|waves|calendar>
 # "store": le schermate per Google Play a piena risoluzione (JPEG 1920x1080). "checks": tutte le
 # schermate, ridotte, comprese cartelle condivise, cartelle di rete e video dai server di
 # scripts/android_test_servers.sh. "waves": le schermate delle funzioni per la festa (giochi con i
-# telefoni, spettacoli, ingresso, dispositivi) con una festa piena. Le PNG finiscono in build/screenshots/<lingua>-<insieme>; alla fine il
+# telefoni, spettacoli, ingresso, dispositivi) con una festa piena. "calendar": il calendario a sorpresa. Le PNG finiscono in build/screenshots/<lingua>-<insieme>; alla fine il
 # log riporta ogni schermata in JPEG base64, fra "===SHOT nome===" e "===END===". Il passo fallisce se
 # l'app si chiude da sola o se uno scenario non arriva alla sua schermata.
 set -euo pipefail
@@ -113,6 +113,18 @@ if [ "$SET" = store ]; then
   shoot who_phone 3
   shoot puzzle_game 4
   shoot mosaic 3
+elif [ "$SET" = calendar ]; then
+  for screen in setup new edit box box_chosen pick phone home; do
+    shoot "calendar_$screen" 3
+  done
+  shoot calendar 4
+  shoot calendar_short 4
+  shoot calendar_finished 4
+  shoot calendar_note 4
+  # Le animazioni dell'emulatore sono spente: per vedere lo sportello a metà si accendono, dieci volte più lente.
+  adb shell settings put global animator_duration_scale 10
+  shoot calendar_door 6
+  adb shell settings put global animator_duration_scale 0
 elif [ "$SET" = waves ]; then
   for screen in guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
     bingo tombola tombola_calls teams shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \

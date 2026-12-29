@@ -15,6 +15,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import coil.size.Precision
 import it.fotofesta.tv.google.GooglePhotosStream
+import it.fotofesta.tv.google.GoogleSelectionStore
 import it.fotofesta.tv.media.videoUri
 import it.fotofesta.tv.model.BestPhotos
 import it.fotofesta.tv.model.PhotoItem
@@ -29,13 +30,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.time.LocalDate
 
 /** Riempie le caselle del calendario: copia foto e video dalla raccolta in uso, a caso o scelti. */
 class CalendarKeeper(
     private val context: Context,
     val store: CalendarStore,
     private val google: GooglePhotosStream,
+    private val selection: GoogleSelectionStore,
     private val sources: DataSource.Factory,
     /** Lato lungo delle copie: quello dello schermo, entro [MAX_SIDE]. */
     screenSide: Int,
@@ -79,24 +80,26 @@ class CalendarKeeper(
     }
 
     /**
-     * La foto o il video della casella che si sta aprendo. Se non c'è ancora, o non si trova più (file
-     * cancellato, selezione di Google Foto scaduta), ne pesca un'altra da [items]. Null se in questo
-     * momento non se ne può avere nessuna: la casella resta chiusa.
+     * La foto o il video della casella che si sta aprendo, o riguardando. Se non c'è ancora, o non esiste
+     * più (file cancellato, selezione di Google Foto scaduta), ne pesca un'altra da [items]. Null se in
+     * questo momento non se ne può avere nessuna: la casella resta com'è.
      */
     suspend fun open(number: Int, items: List<PhotoItem>): PhotoItem? {
-        var box = store.calendar.value?.box(number) ?: return null
-        if (box.media?.let { available(it) } != true) {
+        val media = store.calendar.value?.box(number)?.media
+        if (media == null || gone(media)) {
             drawing.withLock {
                 val calendar = store.calendar.value ?: return null
                 // Riempita mentre si aspettava il turno?
-                if (calendar.box(number)?.media.let { it == null || it == box.media }) {
+                if (calendar.box(number)?.media == media) {
                     val drawn = draw(items, calendar).draw() ?: return null
-                    if (calendar.box(number)?.chosen == true) store.empty(number)
+                    if (media != null) store.empty(number)
                     put(number, drawn.item, drawn.content, chosen = false)
                 }
             }
-            box = store.calendar.value?.box(number) ?: return null
         }
+        val box = store.calendar.value?.box(number) ?: return null
+        // Senza internet una foto di Google Foto non si vede: meglio dirlo che aprire una casella vuota.
+        if (box.media?.googleId?.let { reachable(it) } == false) return null
         val item = item(box) ?: return null
         store.open(number)
         return item
@@ -123,8 +126,20 @@ class CalendarKeeper(
         return store.picture(media)?.let { item.copy(id = item.id + ":poster", ref = PhotoRef.LocalFile(it.absolutePath), video = false) }
     }
 
-    private suspend fun available(media: SurpriseCalendar.Media): Boolean =
-        media.googleId?.let { id -> runCatching { google.access(id) }.onFailure { if (it is CancellationException) throw it }.isSuccess } ?: (store.file(media) != null)
+    private suspend fun gone(media: SurpriseCalendar.Media): Boolean {
+        val id = media.googleId ?: return store.file(media) == null
+        if (google.gone.value != null) return true
+        return withContext(Dispatchers.IO) { selection.current() }?.items?.none { it.id == id } ?: true
+    }
+
+    private suspend fun reachable(mediaId: String): Boolean = try {
+        google.access(mediaId)
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
+    }
 
     private fun draw(items: List<PhotoItem>, calendar: SurpriseCalendar) = SurpriseDraw(
         items = items,
@@ -247,7 +262,5 @@ class CalendarKeeper(
         const val MAX_SIDE = 2560
         private const val POSTER_SIDE = 960f
         private const val POSTER_AT_US = 1_000_000L
-
-        fun today(): LocalDate = LocalDate.now()
     }
 }

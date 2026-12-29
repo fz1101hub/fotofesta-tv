@@ -76,6 +76,7 @@ fun PinDialog(purpose: PinPurpose, onSubmit: (String) -> Boolean, onCancel: () -
                         PinPurpose.SETTINGS -> R.string.pin_settings
                         PinPurpose.END_PARTY -> R.string.pin_end_party
                         PinPurpose.EXIT -> R.string.pin_exit
+                        PinPurpose.CALENDAR -> R.string.pin_calendar
                     }
                 ),
                 style = MaterialTheme.typography.titleLarge,

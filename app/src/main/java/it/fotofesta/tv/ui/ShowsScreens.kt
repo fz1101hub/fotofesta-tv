@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.GridOn
@@ -129,6 +130,7 @@ fun ShowsScreen(
         ShowTile(R.string.recap_title, R.string.recap_tile_body, Icons.Rounded.VideoLibrary) { onMore(Destination.RECAP) },
         ShowTile(R.string.show_souvenir, R.string.show_souvenir_body, Icons.Rounded.AutoStories) { onMore(Destination.SOUVENIR) },
         ShowTile(R.string.book_title, R.string.book_tile_body, Icons.Rounded.PhotoAlbum) { onMore(Destination.BOOK) },
+        ShowTile(R.string.calendar_name, R.string.calendar_tile_body, Icons.Rounded.CalendarMonth) { onMore(Destination.CALENDAR) },
         ShowTile(R.string.show_rewind, R.string.show_rewind_body, Icons.Rounded.FastRewind, onRewind),
         ShowTile(R.string.show_mosaic, R.string.show_mosaic_body, Icons.Rounded.GridOn, onMosaic),
         ShowTile(R.string.show_credits, R.string.show_credits_body, Icons.Rounded.Movie, onCredits),
@@ -152,7 +154,7 @@ fun ShowsScreen(
     val usable = { tile: ShowTile ->
         enoughPhotos || tile.title in setOf(
             // Il video ricordo, il fumetto e il fotolibro spiegano da sé cosa manca.
-            R.string.recap_title, R.string.show_souvenir, R.string.book_title, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
+            R.string.recap_title, R.string.show_souvenir, R.string.book_title, R.string.calendar_name, R.string.show_teletext, R.string.show_sky, R.string.show_stats, R.string.show_credits,
             R.string.show_absent, R.string.show_living_qr, R.string.show_on_this_day, R.string.hub_show_all,
         )
     }
