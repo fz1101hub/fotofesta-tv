@@ -1,0 +1,82 @@
+#!/bin/bash
+# Schermate dell'app per Mac: ogni scenario di ScreenshotScenario.swift in una finestra vera, in chiaro e in
+# scuro. Uso, dalla cartella apple dopo `xcodegen generate`: scripts/mac_screenshots.sh [lingua]
+# Se l'app si chiude da sola o la finestra non compare, il passo fallisce.
+set -euo pipefail
+
+LANGUAGE="${1:-it}"
+case "$LANGUAGE" in
+  it) LOCALE=it_IT ;; fr) LOCALE=fr_FR ;; es) LOCALE=es_ES ;; de) LOCALE=de_DE ;; *) LOCALE=en_US ;;
+esac
+OUT="build/mac-screenshots"
+mkdir -p "$OUT"
+sw_vers
+
+xcodebuild build -project FotoFestaTV.xcodeproj -scheme FotoFestaMac -configuration Debug \
+  -destination "platform=macOS" -derivedDataPath build/mac-debug \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= -quiet
+APP="$PWD/build/mac-debug/Build/Products/Debug/FotoFesta TV.app/Contents/MacOS/FotoFesta TV"
+
+# Numero della finestra più grande di un processo, per fotografare solo quella: gli avvisi di sistema
+# (rete locale, fotocamera) restano fuori.
+cat > build/window_id.swift <<'SWIFT'
+import CoreGraphics
+import Foundation
+let pid = Int(CommandLine.arguments[1])!
+let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+let own = windows.filter { $0[kCGWindowOwnerPID as String] as? Int == pid && $0[kCGWindowLayer as String] as? Int == 0 }
+func area(_ window: [String: Any]) -> Double {
+    let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
+    return (bounds["Width"] ?? 0) * (bounds["Height"] ?? 0)
+}
+if let best = own.max(by: { area($0) < area($1) }), let id = best[kCGWindowNumber as String] as? Int, area(best) > 40_000 { print(id) }
+SWIFT
+swiftc -O build/window_id.swift -o build/window_id
+
+PID=""
+stop() {
+  [ -n "$PID" ] || return 0
+  kill "$PID" 2>/dev/null || true
+  wait "$PID" 2>/dev/null || true
+  PID=""
+}
+trap stop EXIT
+
+FAILED=0
+# shot <scenario> <secondi> <Light|Dark>
+shot() {
+  FOTOFESTA_SCREENSHOT="$1" FOTOFESTA_APPEARANCE="$3" "$APP" -AppleLanguages "($LANGUAGE)" -AppleLocale "$LOCALE" \
+    -ApplePersistenceIgnoreState YES > "$OUT/$1-$3.log" 2>&1 &
+  PID=$!
+  sleep "$2"
+  if ! kill -0 "$PID" 2>/dev/null; then
+    echo "::error::L'app per Mac si è chiusa nello scenario $1 ($3)"
+    tail -20 "$OUT/$1-$3.log"
+    FAILED=1
+    PID=""
+    return
+  fi
+  local window
+  window=$(build/window_id "$PID")
+  if [ -n "$window" ]; then
+    screencapture -x -o -l "$window" "$OUT/$1-$3.png"
+  else
+    echo "::error::Nessuna finestra nello scenario $1 ($3)"
+    FAILED=1
+  fi
+  stop
+}
+
+for scenario in home settings games guests party_slideshow puzzle_game memory network library \
+  wave_party_games wave_shows wave_tombola wave_teams wave_devices history; do
+  shot "$scenario" 8 Light
+  shot "$scenario" 8 Dark
+done
+for screen in guest_wifi announce guestbook awards poll tombola_calls door museum stats recap book_ready souvenir_comic \
+  chapters bets bingo tournament differences quiz_hosts teletext credits \
+  play_draw_guess play_caption play_cities play_dictionary play_rather play_wolves play_sequence play_taboo play_know; do
+  shot "wave_$screen" 9 Light
+done
+for scenario in guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
+ls "$OUT"/*.png | wc -l
+exit "$FAILED"
