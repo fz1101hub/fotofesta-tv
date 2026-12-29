@@ -28,6 +28,17 @@ struct ShelfCardLabel: View {
     var artwork: String?
     var badge: String?
 
+    #if os(macOS)
+    var body: some View {
+        MacPictureCard(
+            title: title,
+            subtitle: subtitle,
+            photo: artwork.map { Photo(id: "artwork:\($0)", title: title, source: .bundled(fileName: $0)) },
+            systemImage: systemImage,
+            badge: badge
+        )
+    }
+    #else
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             if let artwork {
@@ -39,7 +50,7 @@ struct ShelfCardLabel: View {
                 )
                 .accessibilityHidden(true)
             } else {
-                LinearGradient(colors: [Color(white: 0.26), Color(white: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                LinearGradient(colors: [Theme.panel(0.26), Theme.panel(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
             }
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 6) {
@@ -58,7 +69,50 @@ struct ShelfCardLabel: View {
         }
         .accessibilityElement(children: .combine)
     }
+    #endif
 }
+
+/// Schede una accanto all'altra: su Apple TV una fila che scorre di lato, sul Mac vanno a capo.
+struct CardShelf<Content: View>: View {
+    var spacing: CGFloat = 48
+    /// Sul Mac larghezza minima di una scheda.
+    var minimum: CGFloat = 190
+    /// Sul Mac la griglia scorre da sola, se non sta già in una schermata che scorre.
+    var scrolls = false
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        #if os(tvOS)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: spacing) { content() }
+                // Spazio per il sollevamento delle schede con il fuoco.
+                .padding(.vertical, 40)
+        }
+        .scrollClipDisabled()
+        #else
+        if scrolls { ScrollView { grid } } else { grid }
+        #endif
+    }
+
+    #if os(macOS)
+    private var grid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum, maximum: minimum * 1.6), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+            content()
+        }
+    }
+    #endif
+}
+
+// Griglia di "Giochi con i telefoni" e "Spettacoli", e distanza fra le parti di una schermata.
+#if os(tvOS)
+let pageSpacing: CGFloat = 48
+let hubSpacing: CGFloat = 32
+let hubColumns = Array(repeating: GridItem(.flexible(), spacing: hubSpacing), count: 4)
+#else
+let pageSpacing: CGFloat = 16
+let hubSpacing: CGFloat = 12
+let hubColumns = [GridItem(.adaptive(minimum: 240, maximum: 420), spacing: hubSpacing)]
+#endif
 
 /// Contenuto delle schede piccole di "Giochi con i telefoni" e "Spettacoli": tutte alte uguali, con il
 /// titolo su due righe perché in alcune lingue è lungo.
@@ -67,11 +121,28 @@ struct HubTileLabel: View {
     let text: String
     let systemImage: String
 
-    #if os(tvOS)
-    private static let height: CGFloat = 226
+    #if os(macOS)
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 20))
+                .foregroundStyle(.tint)
+                .frame(width: 28, height: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline).lineLimit(2)
+                Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84, alignment: .topLeading)
+        .background(Theme.panel(0.12))
+        .accessibilityElement(children: .combine)
+    }
     #else
-    private static let height: CGFloat = 170
-    #endif
+    private static let height: CGFloat = 226
 
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
@@ -89,6 +160,7 @@ struct HubTileLabel: View {
         .padding(24)
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .topLeading)
     }
+    #endif
 }
 
 /// Etichetta di un pulsante che resta acceso: sull'arancione il testo del sistema è chiaro e non si legge.
@@ -114,8 +186,13 @@ struct Badge: View {
         Text(text)
             .font(.caption.bold())
             .foregroundStyle(Theme.onHighlight)
+            #if os(tvOS)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
+            #else
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            #endif
             .background(Capsule().fill(Theme.highlight))
     }
 }
@@ -125,16 +202,56 @@ struct ClockText: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             Text(context.date.formatted(date: .omitted, time: .shortened))
-                .font(.title3.monospacedDigit())
+                .font(stageFont(.title3).monospacedDigit())
         }
     }
 }
 
-/// Titolo di una schermata nello stile di tvOS: titolo grande ed eventuale descrizione.
+/// Titolo di una schermata nello stile di tvOS: titolo grande ed eventuale descrizione. Sul Mac il titolo
+/// sta nella barra della finestra e qui resta la descrizione, salvo nelle schermate da guardare.
 struct ScreenTitle: View {
     let title: String
     var subtitle: String?
+    /// Titolo nel contenuto anche sul Mac: nella guida iniziale non c'è una barra che lo mostri.
+    var prominent = false
 
+    #if os(macOS)
+    @Environment(\.onStage) private var onStage
+
+    var body: some View {
+        content.navigationTitle(title)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if onStage {
+            VStack(alignment: .leading, spacing: stage(12)) {
+                Text(title).font(stageFont(.title).bold())
+                if let subtitle {
+                    Text(subtitle)
+                        .font(stageFont(.title3))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else if prominent {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.largeTitle.bold())
+                if let subtitle {
+                    Text(subtitle).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else if let subtitle {
+            Text(subtitle)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 760, alignment: .leading)
+        } else {
+            // Anche senza descrizione deve restare una vista, o il titolo della finestra si perde.
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+    #else
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.largeTitle.bold())
@@ -145,5 +262,28 @@ struct ScreenTitle: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+    #endif
+}
+
+/// Intestazione delle schermate che scelgono le foto: occhiello, titolo e spiegazione. Sul Mac il titolo
+/// sta nella barra della finestra.
+struct SourceHeader: View {
+    let kicker: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(kicker).font(.headline).foregroundStyle(Theme.secondaryText)
+            Text(title).font(.largeTitle.bold())
+            Text(subtitle)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        #else
+        ScreenTitle(title: title, subtitle: subtitle)
+        #endif
     }
 }

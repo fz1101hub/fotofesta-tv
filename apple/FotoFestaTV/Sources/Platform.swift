@@ -41,7 +41,7 @@ extension Image {
 
 extension View {
     /// Schede della home e dei giochi: su Apple TV lo stile `.card` del sistema (sollevamento e ombra
-    /// con il fuoco); sul Mac lo stesso effetto al passaggio del mouse.
+    /// con il fuoco); sul Mac una scheda che risponde al puntatore.
     @ViewBuilder
     func cardButtonStyle() -> some View {
         #if os(tvOS)
@@ -88,7 +88,8 @@ extension View {
 }
 
 #if os(macOS)
-/// Scheda che si solleva e si illumina al passaggio del mouse, come una scheda con il fuoco su tvOS.
+/// Scheda da premere: si scurisce appena al passaggio del puntatore e quando si preme, come negli elenchi
+/// a icone delle app di macOS.
 private struct HoverCardButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HoverCard(configuration: configuration)
@@ -96,21 +97,17 @@ private struct HoverCardButtonStyle: ButtonStyle {
 
     private struct HoverCard: View {
         let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var isEnabled
         @State private var hovering = false
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
             configuration.label
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(.white.opacity(hovering ? 0.9 : 0), lineWidth: 3)
-                )
-                .scaleEffect(configuration.isPressed ? 0.97 : (hovering ? 1.04 : 1))
-                .shadow(color: .black.opacity(hovering ? 0.6 : 0.25), radius: hovering ? 22 : 8, y: hovering ? 12 : 4)
-                .animation(.easeOut(duration: 0.15), value: hovering)
-                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+                .clipShape(shape)
+                .overlay(shape.fill(Color.primary.opacity(!isEnabled ? 0 : configuration.isPressed ? 0.12 : hovering ? 0.06 : 0)))
+                .opacity(isEnabled ? 1 : 0.4)
+                .contentShape(shape)
                 .onHover { hovering = $0 }
-                .contentShape(Rectangle())
         }
     }
 }

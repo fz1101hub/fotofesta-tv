@@ -9,7 +9,7 @@ struct LibraryView: View {
 
     #if os(macOS)
     // Tante colonne quante ne entrano nella finestra.
-    private let columns = [GridItem(.adaptive(minimum: 400, maximum: 400), spacing: 48, alignment: .leading)]
+    private let columns = [GridItem(.adaptive(minimum: 180, maximum: 260), spacing: 12, alignment: .top)]
     #else
     private let columns = Array(repeating: GridItem(.fixed(400), spacing: 48), count: 4)
     #endif
@@ -17,22 +17,16 @@ struct LibraryView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 40) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L("library.kicker")).font(.headline).foregroundStyle(Theme.secondaryText)
-                    Text(L("library.title")).font(.largeTitle.bold())
-                    Text(L("library.subtitle"))
-                        .foregroundStyle(Theme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
+                SourceHeader(kicker: L("library.kicker"), title: L("library.title"), subtitle: L("library.subtitle"))
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .padding(80)
+            .padding(tv(80, mac: 0))
             if model.libraryLoading, !model.libraryAlbums.isEmpty {
                 ProgressView()
-                    .padding(40)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .padding(tv(40, mac: 20))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: tv(24, mac: 12), style: .continuous))
             }
         }
         // Tornando dalle Impostazioni il permesso può essere cambiato.
@@ -67,7 +61,17 @@ struct LibraryView: View {
         }
     }
 
+    @ViewBuilder
     private func message<Actions: View>(_ text: String, @ViewBuilder actions: () -> Actions) -> some View {
+        #if os(macOS)
+        ContentUnavailableView {
+            Label(L("library.title"), systemImage: "photo.on.rectangle.angled")
+        } description: {
+            Text(text)
+        } actions: {
+            actions()
+        }
+        #else
         VStack(alignment: .leading, spacing: 32) {
             Text(text)
                 .font(.title3)
@@ -78,17 +82,18 @@ struct LibraryView: View {
         .padding(48)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        #endif
     }
 
     private var albums: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: tv(48, mac: 20)) {
                 section(L("library.section_library"), kinds: [.all, .favorites])
                 section(L("library.section_albums"), kinds: [.album])
                 section(L("library.section_shared"), kinds: [.shared])
             }
             // Spazio per il sollevamento delle schede con il fuoco.
-            .padding(.vertical, 30)
+            .padding(.vertical, tv(30, mac: 0))
         }
         .scrollClipDisabled()
     }
@@ -97,9 +102,9 @@ struct LibraryView: View {
     private func section(_ title: String, kinds: Set<LibraryAlbum.Kind>) -> some View {
         let items = model.libraryAlbums.filter { kinds.contains($0.kind) }
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: tv(24, mac: 8)) {
                 Text(title).font(.headline).foregroundStyle(Theme.secondaryText)
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: tv(48, mac: 12)) {
                     ForEach(items) { album in
                         Button {
                             model.useLibraryAlbum(album)
@@ -120,13 +125,24 @@ private struct AlbumCard: View {
     let album: LibraryAlbum
     let inUse: Bool
 
+    #if os(macOS)
+    var body: some View {
+        MacPictureCard(
+            title: album.title,
+            subtitle: LP("library.count", album.count),
+            photo: album.cover,
+            systemImage: "rectangle.stack",
+            badge: inUse ? L("home.in_use") : nil
+        )
+    }
+    #else
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             if let cover = album.cover {
                 PhotoImage(photo: cover, fitMode: .crop, maxPixelSize: 800, placeholder: false)
                     .accessibilityHidden(true)
             } else {
-                LinearGradient(colors: [Color(white: 0.26), Color(white: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                LinearGradient(colors: [Theme.panel(0.26), Theme.panel(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
             }
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
@@ -143,4 +159,5 @@ private struct AlbumCard: View {
         }
         .accessibilityElement(children: .combine)
     }
+    #endif
 }

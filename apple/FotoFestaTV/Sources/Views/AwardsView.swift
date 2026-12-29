@@ -12,9 +12,9 @@ struct AwardsView: View {
         let width: CGFloat = awards.favorite != nil ? 400 : 520
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 56) {
+            VStack(alignment: .leading, spacing: stage(56)) {
                 ScreenTitle(title: L("awards.title"), subtitle: summary(awards))
-                HStack(alignment: .top, spacing: 44) {
+                HStack(alignment: .top, spacing: stage(44)) {
                     if let favorite = awards.favorite {
                         AwardCard(systemImage: "heart.fill", award: L("awards.favorite"),
                                   name: favorite.photo.sender.flatMap { $0.isEmpty ? nil : $0 } ?? favorite.photo.title,
@@ -67,17 +67,17 @@ private struct AwardCard: View {
     var width: CGFloat = 520
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: stage(14)) {
             PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 1000, placeholder: false)
                 .frame(width: width, height: width * 9 / 16)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                 .accessibilityHidden(true)
             Label(award, systemImage: systemImage)
-                .font(.headline)
+                .font(stageFont(.headline))
                 .foregroundStyle(Theme.secondaryText)
-            Text(name).font(.title2.bold()).lineLimit(1)
+            Text(name).font(stageFont(.title2).bold()).lineLimit(1)
             if !detail.isEmpty {
-                Text(detail).font(.callout).foregroundStyle(Theme.secondaryText)
+                Text(detail).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
             }
         }
         .frame(width: width, alignment: .leading)

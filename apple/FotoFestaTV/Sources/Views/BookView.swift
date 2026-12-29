@@ -41,9 +41,9 @@ struct BookView: View {
     }
 
     private func setup(failure: PartyBook.Problem?) -> some View {
-        VStack(alignment: .leading, spacing: 48) {
+        VStack(alignment: .leading, spacing: pageSpacing) {
             ScreenTitle(title: L("book.title"), subtitle: L("book.body"))
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: tv(28, mac: 12)) {
                 if let failure {
                     Label(text(for: failure), systemImage: "exclamationmark.triangle.fill")
                         .font(.headline)
@@ -61,15 +61,15 @@ struct BookView: View {
                         .prefersDefaultFocus(true, in: namespace)
                 }
             }
-            .frame(maxWidth: 1100, alignment: .leading)
+            .frame(maxWidth: tv(1100, mac: 560), alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func working(_ percent: Int) -> some View {
-        VStack(alignment: .leading, spacing: 48) {
+        VStack(alignment: .leading, spacing: pageSpacing) {
             ScreenTitle(title: L("book.title"), subtitle: L("book.body"))
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: tv(32, mac: 12)) {
                 HStack {
                     Text(L("book.working")).font(.title2.bold())
                     Spacer(minLength: 40)
@@ -81,15 +81,15 @@ struct BookView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L("action.cancel")) { model.guests.book.clear() }
             }
-            .frame(maxWidth: 1100, alignment: .leading)
+            .frame(maxWidth: tv(1100, mac: 560), alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func reader(_ shelf: BookShelf, pages: Int, bytes: Int) -> some View {
         let number = L("book.page", page + 1, pages)
-        return HStack(alignment: .center, spacing: 56) {
-            VStack(spacing: 28) {
+        return HStack(alignment: .center, spacing: tv(56, mac: 20)) {
+            VStack(spacing: tv(28, mac: 12)) {
                 ZStack {
                     Color.clear
                     if let picture {
@@ -102,20 +102,20 @@ struct BookView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack(spacing: 32) {
+                HStack(spacing: tv(32, mac: 12)) {
                     // Dall'ultima si torna alla copertina: i pulsanti restano sempre accesi e il fuoco non salta via.
                     Button { page = page == 0 ? pages - 1 : page - 1 } label: { Label(L("book.previous"), systemImage: "arrow.left") }
-                    Text(number).font(.headline).monospacedDigit().frame(minWidth: 300)
+                    Text(number).font(.headline).monospacedDigit().frame(minWidth: tv(300, mac: 140))
                     Button { page = page >= pages - 1 ? 0 : page + 1 } label: { Label(L("book.next"), systemImage: "arrow.right") }
                         .buttonStyle(.borderedProminent)
                         .prefersDefaultFocus(true, in: namespace)
                 }
             }
             .focusSection()
-            VStack(spacing: 26) {
+            VStack(spacing: tv(26, mac: 10)) {
                 if let address = model.guests.url {
-                    QRCodeView(text: address.replacingOccurrences(of: "/?k=", with: "/book?k="), accessibilityLabel: L("book.qr"), size: 300)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    QRCodeView(text: address.replacingOccurrences(of: "/?k=", with: "/book?k="), accessibilityLabel: L("book.qr"), size: tv(300, mac: 180))
+                        .clipShape(RoundedRectangle(cornerRadius: tv(24, mac: 10), style: .continuous))
                     Text(L("book.qr"))
                         .font(.headline)
                         .multilineTextAlignment(.center)
@@ -129,7 +129,7 @@ struct BookView: View {
                 #endif
                 Button { model.createBook() } label: { Label(L("book.again"), systemImage: "arrow.clockwise") }
             }
-            .frame(width: 420)
+            .frame(width: tv(420, mac: 220))
             .focusSection()
         }
         // La pagina di prima resta finché la nuova non è aperta: niente lampi neri sfogliando.

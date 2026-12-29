@@ -1,7 +1,8 @@
 import FotoFestaCore
 import SwiftUI
 
-/// Cartelle di rete: server multimediali (DLNA) della rete di casa, trovati da soli o aggiunti con
+#if os(tvOS)
+/// Cartelle di rete (sul Mac c'è MacNetworkView): server multimediali (DLNA) della rete di casa, trovati da soli o aggiunti con
 /// l'indirizzo, e le loro cartelle. "Usa questa cartella" ne fa la raccolta dello slideshow.
 struct NetworkView: View {
     @Environment(AppModel.self) private var model
@@ -149,3 +150,4 @@ struct NetworkView: View {
         }
     }
 }
+#endif

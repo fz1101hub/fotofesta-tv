@@ -52,6 +52,11 @@ enum GoogleState: Equatable {
 @Observable
 final class AppModel {
     var path: [Route] = []
+    #if os(macOS)
+    /// Richieste dei menu e delle schermate alla finestra principale: aprire Impostazioni, chiudere la festa.
+    var wantsSettings = false
+    var confirmsEnd = false
+    #endif
     /// Raccolta mostrata: quella scelta (demo o Google) più le foto approvate degli invitati.
     private(set) var photos: [Photo]
     private(set) var sourceLabel: String
@@ -388,13 +393,26 @@ final class AppModel {
             return
         }
         isPlaying = true
-        if path.last != .slideshow { path = [.slideshow] }
+        if path.last != .slideshow {
+            #if os(macOS)
+            // Uscendo dallo slideshow si torna alla voce della barra laterale da cui si è partiti.
+            path = section == .home ? [.slideshow] : Array(path.prefix(1)) + [.slideshow]
+            #else
+            path = [.slideshow]
+            #endif
+        }
         syncSleepTimer(restart: false)
     }
 
     func pause() {
         isPlaying = false
         syncSleepTimer(restart: false)
+    }
+
+    /// Una schermata indietro. Sul Mac `dismiss` nella radice di una voce chiuderebbe la finestra.
+    func goBack() {
+        if path.last == .slideshow { pause() }
+        if !path.isEmpty { path.removeLast() }
     }
 
     func togglePlayback() {

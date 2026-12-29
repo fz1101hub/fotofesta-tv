@@ -15,36 +15,36 @@ struct PhonePlayPanel: View {
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
             let answers = game.answerCount()
             let leaderboard = game.leaderboard(limit: Self.leaderboardSize)
-            HStack(alignment: .top, spacing: 28) {
-                QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: 170)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("phone.title")).font(.headline)
+            HStack(alignment: .top, spacing: stage(28)) {
+                QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: stage(170))
+                    .clipShape(RoundedRectangle(cornerRadius: stage(12), style: .continuous))
+                VStack(alignment: .leading, spacing: stage(8)) {
+                    Text(L("phone.title")).font(stageFont(.headline))
                     Text(L("phone.scan"))
-                        .font(.caption)
+                        .font(stageFont(.caption))
                         .foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(LP("phone.answers", answers)).font(.headline).padding(.top, 4)
+                    Text(LP("phone.answers", answers)).font(stageFont(.headline)).padding(.top, stage(4))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if revealed, !leaderboard.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(L("phone.leaderboard")).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                    VStack(alignment: .leading, spacing: stage(8)) {
+                        Text(L("phone.leaderboard")).font(stageFont(.subheadline)).foregroundStyle(Theme.secondaryText)
                         ForEach(Array(leaderboard.enumerated()), id: \.offset) { index, score in
                             HStack {
                                 Text("\(index + 1). \(score.name)").lineLimit(1)
                                 Spacer(minLength: 16)
                                 Text(LP("phone.points", score.points)).foregroundStyle(Theme.secondaryText)
                             }
-                            .font(.callout)
+                            .font(stageFont(.callout))
                         }
                     }
-                    .frame(width: 380, alignment: .leading)
+                    .frame(width: stage(380), alignment: .leading)
                 }
             }
-            .padding(24)
+            .padding(stage(24))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
         }
     }
 }
@@ -61,11 +61,11 @@ struct ChoiceLabel: View {
         } icon: {
             Image(systemName: highlighted ? "checkmark.circle.fill" : "circle")
         }
-        .font(.headline)
-        .foregroundStyle(highlighted ? Color.black : Color.primary)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
+        .font(stageFont(.headline))
+        .foregroundStyle(highlighted ? Theme.onStrong : Color.primary)
+        .padding(.horizontal, stage(24))
+        .padding(.vertical, stage(14))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlighted ? AnyShapeStyle(Color.white) : AnyShapeStyle(.regularMaterial), in: Capsule())
+        .background(highlighted ? AnyShapeStyle(Theme.strong) : AnyShapeStyle(.regularMaterial), in: Capsule())
     }
 }

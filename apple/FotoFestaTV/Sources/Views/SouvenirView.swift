@@ -31,9 +31,9 @@ struct SouvenirView: View {
     }
 
     private func choice(_ souvenir: PartySouvenir) -> some View {
-        VStack(alignment: .leading, spacing: 48) {
+        VStack(alignment: .leading, spacing: pageSpacing) {
             ScreenTitle(title: L("show.souvenir"), subtitle: L("souvenir.intro"))
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: tv(28, mac: 12)) {
                 problem(souvenir)
                 if let obstacle = model.souvenirObstacle {
                     Text(obstacle)
@@ -41,7 +41,7 @@ struct SouvenirView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .passiveScreen()
                 } else {
-                    HStack(spacing: 32) {
+                    HStack(spacing: tv(32, mac: 8)) {
                         Button { model.createSouvenir(.comic) } label: { Label(L("souvenir.comic"), systemImage: "text.bubble.fill") }
                             .buttonStyle(.borderedProminent)
                             .prefersDefaultFocus(true, in: namespace)
@@ -50,14 +50,14 @@ struct SouvenirView: View {
                     if souvenir.working { Text(L("souvenir.working")).foregroundStyle(Theme.secondaryText) }
                 }
             }
-            .frame(maxWidth: 1100, alignment: .leading)
+            .frame(maxWidth: tv(1100, mac: 560), alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func page(_ ready: PartySouvenir.Ready, souvenir: PartySouvenir) -> some View {
         let comic = ready.page.kind == .comic
-        return HStack(alignment: .center, spacing: 56) {
+        return HStack(alignment: .center, spacing: tv(56, mac: 20)) {
             Image(decorative: ready.picture, scale: 1)
                 .resizable()
                 .interpolation(.high)
@@ -65,10 +65,10 @@ struct SouvenirView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(false)
                 .accessibilityLabel(L(comic ? "souvenir.comic" : "souvenir.cover"))
-            VStack(spacing: 26) {
+            VStack(spacing: tv(26, mac: 10)) {
                 if let address = model.guests.url {
-                    QRCodeView(text: address.replacingOccurrences(of: "/?k=", with: "/souvenir?k="), accessibilityLabel: L("souvenir.qr"), size: 300)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    QRCodeView(text: address.replacingOccurrences(of: "/?k=", with: "/souvenir?k="), accessibilityLabel: L("souvenir.qr"), size: tv(300, mac: 180))
+                        .clipShape(RoundedRectangle(cornerRadius: tv(24, mac: 10), style: .continuous))
                     Text(L("souvenir.qr"))
                         .font(.headline)
                         .multilineTextAlignment(.center)
@@ -86,7 +86,7 @@ struct SouvenirView: View {
                 if souvenir.working { Text(L("souvenir.working")).font(.callout).foregroundStyle(Theme.secondaryText) }
                 problem(souvenir)
             }
-            .frame(width: 460)
+            .frame(width: tv(460, mac: 220))
         }
     }
 

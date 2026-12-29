@@ -17,6 +17,12 @@ extension PastParty {
 
 /// Feste passate rimaste sul dispositivo, dalla più recente.
 struct HistoryView: View {
+    #if os(tvOS)
+    private static let columns = [GridItem(.adaptive(minimum: 420, maximum: 420), spacing: 48)]
+    #else
+    private static let columns = [GridItem(.adaptive(minimum: 190, maximum: 280), spacing: 12, alignment: .top)]
+    #endif
+
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -24,9 +30,9 @@ struct HistoryView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
                     ScreenTitle(title: L("history.title"), subtitle: L(parties.isEmpty ? "history.empty" : "history.body"))
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 420, maximum: 420), spacing: 48)], alignment: .leading, spacing: 48) {
+                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: tv(48, mac: 12)) {
                         ForEach(parties) { party in
                             Button { model.path.append(.pastParty(party.id)) } label: { card(party) }
                                 .cardButtonStyle()
@@ -34,15 +40,20 @@ struct HistoryView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 20)
+                .padding(.vertical, tv(20, mac: 0))
             }
             .scrollClipDisabled()
         }
     }
 
+    #if os(macOS)
+    private func card(_ party: PastParty) -> some View {
+        MacPictureCard(title: party.displayName, subtitle: party.counts, photo: party.cover, systemImage: "party.popper")
+    }
+    #else
     private func card(_ party: PastParty) -> some View {
         ZStack(alignment: .bottomLeading) {
-            Color(white: 0.16)
+            Theme.panel(0.16)
             if let cover = party.cover {
                 PhotoImage(photo: cover, fitMode: .crop, maxPixelSize: 900, placeholder: false).accessibilityHidden(true)
             }
@@ -58,6 +69,7 @@ struct HistoryView: View {
         .clipped()
         .accessibilityElement(children: .combine)
     }
+    #endif
 }
 
 /// Una festa passata: slideshow delle sue foto, classifiche e dediche.
@@ -78,32 +90,32 @@ struct PastPartyView: View {
     }
 
     private func content(_ party: PastParty) -> some View {
-        VStack(alignment: .leading, spacing: 36) {
+        VStack(alignment: .leading, spacing: tv(36, mac: 16)) {
             ScreenTitle(title: party.displayName, subtitle: party.name.isEmpty ? party.counts : "\(party.day) · \(party.counts)")
-            HStack(spacing: 24) {
+            HStack(spacing: tv(24, mac: 8)) {
                 if !party.shots.isEmpty {
                     Button { model.playPastParty(party) } label: { Label(L("history.play"), systemImage: "play.fill") }
                 }
                 Button { confirming = true } label: { Label(L("history.delete"), systemImage: "trash") }
             }
             ScrollView {
-                HStack(alignment: .top, spacing: 40) {
+                HStack(alignment: .top, spacing: tv(40, mac: 16)) {
                     let tables = [("history.photographers", party.photographers), ("history.quiz", party.quiz), ("history.coins", party.coins)]
                         .filter { !$0.1.isEmpty }
                     if !tables.isEmpty {
-                        VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: tv(24, mac: 10)) {
                             ForEach(tables, id: \.0) { title, ranks in ranking(L(title), ranks).modifier(ReadableRow()) }
                         }
                     }
                     if !party.messages.isEmpty {
-                        VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: tv(24, mac: 10)) {
                             ForEach(party.messages.indices, id: \.self) { index in
                                 message(party.messages[index]).modifier(ReadableRow())
                             }
                         }
                     }
                 }
-                .padding(.vertical, 12)
+                .padding(.vertical, tv(12, mac: 0))
             }
             .scrollClipDisabled()
         }
@@ -111,7 +123,7 @@ struct PastPartyView: View {
     }
 
     private func ranking(_ title: String, _ ranks: [PastParty.Rank]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: tv(10, mac: 6)) {
             Text(title).font(.headline).foregroundStyle(Theme.highlight)
             ForEach(ranks.prefix(5).indices, id: \.self) { index in
                 HStack {
@@ -124,7 +136,7 @@ struct PastPartyView: View {
     }
 
     private func message(_ message: PastParty.Message) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: tv(8, mac: 4)) {
             Text(message.name ?? L("guestbook.anonymous")).font(.headline).foregroundStyle(Theme.secondaryText)
             Text(message.text).font(.title3).fixedSize(horizontal: false, vertical: true)
         }
@@ -137,11 +149,11 @@ private struct ReadableRow: ViewModifier {
     @FocusState private var focused: Bool
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: tv(24, mac: 10), style: .continuous)
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(28)
-            .background(Color(white: 0.1), in: shape)
+            .padding(tv(28, mac: 12))
+            .background(Theme.panel(0.1), in: shape)
             #if os(tvOS)
             .overlay(shape.stroke(focused ? Color.white : .clear, lineWidth: 4))
             .focusable()

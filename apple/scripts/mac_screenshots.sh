@@ -17,8 +17,8 @@ xcodebuild build -project FotoFestaTV.xcodeproj -scheme FotoFestaMac -configurat
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= -quiet
 APP="$PWD/build/mac-debug/Build/Products/Debug/FotoFesta TV.app/Contents/MacOS/FotoFesta TV"
 
-# Numero della finestra più grande di un processo, per fotografare solo quella: gli avvisi di sistema
-# (rete locale, fotocamera) restano fuori.
+# Numero della finestra davanti alle altre di un processo (Impostazioni sta sopra la principale), per
+# fotografare solo quella: gli avvisi di sistema (rete locale, fotocamera) restano fuori.
 cat > build/window_id.swift <<'SWIFT'
 import CoreGraphics
 import Foundation
@@ -29,7 +29,8 @@ func area(_ window: [String: Any]) -> Double {
     let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
     return (bounds["Width"] ?? 0) * (bounds["Height"] ?? 0)
 }
-if let best = own.max(by: { area($0) < area($1) }), let id = best[kCGWindowNumber as String] as? Int, area(best) > 40_000 { print(id) }
+// L'elenco va dalla finestra più avanti alla più indietro; quelle minuscole sono di servizio.
+if let front = own.first(where: { area($0) > 40_000 }), let id = front[kCGWindowNumber as String] as? Int { print(id) }
 SWIFT
 swiftc -O build/window_id.swift -o build/window_id
 
@@ -67,8 +68,8 @@ shot() {
   stop
 }
 
-for scenario in home settings games guests party_slideshow puzzle_game memory network library \
-  wave_party_games wave_shows wave_tombola wave_teams wave_devices history; do
+for scenario in home settings_slideshow settings_party games guests party_slideshow puzzle_game memory network library \
+  wave_party_games wave_shows wave_tombola wave_teams history; do
   shot "$scenario" 8 Light
   shot "$scenario" 8 Dark
 done
@@ -77,6 +78,6 @@ for screen in guest_wifi announce guestbook awards poll tombola_calls door museu
   play_draw_guess play_caption play_cities play_dictionary play_rather play_wolves play_sequence play_taboo play_know; do
   shot "wave_$screen" 9 Light
 done
-for scenario in guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
+for scenario in settings_music settings_venue settings_devices settings_privacy guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
 ls "$OUT"/*.png | wc -l
 exit "$FAILED"

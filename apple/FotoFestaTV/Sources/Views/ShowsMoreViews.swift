@@ -23,7 +23,7 @@ private struct ShowPage<Content: View>: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: stage(28)) {
                 ScreenTitle(title: title, subtitle: subtitle)
                 content().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -41,10 +41,10 @@ struct AbsentView: View {
         let roll = model.absentRoll()
         ShowPage(title: L("show.absent"), subtitle: L("show.absent_body")) {
             if roll.present.isEmpty, roll.missing.isEmpty {
-                Text(L("absent.empty")).font(.title3).foregroundStyle(Theme.secondaryText)
+                Text(L("absent.empty")).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
-                HStack(alignment: .top, spacing: 60) {
+                HStack(alignment: .top, spacing: stage(60)) {
                     NameColumn(title: LP("absent.missing", roll.missing.count), names: roll.missing, color: Color(hex: 0xFFC145))
                     NameColumn(title: LP("absent.present", roll.present.count), names: roll.present, color: Color(hex: 0x4CD787))
                 }
@@ -63,18 +63,18 @@ private struct NameColumn: View {
     private static let shown = 14
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title).font(.title2.bold()).foregroundStyle(color)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: stage(14)) {
+            Text(title).font(stageFont(.title2).bold()).foregroundStyle(color)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: stage(14)), GridItem(.flexible(), spacing: stage(14))], alignment: .leading, spacing: stage(14)) {
                 ForEach(Array(names.prefix(Self.shown).enumerated()), id: \.offset) { _, name in
-                    Text(name).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                        .padding(.horizontal, 18).padding(.vertical, 10)
+                    Text(name).font(stageFont(.headline)).lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.horizontal, stage(18)).padding(.vertical, stage(10))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(14), style: .continuous))
                 }
             }
             if names.count > Self.shown {
-                Text("+\(names.count - Self.shown)").font(.headline).foregroundStyle(Theme.secondaryText)
+                Text("+\(names.count - Self.shown)").font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -92,27 +92,27 @@ struct ArtworkView: View {
     var body: some View {
         let blocks = PartyGames.artwork(colors, seed: seed)
         ShowPage(title: L("show.artwork"), subtitle: L("artwork.caption", model.guests.setup.brand.name.isEmpty ? model.partyTitle : model.guests.setup.brand.name, colors.count)) {
-            HStack(spacing: 56) {
+            HStack(spacing: stage(56)) {
                 Canvas { context, size in
                     for block in blocks {
                         let rect = CGRect(x: block.left * size.width, y: block.top * size.height,
                                           width: (block.right - block.left) * size.width, height: (block.bottom - block.top) * size.height)
                         context.fill(Path(rect), with: .color(Color(hex: block.color)))
-                        context.stroke(Path(rect), with: .color(Color(hex: 0x111111)), lineWidth: 7)
+                        context.stroke(Path(rect), with: .color(Color(hex: 0x111111)), lineWidth: stage(7))
                     }
                 }
-                .padding(14)
+                .padding(stage(14))
                 // Senza `ignoresSafeAreaEdges: []` la cornice si allungherebbe fino al bordo dello schermo.
                 .background(Color(hex: 0xF4EEDF), ignoresSafeAreaEdges: [])
-                .padding(22)
+                .padding(stage(22))
                 .background(Color(hex: 0x2A1E12), ignoresSafeAreaEdges: [])
                 .aspectRatio(1.25, contentMode: .fit)
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(L("artwork.title")).font(.title2.italic())
-                    Text(L("artwork.technique", colors.count)).font(.callout).foregroundStyle(Theme.secondaryText)
-                    Button(L("artwork.again")) { seed &+= 1 }.padding(.top, 12)
+                VStack(alignment: .leading, spacing: stage(16)) {
+                    Text(L("artwork.title")).font(stageFont(.title2).italic())
+                    Text(L("artwork.technique", colors.count)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
+                    Button(L("artwork.again")) { seed &+= 1 }.padding(.top, stage(12))
                 }
-                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: stage(520), alignment: .leading)
             }
         }
         .task { colors = await photoColors(model.stillPhotos, limit: 60) }
@@ -132,7 +132,7 @@ struct SoundShowView: View {
     var body: some View {
         let notes = PartyGames.notes(tracks.map { $0.color })
         ShowPage(title: L("show.sound"), subtitle: L("show.sound_body")) {
-            VStack(spacing: 24) {
+            VStack(spacing: stage(24)) {
                 ZStack {
                     Color.black
                     if tracks.indices.contains(index) {
@@ -144,10 +144,10 @@ struct SoundShowView: View {
                             .focused($againFocused)
                             .onAppear { againFocused = true }
                     } else {
-                        Text(L("sound.loading")).font(.title3).foregroundStyle(Theme.secondaryText).passiveScreen()
+                        Text(L("sound.loading")).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).passiveScreen()
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                 // La melodia come barre colorate: alte le note acute.
                 Canvas { context, size in
                     guard let top = notes.map(\.frequency).max(), !tracks.isEmpty else { return }
@@ -158,7 +158,7 @@ struct SoundShowView: View {
                                      with: .color(Color(hex: track.color).opacity(i == index ? 1 : 0.55)))
                     }
                 }
-                .frame(height: 80)
+                .frame(height: stage(80))
             }
         }
         .task {
@@ -210,13 +210,13 @@ struct LivingQRView: View {
                             }
                         }
                     }
-                    .padding(24)
+                    .padding(stage(24))
                     .background(Color.white, ignoresSafeAreaEdges: [])
                     .aspectRatio(1, contentMode: .fit)
                 }
                 .accessibilityLabel(L("show.living_qr"))
             } else {
-                Text(L("living_qr.start")).font(.title3).foregroundStyle(Theme.secondaryText)
+                Text(L("living_qr.start")).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
             }
         }
         .passiveScreen()
@@ -264,8 +264,8 @@ struct DreamView: View {
                     .ignoresSafeArea()
                 LinearGradient(colors: [Color(hex: 0x8B6CFF).opacity(0.2), Color(hex: 0xFF4F9A).opacity(0.2)], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
-                Text(L("show.dream")).font(.title2.italic()).foregroundStyle(.white.opacity(0.8))
-                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 40)
+                Text(L("show.dream")).font(stageFont(.title2).italic()).foregroundStyle(.white.opacity(0.8))
+                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, stage(40))
             }
         }
         .passiveScreen()
@@ -296,33 +296,33 @@ struct MuseumView: View {
         let title = model.guests.setup.brand.name.isEmpty ? model.partyTitle : model.guests.setup.brand.name
         ZStack {
             LinearGradient(colors: [Color(hex: 0x3B2F2A), Color(hex: 0x231B17)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: stage(24)) {
                 ScreenTitle(title: L("show.museum"), subtitle: L("museum.subtitle", title))
                 if stills.indices.contains(index) {
                     let photo = stills[index]
-                    HStack(spacing: 56) {
+                    HStack(spacing: stage(56)) {
                         PhotoImage(photo: photo, fitMode: .contain, maxPixelSize: 1920, placeholder: false)
-                            .padding(26)
+                            .padding(stage(26))
                             .background(Color(hex: 0xF7F2E7), ignoresSafeAreaEdges: [])
-                            .padding(22)
+                            .padding(stage(22))
                             .background(LinearGradient(colors: [Color(hex: 0xC9A44C), Color(hex: 0x8A6A22), Color(hex: 0xE8CF7A)], startPoint: .topLeading, endPoint: .bottomTrailing), ignoresSafeAreaEdges: [])
                             .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .id(photo.id)
                             .transition(.opacity)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(L("museum.work", index + 1)).font(.title3.italic())
-                            Text(photo.sender.flatMap { $0.isEmpty ? nil : $0 } ?? L("museum.unknown")).font(.headline)
-                            Text(L("museum.technique")).font(.caption)
-                            Text(L("museum.collection", title)).font(.caption)
+                        VStack(alignment: .leading, spacing: stage(8)) {
+                            Text(L("museum.work", index + 1)).font(stageFont(.title3).italic())
+                            Text(photo.sender.flatMap { $0.isEmpty ? nil : $0 } ?? L("museum.unknown")).font(stageFont(.headline))
+                            Text(L("museum.technique")).font(stageFont(.caption))
+                            Text(L("museum.collection", title)).font(stageFont(.caption))
                         }
                         .foregroundStyle(Color(hex: 0x231B17))
-                        .padding(26)
-                        .frame(width: 400, alignment: .leading)
-                        .background(Color(hex: 0xF2EBDD), in: RoundedRectangle(cornerRadius: 4))
+                        .padding(stage(26))
+                        .frame(width: stage(400), alignment: .leading)
+                        .background(Color(hex: 0xF2EBDD), in: RoundedRectangle(cornerRadius: stage(4)))
                     }
                 } else {
-                    Text(L("slideshow.empty")).font(.title3).foregroundStyle(Theme.secondaryText)
+                    Text(L("slideshow.empty")).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
                     Spacer()
                 }
             }
@@ -360,15 +360,15 @@ struct ChaptersView: View {
                         .id(current.photos[photoIndex].id)
                         .transition(.opacity)
                         .ignoresSafeArea()
-                    Text(title).font(.headline)
-                        .padding(.horizontal, 20).padding(.vertical, 10)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Text(title).font(stageFont(.headline))
+                        .padding(.horizontal, stage(20)).padding(.vertical, stage(10))
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(14), style: .continuous))
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(40)
+                        .padding(stage(40))
                 } else {
-                    VStack(spacing: 16) {
-                        Text(L("chapters.number", section + 1).uppercased()).font(.headline).foregroundStyle(Theme.highlight)
-                        Text(title).font(.system(size: 76, weight: .bold)).multilineTextAlignment(.center)
+                    VStack(spacing: stage(16)) {
+                        Text(L("chapters.number", section + 1).uppercased()).font(stageFont(.headline)).foregroundStyle(Theme.highlight)
+                        Text(title).font(.system(size: stage(76), weight: .bold)).multilineTextAlignment(.center)
                         Text(LP("awards.photo_count", current.photos.count)).foregroundStyle(Theme.secondaryText)
                     }
                     .transition(.opacity)
@@ -428,13 +428,13 @@ struct OnThisDayView: View {
                         .id(current.photo.id)
                         .transition(.opacity)
                     Text(LP("on_this_day.years", PartyGames.yearsAgo(current.taken, now: Date())))
-                        .font(.title3.bold())
+                        .font(stageFont(.title3).bold())
                         .foregroundStyle(Theme.onHighlight)
-                        .padding(.horizontal, 20).padding(.vertical, 10)
-                        .background(Theme.highlight, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .padding(30)
+                        .padding(.horizontal, stage(20)).padding(.vertical, stage(10))
+                        .background(Theme.highlight, in: RoundedRectangle(cornerRadius: stage(14), style: .continuous))
+                        .padding(stage(30))
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: stage(24), style: .continuous))
             }
         }
         .passiveScreen()
@@ -466,11 +466,11 @@ struct DifferencesView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 24) {
-                HStack(alignment: .center, spacing: 24) {
+            VStack(alignment: .leading, spacing: stage(24)) {
+                HStack(alignment: .center, spacing: stage(24)) {
                     ScreenTitle(title: L("show.differences"), subtitle: L("differences.subtitle", differences.count))
                     Spacer()
-                    if !revealed { Text("\(left)″").font(.title.monospacedDigit().bold()).foregroundStyle(Theme.highlight) }
+                    if !revealed { Text("\(left)″").font(stageFont(.title).monospacedDigit().bold()).foregroundStyle(Theme.highlight) }
                     Button {
                         if revealed { round += 1 } else { revealed = true }
                     } label: {
@@ -478,15 +478,15 @@ struct DifferencesView: View {
                     }
                 }
                 if let photo {
-                    HStack(spacing: 24) {
+                    HStack(spacing: stage(24)) {
                         PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 1920, placeholder: false)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: stage(18), style: .continuous))
                         PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 1920, placeholder: false)
                             .overlay { DifferenceMarks(differences: differences, revealed: revealed) }
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: stage(18), style: .continuous))
                     }
                 } else {
-                    Text(L("games.need_photos", 1)).font(.title3).foregroundStyle(Theme.secondaryText)
+                    Text(L("games.need_photos", 1)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
                     Spacer()
                 }
             }
@@ -548,7 +548,7 @@ private struct DifferenceMarks: View {
             case .hide:
                 context.fill(circle(center, radius * 0.7), with: .color(.black.opacity(0.7)))
             }
-            if revealed { context.stroke(circle(center, radius * 1.5), with: .color(.white), lineWidth: 6) }
+            if revealed { context.stroke(circle(center, radius * 1.5), with: .color(.white), lineWidth: stage(6)) }
         }
     }
 }
@@ -586,8 +586,8 @@ struct QuizView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 24) {
-                HStack(alignment: .center, spacing: 24) {
+            VStack(alignment: .leading, spacing: stage(24)) {
+                HStack(alignment: .center, spacing: stage(24)) {
                     ScreenTitle(title: kind.title, subtitle: items.isEmpty ? nil : L("quiz.progress", index + 1, items.count))
                     Spacer()
                     if !items.isEmpty {
@@ -604,13 +604,13 @@ struct QuizView: View {
                 }
                 if items.indices.contains(index) {
                     let item = items[index]
-                    HStack(alignment: .top, spacing: 40) {
-                        VStack(alignment: .leading, spacing: 18) {
-                            Text(item.question).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: stage(40)) {
+                        VStack(alignment: .leading, spacing: stage(18)) {
+                            Text(item.question).font(stageFont(.title2).bold()).fixedSize(horizontal: false, vertical: true)
                             if let kidID = item.kidID {
                                 EventLogo(stamp: kidID.hashValue) { model.guests.partySetup.kidPhoto(kidID) }
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                             }
                             ForEach(Array(item.choices.enumerated()), id: \.offset) { i, choice in
                                 ChoiceLabel(text: "\(String(UnicodeScalar(UInt8(65 + i))))  \(choice)", highlighted: revealed && i == item.correct)
@@ -619,11 +619,11 @@ struct QuizView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if let phoneURL {
-                            PhonePlayPanel(game: model.guests.phoneGame, url: phoneURL, revealed: revealed).frame(width: 720)
+                            PhonePlayPanel(game: model.guests.phoneGame, url: phoneURL, revealed: revealed).frame(width: stage(720))
                         }
                     }
                 } else if started {
-                    Text(kind.emptyText).font(.title3).foregroundStyle(Theme.secondaryText)
+                    Text(kind.emptyText).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
                     Spacer()
                 }
             }

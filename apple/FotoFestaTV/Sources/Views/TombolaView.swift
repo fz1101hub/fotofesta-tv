@@ -37,8 +37,8 @@ struct TombolaView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 28) {
-                HStack(alignment: .top, spacing: 40) {
+            VStack(alignment: .leading, spacing: stage(28)) {
+                HStack(alignment: .top, spacing: stage(40)) {
                     ScreenTitle(title: L("play.title_tombola"), subtitle: subtitle)
                     Spacer(minLength: 0)
                     // Anche senza festa: le descrizioni si preparano prima.
@@ -46,9 +46,9 @@ struct TombolaView: View {
                 }
                 .focusSection()
                 if partyOn {
-                    HStack(alignment: .top, spacing: 40) {
+                    HStack(alignment: .top, spacing: stage(40)) {
                         board.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        side.frame(width: 540)
+                        side.frame(width: stage(540))
                     }
                     buttons
                 }
@@ -85,7 +85,7 @@ struct TombolaView: View {
 
     @ViewBuilder
     private var side: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: stage(20)) {
             if let last = tombola?.drawn.last {
                 LastNumber(number: last, call: model.tombolaCall(last), before: Array((tombola?.drawn ?? []).dropLast().suffix(6).reversed()))
             }
@@ -98,7 +98,7 @@ struct TombolaView: View {
     }
 
     private var buttons: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: stage(24)) {
             if let tombola, !tombola.finished {
                 Button(L("tombola.draw")) { model.drawTombola() }.focused($mainFocused)
                 Button(auto ? L("tombola.auto_stop") : L("tombola.auto")) { auto.toggle() }.disabled(!ready)
@@ -129,11 +129,11 @@ private struct TombolaNote: View {
 
     var body: some View {
         Text(text)
-            .font(.title3)
+            .font(stageFont(.title3))
             .multilineTextAlignment(.center)
-            .padding(48)
+            .padding(stage(48))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .background(Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(28), style: .continuous))
     }
 }
 
@@ -143,9 +143,9 @@ private struct TombolaBoard: View {
 
     var body: some View {
         let out = Set(drawn)
-        VStack(spacing: 8) {
+        VStack(spacing: stage(8)) {
             ForEach(0..<9, id: \.self) { row in
-                HStack(spacing: 8) {
+                HStack(spacing: stage(8)) {
                     ForEach(1...10, id: \.self) { column in
                         cell(row * 10 + column, hit: out.contains(row * 10 + column))
                     }
@@ -157,10 +157,10 @@ private struct TombolaBoard: View {
     private func cell(_ number: Int, hit: Bool) -> some View {
         let last = number == drawn.last
         return Text("\(number)")
-            .font(.system(size: 30, weight: hit ? .black : .medium, design: .rounded))
-            .foregroundStyle(last ? Color.black : (hit ? Theme.onHighlight : Theme.secondaryText))
+            .font(.system(size: stage(30), weight: hit ? .black : .medium, design: .rounded))
+            .foregroundStyle(last ? Theme.last.text : (hit ? Theme.onHighlight : Theme.secondaryText))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(last ? Color.white : (hit ? Theme.highlight : Color(white: 0.12)), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(last ? Theme.last.fill : (hit ? Theme.highlight : Theme.panel(0.12)), in: RoundedRectangle(cornerRadius: stage(12), style: .continuous))
     }
 }
 
@@ -179,36 +179,36 @@ private struct LastNumber: View {
     }
 
     var body: some View {
-        VStack(alignment: call.name == nil ? .center : .leading, spacing: 18) {
-            HStack(spacing: 24) {
+        VStack(alignment: call.name == nil ? .center : .leading, spacing: stage(18)) {
+            HStack(spacing: stage(24)) {
                 TombolaBall(number: number, size: 172)
                 if let name = call.name {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: stage(6)) {
                         Text(name)
                             .font(.system(size: size(name), weight: .bold, design: .rounded))
                             .lineLimit(4)
                             .minimumScaleFactor(0.45)
                         if let meaning = call.meaning {
                             Text(meaning)
-                                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                                .font(.system(size: stage(30), weight: .semibold, design: .rounded))
                                 .foregroundStyle(Theme.highlight)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.7)
                                 .layoutPriority(1)
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: 172, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: stage(172), alignment: .leading)
                 }
             }
             if !before.isEmpty {
-                HStack(spacing: 14) {
+                HStack(spacing: stage(14)) {
                     ForEach(before, id: \.self) { TombolaBall(number: $0, size: 60) }
                 }
             }
         }
-        .padding(24)
+        .padding(stage(24))
         .frame(maxWidth: .infinity, alignment: call.name == nil ? .center : .leading)
-        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Theme.panel(0.16), in: RoundedRectangle(cornerRadius: stage(28), style: .continuous))
     }
 }
 
@@ -233,10 +233,10 @@ private struct Prizes: View {
     let tombola: PartyTombola.State
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: stage(10)) {
             ForEach(PartyTombola.Prize.allCases, id: \.self) { prize in
                 let win = tombola.wins.first { $0.prize == prize }
-                HStack(spacing: 12) {
+                HStack(spacing: stage(12)) {
                     Text(prize.title)
                         // Il nome del premio si legge sempre intero; se i vincitori sono tanti si accorciano loro.
                         .layoutPriority(1)
@@ -248,12 +248,12 @@ private struct Prizes: View {
                         Image(systemName: "ticket.fill").foregroundStyle(Theme.highlight)
                     }
                 }
-                .font(.callout.weight(.semibold))
+                .font(stageFont(.callout).weight(.semibold))
                 .lineLimit(1)
             }
         }
-        .padding(22)
+        .padding(stage(22))
         .frame(maxWidth: .infinity)
-        .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }

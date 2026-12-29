@@ -15,79 +15,77 @@ struct GamesView: View {
         let partyOn = model.guests.active && model.guests.url != nil
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: pageSpacing) {
                 ScreenTitle(title: L("games.title"), subtitle: L("games.subtitle"))
-                // Fila di schede come le altre di tvOS: con più giochi scorre di lato.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 44) {
-                        gameCard(L("games.memory_title"), L("games.memory_body"), "square.grid.2x2.fill", .memory, enabled: playable)
-                        gameCard(L("games.mystery_title"), L("games.mystery_body"), "eye.fill", .mystery, enabled: playable)
-                        gameCard(L("games.puzzle_title"), L("games.puzzle_body"), "puzzlepiece.fill", .puzzle, enabled: playable)
-                        // Si gioca solo con le foto della festa: senza, la scheda spiega cosa serve.
-                        gameCard(
-                            L("games.who_title"),
-                            whoTookItPlayable ? L("games.who_body") : L("games.who_unavailable"),
-                            "camera.fill",
-                            .whoTookIt,
-                            enabled: whoTookItPlayable
-                        )
-                        gameCard(L("games.shows_title"), L("games.shows_body"), "theatermasks.fill", .shows, enabled: true)
-                        gameCard(
-                            L("games.party_title"),
-                            partyOn ? L("games.party_body") : L("games.poll_unavailable"),
-                            "party.popper.fill",
-                            .partyGames,
-                            enabled: partyOn
-                        )
-                        gameCard(
-                            L("games.poll_title"),
-                            partyOn ? L("games.poll_body") : L("games.poll_unavailable"),
-                            "chart.bar.fill",
-                            .poll,
-                            enabled: partyOn
-                        )
-                        gameCard(L("games.lottery_title"), L("games.lottery_body"), "dice.fill", .lottery, enabled: true)
-                        if model.showsEverything {
-                            gameCard(L("booth.title"), L("booth.subtitle"), "camera.on.rectangle.fill", .photoBooth, enabled: true)
-                            gameCard(L("games.differences_title"), L("games.differences_body"), "magnifyingglass", .differences, enabled: playable)
-                            gameCard(L("games.quiz_hosts_title"), L("games.quiz_hosts_body"), "questionmark.bubble.fill", .quizHosts, enabled: true)
-                            gameCard(L("games.quiz_kids_title"), L("games.quiz_kids_body"), "figure.and.child.holdinghands", .quizKids, enabled: true)
-                            Button { model.startDirector() } label: {
-                                GameCardLabel(
-                                    title: L("games.director_title"),
-                                    subtitle: partyOn ? L("games.director_body") : L("games.poll_unavailable"),
-                                    systemImage: "video.fill",
-                                    artwork: "demo_birthday.jpg"
-                                )
-                            }
-                            .cardButtonStyle()
-                            .disabled(!partyOn)
-                            Button { model.startQuiet() } label: {
-                                GameCardLabel(
-                                    title: L("games.quiet_title"),
-                                    subtitle: partyOn ? L("games.quiet_body") : L("games.poll_unavailable"),
-                                    systemImage: "iphone.slash",
-                                    artwork: "demo_mountains.jpg"
-                                )
-                            }
-                            .cardButtonStyle()
-                            .disabled(!partyOn)
-                        } else {
-                            Button { model.showAllHubs = true } label: {
-                                GameCardLabel(
-                                    title: L("hub.show_all"),
-                                    subtitle: L("hub.show_all_games"),
-                                    systemImage: "square.grid.2x2",
-                                    artwork: "demo_mountains.jpg"
-                                )
-                            }
-                            .cardButtonStyle()
+                // Fila di schede come le altre di tvOS: con più giochi scorre di lato. Sul Mac una griglia.
+                CardShelf(spacing: 44, minimum: 260, scrolls: true) {
+                    gameCard(L("games.memory_title"), L("games.memory_body"), "square.grid.2x2.fill", .memory, enabled: playable)
+                    gameCard(L("games.mystery_title"), L("games.mystery_body"), "eye.fill", .mystery, enabled: playable)
+                    gameCard(L("games.puzzle_title"), L("games.puzzle_body"), "puzzlepiece.fill", .puzzle, enabled: playable)
+                    // Si gioca solo con le foto della festa: senza, la scheda spiega cosa serve.
+                    gameCard(
+                        L("games.who_title"),
+                        whoTookItPlayable ? L("games.who_body") : L("games.who_unavailable"),
+                        "camera.fill",
+                        .whoTookIt,
+                        enabled: whoTookItPlayable
+                    )
+                    // Sul Mac queste due hanno una voce nella barra laterale.
+                    #if os(tvOS)
+                    gameCard(L("games.shows_title"), L("games.shows_body"), "theatermasks.fill", .shows, enabled: true)
+                    gameCard(
+                        L("games.party_title"),
+                        partyOn ? L("games.party_body") : L("games.poll_unavailable"),
+                        "party.popper.fill",
+                        .partyGames,
+                        enabled: partyOn
+                    )
+                    #endif
+                    gameCard(
+                        L("games.poll_title"),
+                        partyOn ? L("games.poll_body") : L("games.poll_unavailable"),
+                        "chart.bar.fill",
+                        .poll,
+                        enabled: partyOn
+                    )
+                    gameCard(L("games.lottery_title"), L("games.lottery_body"), "dice.fill", .lottery, enabled: true)
+                    if model.showsEverything {
+                        gameCard(L("booth.title"), L("booth.subtitle"), "camera.on.rectangle.fill", .photoBooth, enabled: true)
+                        gameCard(L("games.differences_title"), L("games.differences_body"), "magnifyingglass", .differences, enabled: playable)
+                        gameCard(L("games.quiz_hosts_title"), L("games.quiz_hosts_body"), "questionmark.bubble.fill", .quizHosts, enabled: true)
+                        gameCard(L("games.quiz_kids_title"), L("games.quiz_kids_body"), "figure.and.child.holdinghands", .quizKids, enabled: true)
+                        Button { model.startDirector() } label: {
+                            GameCardLabel(
+                                title: L("games.director_title"),
+                                subtitle: partyOn ? L("games.director_body") : L("games.poll_unavailable"),
+                                systemImage: "video.fill",
+                                artwork: "demo_birthday.jpg"
+                            )
                         }
+                        .cardButtonStyle()
+                        .disabled(!partyOn)
+                        Button { model.startQuiet() } label: {
+                            GameCardLabel(
+                                title: L("games.quiet_title"),
+                                subtitle: partyOn ? L("games.quiet_body") : L("games.poll_unavailable"),
+                                systemImage: "iphone.slash",
+                                artwork: "demo_mountains.jpg"
+                            )
+                        }
+                        .cardButtonStyle()
+                        .disabled(!partyOn)
+                    } else {
+                        Button { model.showAllHubs = true } label: {
+                            GameCardLabel(
+                                title: L("hub.show_all"),
+                                subtitle: L("hub.show_all_games"),
+                                systemImage: "square.grid.2x2",
+                                artwork: "demo_mountains.jpg"
+                            )
+                        }
+                        .cardButtonStyle()
                     }
-                    // Spazio per il sollevamento delle schede con il fuoco.
-                    .padding(.vertical, 40)
                 }
-                .scrollClipDisabled()
                 Text(playable ? L("games.active_collection", model.stillPhotos.count) : L("games.need_photos", minimumGamePhotos))
                     .foregroundStyle(Theme.secondaryText)
                 Spacer(minLength: 0)
@@ -115,13 +113,17 @@ struct GamesView: View {
     }
 }
 
-/// Scheda di un gioco, nello stile delle schede di tvOS: foto demo, icona, nome e descrizione.
+/// Scheda di un gioco, nello stile delle schede di tvOS: foto demo, icona, nome e descrizione. Sul Mac
+/// come nelle altre griglie, senza foto.
 private struct GameCardLabel: View {
     let title: String
     let subtitle: String
     let systemImage: String
     let artwork: String
 
+    #if os(macOS)
+    var body: some View { HubTileLabel(title: title, text: subtitle, systemImage: systemImage) }
+    #else
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             PhotoImage(photo: Photo(id: "artwork:\(artwork)", title: title, source: .bundled(fileName: artwork)), fitMode: .crop, maxPixelSize: 1200, placeholder: false)
@@ -138,6 +140,7 @@ private struct GameCardLabel: View {
         .frame(width: 540, height: 304)
         .accessibilityElement(children: .combine)
     }
+    #endif
 }
 
 struct MemoryGameView: View {
@@ -156,16 +159,16 @@ struct MemoryGameView: View {
 
     var body: some View {
         let complete = !cards.isEmpty && cards.allSatisfy(\.matched)
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: stage(32)) {
             HStack {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("memory.kicker", moves)).font(.headline).foregroundStyle(Theme.secondaryText)
-                    Text(complete ? L("memory.complete", moves) : L("memory.find_pairs")).font(.title.bold())
+                VStack(alignment: .leading, spacing: stage(8)) {
+                    Text(L("memory.kicker", moves)).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
+                    Text(complete ? L("memory.complete", moves) : L("memory.find_pairs")).font(stageFont(.title).bold())
                 }
                 Spacer()
                 Button(L("memory.new_game")) { newGame() }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 4), spacing: 32) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stage(32)), count: 4), spacing: stage(32)) {
                 ForEach(cards.indices, id: \.self) { index in
                     Button {
                         reveal(index)
@@ -177,7 +180,7 @@ struct MemoryGameView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(64)
+        .padding(stage(64))
         .background(Theme.background.ignoresSafeArea())
         .onAppear { if cards.isEmpty { newGame() } }
     }
@@ -188,12 +191,12 @@ struct MemoryGameView: View {
             if card.revealed || card.matched {
                 PhotoImage(photo: card.photo, fitMode: .crop, maxPixelSize: 800, accessibilityLabel: card.matched ? L("memory.card_matched", card.photo.title) : card.photo.title)
             } else {
-                LinearGradient(colors: [Color(white: 0.34), Color(white: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Text("?").font(.system(size: 80, weight: .bold)).foregroundStyle(.white)
+                LinearGradient(colors: [Theme.panel(0.34), Theme.panel(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Text("?").font(.system(size: stage(80), weight: .bold)).foregroundStyle(.primary)
                     .accessibilityLabel(Text(L("memory.card_covered", position + 1)))
             }
         }
-        .frame(height: 220)
+        .frame(height: stage(220))
     }
 
     private func newGame() {
@@ -245,29 +248,29 @@ struct MysteryGameView: View {
     private var choices: [MysteryRound.Choice] { round?.choices ?? [] }
 
     var body: some View {
-        HStack(spacing: 56) {
-            VStack(spacing: 28) {
+        HStack(spacing: stage(56)) {
+            VStack(spacing: stage(28)) {
                 ZStack {
-                    Color(white: 0.12)
+                    Theme.panel(0.12)
                     if let answer {
                         PhotoImage(photo: answer, fitMode: .crop, maxPixelSize: 1600, accessibilityLabel: revealed ? answer.title : L("mystery.hidden_photo"))
                             .blur(radius: revealed ? 0 : CGFloat(40 - hintLevel * 12))
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 28))
+                .clipShape(RoundedRectangle(cornerRadius: stage(28)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if phoneMode, let phoneURL {
                     PhonePlayPanel(game: phoneGame, url: phoneURL, revealed: revealed)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 24) {
-                Text(L("games.mystery_title")).font(.headline).foregroundStyle(Theme.secondaryText)
+            VStack(alignment: .leading, spacing: stage(24)) {
+                Text(L("games.mystery_title")).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
                 Text(round.map { revealed ? L("mystery.solved", $0.answer.label) : L("mystery.question") } ?? L("mystery.need_names"))
-                    .font(.title2.bold())
+                    .font(stageFont(.title2).bold())
                     .fixedSize(horizontal: false, vertical: true)
                 if phoneMode {
-                    VStack(spacing: 12) {
+                    VStack(spacing: stage(12)) {
                         ForEach(choices) { choice in
                             ChoiceLabel(text: choice.label, highlighted: revealed && choice.id == answer?.id)
                         }
@@ -280,7 +283,7 @@ struct MysteryGameView: View {
                         }
                     }
                 } else {
-                    if round != nil { Text(feedback).font(.title3.bold()).fixedSize(horizontal: false, vertical: true) }
+                    if round != nil { Text(feedback).font(stageFont(.title3).bold()).fixedSize(horizontal: false, vertical: true) }
                     ForEach(choices) { choice in
                         Button(choice.label) { choose(choice) }
                             .disabled(revealed)
@@ -292,9 +295,9 @@ struct MysteryGameView: View {
                     Button(phoneMode ? L("phone.mode_remote") : L("phone.mode_phones")) { togglePhoneMode() }
                 }
             }
-            .frame(width: 640, alignment: .leading)
+            .frame(width: stage(640), alignment: .leading)
         }
-        .padding(64)
+        .padding(stage(64))
         .background(Theme.background.ignoresSafeArea())
         .onAppear { if answer == nil { newRound() } }
         // Le foto arrivate intanto possono bastare per cominciare.

@@ -145,7 +145,7 @@ struct SlideshowView: View {
                 } else if model.guests.active {
                     WaitingForGuestsView(guests: model.guests)
                 } else {
-                    Text(L("slideshow.empty")).font(.title2)
+                    Text(L("slideshow.empty")).font(stageFont(.title2))
                 }
             }
             .ignoresSafeArea()
@@ -161,27 +161,27 @@ struct SlideshowView: View {
         .overlay(alignment: .topTrailing) {
             if settings.showClock {
                 ClockText()
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, stage(24))
+                    .padding(.vertical, stage(10))
                     .background(.regularMaterial, in: Capsule())
-                    .padding(.horizontal, 90)
-                    .padding(.top, 60)
+                    .padding(.horizontal, stage(90))
+                    .padding(.top, stage(60))
             }
         }
         // La TV che si annoia senza foto nuove dagli invitati.
         .overlay(alignment: .bottomTrailing) {
             if settings.boredScreen, model.guests.active, model.currentPhoto != nil {
                 BoredOverlay(lastPhoto: model.guests.photos.map(\.receivedAt).max())
-                    .padding(.trailing, 90)
-                    .padding(.bottom, 330)
+                    .padding(.trailing, stage(90))
+                    .padding(.bottom, stage(330))
             }
         }
         // Il prossimo momento della scaletta preparata dalla regia.
         .overlay(alignment: .bottomTrailing) {
             if !model.guests.setup.schedule.isEmpty, model.currentPhoto != nil {
                 ScheduleBadge(schedule: model.guests.setup.schedule)
-                    .padding(.trailing, 90)
-                    .padding(.bottom, 220)
+                    .padding(.trailing, stage(90))
+                    .padding(.bottom, stage(220))
             }
         }
         .overlay {
@@ -196,7 +196,7 @@ struct SlideshowView: View {
         .overlay(alignment: .topLeading) {
             if model.guests.active, model.guests.qrInSlideshow, model.currentPhoto != nil {
                 SlideshowGuestQR(guests: model.guests)
-                    .padding(.horizontal, 90)
+                    .padding(.horizontal, stage(90))
                     .padding(.top, topInset(settings))
             }
         }
@@ -214,7 +214,7 @@ struct SlideshowView: View {
         }
         // In alto al centro, uno sotto l'altro: conto alla rovescia, regista di turno, foto di un gioco.
         .overlay(alignment: .top) {
-            VStack(spacing: 12) {
+            VStack(spacing: stage(12)) {
                 if settings.countdown { CountdownChip(settings: settings) }
                 if model.guests.active {
                     if let director = model.guests.director { DirectorBadge(director: director) }
@@ -227,15 +227,15 @@ struct SlideshowView: View {
         .overlay(alignment: .bottomLeading) {
             if let url = model.treasureURL {
                 TreasureOverlay(url: url, finders: model.guests.treasureFinders)
-                    .padding(.leading, 90)
-                    .padding(.bottom, 60)
+                    .padding(.leading, stage(90))
+                    .padding(.bottom, stage(60))
             }
         }
         .overlay(alignment: .bottomTrailing) {
             if model.guests.active, !model.guests.developed {
                 DisposableBadge(shots: model.guests.shotsTaken)
-                    .padding(.trailing, 90)
-                    .padding(.bottom, 150)
+                    .padding(.trailing, stage(90))
+                    .padding(.bottom, stage(150))
             }
         }
     }
@@ -329,26 +329,26 @@ struct SlideshowView: View {
     /// Didascalia sempre visibile: titolo, ora di arrivo, posizione e barra di avanzamento. Con le
     /// informazioni visibili (o in pausa) sopra compaiono i comandi del telecomando.
     private func captionArea(settings: SlideshowSettings) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: stage(20)) {
             if infoVisible || !model.isPlaying {
                 Text(model.isPlaying ? L("slideshow.hint_playing") : L("slideshow.hint_paused"))
-                    .font(.callout)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
+                    .font(stageFont(.callout))
+                    .padding(.horizontal, stage(24))
+                    .padding(.vertical, stage(12))
                     .background(.regularMaterial, in: Capsule())
                     .transition(.opacity)
             }
             if !settings.newsMode, let photo = model.currentPhoto, let caption = model.photoCaption(photo) {
                 WinningCaption(text: caption.text, name: caption.name).frame(maxWidth: .infinity)
             }
-            HStack(alignment: .bottom, spacing: 40) {
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .bottom, spacing: stage(40)) {
+                VStack(alignment: .leading, spacing: stage(4)) {
                     if let title = captionTitle {
-                        Text(title).font(.title2.bold()).lineLimit(1)
+                        Text(title).font(stageFont(.title2).bold()).lineLimit(1)
                     }
                     if let receivedAt = model.currentPhoto?.receivedAt {
                         Text(L("slideshow.received_at", receivedAt.formatted(date: .omitted, time: .shortened)))
-                            .font(.callout)
+                            .font(stageFont(.callout))
                             .foregroundStyle(Theme.secondaryText)
                             .lineLimit(1)
                     }
@@ -356,11 +356,11 @@ struct SlideshowView: View {
                 Spacer(minLength: 0)
                 if let sleepAt = model.sleepAt {
                     Text(L("slideshow.sleep_at", sleepAt.formatted(date: .omitted, time: .shortened)))
-                        .font(.callout.weight(.semibold))
+                        .font(stageFont(.callout).weight(.semibold))
                         .foregroundStyle(Theme.highlight)
                 }
                 Text("\(model.currentIndex + 1) / \(model.photos.count)")
-                    .font(.callout.monospacedDigit())
+                    .font(stageFont(.callout).monospacedDigit())
                     .foregroundStyle(Theme.secondaryText)
             }
             // La barra misura il tempo di una foto; un video dura quanto dura.
@@ -372,9 +372,9 @@ struct SlideshowView: View {
                 )
             }
         }
-        .padding(.horizontal, 90)
-        .padding(.top, 140)
-        .padding(.bottom, 60)
+        .padding(.horizontal, stage(90))
+        .padding(.top, stage(140))
+        .padding(.bottom, stage(60))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
@@ -449,15 +449,15 @@ private struct CountdownOverlay: View {
             case let .final(seconds):
                 ZStack {
                     Color.black.opacity(0.55)
-                    Text("\(seconds)").font(.system(size: 360, weight: .bold).monospacedDigit())
+                    Text("\(seconds)").font(.system(size: stage(360), weight: .bold).monospacedDigit())
                 }
                 .ignoresSafeArea()
             case .celebrate:
                 ZStack {
                     Color.black.opacity(0.55)
-                    VStack(spacing: 32) {
-                        Image(systemName: countdownSymbol(settings.countdownEvent)).font(.system(size: 160))
-                        Text(countdownMessage(settings.countdownEvent)).font(.system(size: 96, weight: .bold))
+                    VStack(spacing: stage(32)) {
+                        Image(systemName: countdownSymbol(settings.countdownEvent)).font(.system(size: stage(160)))
+                        Text(countdownMessage(settings.countdownEvent)).font(.system(size: stage(96), weight: .bold))
                     }
                 }
                 .ignoresSafeArea()
@@ -476,9 +476,9 @@ private struct CountdownChip: View {
             if case let .showing(seconds) = Countdown.phase(at: context.date, minutesOfDay: settings.countdownMinutes, timeZone: .current) {
                 Label(L("countdown.in", countdownName(settings.countdownEvent), Countdown.format(seconds)),
                       systemImage: countdownSymbol(settings.countdownEvent))
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 12)
+                    .font(stageFont(.title3).weight(.semibold).monospacedDigit())
+                    .padding(.horizontal, stage(28))
+                    .padding(.vertical, stage(12))
                     .background(.regularMaterial, in: Capsule())
             }
         }
@@ -501,18 +501,18 @@ private struct MosaicSlideView: View {
                     .id(photo.id)
                     .transition(.opacity)
                     .frame(width: mainWidth)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                 VStack(spacing: spacing) {
                     ForEach(Array(side.enumerated()), id: \.offset) { _, item in
                         PhotoImage(photo: item, fitMode: .crop, maxPixelSize: 1200, placeholder: false)
                             .id(item.id)
                             .transition(.opacity)
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                     }
                 }
             }
         }
-        .padding(16)
+        .padding(stage(16))
     }
 }
 
@@ -572,7 +572,7 @@ private struct SlideProgress: View {
                     Capsule().fill(.white).frame(width: geometry.size.width * progress)
                 }
             }
-            .frame(height: 8)
+            .frame(height: stage(8))
         }
         .onChange(of: tick) {
             accumulated = 0

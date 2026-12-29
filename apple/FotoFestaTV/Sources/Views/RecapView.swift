@@ -22,7 +22,7 @@ struct RecapView: View {
         let recap = model.guests.recap
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: pageSpacing) {
                 switch recap.state {
                 case .none:
                     ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"))
@@ -65,7 +65,7 @@ struct RecapView: View {
 
     @ViewBuilder
     private func setup(failure: PartyRecap.Problem?) -> some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: tv(28, mac: 12)) {
             if let failure {
                 Label(text(for: failure), systemImage: "exclamationmark.triangle.fill")
                     .font(.headline)
@@ -88,7 +88,7 @@ struct RecapView: View {
                 .padding(.top, 12)
             }
         }
-        .frame(maxWidth: 1100, alignment: .leading)
+        .frame(maxWidth: tv(1100, mac: 560), alignment: .leading)
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -101,7 +101,7 @@ struct RecapView: View {
     }
 
     private func working(_ percent: Int) -> some View {
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: tv(32, mac: 12)) {
             HStack {
                 Text(L("recap.working")).font(.title2.bold())
                 Spacer(minLength: 40)
@@ -113,16 +113,16 @@ struct RecapView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button(L("action.cancel")) { model.guests.recap.clear() }
         }
-        .frame(maxWidth: 1100, alignment: .leading)
+        .frame(maxWidth: tv(1100, mac: 560), alignment: .leading)
     }
 
     private func ready(url: URL, seconds: Int, bytes: Int) -> some View {
-        HStack(alignment: .center, spacing: 90) {
+        HStack(alignment: .center, spacing: tv(90, mac: 28)) {
             if let page = model.guests.url {
-                QRCodeView(text: page.replacingOccurrences(of: "/?k=", with: "/recap?k="), accessibilityLabel: L("recap.qr"), size: 480)
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                QRCodeView(text: page.replacingOccurrences(of: "/?k=", with: "/recap?k="), accessibilityLabel: L("recap.qr"), size: tv(480, mac: 240))
+                    .clipShape(RoundedRectangle(cornerRadius: tv(28, mac: 10), style: .continuous))
             }
-            VStack(alignment: .leading, spacing: 30) {
+            VStack(alignment: .leading, spacing: tv(30, mac: 12)) {
                 Text(L("recap.ready")).font(.title.bold())
                 Text(L("recap.ready_body"))
                     .foregroundStyle(Theme.secondaryText)
@@ -130,7 +130,7 @@ struct RecapView: View {
                 Text(L("recap.details", String(format: "%d:%02d", seconds / 60, seconds % 60), max(1, bytes / 1_000_000)))
                     .font(.headline)
                     .foregroundStyle(Theme.highlight)
-                HStack(spacing: 32) {
+                HStack(spacing: tv(32, mac: 8)) {
                     Button { watching = true } label: { Label(L("recap.watch"), systemImage: "play.fill") }
                         .buttonStyle(.borderedProminent)
                         .prefersDefaultFocus(true, in: namespace)

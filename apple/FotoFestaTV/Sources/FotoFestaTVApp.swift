@@ -16,12 +16,15 @@ struct FotoFestaTVApp: App {
         Window("FotoFesta TV", id: "main") {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
-                .frame(minWidth: 1100, minHeight: 680)
+                .frame(minWidth: 900, minHeight: 600)
+                // Con Impostazioni aperte la chiusura della finestra non basterebbe a uscire dall'app.
+                .background(WindowEvents(onClose: { DispatchQueue.main.async { NSApp.terminate(nil) } }))
         }
-        .defaultSize(width: 1440, height: 900)
-        .commands {
-            CommandGroup(replacing: .newItem) {}
+        .defaultSize(width: 1280, height: 820)
+        .commands { MacCommands(model: model) }
+
+        Settings {
+            MacSettings().environment(model)
         }
         #else
         WindowGroup {
@@ -37,5 +40,13 @@ struct FotoFestaTVApp: App {
 /// Chiusa la finestra l'app termina: la festa e il server per gli invitati non restano attivi di nascosto.
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    #if DEBUG
+    /// Aspetto chiaro o scuro per le schermate della CI (scripts/mac_screenshots.sh).
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let name = ProcessInfo.processInfo.environment["FOTOFESTA_APPEARANCE"] else { return }
+        NSApp.appearance = NSAppearance(named: name == "Dark" ? .darkAqua : .aqua)
+    }
+    #endif
 }
 #endif

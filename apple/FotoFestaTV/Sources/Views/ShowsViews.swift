@@ -51,7 +51,7 @@ struct ShowsView: View {
             VStack(alignment: .leading, spacing: 32) {
                 ScreenTitle(title: L("games.shows_title"), subtitle: L("games.shows_body"))
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 4), spacing: 32) {
+                    LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
                         ForEach(model.showsEverything ? mainTiles + otherTiles : mainTiles) { tile in
                             NavigationLink(value: tile.id) {
                                 HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
@@ -137,12 +137,12 @@ struct RewindView: View {
                     }
                 }
                 Spacer()
-                HStack(spacing: 24) {
+                HStack(spacing: stage(24)) {
                     Button(L("rewind.again")) { run += 1 }
                     Spacer()
                 }
             }
-            .padding(60)
+            .padding(stage(60))
         }
         .onAppear {
             ordered = model.stillPhotos.sorted { ($0.receivedAt ?? .distantPast) > ($1.receivedAt ?? .distantPast) }
@@ -166,7 +166,7 @@ private struct VhsText: View {
     }
 
     var body: some View {
-        Text(text).font(.system(size: 48, weight: .bold, design: .monospaced)).foregroundStyle(.white).shadow(color: .black, radius: 4)
+        Text(text).font(.system(size: stage(48), weight: .bold, design: .monospaced)).foregroundStyle(.white).shadow(color: .black, radius: 4)
     }
 }
 
@@ -181,7 +181,7 @@ struct BarcodeView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(
                     title: L("show.barcode"),
                     subtitle: colors.count < total ? L("barcode.loading", colors.count, total) : LP("barcode.done", colors.count)
@@ -193,8 +193,8 @@ struct BarcodeView: View {
                         context.fill(Path(CGRect(x: CGFloat(index) * stripe, y: 0, width: stripe + 1, height: size.height)), with: .color(color(value)))
                     }
                 }
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(Color.black, in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: stage(24), style: .continuous))
             }
         }
         .passiveScreen()
@@ -226,7 +226,7 @@ struct PhotoMosaicView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: stage(28)) {
                 ScreenTitle(
                     title: L("show.mosaic"),
                     subtitle: cells == nil ? L("mosaic.loading", loaded, min(model.stillPhotos.count, Self.maxTiles)) : L("show.mosaic_body")
@@ -247,9 +247,9 @@ struct PhotoMosaicView: View {
                     }
                 }
                 .aspectRatio(16 / 9, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: stage(16), style: .continuous))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack(spacing: 24) {
+                HStack(spacing: stage(24)) {
                     Button(L("mosaic.new")) { target = model.stillPhotos.randomElement() }
                     Button(hint ? L("mosaic.hint_off") : L("mosaic.hint_on")) { hint.toggle() }
                 }
@@ -293,16 +293,16 @@ struct CreditsView: View {
         GeometryReader { geometry in
             ZStack(alignment: .top) {
                 Color.black.ignoresSafeArea()
-                VStack(spacing: 56) {
-                    Text(model.partyTitle).font(.system(size: 90, weight: .black)).multilineTextAlignment(.center)
+                VStack(spacing: stage(56)) {
+                    Text(model.partyTitle).font(.system(size: stage(90), weight: .black)).multilineTextAlignment(.center)
                     ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
-                        VStack(spacing: 12) {
-                            Text(creditTitle(section.kind).uppercased()).font(.headline).tracking(3).foregroundStyle(Theme.highlight)
-                            ForEach(section.names, id: \.self) { Text($0).font(.title2) }
+                        VStack(spacing: stage(12)) {
+                            Text(creditTitle(section.kind).uppercased()).font(stageFont(.headline)).tracking(3).foregroundStyle(Theme.highlight)
+                            ForEach(section.names, id: \.self) { Text($0).font(stageFont(.title2)) }
                         }
                     }
-                    Text(L("credits.directed")).font(.title3).foregroundStyle(Theme.secondaryText)
-                    Text(L("credits.thanks")).font(.title.bold()).multilineTextAlignment(.center)
+                    Text(L("credits.directed")).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
+                    Text(L("credits.thanks")).font(stageFont(.title).bold()).multilineTextAlignment(.center)
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -373,7 +373,7 @@ struct TeletextView: View {
             let stats = model.partyStats()
             ZStack(alignment: .topLeading) {
                 Color.black.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: stage(12)) {
                     HStack {
                         Text("P888").foregroundStyle(.white)
                         Text(model.partyTitle.uppercased()).foregroundStyle(Self.yellow).lineLimit(1)
@@ -381,7 +381,7 @@ struct TeletextView: View {
                         Text(context.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().second()).uppercased()).foregroundStyle(.white)
                     }
                     Text(" " + [L("teletext.news"), L("teletext.ranking"), L("teletext.numbers")][page].uppercased() + " ")
-                        .font(.system(size: 52, weight: .bold, design: .monospaced))
+                        .font(.system(size: stage(52), weight: .bold, design: .monospaced))
                         .foregroundStyle(Self.yellow)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Self.blue)
@@ -403,7 +403,7 @@ struct TeletextView: View {
                         } else {
                             ForEach(Array(model.guests.coins.prefix(9).enumerated()), id: \.offset) { index, entry in
                                 HStack {
-                                    Text("\(index + 1).").foregroundStyle(Self.yellow).frame(width: 90, alignment: .leading)
+                                    Text("\(index + 1).").foregroundStyle(Self.yellow).frame(width: stage(90), alignment: .leading)
                                     Text(entry.name.uppercased()).foregroundStyle(.white).lineLimit(1)
                                     Spacer()
                                     Text("\(entry.coins)").foregroundStyle(Self.green)
@@ -419,15 +419,15 @@ struct TeletextView: View {
                         line(L("teletext.weather"), L("teletext.weather_value"), Self.yellow)
                     }
                     Spacer()
-                    HStack(spacing: 16) {
-                        ForEach([Self.red, Self.green, Self.yellow, Self.cyan], id: \.self) { Rectangle().fill($0).frame(width: 140, height: 30) }
+                    HStack(spacing: stage(16)) {
+                        ForEach([Self.red, Self.green, Self.yellow, Self.cyan], id: \.self) { Rectangle().fill($0).frame(width: stage(140), height: stage(30)) }
                         Spacer()
                         Text("\(page + 1)/3").foregroundStyle(.white)
                     }
                 }
-                .font(.system(size: 34, weight: .bold, design: .monospaced))
-                .padding(.horizontal, 80)
-                .padding(.vertical, 50)
+                .font(.system(size: stage(34), weight: .bold, design: .monospaced))
+                .padding(.horizontal, stage(80))
+                .padding(.vertical, stage(50))
             }
         }
         .focusable()
@@ -473,12 +473,12 @@ struct SkyView: View {
                     if points.count > 1 {
                         var path = Path()
                         path.addLines(points)
-                        graphics.stroke(path, with: .color(Color(red: 0.63, green: 0.77, blue: 1).opacity(0.35)), lineWidth: 2)
+                        graphics.stroke(path, with: .color(Color(red: 0.63, green: 0.77, blue: 1).opacity(0.35)), lineWidth: stage(2))
                     }
                     for (name, point) in zip(names, points) {
                         graphics.fill(Path(ellipseIn: CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)), with: .color(Color(red: 1, green: 0.96, blue: 0.76)))
                         // Accanto alla stella, dalla parte dove il nome sta tutto nello schermo.
-                        let label = graphics.resolve(Text(name).font(.callout).foregroundColor(Color(red: 0.87, green: 0.9, blue: 1)))
+                        let label = graphics.resolve(Text(name).font(stageFont(.callout)).foregroundColor(Color(red: 0.87, green: 0.9, blue: 1)))
                         let fits = point.x + 18 + label.measure(in: size).width < size.width * 0.97
                         graphics.draw(label, at: CGPoint(x: point.x + (fits ? 18 : -18), y: point.y), anchor: fits ? .leading : .trailing)
                     }
@@ -490,15 +490,15 @@ struct SkyView: View {
                         var tail = Path()
                         tail.move(to: CGPoint(x: start.x + (head.x - start.x) * 0.6, y: start.y + (head.y - start.y) * 0.6))
                         tail.addLine(to: head)
-                        graphics.stroke(tail, with: .color(.white.opacity(1 - t)), lineWidth: 4)
+                        graphics.stroke(tail, with: .color(.white.opacity(1 - t)), lineWidth: stage(4))
                     }
                 }
                 .ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L("show.sky")).font(.title2.bold())
+                VStack(alignment: .leading, spacing: stage(10)) {
+                    Text(L("show.sky")).font(stageFont(.title2).bold())
                     Text(LP("sky.stars", names.count)).foregroundStyle(Theme.secondaryText)
                 }
-                .padding(60)
+                .padding(stage(60))
             }
         }
         .focusable()
@@ -528,43 +528,43 @@ struct StatsView: View {
         let favorite = stats.favorite.flatMap { id in model.photos.first { $0.id == id } }
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: L("show.stats"), subtitle: L("show.stats_body"))
-                HStack(spacing: 24) {
+                HStack(spacing: stage(24)) {
                     StatCard(value: "\(stats.guestPhotos)", label: L("stats.photos"))
                     StatCard(value: "\(stats.photographers)", label: L("stats.photographers"))
                     StatCard(value: "\(stats.messages)", label: L("stats.messages"))
                     StatCard(value: "\(stats.reactions)" + (stats.topReaction.flatMap { PartyHub.Reaction(rawValue: $0)?.emoji }.map { " " + $0 } ?? ""), label: L("stats.reactions"))
                     StatCard(value: "\(stats.coins)", label: L("stats.coins"))
                 }
-                HStack(alignment: .top, spacing: 32) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(stats.busiestHour.map { L("stats.busiest_value", String(format: "%02d:00", $0)) } ?? L("stats.no_photos")).font(.title3.bold())
+                HStack(alignment: .top, spacing: stage(32)) {
+                    VStack(alignment: .leading, spacing: stage(16)) {
+                        Text(stats.busiestHour.map { L("stats.busiest_value", String(format: "%02d:00", $0)) } ?? L("stats.no_photos")).font(stageFont(.title3).bold())
                         if let first = stats.hourly.firstIndex(where: { $0 > 0 }), let last = stats.hourly.lastIndex(where: { $0 > 0 }) {
                             let maximum = max(stats.hourly[first...last].max() ?? 1, 1)
-                            HStack(alignment: .bottom, spacing: 8) {
+                            HStack(alignment: .bottom, spacing: stage(8)) {
                                 ForEach(first...last, id: \.self) { hour in
-                                    VStack(spacing: 6) {
+                                    VStack(spacing: stage(6)) {
                                         Spacer(minLength: 0)
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .fill(hour == stats.busiestHour ? Theme.highlight : Color(white: 0.3))
+                                        RoundedRectangle(cornerRadius: stage(6))
+                                            .fill(hour == stats.busiestHour ? Theme.highlight : Theme.panel(0.3))
                                             .frame(height: CGFloat(stats.hourly[hour]) / CGFloat(maximum) * 300)
-                                        Text(String(format: "%02d", hour)).font(.caption2).foregroundStyle(Theme.secondaryText)
+                                        Text(String(format: "%02d", hour)).font(stageFont(.caption2)).foregroundStyle(Theme.secondaryText)
                                     }
                                 }
                             }
-                            .frame(height: 340)
+                            .frame(height: stage(340))
                         }
                     }
-                    .padding(28)
+                    .padding(stage(28))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                     if let favorite {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(L("stats.favorite").uppercased()).font(.headline).foregroundStyle(Theme.secondaryText)
+                        VStack(alignment: .leading, spacing: stage(12)) {
+                            Text(L("stats.favorite").uppercased()).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
                             PhotoImage(photo: favorite, fitMode: .crop, maxPixelSize: 1200)
-                                .frame(width: 640, height: 360)
-                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                .frame(width: stage(640), height: stage(360))
+                                .clipShape(RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                         }
                     }
                 }
@@ -580,12 +580,12 @@ private struct StatCard: View {
     let label: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(value).font(.system(size: 64, weight: .black)).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.5)
-            Text(label).font(.callout).foregroundStyle(Theme.secondaryText).lineLimit(2)
+        VStack(alignment: .leading, spacing: stage(6)) {
+            Text(value).font(.system(size: stage(64), weight: .black)).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.5)
+            Text(label).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText).lineLimit(2)
         }
-        .padding(28)
+        .padding(stage(28))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }

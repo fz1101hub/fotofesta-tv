@@ -8,35 +8,35 @@ struct DoorView: View {
 
     var body: some View {
         let guests = model.guests
-        HStack(alignment: .top, spacing: 80) {
+        HStack(alignment: .top, spacing: stage(80)) {
             if let url = guests.url {
-                VStack(spacing: 20) {
-                    QRCodeView(text: url + "&arrivo=1", accessibilityLabel: L("door.entrance"), size: 420)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    Text(L("door.entrance")).font(.title3.bold())
-                    Text(L("door.entrance_body")).font(.callout).foregroundStyle(Theme.secondaryText)
-                        .multilineTextAlignment(.center).frame(width: 420)
+                VStack(spacing: stage(20)) {
+                    QRCodeView(text: url + "&arrivo=1", accessibilityLabel: L("door.entrance"), size: stage(420))
+                        .clipShape(RoundedRectangle(cornerRadius: stage(24), style: .continuous))
+                    Text(L("door.entrance")).font(stageFont(.title3).bold())
+                    Text(L("door.entrance_body")).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
+                        .multilineTextAlignment(.center).frame(width: stage(420))
                 }
             }
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: L("door.title"), subtitle: L("door.subtitle"))
-                Text(LP("door.arrived", guests.arrivals.count)).font(.title2.bold())
+                Text(LP("door.arrived", guests.arrivals.count)).font(stageFont(.title2).bold())
                 if !guests.arrivals.isEmpty {
                     // Gli ultimi arrivati, dal più recente.
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: stage(10)) {
                         ForEach(guests.arrivals.suffix(6).reversed(), id: \.player) { arrival in
-                            Text("\(arrival.order). \(arrival.name)").font(.headline)
+                            Text("\(arrival.order). \(arrival.name)").font(stageFont(.headline))
                         }
                     }
                 }
                 if let url = guests.url {
                     let wall = url.replacingOccurrences(of: "/?k=", with: "/wall?k=")
-                    HStack(alignment: .center, spacing: 32) {
-                        QRCodeView(text: wall, accessibilityLabel: L("door.wall"), size: 220)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(L("door.wall")).font(.title3.bold())
-                            Text(L("door.wall_body", wall)).font(.callout).foregroundStyle(Theme.secondaryText)
+                    HStack(alignment: .center, spacing: stage(32)) {
+                        QRCodeView(text: wall, accessibilityLabel: L("door.wall"), size: stage(220))
+                            .clipShape(RoundedRectangle(cornerRadius: stage(16), style: .continuous))
+                        VStack(alignment: .leading, spacing: stage(8)) {
+                            Text(L("door.wall")).font(stageFont(.title3).bold())
+                            Text(L("door.wall_body", wall)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -44,7 +44,7 @@ struct DoorView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(80)
+        .padding(stage(80))
         .passiveScreen()
     }
 }
@@ -57,9 +57,9 @@ struct PhoneWallView: View {
     var body: some View {
         let guests = model.guests
         let state = guests.phoneWallState
-        VStack(alignment: .leading, spacing: 40) {
+        VStack(alignment: .leading, spacing: stage(40)) {
             ScreenTitle(title: L("phone_wall.title"), subtitle: L("phone_wall.subtitle"))
-            HStack(spacing: 32) {
+            HStack(spacing: stage(32)) {
                 Button { showRandomPhoto() } label: {
                     Label(state?.photoID == nil ? L("phone_wall.show") : L("phone_wall.another"), systemImage: "photo.on.rectangle")
                 }
@@ -76,26 +76,26 @@ struct PhoneWallView: View {
             }
             if let state {
                 Text(state.players.isEmpty ? L("phone_wall.waiting") : LP("phone_wall.count", state.players.count))
-                    .font(.title2.bold())
+                    .font(stageFont(.title2).bold())
                 // La disposizione come la vedono i telefoni sul tavolo: numeri in fila, righe dall'alto.
-                VStack(spacing: 16) {
+                VStack(spacing: stage(16)) {
                     ForEach(0..<state.rows, id: \.self) { row in
-                        HStack(spacing: 16) {
+                        HStack(spacing: stage(16)) {
                             ForEach(0..<state.columns, id: \.self) { column in
                                 let slot = row * state.columns + column
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(slot < state.players.count ? Color.white.opacity(0.18) : Color.white.opacity(0.05))
-                                    .frame(width: 90, height: 160)
-                                    .overlay(Text(slot < state.players.count ? "\(slot + 1)" : "").font(.title.bold()))
+                                RoundedRectangle(cornerRadius: stage(18), style: .continuous)
+                                    .fill(slot < state.players.count ? Theme.veil(0.18) : Theme.veil(0.05))
+                                    .frame(width: stage(90), height: stage(160))
+                                    .overlay(Text(slot < state.players.count ? "\(slot + 1)" : "").font(stageFont(.title).bold()))
                             }
                         }
                     }
                 }
             }
-            Text(L("phone_wall.tip")).font(.callout).foregroundStyle(Theme.secondaryText)
+            Text(L("phone_wall.tip")).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
             Spacer()
         }
-        .padding(80)
+        .padding(stage(80))
         .focusScope(namespace)
         .onAppear { if guests.phoneWallState == nil { guests.startPhoneWall() } }
         .onDisappear { guests.stopPhoneWall() }

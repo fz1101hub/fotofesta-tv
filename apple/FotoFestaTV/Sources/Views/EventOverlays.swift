@@ -41,37 +41,37 @@ struct EventFrameOverlay: View {
             EmptyView()
         case .band:
             if !brand.name.isEmpty || brand.hasLogo {
-                HStack(spacing: 24) {
-                    if brand.hasLogo { EventLogo(stamp: brand.logoStamp, load: loadLogo).frame(height: 70) }
-                    if !brand.name.isEmpty { Text(brand.name).font(.title2.bold()).lineLimit(1) }
+                HStack(spacing: stage(24)) {
+                    if brand.hasLogo { EventLogo(stamp: brand.logoStamp, load: loadLogo).frame(height: stage(70)) }
+                    if !brand.name.isEmpty { Text(brand.name).font(stageFont(.title2).bold()).lineLimit(1) }
                 }
-                .padding(.horizontal, 36)
-                .padding(.vertical, 14)
+                .padding(.horizontal, stage(36))
+                .padding(.vertical, stage(14))
                 .background(accent.opacity(0.85), in: Capsule())
                 .foregroundStyle(.white)
                 // Ai lati c'è l'orologio: un nome lungo finisce prima.
-                .padding(.horizontal, 260)
+                .padding(.horizontal, stage(260))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 40)
+                .padding(.top, stage(40))
                 .allowsHitTesting(false)
             }
         case .border, .theme:
             ZStack(alignment: .bottom) {
-                Rectangle().strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 28)
+                Rectangle().strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: stage(28))
                 if style == .theme {
                     // Decorazione: non si legge ad alta voce.
                     corners.accessibilityHidden(true)
                 }
                 if !brand.name.isEmpty || brand.hasLogo {
-                    HStack(spacing: 18) {
-                        if brand.hasLogo { EventLogo(stamp: brand.logoStamp, load: loadLogo).frame(height: 54) }
-                        if !brand.name.isEmpty { Text(brand.name).font(.headline.bold()).lineLimit(1) }
+                    HStack(spacing: stage(18)) {
+                        if brand.hasLogo { EventLogo(stamp: brand.logoStamp, load: loadLogo).frame(height: stage(54)) }
+                        if !brand.name.isEmpty { Text(brand.name).font(stageFont(.headline).bold()).lineLimit(1) }
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, stage(28))
+                    .padding(.vertical, stage(10))
                     .background(accent, in: Capsule())
                     .foregroundStyle(Theme.onHighlight)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, stage(8))
                 }
             }
             .ignoresSafeArea()
@@ -84,9 +84,9 @@ struct EventFrameOverlay: View {
         return ZStack {
             ForEach(places.indices, id: \.self) { index in
                 Text(theme.symbols[index % theme.symbols.count])
-                    .font(.system(size: 76))
+                    .font(.system(size: stage(76)))
                     .rotationEffect(.degrees(places[index].1))
-                    .padding(16)
+                    .padding(stage(16))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: places[index].0)
             }
         }
@@ -107,9 +107,9 @@ struct SponsorOverlay: View {
         ZStack {
             if let shown {
                 Color.black.ignoresSafeArea()
-                Image(platformImage: shown).resizable().scaledToFit().padding(80)
-                Text(L("sponsor.thanks")).font(.headline).foregroundStyle(Theme.secondaryText)
-                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
+                Image(platformImage: shown).resizable().scaledToFit().padding(stage(80))
+                Text(L("sponsor.thanks")).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
+                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, stage(30))
             }
         }
         .allowsHitTesting(false)
@@ -134,14 +134,14 @@ struct ScheduleBadge: View {
             let parts = Calendar.current.dateComponents([.hour, .minute], from: context.date)
             let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             if let next = schedule.first(where: { $0.minuteOfDay >= minute && $0.minuteOfDay - minute <= 30 }) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: stage(4)) {
                     Text((next.minuteOfDay == minute ? L("schedule.now") : L("schedule.soon")).uppercased())
-                        .font(.caption.bold()).foregroundStyle(Theme.secondaryText)
-                    Text("\(next.time) · \(next.title)").font(.headline).lineLimit(2)
+                        .font(stageFont(.caption).bold()).foregroundStyle(Theme.secondaryText)
+                    Text("\(next.time) · \(next.title)").font(stageFont(.headline)).lineLimit(2)
                 }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 12)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(.horizontal, stage(22))
+                .padding(.vertical, stage(12))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(18), style: .continuous))
             }
         }
         .allowsHitTesting(false)
@@ -170,23 +170,23 @@ struct RivalPartyOverlay: View {
     var body: some View {
         ZStack {
             if let message {
-                HStack(spacing: 18) {
-                    Text("📡").font(.largeTitle)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("rival.from").uppercased()).font(.caption.bold()).foregroundStyle(Color(hex: 0xFF4F9A))
-                        Text(message).font(.title3.bold())
+                HStack(spacing: stage(18)) {
+                    Text("📡").font(stageFont(.largeTitle))
+                    VStack(alignment: .leading, spacing: stage(4)) {
+                        Text(L("rival.from").uppercased()).font(stageFont(.caption).bold()).foregroundStyle(Color(hex: 0xFF4F9A))
+                        Text(message).font(stageFont(.title3).bold())
                     }
                 }
-                .padding(.horizontal, 26)
-                .padding(.vertical, 16)
-                .frame(maxWidth: 820)
-                .background(Color(hex: 0x1B1E25).opacity(0.95), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color(hex: 0xFF4F9A), lineWidth: 3))
+                .padding(.horizontal, stage(26))
+                .padding(.vertical, stage(16))
+                .frame(maxWidth: stage(820))
+                .background(Color(hex: 0x1B1E25).opacity(0.95), in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: stage(20), style: .continuous).strokeBorder(Color(hex: 0xFF4F9A), lineWidth: stage(3)))
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, 40)
+        .padding(.top, stage(40))
         .allowsHitTesting(false)
         .animation(.easeInOut(duration: 0.5), value: message)
         .task(id: tick / Self.every) {
@@ -213,17 +213,17 @@ struct BoredOverlay: View {
             let visible = quiet >= Self.after && (quiet - Self.after).truncatingRemainder(dividingBy: Self.cycle) < Self.shown
             ZStack {
                 if visible {
-                    HStack(spacing: 16) {
-                        Text("🥱").font(.system(size: 60))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L("bored.title")).font(.title3.bold())
-                            Text(L("bored.body", Int(quiet / 60))).font(.callout).foregroundStyle(Theme.secondaryText)
+                    HStack(spacing: stage(16)) {
+                        Text("🥱").font(.system(size: stage(60)))
+                        VStack(alignment: .leading, spacing: stage(4)) {
+                            Text(L("bored.title")).font(stageFont(.title3).bold())
+                            Text(L("bored.body", Int(quiet / 60))).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
                         }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: 680)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .padding(.horizontal, stage(24))
+                    .padding(.vertical, stage(16))
+                    .frame(maxWidth: stage(680))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                     .transition(.opacity)
                 }
             }

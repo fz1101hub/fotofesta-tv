@@ -22,9 +22,12 @@ extension AppModel {
             guideStartParty()
         case "essential_games": path = [.games]
         case "essential_party_games": path = [.partyGames]
-        case "essential_settings": path = [.settings]
+        case "essential_settings": showSettings()
         case "history", "history_party": openPastParties(first: scenario == "history_party")
-        case "settings": path = [.settings]
+        case "settings": showSettings()
+        #if os(macOS)
+        case let pane where pane.hasPrefix("settings_"): showSettings()
+        #endif
         case "games": path = [.games]
         case "memory": path = [.games, .memory]
         case "mystery": path = [.games, .mystery]
@@ -141,6 +144,15 @@ extension AppModel {
         }
     }
 
+    /// Le impostazioni: una schermata su Apple TV, una finestra sul Mac.
+    private func showSettings() {
+        #if os(macOS)
+        wantsSettings = true
+        #else
+        path = [.settings]
+        #endif
+    }
+
     /// Feste passate vere, salvate e rilette come a fine festa; l'ultima ha dediche e classifiche.
     private func openPastParties(first: Bool) {
         let pictures = ["demo_birthday", "demo_mountains", "demo_picnic", "demo_coast"].compactMap { file in
@@ -171,7 +183,12 @@ extension AppModel {
             history.save(draft)
         }
         guests.refreshHistory()
-        path = first ? [.settings, .history] + guests.pastParties.prefix(1).map { .pastParty($0.id) } : [.settings, .history]
+        #if os(macOS)
+        path = [.history]
+        #else
+        path = [.settings, .history]
+        #endif
+        if first { path += guests.pastParties.prefix(1).map { .pastParty($0.id) } }
     }
 
     /// Una schermata delle funzioni per la festa, con una festa piena: foto, arrivi, dediche, reazioni,

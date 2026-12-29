@@ -35,24 +35,24 @@ private struct RatherContent: View {
     var body: some View {
         let total = state.options.map(\.voters.count).reduce(0, +)
         let most = state.options.map(\.voters.count).max() ?? 0
-        VStack(spacing: 28) {
-            HStack(spacing: 32) {
+        VStack(spacing: stage(28)) {
+            HStack(spacing: stage(32)) {
                 ForEach(state.options) { side in
                     let winner = revealed && total > 0 && side.voters.count == most
-                    VStack(spacing: 20) {
+                    VStack(spacing: stage(20)) {
                         if revealed {
                             Text(verbatim: "\(total == 0 ? 0 : Int((Double(side.voters.count) * 100 / Double(total)).rounded()))%")
-                                .font(.system(size: 110, weight: .bold).monospacedDigit())
+                                .font(.system(size: stage(110), weight: .bold).monospacedDigit())
                         }
-                        Text(side.text).font(.system(size: revealed ? 44 : 60, weight: .bold)).lineLimit(revealed ? 4 : 6).minimumScaleFactor(0.6)
+                        Text(side.text).font(.system(size: stage(revealed ? 44 : 60), weight: .bold)).lineLimit(revealed ? 4 : 6).minimumScaleFactor(0.6)
                         if revealed, !side.voters.isEmpty {
-                            Text(names(side.voters)).font(.title3).opacity(0.8).lineLimit(3).minimumScaleFactor(0.7)
+                            Text(names(side.voters)).font(stageFont(.title3)).opacity(0.8).lineLimit(3).minimumScaleFactor(0.7)
                         }
                     }
                     .modifier(Panel(highlighted: winner))
                 }
             }
-            if !revealed { Text(LP("poll.votes", state.answered)).font(.title2.bold()).foregroundStyle(Theme.highlight) }
+            if !revealed { Text(LP("poll.votes", state.answered)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight) }
         }
     }
 }
@@ -64,8 +64,8 @@ private struct KnowContent: View {
 
     var body: some View {
         if let person = state.person {
-            VStack(alignment: .leading, spacing: 24) {
-                Text(verbatim: "\(person): \(state.question ?? "")").font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: stage(24)) {
+                Text(verbatim: "\(person): \(state.question ?? "")").font(stageFont(.title2).bold()).lineLimit(2).minimumScaleFactor(0.7)
                 Grid(horizontalSpacing: 24, verticalSpacing: 24) {
                     ForEach(Array(stride(from: 0, to: state.options.count, by: 2)), id: \.self) { start in
                         GridRow {
@@ -76,35 +76,35 @@ private struct KnowContent: View {
                 if revealed {
                     if !state.scores.isEmpty {
                         Text(verbatim: "\(L("know.best", person)): \(names(state.scores.map { "\($0.name) \($0.points)" }))")
-                            .font(.title3.bold()).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
+                            .font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
                     }
                 } else {
-                    HStack(spacing: 28) {
-                        Text(L(state.personReady ? "know.ready" : "know.thinking", person)).font(.title3.bold()).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
+                    HStack(spacing: stage(28)) {
+                        Text(L(state.personReady ? "know.ready" : "know.thinking", person)).font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
                         Spacer(minLength: 0)
-                        Text(L("play.answers", state.answered)).font(.title3).foregroundStyle(Theme.secondaryText).fixedSize()
+                        Text(L("play.answers", state.answered)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).fixedSize()
                     }
                 }
             }
         } else {
-            VStack(spacing: 28) {
-                Text(verbatim: "🙋").font(.system(size: 130))
-                Text(L("know.who")).font(.system(size: 52, weight: .bold)).lineLimit(6).minimumScaleFactor(0.6)
+            VStack(spacing: stage(28)) {
+                Text(verbatim: "🙋").font(.system(size: stage(130)))
+                Text(L("know.who")).font(.system(size: stage(52), weight: .bold)).lineLimit(6).minimumScaleFactor(0.6)
             }
             .modifier(Panel())
         }
     }
 
     private func answer(_ option: Choice) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(option.text).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.6)
-            if !option.voters.isEmpty { Text(names(option.voters)).font(.callout).opacity(0.8).lineLimit(2) }
+        VStack(alignment: .leading, spacing: stage(8)) {
+            Text(option.text).font(stageFont(.title2).bold()).lineLimit(2).minimumScaleFactor(0.6)
+            if !option.voters.isEmpty { Text(names(option.voters)).font(stageFont(.callout)).opacity(0.8).lineLimit(2) }
         }
         .foregroundStyle(option.right ? Theme.onHighlight : Color.primary)
-        .padding(.horizontal, 32)
-        .padding(.vertical, 16)
+        .padding(.horizontal, stage(32))
+        .padding(.vertical, stage(16))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(option.right ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(option.right ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }
 
@@ -116,25 +116,25 @@ private struct DictionaryContent: View {
 
     var body: some View {
         if state.options.isEmpty {
-            VStack(spacing: 28) {
-                Text(state.question ?? "").font(.system(size: 110, weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.5)
-                Text(L("dictionary.writing")).font(.title2).lineLimit(4).minimumScaleFactor(0.7)
-                Text(L("play.answers", state.answered)).font(.title3).foregroundStyle(Theme.secondaryText)
+            VStack(spacing: stage(28)) {
+                Text(state.question ?? "").font(.system(size: stage(110), weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.5)
+                Text(L("dictionary.writing")).font(stageFont(.title2)).lineLimit(4).minimumScaleFactor(0.7)
+                Text(L("play.answers", state.answered)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
             }
             .modifier(Panel())
         } else {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 28) {
-                    Text(state.question ?? "").font(.system(size: 60, weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
+            VStack(alignment: .leading, spacing: stage(20)) {
+                HStack(spacing: stage(28)) {
+                    Text(state.question ?? "").font(.system(size: stage(60), weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
-                    if voting { Text(LP("poll.votes", state.answered)).font(.title3).foregroundStyle(Theme.secondaryText).fixedSize() }
+                    if voting { Text(LP("poll.votes", state.answered)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).fixedSize() }
                 }
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(spacing: stage(14)) {
                         // Alla fine quella vera va in cima.
                         ForEach(revealed ? state.options.filter(\.right) + state.options.filter { !$0.right } : state.options) { line in row(line).focusable() }
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, stage(8))
                 }
                 .id(revealed)
             }
@@ -142,18 +142,18 @@ private struct DictionaryContent: View {
     }
 
     private func row(_ line: Choice) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(line.text).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
+        VStack(alignment: .leading, spacing: stage(4)) {
+            Text(line.text).font(stageFont(.headline)).lineLimit(2).minimumScaleFactor(0.8)
             if revealed {
                 let origin = line.author.map { L("dictionary.by", $0) } ?? L("dictionary.truth")
-                Text(verbatim: line.voters.isEmpty ? origin : "\(origin) ← \(names(line.voters))").font(.callout).opacity(0.8).lineLimit(1)
+                Text(verbatim: line.voters.isEmpty ? origin : "\(origin) ← \(names(line.voters))").font(stageFont(.callout)).opacity(0.8).lineLimit(1)
             }
         }
         .foregroundStyle(line.right ? Theme.onHighlight : Color.primary)
-        .padding(.horizontal, 28)
-        .padding(.vertical, 14)
+        .padding(.horizontal, stage(28))
+        .padding(.vertical, stage(14))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(line.right ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(line.right ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(18), style: .continuous))
     }
 }
 
@@ -167,30 +167,30 @@ private struct ClosestContent: View {
     let revealed: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 36) {
+        HStack(alignment: .top, spacing: stage(36)) {
             if let photo {
                 PhotoImage(photo: photo, fitMode: .contain, maxPixelSize: 1600)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
             }
             if revealed, let target = state.target {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text(state.question ?? "").font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(3).minimumScaleFactor(0.8)
+                VStack(alignment: .leading, spacing: stage(18)) {
+                    Text(state.question ?? "").font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).lineLimit(3).minimumScaleFactor(0.8)
                     BigText(L("closest.answer", readable(target)))
-                    if state.ranking.isEmpty { Text(L("play.answers", 0)).font(.title3).foregroundStyle(Theme.secondaryText) }
+                    if state.ranking.isEmpty { Text(L("play.answers", 0)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText) }
                     ScrollView {
-                        VStack(spacing: 14) {
+                        VStack(spacing: stage(14)) {
                             ForEach(Array(state.ranking.enumerated()), id: \.offset) { _, guess in row(guess).focusable() }
                         }
-                        .padding(.vertical, 8)
+                        .padding(.vertical, stage(8))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
-                VStack(spacing: 32) {
+                VStack(spacing: stage(32)) {
                     Text(state.question ?? L("closest.writing", state.asker ?? "?"))
-                        .font(.system(size: state.asker == nil ? 72 : 48, weight: .bold)).lineLimit(7).minimumScaleFactor(0.5)
-                    if state.question != nil { Text(L("play.answers", state.answered)).font(.title2.bold()).foregroundStyle(Theme.highlight) }
+                        .font(.system(size: stage(state.asker == nil ? 72 : 48), weight: .bold)).lineLimit(7).minimumScaleFactor(0.5)
+                    if state.question != nil { Text(L("play.answers", state.answered)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight) }
                 }
                 .modifier(Panel())
             }
@@ -199,16 +199,16 @@ private struct ClosestContent: View {
 
     private func row(_ guess: NumberState.Guess) -> some View {
         let first = guess.distance == state.ranking.first?.distance
-        return HStack(spacing: 24) {
-            Text(guess.name).font(.title3.bold()).lineLimit(1)
+        return HStack(spacing: stage(24)) {
+            Text(guess.name).font(stageFont(.title3).bold()).lineLimit(1)
             Spacer(minLength: 0)
-            Text(verbatim: guess.distance == 0 ? L("closest.exact") : "± \(readable(guess.distance))").font(.callout).opacity(0.8).fixedSize()
-            Text(verbatim: readable(guess.value)).font(.title3.bold().monospacedDigit()).fixedSize()
+            Text(verbatim: guess.distance == 0 ? L("closest.exact") : "± \(readable(guess.distance))").font(stageFont(.callout)).opacity(0.8).fixedSize()
+            Text(verbatim: readable(guess.value)).font(stageFont(.title3).bold().monospacedDigit()).fixedSize()
         }
         .foregroundStyle(first ? Theme.onHighlight : Color.primary)
-        .padding(.horizontal, 28)
-        .padding(.vertical, 14)
-        .background(first ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, stage(28))
+        .padding(.vertical, stage(14))
+        .background(first ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(18), style: .continuous))
     }
 }
 
@@ -221,39 +221,39 @@ private struct TabooContent: View {
     private func name(_ side: Int) -> String { state.names.indices.contains(side) ? state.names[side] : L("taboo.side", side == 0 ? "A" : "B") }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            HStack(spacing: 20) {
+        VStack(alignment: .leading, spacing: stage(28)) {
+            HStack(spacing: stage(20)) {
                 ForEach(Array(state.scores.enumerated()), id: \.offset) { side, points in
                     let playing = side == state.side && !revealed
-                    HStack(spacing: 20) {
-                        Text(name(side)).font(.title3).lineLimit(1).minimumScaleFactor(0.6)
-                        Text(verbatim: "\(points)").font(.title2.bold().monospacedDigit()).foregroundStyle(playing ? Theme.onHighlight : Theme.highlight)
+                    HStack(spacing: stage(20)) {
+                        Text(name(side)).font(stageFont(.title3)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(verbatim: "\(points)").font(stageFont(.title2).bold().monospacedDigit()).foregroundStyle(playing ? Theme.onHighlight : Theme.highlight)
                     }
                     .foregroundStyle(playing ? Theme.onHighlight : Color.primary)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 12)
-                    .background(playing ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .padding(.horizontal, stage(28))
+                    .padding(.vertical, stage(12))
+                    .background(playing ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                 }
             }
             if revealed {
                 if let last = state.last { BigText(L("taboo.time_up", last)) }
-                HStack(alignment: .top, spacing: 28) {
+                HStack(alignment: .top, spacing: stage(28)) {
                     words(L("taboo.guessed"), state.guessed)
                     words(L("taboo.burned"), state.burned)
                 }
             } else {
-                HStack(spacing: 36) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(name(state.side)).font(.title2.bold()).foregroundStyle(Theme.highlight).lineLimit(1)
-                        Text(L("taboo.speaks", describer)).font(.system(size: 68, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
-                        Text(L("taboo.rivals")).font(.callout).foregroundStyle(Theme.secondaryText).lineLimit(4)
-                        Text(verbatim: "✓ \(state.guessed.count)     ✗ \(state.burned.count)").font(.title2.bold())
+                HStack(spacing: stage(36)) {
+                    VStack(alignment: .leading, spacing: stage(16)) {
+                        Text(name(state.side)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight).lineLimit(1)
+                        Text(L("taboo.speaks", describer)).font(.system(size: stage(68), weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+                        Text(L("taboo.rivals")).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText).lineLimit(4)
+                        Text(verbatim: "✓ \(state.guessed.count)     ✗ \(state.burned.count)").font(stageFont(.title2).bold())
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     TimelineView(.periodic(from: .now, by: 0.25)) { context in
                         let seconds = secondsLeft(state.deadline, now: context.date)
-                        Text(verbatim: "\(seconds)").font(.system(size: 200, weight: .bold).monospacedDigit()).foregroundStyle(seconds <= 10 ? Theme.highlight : Color.primary)
+                        Text(verbatim: "\(seconds)").font(.system(size: stage(200), weight: .bold).monospacedDigit()).foregroundStyle(seconds <= 10 ? Theme.highlight : Color.primary)
                     }
                 }
                 .modifier(Panel())
@@ -262,13 +262,13 @@ private struct TabooContent: View {
     }
 
     private func words(_ title: String, _ list: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "\(title): \(list.count)").font(.title3.bold()).foregroundStyle(Theme.highlight)
-            Text(names(list)).font(.title3).lineLimit(7).minimumScaleFactor(0.7)
+        VStack(alignment: .leading, spacing: stage(12)) {
+            Text(verbatim: "\(title): \(list.count)").font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight)
+            Text(names(list)).font(stageFont(.title3)).lineLimit(7).minimumScaleFactor(0.7)
         }
-        .padding(28)
+        .padding(stage(28))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }
 
@@ -332,47 +332,47 @@ private struct WolvesContent: View {
         switch state.phase {
         case .over: Theme.highlight
         case .night: Color(red: 0.08, green: 0.09, blue: 0.23)
-        default: Color(white: 0.1)
+        default: Theme.panel(0.1)
         }
     }
 
     var body: some View {
         let over = state.phase == .over
         let columns = state.seats.count > 24 ? 6 : state.seats.count > 12 ? 5 : 3
-        VStack(alignment: .leading, spacing: 28) {
-            HStack(spacing: 32) {
-                Text(verbatim: state.emoji).font(.system(size: 84))
-                Text(state.story).font(.title2.bold()).foregroundStyle(over ? Theme.onHighlight : Color.primary).lineLimit(6).minimumScaleFactor(0.6)
+        VStack(alignment: .leading, spacing: stage(28)) {
+            HStack(spacing: stage(32)) {
+                Text(verbatim: state.emoji).font(.system(size: stage(84)))
+                Text(state.story).font(stageFont(.title2).bold()).foregroundStyle(over ? Theme.onHighlight : Color.primary).lineLimit(6).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !over {
-                    VStack(spacing: 6) {
+                    VStack(spacing: stage(6)) {
                         TimelineView(.periodic(from: .now, by: 0.25)) { context in
                             let seconds = secondsLeft(state.deadline, now: context.date)
-                            Text(verbatim: "\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.system(size: 72, weight: .bold).monospacedDigit())
+                            Text(verbatim: "\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.system(size: stage(72), weight: .bold).monospacedDigit())
                                 .foregroundStyle(seconds <= 10 ? Theme.highlight : Color.primary)
                         }
                         if [.roles, .night, .vote].contains(state.phase) {
-                            Text(L("wolves.acted", state.acted, state.living)).font(.callout).foregroundStyle(Theme.secondaryText)
+                            Text(L("wolves.acted", state.acted, state.living)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
                         }
                     }
                     .fixedSize()
                 }
             }
-            .padding(36)
+            .padding(stage(36))
             .frame(maxWidth: .infinity)
-            .background(sky, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: columns), spacing: 18) {
+            .background(sky, in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stage(18)), count: columns), spacing: stage(18)) {
                 ForEach(Array(state.seats.enumerated()), id: \.offset) { _, seat in
-                    HStack(spacing: 14) {
+                    HStack(spacing: stage(14)) {
                         if let role = seat.role { Text(verbatim: role.emoji) }
                         Text(seat.name).strikethrough(!seat.alive).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
                         if seat.votes > 0 { Text(verbatim: "\(seat.votes)").bold().foregroundStyle(Theme.highlight) }
                     }
-                    .font(state.seats.count > 24 ? .callout : .headline)
-                    .padding(.horizontal, 22)
+                    .font(state.seats.count > 24 ? stageFont(.callout) : stageFont(.headline))
+                    .padding(.horizontal, stage(22))
                     .padding(.vertical, state.seats.count > 24 ? 10 : 14)
-                    .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(16), style: .continuous))
                     .opacity(seat.alive || over ? 1 : 0.6)
                 }
             }
@@ -394,23 +394,23 @@ private struct SequenceContent: View {
     @State private var lit: Int?
 
     var body: some View {
-        HStack(spacing: 48) {
+        HStack(spacing: stage(48)) {
             Grid(horizontalSpacing: 24, verticalSpacing: 24) {
                 GridRow { pad(0); pad(1) }
                 GridRow { pad(2); pad(3) }
             }
             .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: stage(24)) {
                 if state.phase == .over {
                     BigText(state.winners.isEmpty ? L("sequence.nobody") : L("sequence.winner", names(state.winners)))
-                    if !state.winners.isEmpty { Text(L("sequence.reached", state.level)).font(.title2.bold()) }
+                    if !state.winners.isEmpty { Text(L("sequence.reached", state.level)).font(stageFont(.title2).bold()) }
                 } else {
-                    Text(L("sequence.level", state.level)).font(.title.bold()).foregroundStyle(Theme.highlight)
-                    Text(message).font(.title2.bold()).lineLimit(3).minimumScaleFactor(0.7)
+                    Text(L("sequence.level", state.level)).font(stageFont(.title).bold()).foregroundStyle(Theme.highlight)
+                    Text(message).font(stageFont(.title2).bold()).lineLimit(3).minimumScaleFactor(0.7)
                     if state.phase == .repeat {
                         TimelineView(.periodic(from: .now, by: 0.25)) { context in
                             let seconds = secondsLeft(state.deadline, now: context.date)
-                            Text(verbatim: "\(seconds)").font(.system(size: 110, weight: .bold).monospacedDigit()).foregroundStyle(seconds <= 3 ? Theme.highlight : Color.primary)
+                            Text(verbatim: "\(seconds)").font(.system(size: stage(110), weight: .bold).monospacedDigit()).foregroundStyle(seconds <= 3 ? Theme.highlight : Color.primary)
                         }
                     }
                     people("sequence.in", state.passed.map { "✓\u{a0}\($0)" } + state.waiting)
@@ -432,13 +432,13 @@ private struct SequenceContent: View {
     }
 
     @ViewBuilder private func people(_ title: String, _ list: [String]) -> some View {
-        if !list.isEmpty { Text(verbatim: "\(L(title)): \(names(list))").font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(3).minimumScaleFactor(0.8) }
+        if !list.isEmpty { Text(verbatim: "\(L(title)): \(names(list))").font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).lineLimit(3).minimumScaleFactor(0.8) }
     }
 
     private func pad(_ index: Int) -> some View {
-        RoundedRectangle(cornerRadius: 32, style: .continuous)
+        RoundedRectangle(cornerRadius: stage(32), style: .continuous)
             .fill(pads[index].color)
-            .overlay { Text(verbatim: pads[index].shape).font(.system(size: 110, weight: .bold)).foregroundStyle(.white) }
+            .overlay { Text(verbatim: pads[index].shape).font(.system(size: stage(110), weight: .bold)).foregroundStyle(.white) }
             .opacity(lit == index ? 1 : 0.24)
     }
 

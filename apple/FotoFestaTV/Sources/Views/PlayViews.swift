@@ -149,7 +149,7 @@ struct PartyGamesView: View {
             VStack(alignment: .leading, spacing: 32) {
                 ScreenTitle(title: L("games.party_title"), subtitle: partyOn ? L("games.party_body") : L("games.poll_unavailable"))
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 4), spacing: 32) {
+                    LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
                         ForEach(tiles) { tile in
                             Button(action: tile.action) {
                                 HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
@@ -201,15 +201,15 @@ struct PlayView: View {
         let game = model.guests.play
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: game?.kind.title ?? L("games.party_title"), subtitle: game?.prompt)
                 if let game {
-                    HStack(alignment: .top, spacing: 48) {
+                    HStack(alignment: .top, spacing: stage(48)) {
                         PlayContent(game: game)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         if hasSidePanel(game) {
                             PlaySidePanel(url: model.guests.url, game: game, coins: model.guests.coins, teams: model.guests.teams)
-                                .frame(width: 460)
+                                .frame(width: stage(460))
                         }
                     }
                     actions(game)
@@ -273,7 +273,7 @@ struct PlayView: View {
     }
 
     private func actions(_ game: PartyPlay.State) -> some View {
-        HStack(spacing: 24) {
+        HStack(spacing: stage(24)) {
             switch step(game) {
             case .vote: Button(L("play.vote")) { model.playVoting() }
             case .stop: Button(L("play.cities_stop")) { model.playVoting() }
@@ -308,18 +308,18 @@ private struct PlayContent: View {
     var body: some View {
         switch game.kind {
         case .drawGuess:
-            HStack(alignment: .top, spacing: 40) {
+            HStack(alignment: .top, spacing: stage(40)) {
                 DrawingView(drawing: game.entries.last { $0.drawing != nil }?.drawing)
-                    .frame(width: 560, height: 560)
-                VStack(alignment: .leading, spacing: 14) {
-                    if let special = game.special { Text(L("play.drawer", special.name)).font(.title2.bold()) }
+                    .frame(width: stage(560), height: stage(560))
+                VStack(alignment: .leading, spacing: stage(14)) {
+                    if let special = game.special { Text(L("play.drawer", special.name)).font(stageFont(.title2).bold()) }
                     if let winner = game.winner {
                         BigText(L("play.guessed", winner.name, game.secret ?? ""))
                     } else if game.revealed {
                         BigText(L("play.word", game.secret ?? ""))
                     } else {
                         ForEach(Array(game.entries.filter { $0.text != nil }.suffix(6).reversed())) { guess in
-                            Text("\(guess.name ?? "?"): \(guess.text ?? "")").font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                            Text("\(guess.name ?? "?"): \(guess.text ?? "")").font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).lineLimit(1)
                         }
                     }
                 }
@@ -329,11 +329,11 @@ private struct PlayContent: View {
             if drawings.isEmpty {
                 Waiting(text: L("play.waiting"))
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: 5), spacing: 24) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stage(24)), count: 5), spacing: stage(24)) {
                     ForEach(Array(drawings)) { entry in
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: stage(8)) {
                             DrawingView(drawing: entry.drawing).aspectRatio(1, contentMode: .fit)
-                            Text(entry.name ?? "?").font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                            Text(entry.name ?? "?").font(stageFont(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(1)
                         }
                     }
                 }
@@ -343,7 +343,7 @@ private struct PlayContent: View {
                 Waiting(text: game.kind == .story ? LP("play.sentences", game.entries.count) : LP("play.capsule_entries", game.entries.count))
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: stage(16)) {
                         if game.kind == .story, let start = game.secret { StoryLine(text: start, name: nil) }
                         ForEach(game.entries) { entry in StoryLine(text: entry.text ?? "", name: entry.name) }
                     }
@@ -354,18 +354,18 @@ private struct PlayContent: View {
                 Waiting(text: L("play.whisper_steps", game.entries.count, PartyPlay.maxWhisperSteps))
             } else {
                 ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 24) {
+                    HStack(alignment: .top, spacing: stage(24)) {
                         if let start = game.secret { WhisperCard(text: start, drawing: nil, name: nil) }
                         ForEach(game.entries) { entry in WhisperCard(text: entry.text, drawing: entry.drawing, name: entry.name) }
                     }
-                    .padding(.vertical, 20)
+                    .padding(.vertical, stage(20))
                 }
                 .scrollClipDisabled()
             }
         case .compliments:
             Waiting(text: L("play.compliments_hint"))
         case .missions, .paparazzi:
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: stage(20)) {
                 if game.kind == .paparazzi, let star = game.special { BigText(L("play.paparazzi_star", star.name)) }
                 PhotoGrid(photos: model.playPhotos(round: game.round), empty: L("play.waiting_photos"))
             }
@@ -376,7 +376,7 @@ private struct PlayContent: View {
                 if left > 0 {
                     Waiting(text: L("play.moment_in", left), large: true)
                 } else if context.date < momentAt.addingTimeInterval(PartyPlay.momentWindow) {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: stage(20)) {
                         BigText(L("play.moment_now"))
                         PhotoGrid(photos: model.playPhotos(round: game.round), empty: nil)
                     }
@@ -385,25 +385,25 @@ private struct PlayContent: View {
                 }
             }
         case .recreate:
-            HStack(alignment: .top, spacing: 32) {
+            HStack(alignment: .top, spacing: stage(32)) {
                 if let original = model.playPhoto {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(L("play.original").uppercased()).font(.headline).foregroundStyle(Theme.secondaryText)
+                    VStack(alignment: .leading, spacing: stage(10)) {
+                        Text(L("play.original").uppercased()).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
                         PhotoImage(photo: original, fitMode: .contain, maxPixelSize: 1600)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                     }
                 }
                 PhotoGrid(photos: model.playPhotos(round: game.round), empty: L("play.waiting_photos"), columns: 2)
             }
         case .mole:
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: stage(18)) {
                 if game.revealed, let mole = game.special {
                     let caught = game.votes.first?.name == mole.name
                     BigText(caught ? L("play.mole_caught", mole.name) : L("play.mole_free", mole.name))
-                    if let mission = game.secret { Text(L("play.mole_mission", mission)).font(.title3).foregroundStyle(Theme.secondaryText) }
+                    if let mission = game.secret { Text(L("play.mole_mission", mission)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText) }
                 } else if game.voting {
-                    Text(L("play.mole_voting")).font(.title2.bold())
+                    Text(L("play.mole_voting")).font(stageFont(.title2).bold())
                     let total = max(game.votes.map(\.votes).reduce(0, +), 1)
                     ForEach(game.votes, id: \.name) { vote in
                         VoteBar(label: vote.name, votes: vote.votes, fraction: CGFloat(vote.votes) / CGFloat(total))
@@ -443,33 +443,33 @@ private struct CaptionContent: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 36) {
+        HStack(alignment: .top, spacing: stage(36)) {
             if let photo {
                 PhotoImage(photo: photo, fitMode: .contain, maxPixelSize: 1600)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                     .overlay(alignment: .bottom) {
-                        if let best = game.best { WinningCaption(text: best.text ?? "", name: best.name, small: true).padding(20) }
+                        if let best = game.best { WinningCaption(text: best.text ?? "", name: best.name, small: true).padding(stage(20)) }
                     }
             }
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: stage(20)) {
                 if !game.voting, !game.revealed {
                     Waiting(text: game.entries.isEmpty ? L("play.waiting") : LP("play.captions", game.entries.count))
                 } else {
                     if let best = game.best {
-                        Text(L("play.caption_winner", best.name ?? "?")).font(.title3.bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
+                        Text(L("play.caption_winner", best.name ?? "?")).font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
                     } else if game.revealed {
                         BigText(L("play.caption_none"))
                     } else {
-                        Text(L("play.caption_vote")).font(.title3.bold())
+                        Text(L("play.caption_vote")).font(stageFont(.title3).bold())
                     }
                     ScrollView {
-                        VStack(spacing: 14) {
+                        VStack(spacing: stage(14)) {
                             ForEach(shown) { entry in
                                 CaptionLine(entry: entry, votes: game.revealed ? game.entryVotes[entry.id, default: 0] : nil, won: entry.id == game.best?.id)
                             }
                         }
-                        .padding(.vertical, 12)
+                        .padding(.vertical, stage(12))
                     }
                     .scrollClipDisabled()
                     // Alla fine l'ordine cambia: la lista riparte dall'alto, dalla vincente.
@@ -488,21 +488,21 @@ private struct CaptionLine: View {
     let won: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(entry.text ?? "").font(.headline).lineLimit(3).minimumScaleFactor(0.8)
+        VStack(alignment: .leading, spacing: stage(4)) {
+            Text(entry.text ?? "").font(stageFont(.headline)).lineLimit(3).minimumScaleFactor(0.8)
             if let votes {
-                HStack(spacing: 16) {
-                    Text(entry.name ?? "?").font(.callout).lineLimit(1).opacity(0.8)
+                HStack(spacing: stage(16)) {
+                    Text(entry.name ?? "?").font(stageFont(.callout)).lineLimit(1).opacity(0.8)
                     Spacer(minLength: 0)
-                    Text(LP("poll.votes", votes)).font(.callout.bold()).fixedSize()
+                    Text(LP("poll.votes", votes)).font(stageFont(.callout).bold()).fixedSize()
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(won ? Theme.onHighlight : Color.primary)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
-        .background(won ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, stage(24))
+        .padding(.vertical, stage(16))
+        .background(won ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(18), style: .continuous))
         .focusable()
     }
 }
@@ -515,14 +515,14 @@ struct WinningCaption: View {
     var small = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text("«\(text)»").font(small ? .headline : .title2.bold()).foregroundStyle(.white).lineLimit(small ? 5 : 3).minimumScaleFactor(0.7)
-            if let name { Text("💬 \(name)").font(.callout).foregroundStyle(Theme.highlight).lineLimit(1) }
+        VStack(spacing: stage(6)) {
+            Text("«\(text)»").font(small ? stageFont(.headline) : stageFont(.title2).bold()).foregroundStyle(.white).lineLimit(small ? 5 : 3).minimumScaleFactor(0.7)
+            if let name { Text("💬 \(name)").font(stageFont(.callout)).foregroundStyle(Theme.highlight).lineLimit(1) }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, small ? 24 : 36)
         .padding(.vertical, small ? 14 : 18)
-        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }
 
@@ -535,12 +535,12 @@ private struct TruthsContent: View {
         if game.statements.isEmpty {
             Waiting(text: L("play.truths_writing", teller))
         } else {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 28) {
-                    Text(L("play.truths_question", teller)).font(.title2.bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: stage(20)) {
+                HStack(spacing: stage(28)) {
+                    Text(L("play.truths_question", teller)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     // Quanti hanno votato, senza dire che cosa: prima farebbe cambiare idea.
-                    if !game.revealed { Text(LP("poll.votes", game.statementVotes.reduce(0, +))).font(.headline).foregroundStyle(Theme.secondaryText).fixedSize() }
+                    if !game.revealed { Text(LP("poll.votes", game.statementVotes.reduce(0, +))).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText).fixedSize() }
                 }
                 ForEach(Array(game.statements.enumerated()), id: \.offset) { index, statement in
                     row(index, statement)
@@ -552,23 +552,23 @@ private struct TruthsContent: View {
     private func row(_ index: Int, _ statement: String) -> some View {
         let lie = game.lie == index
         let votes = game.statementVotes.indices.contains(index) ? game.statementVotes[index] : 0
-        return HStack(spacing: 28) {
-            Text("\(index + 1)").font(.title.bold()).foregroundStyle(lie ? Theme.onHighlight : Theme.highlight)
-            Text(statement).font(statement.count > 50 ? .headline : .title3).lineLimit(3).minimumScaleFactor(0.7)
+        return HStack(spacing: stage(28)) {
+            Text("\(index + 1)").font(stageFont(.title).bold()).foregroundStyle(lie ? Theme.onHighlight : Theme.highlight)
+            Text(statement).font(statement.count > 50 ? stageFont(.headline) : stageFont(.title3)).lineLimit(3).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if game.revealed {
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(L(lie ? "play.truths_false" : "play.truths_true")).font(.headline)
-                    Text(LP("poll.votes", votes)).font(.callout)
+                VStack(alignment: .trailing, spacing: stage(4)) {
+                    Text(L(lie ? "play.truths_false" : "play.truths_true")).font(stageFont(.headline))
+                    Text(LP("poll.votes", votes)).font(stageFont(.callout))
                 }
             }
         }
         .foregroundStyle(lie ? Theme.onHighlight : Color.primary)
-        .padding(.horizontal, 36)
-        .padding(.vertical, 8)
+        .padding(.horizontal, stage(36))
+        .padding(.vertical, stage(8))
         // Tre righe alte uguali: con frasi lunghe l'ultima non deve restare schiacciata.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(lie ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(lie ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }
 
@@ -579,25 +579,25 @@ private struct PotatoContent: View {
 
     var body: some View {
         let name = game.special?.name ?? "?"
-        VStack(spacing: 24) {
+        VStack(spacing: stage(24)) {
             if game.revealed {
-                Text(verbatim: "💥").font(.system(size: 170))
-                Text(L("play.potato_burst", name)).font(.system(size: 76, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
-                if let forfeit = game.secret { Text(L("play.potato_forfeit", forfeit)).font(.title2.bold()) }
+                Text(verbatim: "💥").font(.system(size: stage(170)))
+                Text(L("play.potato_burst", name)).font(.system(size: stage(76), weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+                if let forfeit = game.secret { Text(L("play.potato_forfeit", forfeit)).font(stageFont(.title2).bold()) }
             } else {
                 TimelineView(.animation(paused: reduceMotion)) { context in
-                    Text(verbatim: "🥔").font(.system(size: 170))
+                    Text(verbatim: "🥔").font(.system(size: stage(170)))
                         .rotationEffect(.degrees(reduceMotion ? 0 : sin(context.date.timeIntervalSinceReferenceDate * 22) * 7))
                 }
-                Text(L("play.potato_holder")).font(.title2).foregroundStyle(Theme.secondaryText)
-                Text(name).font(.system(size: 96, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+                Text(L("play.potato_holder")).font(stageFont(.title2)).foregroundStyle(Theme.secondaryText)
+                Text(name).font(.system(size: stage(96), weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
             }
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(game.revealed ? Theme.onHighlight : Color.primary)
-        .padding(40)
+        .padding(stage(40))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(game.revealed ? Theme.highlight : Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .background(game.revealed ? Theme.highlight : Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
     }
 }
 
@@ -609,7 +609,7 @@ struct BigText: View {
     }
 
     var body: some View {
-        Text(text).font(.system(size: 52, weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(3).minimumScaleFactor(0.6)
+        Text(text).font(.system(size: stage(52), weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(3).minimumScaleFactor(0.6)
     }
 }
 
@@ -619,11 +619,11 @@ struct Waiting: View {
 
     var body: some View {
         Text(text)
-            .font(large ? .system(size: 120, weight: .bold) : .title2)
+            .font(large ? .system(size: stage(120), weight: .bold) : stageFont(.title2))
             .multilineTextAlignment(.center)
-            .padding(40)
+            .padding(stage(40))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+            .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
     }
 }
 
@@ -632,14 +632,14 @@ private struct StoryLine: View {
     let name: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(text).font(.title3)
-            if let name { Text(name).font(.callout).foregroundStyle(Theme.secondaryText) }
+        VStack(alignment: .leading, spacing: stage(6)) {
+            Text(text).font(stageFont(.title3))
+            if let name { Text(name).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText) }
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 16)
+        .padding(.horizontal, stage(28))
+        .padding(.vertical, stage(16))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
     }
 }
 
@@ -649,20 +649,20 @@ private struct WhisperCard: View {
     let name: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: stage(10)) {
             if let drawing {
                 DrawingView(drawing: drawing)
             } else {
                 Text(text ?? "")
-                    .font(.title3.bold())
+                    .font(stageFont(.title3).bold())
                     .multilineTextAlignment(.center)
-                    .padding(24)
+                    .padding(stage(24))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(white: 0.18), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(Theme.panel(0.18), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
             }
-            Text(name ?? L("play.whisper_start")).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            Text(name ?? L("play.whisper_start")).font(stageFont(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(1)
         }
-        .frame(width: 380, height: 430)
+        .frame(width: stage(380), height: stage(430))
     }
 }
 
@@ -675,13 +675,13 @@ private struct PhotoGrid: View {
         if photos.isEmpty {
             if let empty { Waiting(text: empty) }
         } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20), count: columns), spacing: 20) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stage(20)), count: columns), spacing: stage(20)) {
                 ForEach(photos.suffix(24)) { photo in
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: stage(6)) {
                         PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 600, placeholder: false)
                             .aspectRatio(16 / 10, contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        if let sender = photo.sender { Text(sender).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1) }
+                            .clipShape(RoundedRectangle(cornerRadius: stage(16), style: .continuous))
+                        if let sender = photo.sender { Text(sender).font(stageFont(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(1) }
                     }
                 }
             }
@@ -696,20 +696,20 @@ struct VoteBar: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(white: 0.14))
+            RoundedRectangle(cornerRadius: stage(18), style: .continuous).fill(Theme.panel(0.14))
             GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color(white: 0.3))
+                RoundedRectangle(cornerRadius: stage(18), style: .continuous)
+                    .fill(Theme.panel(0.3))
                     .frame(width: geometry.size.width * min(max(fraction, 0), 1))
             }
             HStack {
-                Text(label).font(.headline).lineLimit(1)
+                Text(label).font(stageFont(.headline)).lineLimit(1)
                 Spacer(minLength: 16)
-                Text(LP("poll.votes", votes)).font(.headline)
+                Text(LP("poll.votes", votes)).font(stageFont(.headline))
             }
-            .padding(.horizontal, 28)
+            .padding(.horizontal, stage(28))
         }
-        .frame(height: 76)
+        .frame(height: stage(76))
         .animation(.easeOut(duration: 0.6), value: fraction)
     }
 }
@@ -722,43 +722,43 @@ private struct PlaySidePanel: View {
     let teams: PartyTeams.State?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: stage(18)) {
             if let url {
-                HStack(alignment: .top, spacing: 20) {
-                    QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: 170)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Text(L("phone.scan")).font(.caption).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: stage(20)) {
+                    QRCodeView(text: url, accessibilityLabel: L("phone.scan"), size: stage(170))
+                        .clipShape(RoundedRectangle(cornerRadius: stage(12), style: .continuous))
+                    Text(L("phone.scan")).font(stageFont(.caption)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let teams {
-                Text(L("play.title_teams")).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                Text(L("play.title_teams")).font(stageFont(.subheadline)).foregroundStyle(Theme.secondaryText)
                 ForEach(Array(teams.teams.enumerated()), id: \.offset) { index, team in
-                    HStack(spacing: 14) {
-                        Circle().fill(teamColor(index)).frame(width: 20, height: 20)
+                    HStack(spacing: stage(14)) {
+                        Circle().fill(teamColor(index)).frame(width: stage(20), height: stage(20))
                         Text(team.name).lineLimit(1)
                         Spacer(minLength: 12)
-                        Text("\(team.points)").font(.callout.bold())
+                        Text("\(team.points)").font(stageFont(.callout).bold())
                     }
-                    .font(.callout)
+                    .font(stageFont(.callout))
                 }
             }
             // Nel mimo le parole indovinate si leggono già a fianco.
-            if !game.entries.isEmpty, game.kind != .mime { Text(LP("play.contributions", game.entries.count)).font(.headline) }
+            if !game.entries.isEmpty, game.kind != .mime { Text(LP("play.contributions", game.entries.count)).font(stageFont(.headline)) }
             if !coins.isEmpty {
-                Text(L("play.title_coins")).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                Text(L("play.title_coins")).font(stageFont(.subheadline)).foregroundStyle(Theme.secondaryText)
                 ForEach(Array(coins.prefix(3).enumerated()), id: \.offset) { index, entry in
                     HStack {
                         Text("\(index + 1). \(entry.name)").lineLimit(1)
                         Spacer(minLength: 16)
                         Text(LP("coins.count", entry.coins)).foregroundStyle(Theme.secondaryText)
                     }
-                    .font(.callout)
+                    .font(stageFont(.callout))
                 }
             }
         }
-        .padding(24)
+        .padding(stage(24))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }
 
@@ -786,8 +786,8 @@ struct DrawingView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white, in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: stage(20), style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -798,11 +798,11 @@ struct GameTagBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.headline)
+            .font(stageFont(.headline))
             .foregroundStyle(Theme.onHighlight)
             .lineLimit(1)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 12)
+            .padding(.horizontal, stage(28))
+            .padding(.vertical, stage(12))
             .background(Theme.highlight, in: Capsule())
     }
 }
@@ -813,14 +813,14 @@ struct TreasureOverlay: View {
     var finders: [String] = []
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text(L("treasure.title")).font(.headline).foregroundStyle(Theme.highlight).multilineTextAlignment(.center)
-            QRCodeView(text: url, accessibilityLabel: L("treasure.title"), size: 300)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            if !finders.isEmpty { Text(L("treasure.found", finders.joined(separator: " · "))).font(.callout) }
+        VStack(spacing: stage(14)) {
+            Text(L("treasure.title")).font(stageFont(.headline)).foregroundStyle(Theme.highlight).multilineTextAlignment(.center)
+            QRCodeView(text: url, accessibilityLabel: L("treasure.title"), size: stage(300))
+                .clipShape(RoundedRectangle(cornerRadius: stage(16), style: .continuous))
+            if !finders.isEmpty { Text(L("treasure.found", finders.joined(separator: " · "))).font(stageFont(.callout)) }
         }
-        .padding(28)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .padding(stage(28))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
     }
 }
 
@@ -843,24 +843,24 @@ struct TournamentView: View {
         let pair: (Photo, Photo)? = champion == nil && round.count >= 2 && match * 2 + 1 < round.count ? (round[match * 2], round[match * 2 + 1]) : nil
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: L("play.title_tournament"), subtitle: subtitle(champion: champion))
                 if let champion {
                     PhotoImage(photo: champion, fitMode: .contain)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+                        .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
                         // Il pulsante "Prossima sfida" è sparito: il fuoco passa alla foto vincitrice.
                         .passiveScreen()
                 } else if let pair {
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                         let tally = game.tally()
                         let votes = [tally.first ?? 0, tally.count > 1 ? tally[1] : 0]
-                        HStack(spacing: 40) {
+                        HStack(spacing: stage(40)) {
                             ForEach(0..<2, id: \.self) { index in
-                                VStack(spacing: 16) {
+                                VStack(spacing: stage(16)) {
                                     PhotoImage(photo: index == 0 ? pair.0 : pair.1, fitMode: .contain, maxPixelSize: 1600)
                                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                        .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                        .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                                     ChoiceLabel(text: "\(choices[index]) · \(LP("poll.votes", votes[index]))", highlighted: votes[index] > votes[1 - index])
                                 }
                             }
@@ -946,7 +946,7 @@ struct BetsView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: question ?? L("play.title_bets"), subtitle: subtitle)
                 if let phoneURL {
                     if question == nil { presetList } else { running(phoneURL) }
@@ -968,7 +968,7 @@ struct BetsView: View {
     private var presetList: some View {
         let names = model.lotteryCandidates()
         return ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: stage(20)) {
                 ForEach(presets) { preset in
                     Button {
                         let options = preset.choices ?? Array(names.shuffled().prefix(4))
@@ -984,17 +984,17 @@ struct BetsView: View {
                     .disabled(preset.choices == nil && names.count < 2)
                 }
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, stage(20))
         }
         .scrollClipDisabled()
     }
 
     private func running(_ url: String) -> some View {
-        HStack(alignment: .top, spacing: 56) {
+        HStack(alignment: .top, spacing: stage(56)) {
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 let tally = game.tally()
                 let total = max(tally.reduce(0, +), 1)
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: stage(18)) {
                     ForEach(Array(choices.enumerated()), id: \.offset) { index, choice in
                         let votes = index < tally.count ? tally[index] : 0
                         if closed, winners == nil {
@@ -1004,7 +1004,7 @@ struct BetsView: View {
                             VoteBar(label: choice, votes: votes, fraction: closed ? CGFloat(votes) / CGFloat(total) : 0)
                         }
                     }
-                    HStack(spacing: 24) {
+                    HStack(spacing: stage(24)) {
                         if !closed {
                             Button(L("bets.close")) {
                                 closed = true
@@ -1018,12 +1018,12 @@ struct BetsView: View {
                             }
                         }
                     }
-                    .padding(.top, 12)
+                    .padding(.top, stage(12))
                 }
             }
             .frame(maxWidth: .infinity)
             PhonePlayPanel(game: game, url: url, revealed: false)
-                .frame(width: 640)
+                .frame(width: stage(640))
         }
     }
 }
@@ -1041,20 +1041,20 @@ struct ToastView: View {
         let names = model.lotteryCandidates()
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: stage(40)) {
                 ScreenTitle(title: L("play.title_toast"), subtitle: names.isEmpty ? L("lottery.none") : L("play.body_toast"))
-                VStack(spacing: 24) {
+                VStack(spacing: stage(24)) {
                     Image(systemName: "wineglass.fill")
-                        .font(.system(size: 80, weight: .semibold))
+                        .font(.system(size: stage(80), weight: .semibold))
                         .foregroundStyle(Theme.highlight)
                     Text(shown.map { spinning ? $0 : L("toast.winner", $0) } ?? L("toast.ready"))
-                        .font(.system(size: 88, weight: .bold))
+                        .font(.system(size: stage(88), weight: .bold))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.5)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+                .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
                 Button(L("toast.spin")) { spin(names) }
                     .disabled(spinning || names.isEmpty)
             }
@@ -1088,25 +1088,25 @@ struct CoinsView: View {
         let coins = model.guests.coins
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: L("play.title_coins"), subtitle: L("coins.how"))
                 if coins.isEmpty {
                     Waiting(text: L("coins.empty"))
                 } else {
                     ScrollView {
-                        VStack(spacing: 16) {
+                        VStack(spacing: stage(16)) {
                             ForEach(Array(coins.enumerated()), id: \.offset) { index, entry in
                                 HStack {
-                                    Text("\(index + 1).").frame(width: 80, alignment: .leading)
+                                    Text("\(index + 1).").frame(width: stage(80), alignment: .leading)
                                     Text(entry.name).lineLimit(1)
                                     Spacer(minLength: 24)
                                     Text(LP("coins.count", entry.coins))
                                 }
-                                .font(.title2.bold())
+                                .font(stageFont(.title2).bold())
                                 .foregroundStyle(index == 0 ? Theme.onHighlight : Color.primary)
-                                .padding(.horizontal, 32)
-                                .padding(.vertical, 20)
-                                .background(index == 0 ? AnyShapeStyle(Theme.highlight) : AnyShapeStyle(Color(white: 0.12)), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                .padding(.horizontal, stage(32))
+                                .padding(.vertical, stage(20))
+                                .background(index == 0 ? AnyShapeStyle(Theme.highlight) : AnyShapeStyle(Theme.panel(0.12)), in: RoundedRectangle(cornerRadius: stage(20), style: .continuous))
                                 .focusable()
                             }
                         }
@@ -1127,14 +1127,14 @@ struct PartyQRPanel: View {
     var text = L("phone.scan")
 
     var body: some View {
-        VStack(spacing: 18) {
-            QRCodeView(text: url, accessibilityLabel: text, size: 260)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            Text(text).font(.callout).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+        VStack(spacing: stage(18)) {
+            QRCodeView(text: url, accessibilityLabel: text, size: stage(260))
+                .clipShape(RoundedRectangle(cornerRadius: stage(16), style: .continuous))
+            Text(text).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
         }
-        .padding(28)
-        .frame(width: 380)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding(stage(28))
+        .frame(width: stage(380))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(28), style: .continuous))
     }
 }
 
@@ -1153,10 +1153,10 @@ struct BingoView: View {
         let bingo = model.guests.bingo
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: L("play.title_bingo"), subtitle: subtitle)
                 if partyOn {
-                    HStack(alignment: .top, spacing: 48) {
+                    HStack(alignment: .top, spacing: stage(48)) {
                         cards(bingo).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         if let url = model.guests.url { PartyQRPanel(url: url) }
                     }
@@ -1178,10 +1178,10 @@ struct BingoView: View {
                 Waiting(text: L("bingo.empty"))
             } else {
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: 3), spacing: 24) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stage(24)), count: 3), spacing: stage(24)) {
                         ForEach(Array(bingo.cards.enumerated()), id: \.offset) { index, card in BingoCard(index: index, card: card) }
                     }
-                    .padding(.vertical, 16)
+                    .padding(.vertical, stage(16))
                 }
                 .scrollClipDisabled()
             }
@@ -1201,35 +1201,35 @@ private struct BingoCard: View {
     }
 
     var body: some View {
-        HStack(spacing: 22) {
+        HStack(spacing: stage(22)) {
             // La cartella in piccolo: quali caselle ha già visto.
-            VStack(spacing: 6) {
+            VStack(spacing: stage(6)) {
                 ForEach(0..<PartyBingo.side, id: \.self) { row in
-                    HStack(spacing: 6) {
+                    HStack(spacing: stage(6)) {
                         ForEach(0..<PartyBingo.side, id: \.self) { column in
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            RoundedRectangle(cornerRadius: stage(5), style: .continuous)
                                 .fill(color(card.marks[row * PartyBingo.side + column]))
-                                .frame(width: 24, height: 24)
+                                .frame(width: stage(24), height: stage(24))
                         }
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(index + 1). \(card.name)").font(.headline).lineLimit(1)
-                Text(status).font(.callout).foregroundStyle(card.full ? Theme.onHighlight : (card.line ? Theme.highlight : Theme.secondaryText)).lineLimit(2)
+            VStack(alignment: .leading, spacing: stage(4)) {
+                Text("\(index + 1). \(card.name)").font(stageFont(.headline)).lineLimit(1)
+                Text(status).font(stageFont(.callout)).foregroundStyle(card.full ? Theme.onHighlight : (card.line ? Theme.highlight : Theme.secondaryText)).lineLimit(2)
             }
             Spacer(minLength: 0)
         }
         .foregroundStyle(card.full ? Theme.onHighlight : Color.primary)
-        .padding(20)
+        .padding(stage(20))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(card.full ? Theme.highlight : Color(white: 0.12), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(card.full ? Theme.highlight : Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(22), style: .continuous))
         .focusable()
     }
 
     private func color(_ marked: Bool) -> Color {
         if marked { return card.full ? Theme.onHighlight : Theme.highlight }
-        return Color(white: 0.28)
+        return Theme.panel(0.28)
     }
 }
 
@@ -1258,7 +1258,7 @@ struct TeamsView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: stage(32)) {
                 ScreenTitle(title: L("play.title_teams"), subtitle: subtitle)
                 if partyOn {
                     if let teams = model.guests.teams { board(teams) } else { choice }
@@ -1269,12 +1269,12 @@ struct TeamsView: View {
     }
 
     private var choice: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: stage(24)) {
             ForEach(Self.presets, id: \.self) { key in
                 let names = Self.names(key)
                 Button(names.joined(separator: "  ·  ")) { model.startTeams(names) }
             }
-            Text(L("teams.custom")).font(.callout).foregroundStyle(Theme.secondaryText)
+            Text(L("teams.custom")).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
         }
     }
 
@@ -1294,12 +1294,12 @@ struct TeamsView: View {
     @ViewBuilder
     private func board(_ teams: PartyTeams.State) -> some View {
         if teams.finished { BigText(result(teams)) }
-        HStack(alignment: .top, spacing: 32) {
+        HStack(alignment: .top, spacing: stage(32)) {
             let most = max(teams.teams.map(\.points).max() ?? 0, 1)
             ForEach(Array(teams.teams.enumerated()), id: \.offset) { index, team in
                 let column = TeamColumn(team: team, color: teamColor(index), fraction: CGFloat(team.points) / CGFloat(most), twoLines: teams.teams.count > 2)
                 if teams.finished {
-                    column.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    column.clipShape(RoundedRectangle(cornerRadius: stage(24), style: .continuous))
                 } else {
                     Button { model.addTeamPoint(index) } label: { column }.cardButtonStyle()
                 }
@@ -1307,7 +1307,7 @@ struct TeamsView: View {
             if let url = model.guests.url, !teams.finished { PartyQRPanel(url: url) }
         }
         .frame(maxHeight: .infinity)
-        HStack(spacing: 24) {
+        HStack(spacing: stage(24)) {
             if teams.finished {
                 Button(L("teams.rematch")) { model.startTeams(teams.teams.map(\.name)) }
                 Button(L("teams.other")) { model.stopTeams() }
@@ -1333,11 +1333,11 @@ private struct TeamColumn: View {
     let twoLines: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(team.name).font(.title3.bold()).multilineTextAlignment(.center).lineLimit(twoLines ? 2 : 1, reservesSpace: true).minimumScaleFactor(0.6)
-                .padding(.horizontal, 20)
-            Text(LP("teams.members", team.members)).font(.callout).foregroundStyle(Theme.secondaryText)
-            Text("\(team.points)").font(.system(size: 84, weight: .bold).monospacedDigit())
+        VStack(spacing: stage(8)) {
+            Text(team.name).font(stageFont(.title3).bold()).multilineTextAlignment(.center).lineLimit(twoLines ? 2 : 1, reservesSpace: true).minimumScaleFactor(0.6)
+                .padding(.horizontal, stage(20))
+            Text(LP("teams.members", team.members)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
+            Text("\(team.points)").font(.system(size: stage(84), weight: .bold).monospacedDigit())
             // La colonna sale con i punti, come un termometro, sotto ai numeri per non coprirli.
             GeometryReader { geometry in
                 color
@@ -1345,9 +1345,9 @@ private struct TeamColumn: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
-        .padding(.top, 28)
+        .padding(.top, stage(28))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(white: 0.12))
+        .background(Theme.panel(0.12))
         .animation(.easeOut(duration: 0.5), value: fraction)
         .accessibilityElement(children: .combine)
     }

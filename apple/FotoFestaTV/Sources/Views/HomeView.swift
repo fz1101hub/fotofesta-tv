@@ -1,7 +1,8 @@
 import FotoFestaCore
 import SwiftUI
 
-/// Home nello stile di tvOS: la raccolta in uso a tutto schermo, come le copertine dell'app TV, con
+#if os(tvOS)
+/// Home nello stile di tvOS (sul Mac c'è MacHomeView): la raccolta in uso a tutto schermo, come le copertine dell'app TV, con
 /// titolo, descrizione e i pulsanti di sistema; sotto, una fila di schede (sorgenti, giochi,
 /// impostazioni) che con il fuoco si sollevano.
 struct HomeView: View {
@@ -42,7 +43,7 @@ struct HomeView: View {
                         .font(.system(size: 80, weight: .bold))
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
-                    Text(collectionDetail)
+                    Text(model.collectionDetail)
                         .font(.title3)
                         .foregroundStyle(Theme.secondaryText)
                         .lineLimit(1)
@@ -130,29 +131,11 @@ struct HomeView: View {
     private func inUse(_ source: CollectionSource) -> String? {
         model.collectionSource == source ? L("home.in_use") : nil
     }
-
-    /// "12 foto · Google Foto · 5 dagli invitati": quante foto, da dove, e quelle degli invitati in più.
-    private var collectionDetail: String {
-        var parts = [LP("home.collection_count", model.collectionCount)]
-        switch model.collectionSource {
-        case .google:
-            parts.append(L("home.google_title"))
-            if model.approvedGuestCount > 0 { parts.append(LP("home.collection_guests", model.approvedGuestCount)) }
-        case .library, .network:
-            parts.append(L(model.collectionSource == .library ? "home.library_title" : "home.network_title"))
-            if model.approvedGuestCount > 0 { parts.append(LP("home.collection_guests", model.approvedGuestCount)) }
-        case .past:
-            parts.append(L("history.title"))
-            if model.approvedGuestCount > 0 { parts.append(LP("home.collection_guests", model.approvedGuestCount)) }
-        case .demo: parts.append(L("home.tile_demo_body"))
-        case .guests: parts.append(L("home.tile_guests_body"))
-        }
-        return parts.joined(separator: " · ")
-    }
 }
+#endif
 
 /// Sfondo della home: le foto della raccolta in uso, una alla volta, con una dissolvenza lenta.
-private struct HomeBackdrop: View {
+struct HomeBackdrop: View {
     let photos: [Photo]
     @State private var index = 0
 
@@ -176,5 +159,26 @@ private struct HomeBackdrop: View {
                 index = (index + 1) % photos.count
             }
         }
+    }
+}
+
+extension AppModel {
+    /// "12 foto · Google Foto · 5 dagli invitati": quante foto, da dove, e quelle degli invitati in più.
+    var collectionDetail: String {
+        var parts = [LP("home.collection_count", collectionCount)]
+        switch collectionSource {
+        case .google:
+            parts.append(L("home.google_title"))
+            if approvedGuestCount > 0 { parts.append(LP("home.collection_guests", approvedGuestCount)) }
+        case .library, .network:
+            parts.append(L(collectionSource == .library ? "home.library_title" : "home.network_title"))
+            if approvedGuestCount > 0 { parts.append(LP("home.collection_guests", approvedGuestCount)) }
+        case .past:
+            parts.append(L("history.title"))
+            if approvedGuestCount > 0 { parts.append(LP("home.collection_guests", approvedGuestCount)) }
+        case .demo: parts.append(L("home.tile_demo_body"))
+        case .guests: parts.append(L("home.tile_guests_body"))
+        }
+        return parts.joined(separator: " · ")
     }
 }

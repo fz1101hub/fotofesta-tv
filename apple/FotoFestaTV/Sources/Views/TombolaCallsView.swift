@@ -17,6 +17,12 @@ extension TombolaCalls.Style {
 struct TombolaCallsView: View {
     private struct Edited: Identifiable { let id: Int }
 
+    #if os(tvOS)
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 28), count: 3)
+    #else
+    private static let columns = [GridItem(.adaptive(minimum: 220), spacing: 8)]
+    #endif
+
     @Environment(AppModel.self) private var model
     @State private var editing: Edited?
     @State private var clearing = false
@@ -26,7 +32,7 @@ struct TombolaCallsView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
                     ScreenTitle(title: L("tombola.calls_title"), subtitle: L("tombola.calls_body"))
                     styles(calls)
                     if calls.names.isEmpty {
@@ -34,7 +40,7 @@ struct TombolaCallsView: View {
                     } else {
                         own(calls)
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 28), count: 3), spacing: 22) {
+                    LazyVGrid(columns: Self.columns, spacing: tv(22, mac: 8)) {
                         ForEach(1...PartyTombola.numbers, id: \.self) { number in
                             Button { editing = Edited(id: number) } label: { row(number, own: calls.names[number] != nil) }
                                 .cardButtonStyle()
@@ -43,7 +49,7 @@ struct TombolaCallsView: View {
                     .focusSection()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 20)
+                .padding(.vertical, tv(20, mac: 0))
             }
             .scrollClipDisabled()
         }
@@ -59,7 +65,7 @@ struct TombolaCallsView: View {
         let tradition = L("tombola.calls")
         let chosen = TombolaCalls.style(calls, tradition: tradition)
         return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 24) {
+            HStack(spacing: tv(24, mac: 8)) {
                 ForEach(TombolaCalls.styles(tradition), id: \.self) { style in
                     Button { model.setTombolaStyle(style) } label: { SwitchLabel(title: style.title, on: style == chosen) }
                         .tint(style == chosen ? Theme.highlight : nil)
@@ -71,7 +77,7 @@ struct TombolaCallsView: View {
     }
 
     private func own(_ calls: TombolaCalls.Settings) -> some View {
-        HStack(spacing: 24) {
+        HStack(spacing: tv(24, mac: 8)) {
             Button { model.setTombolaCustom(!calls.custom) } label: {
                 SwitchLabel(title: L("tombola.custom_on", calls.names.count), systemImage: "pencil", on: calls.custom)
             }
@@ -82,22 +88,22 @@ struct TombolaCallsView: View {
     }
 
     private func row(_ number: Int, own: Bool) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: tv(18, mac: 8)) {
             Text("\(number)")
-                .font(.system(size: 34, weight: .black, design: .rounded))
+                .font(.system(size: tv(34, mac: 15), weight: .black, design: .rounded))
                 .foregroundStyle(Theme.highlight)
-                .frame(width: 56, alignment: .leading)
+                .frame(width: tv(56, mac: 26), alignment: .leading)
             Text(model.tombolaCall(number).name ?? "")
                 .font(.callout)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if own { Image(systemName: "pencil").font(.callout).foregroundStyle(Theme.highlight) }
         }
         .lineLimit(1)
-        .padding(.horizontal, 24)
-        .frame(height: 78)
-        .background(Color(white: own ? 0.2 : 0.12))
+        .padding(.horizontal, tv(24, mac: 10))
+        .frame(height: tv(78, mac: 34))
+        .background(Theme.panel(own ? 0.2 : 0.12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -120,12 +126,12 @@ private struct NumberEditor: View {
     }
 
     var body: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: tv(32, mac: 14)) {
             Text("\(number)")
-                .font(.system(size: 110, weight: .black, design: .rounded))
+                .font(.system(size: tv(110, mac: 44), weight: .black, design: .rounded))
                 .foregroundStyle(Theme.onHighlight)
-                .frame(width: 220, height: 170)
-                .background(Theme.highlight, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .frame(width: tv(220, mac: 88), height: tv(170, mac: 68))
+                .background(Theme.highlight, in: RoundedRectangle(cornerRadius: tv(28, mac: 12), style: .continuous))
             if let name = usual.name { Text(L("tombola.custom_style", name)).font(.headline).foregroundStyle(Theme.secondaryText) }
             TextField(L("tombola.custom_field"), text: $text)
                 .focused($writing)
@@ -133,7 +139,7 @@ private struct NumberEditor: View {
                 #if os(macOS)
                 .onSubmit { save() }
                 #endif
-            HStack(spacing: 24) {
+            HStack(spacing: tv(24, mac: 8)) {
                 Button(L("wifi.save")) { save() }
                 if number < PartyTombola.numbers { Button(L("tombola.custom_next")) { saveAndNext() } }
                 Button(L("tombola.custom_listen")) {
@@ -148,9 +154,9 @@ private struct NumberEditor: View {
                 Button(L("action.cancel"), role: .cancel) { dismiss() }
             }
         }
-        .padding(60)
+        .padding(tv(60, mac: 20))
         #if os(macOS)
-        .frame(minWidth: 720)
+        .frame(minWidth: 560)
         #endif
         .onAppear {
             text = saved ?? ""

@@ -37,9 +37,9 @@ struct PuzzleGameView: View {
     }
 
     private var levelPicker: some View {
-        VStack(alignment: .leading, spacing: 48) {
+        VStack(alignment: .leading, spacing: stage(48)) {
             ScreenTitle(title: L("puzzle.choose_level"), subtitle: L("puzzle.choose_level_body"))
-            HStack(spacing: 44) {
+            HStack(spacing: stage(44)) {
                 ForEach(PuzzleLevel.allCases, id: \.self) { level in
                     Button {
                         self.level = level
@@ -67,18 +67,18 @@ private struct LevelCardLabel: View {
     let level: PuzzleLevel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: stage(14)) {
             PuzzleGridShape(level: level)
-                .stroke(.white, lineWidth: 4)
-                .frame(width: 192, height: 108)
+                .stroke(Color.primary, lineWidth: stage(4))
+                .frame(width: stage(192), height: stage(108))
             Spacer(minLength: 0)
-            Text(puzzleLevelName(level)).font(.title2.bold())
-            Text(LP("puzzle.pieces", level.pieces)).font(.callout).foregroundStyle(Theme.secondaryText)
+            Text(puzzleLevelName(level)).font(stageFont(.title2).bold())
+            Text(LP("puzzle.pieces", level.pieces)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
         }
-        .foregroundStyle(.white)
-        .padding(36)
-        .frame(width: 520, height: 340, alignment: .leading)
-        .background(LinearGradient(colors: [Color(white: 0.26), Color(white: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .foregroundStyle(.primary)
+        .padding(stage(36))
+        .frame(width: stage(520), height: stage(340), alignment: .leading)
+        .background(LinearGradient(colors: [Theme.panel(0.26), Theme.panel(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .accessibilityElement(children: .combine)
     }
 }
@@ -129,11 +129,11 @@ private struct PuzzleBoardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            HStack(alignment: .center, spacing: 32) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("puzzle.kicker", board.moves)).font(.headline).foregroundStyle(Theme.secondaryText)
-                    Text(title).font(.title.bold())
+        VStack(alignment: .leading, spacing: stage(32)) {
+            HStack(alignment: .center, spacing: stage(32)) {
+                VStack(alignment: .leading, spacing: stage(8)) {
+                    Text(L("puzzle.kicker", board.moves)).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText)
+                    Text(title).font(stageFont(.title).bold())
                 }
                 Spacer(minLength: 0)
                 Button(showPhoto ? L("puzzle.hide_photo") : L("puzzle.show_photo")) { showPhoto.toggle() }
@@ -165,8 +165,8 @@ private struct PuzzleBoardView: View {
     @ViewBuilder
     private var boardContent: some View {
         if failed {
-            VStack(spacing: 16) {
-                Image(systemName: "exclamationmark.triangle").font(.system(size: 64))
+            VStack(spacing: stage(16)) {
+                Image(systemName: "exclamationmark.triangle").font(.system(size: stage(64)))
                 Text(L("photo.unavailable"))
             }
             .foregroundStyle(Theme.secondaryText)
@@ -188,7 +188,7 @@ private struct PuzzleBoardView: View {
                 if showPhoto, let full {
                     Image(platformImage: full)
                         .resizable()
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: stage(12), style: .continuous))
                         .accessibilityHidden(true)
                 }
             }
@@ -209,8 +209,8 @@ private struct PuzzleBoardView: View {
                 .clipped()
                 .overlay {
                     if selected == cell {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(Theme.highlight, lineWidth: 8)
+                        RoundedRectangle(cornerRadius: stage(6), style: .continuous)
+                            .strokeBorder(Theme.highlight, lineWidth: stage(8))
                     }
                 }
         }

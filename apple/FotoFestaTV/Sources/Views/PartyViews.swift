@@ -25,7 +25,7 @@ struct ReactionsOverlay: View {
                 FloatingEmoji(emoji: item.emoji, reduceMotion: reduceMotion)
                     // Corsie nella parte destra dello schermo, lontano dalla didascalia e dal QR.
                     .padding(.trailing, 110 + item.lane * 420)
-                    .padding(.bottom, 230)
+                    .padding(.bottom, stage(230))
             }
         }
         .ignoresSafeArea()
@@ -63,7 +63,7 @@ private struct FloatingEmoji: View {
 
     var body: some View {
         Text(emoji)
-            .font(.system(size: 84))
+            .font(.system(size: stage(84)))
             .scaleEffect(risen && !reduceMotion ? 1.2 : 0.8)
             .offset(y: risen && !reduceMotion ? -600 : 0)
             .opacity(risen ? 0 : 1)
@@ -91,19 +91,19 @@ struct MessageBanner: View {
     var body: some View {
         VStack {
             if let current {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: stage(8)) {
                     Text(current.name.map { L("guestbook.from", $0) } ?? L("guestbook.kicker"))
-                        .font(.headline)
+                        .font(stageFont(.headline))
                         .foregroundStyle(Theme.secondaryText)
                     Text(current.text)
-                        .font(.title2.bold())
+                        .font(stageFont(.title2).bold())
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 40)
-                .padding(.vertical, 24)
-                .frame(maxWidth: 1300, alignment: .leading)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .padding(.horizontal, stage(40))
+                .padding(.vertical, stage(24))
+                .frame(maxWidth: stage(1300), alignment: .leading)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(28), style: .continuous))
                 .padding(.top, top)
                 .transition(.opacity)
                 .id(current.id)
@@ -181,7 +181,7 @@ struct PollView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: stage(40)) {
                 ScreenTitle(
                     title: question ?? L("games.poll_title"),
                     subtitle: question == nil ? (phoneURL != nil ? L("poll.choose") : L("poll.need_party")) : nil
@@ -203,7 +203,7 @@ struct PollView: View {
     private var presetList: some View {
         let names = model.lotteryCandidates()
         return ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: stage(20)) {
                 ForEach(presets) { preset in
                     Button {
                         let options = preset.choices ?? Array(names.shuffled().prefix(Self.maxNameChoices))
@@ -219,24 +219,24 @@ struct PollView: View {
                     .disabled(preset.choices == nil && names.count < 2)
                 }
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, stage(20))
         }
         .scrollClipDisabled()
     }
 
     private func running(_ url: String) -> some View {
-        HStack(alignment: .top, spacing: 56) {
+        HStack(alignment: .top, spacing: stage(56)) {
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 let tally = game.tally()
                 let total = max(tally.reduce(0, +), 1)
                 let best = tally.max() ?? 0
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: stage(18)) {
                     ForEach(Array(choices.enumerated()), id: \.offset) { index, choice in
                         let votes = index < tally.count ? tally[index] : 0
                         PollBar(label: choice, votes: votes, fraction: revealed ? CGFloat(votes) / CGFloat(total) : 0,
                                 highlighted: revealed && votes == best && votes > 0)
                     }
-                    HStack(spacing: 24) {
+                    HStack(spacing: stage(24)) {
                         Button(L("poll.reveal")) {
                             revealed = true
                             game.reveal()
@@ -247,12 +247,12 @@ struct PollView: View {
                             question = nil
                         }
                     }
-                    .padding(.top, 12)
+                    .padding(.top, stage(12))
                 }
             }
             .frame(maxWidth: .infinity)
             PhonePlayPanel(game: game, url: url, revealed: false)
-                .frame(width: 640)
+                .frame(width: stage(640))
         }
     }
 }
@@ -265,23 +265,23 @@ private struct PollBar: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(white: 0.14))
+            RoundedRectangle(cornerRadius: stage(18), style: .continuous).fill(Theme.panel(0.14))
             GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(highlighted ? Color.white : Color(white: 0.3))
+                RoundedRectangle(cornerRadius: stage(18), style: .continuous)
+                    .fill(highlighted ? Theme.strong : Theme.panel(0.3))
                     .frame(width: geometry.size.width * min(max(fraction, 0), 1))
             }
             HStack {
-                Text(label).font(.headline).lineLimit(1)
+                Text(label).font(stageFont(.headline)).lineLimit(1)
                 Spacer(minLength: 16)
                 if fraction > 0 || highlighted {
-                    Text(LP("poll.votes", votes)).font(.headline)
+                    Text(LP("poll.votes", votes)).font(stageFont(.headline))
                 }
             }
-            .foregroundStyle(highlighted ? Color.black : Color.white)
-            .padding(.horizontal, 28)
+            .foregroundStyle(highlighted ? Theme.onStrong : Color.primary)
+            .padding(.horizontal, stage(28))
         }
-        .frame(height: 76)
+        .frame(height: stage(76))
         .animation(.easeOut(duration: 0.6), value: fraction)
     }
 }
@@ -302,27 +302,27 @@ struct LotteryView: View {
         let count = model.lotteryCandidates().count
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: stage(40)) {
                 ScreenTitle(title: L("games.lottery_title"), subtitle: count == 0 ? L("lottery.none") : LP("lottery.candidates", count))
-                VStack(spacing: 24) {
+                VStack(spacing: stage(24)) {
                     Image(systemName: spinning ? "dice.fill" : "party.popper.fill")
-                        .font(.system(size: 80, weight: .semibold))
+                        .font(.system(size: stage(80), weight: .semibold))
                         .foregroundStyle(Theme.highlight)
                     Text(shown ?? (exhausted ? L("lottery.all_drawn") : L("lottery.ready")))
-                        .font(.system(size: 96, weight: .bold))
+                        .font(.system(size: stage(96), weight: .bold))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.5)
                     if !winners.isEmpty, !spinning {
                         Text(L("lottery.winners", winners.joined(separator: " · ")))
-                            .font(.title3)
+                            .font(stageFont(.title3))
                             .foregroundStyle(Theme.secondaryText)
                             .lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-                HStack(spacing: 24) {
+                .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: stage(32), style: .continuous))
+                HStack(spacing: stage(24)) {
                     Button(winners.isEmpty ? L("lottery.draw") : L("lottery.again")) { draw() }
                         .disabled(spinning || count == 0)
                     if !winners.isEmpty {
@@ -375,7 +375,7 @@ struct GuestbookView: View {
         let guests = model.guests
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
                 HStack(alignment: .top) {
                     ScreenTitle(
                         title: L("guestbook.title"),
@@ -388,7 +388,7 @@ struct GuestbookView: View {
                     }
                 }
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: tv(20, mac: 8)) {
                         ForEach(guests.pendingMessages) { message in
                             MessageRow(message: message, pending: true) {
                                 Button(L("guestbook.show")) { guests.approveMessage(message) }
@@ -401,7 +401,7 @@ struct GuestbookView: View {
                             }
                         }
                     }
-                    .padding(.vertical, 20)
+                    .padding(.vertical, tv(20, mac: 0))
                 }
                 .scrollClipDisabled()
             }
@@ -416,18 +416,18 @@ private struct MessageRow<Actions: View>: View {
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
-        HStack(alignment: .center, spacing: 32) {
-            VStack(alignment: .leading, spacing: 8) {
+        HStack(alignment: .center, spacing: tv(32, mac: 16)) {
+            VStack(alignment: .leading, spacing: tv(8, mac: 4)) {
                 Text(pending ? "\(message.name ?? L("guestbook.anonymous")) · \(L("guestbook.pending"))" : (message.name ?? L("guestbook.anonymous")))
                     .font(.headline)
                     .foregroundStyle(pending ? Theme.highlight : Theme.secondaryText)
                 Text(message.text).font(.title3).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 20) { actions() }
+            HStack(spacing: tv(20, mac: 8)) { actions() }
         }
-        .padding(28)
-        .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(tv(28, mac: 12))
+        .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: tv(24, mac: 10), style: .continuous))
     }
 }
 
@@ -443,19 +443,19 @@ struct AnnouncementOverlay: View {
     var body: some View {
         ZStack {
             if let visible {
-                VStack(spacing: 14) {
+                VStack(spacing: stage(14)) {
                     Text(L("announce.kicker").uppercased())
-                        .font(.headline)
+                        .font(stageFont(.headline))
                     Text(visible.text)
-                        .font(.system(size: 64, weight: .bold))
+                        .font(.system(size: stage(64), weight: .bold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .foregroundStyle(Color.black)
-                .padding(.horizontal, 64)
-                .padding(.vertical, 44)
-                .frame(maxWidth: 1400)
-                .background(Theme.highlight, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+                .foregroundStyle(Theme.onHighlight)
+                .padding(.horizontal, stage(64))
+                .padding(.vertical, stage(44))
+                .frame(maxWidth: stage(1400))
+                .background(Theme.highlight, in: RoundedRectangle(cornerRadius: stage(36), style: .continuous))
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
@@ -483,9 +483,9 @@ struct DirectorBadge: View {
             let remaining = max(Int(director.until.timeIntervalSince(context.date)), 0)
             if remaining > 0 {
                 Label(L("director.now", director.name, String(format: "%d:%02d", remaining / 60, remaining % 60)), systemImage: "video.fill")
-                    .font(.headline)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 12)
+                    .font(stageFont(.headline))
+                    .padding(.horizontal, stage(28))
+                    .padding(.vertical, stage(12))
                     .background(.regularMaterial, in: Capsule())
             }
         }
@@ -502,18 +502,18 @@ struct QuietOverlay: View {
             if remaining > 0 {
                 ZStack {
                     Color.black.opacity(0.45)
-                    VStack(spacing: 12) {
-                        Text("📵").font(.system(size: 96))
+                    VStack(spacing: stage(12)) {
+                        Text("📵").font(.system(size: stage(96)))
                         Text(L("games.quiet_title"))
-                            .font(.title2.bold())
+                            .font(stageFont(.title2).bold())
                             .multilineTextAlignment(.center)
                         Text(String(format: "%d:%02d", remaining / 60, remaining % 60))
-                            .font(.system(size: 72, weight: .bold).monospacedDigit())
+                            .font(.system(size: stage(72), weight: .bold).monospacedDigit())
                             .foregroundStyle(Theme.highlight)
                     }
-                    .padding(.horizontal, 64)
-                    .padding(.vertical, 40)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+                    .padding(.horizontal, stage(64))
+                    .padding(.vertical, stage(40))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(36), style: .continuous))
                 }
             }
         }
@@ -528,9 +528,9 @@ struct DisposableBadge: View {
 
     var body: some View {
         Label(LP("disposable_shots", shots), systemImage: "camera.fill")
-            .font(.headline)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 12)
+            .font(stageFont(.headline))
+            .padding(.horizontal, stage(28))
+            .padding(.vertical, stage(12))
             .background(.regularMaterial, in: Capsule())
     }
 }
@@ -551,7 +551,6 @@ extension View {
 /// Annuncio dalla TV: frasi pronte da scegliere con il telecomando, oppure un testo libero.
 struct AnnounceView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var text = ""
 
     private var presets: [String] {
@@ -561,16 +560,16 @@ struct AnnounceView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
                 ScreenTitle(title: L("guests.announce"), subtitle: L("announce.body"))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 460), spacing: 32)], alignment: .leading, spacing: 32) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: tv(460, mac: 240)), spacing: tv(32, mac: 8))], alignment: .leading, spacing: tv(32, mac: 8)) {
                     ForEach(presets, id: \.self) { preset in
                         Button { send(preset) } label: {
                             Label(preset, systemImage: "megaphone.fill").frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
-                HStack(spacing: 32) {
+                HStack(spacing: tv(32, mac: 8)) {
                     TextField(L("announce.custom"), text: $text)
                         .onSubmit { send(text) }
                     Button(L("announce.send")) { send(text) }
@@ -587,6 +586,6 @@ struct AnnounceView: View {
             model.showMessage(L("announce.empty"))
             return
         }
-        dismiss()
+        model.goBack()
     }
 }

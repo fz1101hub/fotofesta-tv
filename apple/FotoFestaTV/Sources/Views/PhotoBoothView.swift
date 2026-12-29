@@ -35,7 +35,7 @@ struct PhotoBoothView: View {
                 message(L("booth.denied"))
                 #endif
             case .noCamera:
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: stage(24)) {
                     message(L("booth.no_camera"))
                     #if os(tvOS)
                     Button(L("booth.connect_iphone")) { picking = true }
@@ -61,32 +61,32 @@ struct PhotoBoothView: View {
     }
 
     private var live: some View {
-        HStack(spacing: 48) {
+        HStack(spacing: stage(48)) {
             ZStack {
                 CameraPreview(session: camera.session)
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: stage(28), style: .continuous))
                 if let countdown {
-                    Text("\(countdown)").font(.system(size: 260, weight: .bold).monospacedDigit())
+                    Text("\(countdown)").font(.system(size: stage(260), weight: .bold).monospacedDigit())
                         .foregroundStyle(.white).shadow(radius: 20)
                 }
                 if let prompt {
-                    Text(prompt).font(.title.bold()).padding(.horizontal, 28).padding(.vertical, 14)
+                    Text(prompt).font(stageFont(.title).bold()).padding(.horizontal, stage(28)).padding(.vertical, stage(14))
                         .background(.regularMaterial, in: Capsule())
-                        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 30)
+                        .frame(maxHeight: .infinity, alignment: .top).padding(.top, stage(30))
                 }
                 Color.white.opacity(flash ? 0.9 : 0).allowsHitTesting(false)
             }
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: stage(24)) {
                 ScreenTitle(title: L("booth.title"), subtitle: L("booth.subtitle"))
                 if let strip {
-                    Image(platformImage: strip).resizable().scaledToFit().frame(maxHeight: 520)
+                    Image(platformImage: strip).resizable().scaledToFit().frame(maxHeight: stage(520))
                         .shadow(color: .black.opacity(0.5), radius: 16, y: 8)
                 } else {
-                    HStack(spacing: 12) {
+                    HStack(spacing: stage(12)) {
                         ForEach(0..<Self.shotCount, id: \.self) { index in
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(index < shots.count ? Theme.highlight : Color.white.opacity(0.15))
-                                .frame(width: 40, height: 28)
+                            RoundedRectangle(cornerRadius: stage(8))
+                                .fill(index < shots.count ? Theme.highlight : Theme.veil(0.15))
+                                .frame(width: stage(40), height: stage(28))
                         }
                     }
                 }
@@ -99,16 +99,16 @@ struct PhotoBoothView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(running != nil)
                 Text(model.guests.active ? L("booth.to_party") : L("booth.no_party"))
-                    .font(.callout).foregroundStyle(Theme.secondaryText)
+                    .font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
                 Spacer(minLength: 0)
             }
-            .frame(width: 560, alignment: .topLeading)
+            .frame(width: stage(560), alignment: .topLeading)
         }
         .animation(.easeOut(duration: 0.25), value: flash)
     }
 
     private func message(_ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: stage(24)) {
             ScreenTitle(title: L("booth.title"), subtitle: text)
             Spacer(minLength: 0)
         }

@@ -62,9 +62,9 @@ struct ZappingOverlay: View {
                         }
                     }
                     Text(String(format: "CH %02d", channel % 100))
-                        .font(.system(size: 72, weight: .bold, design: .monospaced))
+                        .font(.system(size: stage(72), weight: .bold, design: .monospaced))
                         .foregroundStyle(Color(red: 0.42, green: 1, blue: 0.42))
-                        .padding(60)
+                        .padding(stage(60))
                 }
                 .ignoresSafeArea()
             }
@@ -109,7 +109,7 @@ struct ConfettiOverlay: View {
                 Canvas { graphics, size in
                     var generator = SeededGenerator(seed: UInt64(trigger))
                     let t = elapsed / Self.duration
-                    let drawings = symbols.map { graphics.resolve(Text($0).font(.system(size: 54))) }
+                    let drawings = symbols.map { graphics.resolve(Text($0).font(.system(size: stage(54)))) }
                     for index in 0..<90 {
                         let x = Double.random(in: 0...1, using: &generator)
                         let speed = Double.random(in: 0.6...1.4, using: &generator)
@@ -147,35 +147,35 @@ struct NewsOverlay: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            HStack(spacing: 14) {
-                Text(L("news.logo")).font(.headline.weight(.black))
-                Text(title).font(.subheadline).lineLimit(1)
+            HStack(spacing: stage(14)) {
+                Text(L("news.logo")).font(stageFont(.headline).weight(.black))
+                Text(title).font(stageFont(.subheadline)).lineLimit(1)
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 10)
-            .background(Color(red: 0.78, green: 0.16, blue: 0.16), in: RoundedRectangle(cornerRadius: 8))
-            .padding(40)
+            .padding(.horizontal, stage(22))
+            .padding(.vertical, stage(10))
+            .background(Color(red: 0.78, green: 0.16, blue: 0.16), in: RoundedRectangle(cornerRadius: stage(8)))
+            .padding(stage(40))
             Spacer()
             HStack(spacing: 0) {
                 Text(L("news.breaking"))
-                    .font(.headline.weight(.black))
+                    .font(stageFont(.headline).weight(.black))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, stage(20))
+                    .padding(.vertical, stage(10))
                     .background(Color(red: 0.78, green: 0.16, blue: 0.16))
                 Text(headline ?? title)
-                    .font(.headline.bold())
+                    .font(stageFont(.headline).bold())
                     .foregroundStyle(Color(white: 0.07))
                     .lineLimit(1)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, stage(22))
+                    .padding(.vertical, stage(10))
                     .background(Color.white)
             }
-            .padding(.leading, 60)
+            .padding(.leading, stage(60))
             if !ticker.isEmpty { Ticker(text: ticker.joined(separator: "   •   ")) }
         }
-        .padding(.bottom, 30)
+        .padding(.bottom, stage(30))
         .allowsHitTesting(false)
     }
 }
@@ -192,7 +192,7 @@ private struct Ticker: View {
                 let total = Double(width + geometry.size.width)
                 let shift = (context.date.timeIntervalSinceReferenceDate * speed).truncatingRemainder(dividingBy: max(total, 1))
                 Text(text)
-                    .font(.headline)
+                    .font(stageFont(.headline))
                     .foregroundStyle(.white)
                     .fixedSize()
                     .background(GeometryReader { text in
@@ -201,7 +201,7 @@ private struct Ticker: View {
                     .offset(x: geometry.size.width - shift)
             }
         }
-        .frame(height: 50)
+        .frame(height: stage(50))
         .frame(maxWidth: .infinity)
         .background(Color(red: 0.06, green: 0.08, blue: 0.13).opacity(0.9))
         .clipped()
@@ -219,10 +219,10 @@ struct OpeningTitles: View {
         if visible {
             ZStack {
                 Color.black.opacity(0.78)
-                VStack(spacing: 20) {
-                    Text(L("opening.presents")).font(.title3).foregroundStyle(Theme.highlight)
-                    Text(title).font(.system(size: 110, weight: .black)).multilineTextAlignment(.center).minimumScaleFactor(0.5)
-                    Text(subtitle).font(.title3).foregroundStyle(Theme.secondaryText)
+                VStack(spacing: stage(20)) {
+                    Text(L("opening.presents")).font(stageFont(.title3)).foregroundStyle(Theme.highlight)
+                    Text(title).font(.system(size: stage(110), weight: .black)).multilineTextAlignment(.center).minimumScaleFactor(0.5)
+                    Text(subtitle).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
                 }
                 .scaleEffect(shown ? 1 : 0.92)
             }
@@ -272,10 +272,10 @@ private struct Polaroid: View {
             .photoFilter(filter)
             .frame(width: height * 0.86 - 36, height: height - 88)
             .clipped()
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 70)
-            .background(Color(red: 0.97, green: 0.96, blue: 0.93), in: RoundedRectangle(cornerRadius: 4))
+            .padding(.horizontal, stage(18))
+            .padding(.top, stage(18))
+            .padding(.bottom, stage(70))
+            .background(Color(red: 0.97, green: 0.96, blue: 0.93), in: RoundedRectangle(cornerRadius: stage(4)))
             .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
             .rotationEffect(.degrees(Double(hash % 15) - 7))
             .offset(x: CGFloat((hash / 7) % 120) - 60)

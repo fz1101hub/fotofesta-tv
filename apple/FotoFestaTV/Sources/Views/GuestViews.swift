@@ -6,7 +6,8 @@ import UIKit
 import AppKit
 #endif
 
-/// Festa con le foto degli invitati, nello stile delle schermate di accesso di tvOS: QR su una scheda
+#if os(tvOS)
+/// Festa con le foto degli invitati (sul Mac c'è MacGuestsView), nello stile delle schermate di accesso di tvOS: QR su una scheda
 /// bianca a sinistra, a destra titolo, stato e pulsanti di sistema.
 struct GuestsView: View {
     @Environment(AppModel.self) private var model
@@ -17,7 +18,7 @@ struct GuestsView: View {
         let guests = model.guests
         ZStack {
             // Sfondo: l'ultima foto arrivata, sfocata; altrimenti nero.
-            if let latest = recent.first {
+            if let latest = model.recentGuestPhotos.first {
                 BlurredBackdrop(photo: latest).ignoresSafeArea()
             } else {
                 Color.black.ignoresSafeArea()
@@ -83,13 +84,13 @@ struct GuestsView: View {
             SendPanel(guests: guests)
                 .frame(width: 640)
             VStack(alignment: .leading, spacing: 32) {
-                ScreenTitle(title: L("guests.party_started"), subtitle: stats)
-                if !recent.isEmpty {
+                ScreenTitle(title: L("guests.party_started"), subtitle: model.guestStats)
+                if !model.recentGuestPhotos.isEmpty {
                     HStack(spacing: 24) {
-                        ForEach(recent) { photo in
+                        ForEach(model.recentGuestPhotos) { photo in
                             PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 400, placeholder: false)
                                 .frame(width: 220, height: 124)
-                                .background(Color(white: 0.15))
+                                .background(Theme.panel(0.15))
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
@@ -159,18 +160,21 @@ struct GuestsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
+#endif
 
+extension AppModel {
     /// "23 foto ricevute · 4 da approvare".
-    private var stats: String {
-        var parts = ["\(model.approvedGuestCount) " + LP("guests.stat_received", model.approvedGuestCount)]
-        let pending = model.pendingGuestPhotos.count
+    var guestStats: String {
+        var parts = ["\(approvedGuestCount) " + LP("guests.stat_received", approvedGuestCount)]
+        let pending = pendingGuestPhotos.count
         if pending > 0 { parts.append("\(pending) " + LP("guests.stat_pending", pending)) }
         return parts.joined(separator: " · ")
     }
 
     /// Le ultime foto arrivate, dalla più recente.
-    private var recent: [Photo] {
-        Array(model.photos.filter { if case .guest = $0.source { return true } else { return false } }
+    var recentGuestPhotos: [Photo] {
+        Array(photos.filter { if case .guest = $0.source { return true } else { return false } }
             .sorted { ($0.receivedAt ?? .distantPast) > ($1.receivedAt ?? .distantPast) }
             .prefix(4))
     }
@@ -182,6 +186,7 @@ struct StepRow: View {
     let text: String
 
     var body: some View {
+        #if os(tvOS)
         HStack(spacing: 24) {
             Text("\(number)")
                 .font(.headline)
@@ -189,25 +194,46 @@ struct StepRow: View {
                 .background(Circle().fill(.regularMaterial))
             Text(text).font(.title3).fixedSize(horizontal: false, vertical: true)
         }
+        #else
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "\(number).circle.fill").font(.title2).foregroundStyle(.tint)
+        }
+        #endif
     }
 }
 
 /// QR per mandare le foto (con quello della Wi‑Fi, se impostata), oppure perché il dispositivo non è pronto.
-private struct SendPanel: View {
+struct SendPanel: View {
     let guests: GuestParty
 
+    #if os(tvOS)
+    private static let spacing: CGFloat = 28
+    private static let size: CGFloat = 440
+    private static let half: CGFloat = 290
+    private static let corner: CGFloat = 28
+    #else
+    private static let spacing: CGFloat = 12
+    private static let size: CGFloat = 228
+    private static let half: CGFloat = 170
+    private static let corner: CGFloat = 10
+    #endif
+
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: Self.spacing) {
             if let url = guests.url {
                 if let wifi = guests.wifi {
-                    HStack(alignment: .top, spacing: 32) {
+                    HStack(alignment: .top, spacing: Self.spacing) {
                         labeledQR(wifi.qrPayload, description: L("guests.qr_wifi"), label: L("guests.qr_step_wifi"))
                         labeledQR(url, description: L("guests.qr_send"), label: L("guests.qr_step_send"))
                     }
                 } else {
-                    QRCodeView(text: url, accessibilityLabel: L("guests.qr_send"), size: 440)
-                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    QRCodeView(text: url, accessibilityLabel: L("guests.qr_send"), size: Self.size)
+                        .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
+                        #if os(tvOS)
                         .shadow(color: .black.opacity(0.5), radius: 30, y: 12)
+                        #endif
                 }
                 Text(L("guests.send_title")).font(.title3.bold()).multilineTextAlignment(.center)
                 Text(guests.wifi.map { L("guests.send_body_network", $0.ssid) } ?? L("guests.send_body"))
@@ -221,9 +247,9 @@ private struct SendPanel: View {
     }
 
     private func labeledQR(_ text: String, description: String, label: String) -> some View {
-        VStack(spacing: 16) {
-            QRCodeView(text: text, accessibilityLabel: description, size: 290)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        VStack(spacing: Self.spacing / 2) {
+            QRCodeView(text: text, accessibilityLabel: description, size: Self.half)
+                .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
             Text(label).font(.headline).multilineTextAlignment(.center)
         }
     }
@@ -236,7 +262,11 @@ struct GuestStatus: View {
     var body: some View {
         VStack(spacing: 24) {
             if let problem {
+                #if os(tvOS)
                 Image(systemName: "wifi.exclamationmark").font(.system(size: 64)).foregroundStyle(Theme.error)
+                #else
+                Image(systemName: "wifi.exclamationmark").font(.largeTitle).foregroundStyle(Theme.error)
+                #endif
                 Text(problem == .noNetwork ? L("guests.no_network") : L("guests.server_failed"))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Theme.error)
@@ -254,17 +284,17 @@ struct WaitingForGuestsView: View {
     let guests: GuestParty
 
     var body: some View {
-        VStack(spacing: 36) {
-            Text(L("guests.waiting_title")).font(.system(size: 64, weight: .bold))
+        VStack(spacing: stage(36)) {
+            Text(L("guests.waiting_title")).font(.system(size: stage(64), weight: .bold))
             if let url = guests.url {
-                QRCodeView(text: url, accessibilityLabel: L("guests.qr_send"), size: 440)
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                Text(L("guests.waiting_body")).font(.title3).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+                QRCodeView(text: url, accessibilityLabel: L("guests.qr_send"), size: stage(440))
+                    .clipShape(RoundedRectangle(cornerRadius: stage(28), style: .continuous))
+                Text(L("guests.waiting_body")).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
             } else {
                 GuestStatus(problem: guests.problem)
             }
         }
-        .frame(maxWidth: 1200)
+        .frame(maxWidth: stage(1200))
     }
 }
 
@@ -273,28 +303,28 @@ struct SlideshowGuestQR: View {
     let guests: GuestParty
 
     var body: some View {
-        HStack(spacing: 20) {
+        HStack(spacing: stage(20)) {
             if let url = guests.url {
-                QRCodeView(text: url, accessibilityLabel: L("guests.qr_send"), size: 180)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("guests.slideshow_cta")).font(.headline)
-                    Text(L("slideshow.qr_body")).font(.caption).foregroundStyle(Theme.secondaryText)
+                QRCodeView(text: url, accessibilityLabel: L("guests.qr_send"), size: stage(180))
+                    .clipShape(RoundedRectangle(cornerRadius: stage(14), style: .continuous))
+                VStack(alignment: .leading, spacing: stage(4)) {
+                    Text(L("guests.slideshow_cta")).font(stageFont(.headline))
+                    Text(L("slideshow.qr_body")).font(stageFont(.caption)).foregroundStyle(Theme.secondaryText)
                 }
             } else if let problem = guests.problem {
                 Text(problem == .noNetwork ? L("guests.no_network") : L("guests.server_failed"))
-                    .font(.callout)
+                    .font(stageFont(.callout))
                     .foregroundStyle(Theme.error)
-                    .frame(maxWidth: 640, alignment: .leading)
+                    .frame(maxWidth: stage(640), alignment: .leading)
             } else {
                 ProgressView()
-                Text(L("guests.starting")).font(.callout).foregroundStyle(Theme.secondaryText)
+                Text(L("guests.starting")).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 28)
-        .padding(.vertical, 16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.leading, stage(16))
+        .padding(.trailing, stage(28))
+        .padding(.vertical, stage(16))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }
 
@@ -304,17 +334,17 @@ struct GuestReviewView: View {
 
     var body: some View {
         let pending = model.pendingGuestPhotos
-        VStack(alignment: .leading, spacing: 40) {
+        VStack(alignment: .leading, spacing: pageSpacing) {
             ScreenTitle(title: L("guests.title"), subtitle: L("guests.pending", pending.count))
             if let photo = pending.first {
-                HStack(alignment: .top, spacing: 64) {
+                HStack(alignment: .top, spacing: tv(64, mac: 20)) {
                     // Come nello slideshow: la foto intera, con la stessa foto sfocata ai lati.
                     ZStack {
                         BlurredBackdrop(photo: photo)
                         PhotoImage(photo: photo, fitMode: .contain, maxPixelSize: 1920)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    VStack(alignment: .leading, spacing: 28) {
+                    .clipShape(RoundedRectangle(cornerRadius: tv(20, mac: 10), style: .continuous))
+                    VStack(alignment: .leading, spacing: tv(28, mac: 10)) {
                         Text(photo.title).font(.title3.bold()).lineLimit(2)
                         Button {
                             model.approveGuestPhoto(photo)
@@ -335,10 +365,14 @@ struct GuestReviewView: View {
                             }
                         }
                     }
-                    .frame(width: 520, alignment: .leading)
+                    .frame(width: tv(520, mac: 220), alignment: .leading)
                 }
             } else {
+                #if os(tvOS)
                 Text(L("review.empty")).font(.title3).foregroundStyle(Theme.secondaryText)
+                #else
+                ContentUnavailableView(L("review.empty"), systemImage: "checkmark.circle")
+                #endif
             }
         }
     }

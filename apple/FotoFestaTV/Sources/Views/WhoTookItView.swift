@@ -27,7 +27,7 @@ struct WhoTookItView: View {
             if let round {
                 game(round)
             } else if started {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: stage(24)) {
                     ScreenTitle(title: L("who.unavailable_title"), subtitle: L("games.who_unavailable"))
                     Spacer(minLength: 0)
                 }
@@ -53,30 +53,30 @@ struct WhoTookItView: View {
     }
 
     private func game(_ round: WhoTookItRound) -> some View {
-        HStack(spacing: 56) {
-            VStack(spacing: 28) {
+        HStack(spacing: stage(56)) {
+            VStack(spacing: stage(28)) {
                 // La foto intera, con la stessa foto sfocata ai lati. L'etichetta non dice il titolo:
                 // "Foto di Giulia" svelerebbe la risposta a chi usa VoiceOver.
                 ZStack {
                     BlurredBackdrop(photo: round.photo)
                     PhotoImage(photo: round.photo, fitMode: .contain, maxPixelSize: 1920, accessibilityLabel: L("who.photo"))
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: stage(28), style: .continuous))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if phoneMode, let phoneURL {
                     PhonePlayPanel(game: phoneGame, url: phoneURL, revealed: revealed)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: stage(24)) {
                 Text(phoneMode ? L("games.who_title") : L("who.kicker", score, played))
-                    .font(.headline)
+                    .font(stageFont(.headline))
                     .foregroundStyle(Theme.secondaryText)
                 Text(title(round))
-                    .font(.title2.bold())
+                    .font(stageFont(.title2).bold())
                     .fixedSize(horizontal: false, vertical: true)
                 if phoneMode {
-                    VStack(spacing: 12) {
+                    VStack(spacing: stage(12)) {
                         ForEach(round.choices, id: \.self) { name in
                             ChoiceLabel(text: name, highlighted: revealed && WhoTookIt.isAnswer(round, name))
                         }
@@ -93,9 +93,9 @@ struct WhoTookItView: View {
                     Button(phoneMode ? L("phone.mode_remote") : L("phone.mode_phones")) { togglePhoneMode() }
                 }
             }
-            .frame(width: 640, alignment: .leading)
+            .frame(width: stage(640), alignment: .leading)
         }
-        .padding(64)
+        .padding(stage(64))
     }
 
     @ViewBuilder
