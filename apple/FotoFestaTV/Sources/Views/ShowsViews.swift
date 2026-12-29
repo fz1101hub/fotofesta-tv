@@ -267,8 +267,12 @@ struct PhotoMosaicView: View {
                 loaded += 1
             }
             guard !tiles.isEmpty, let grid = await pixels(of: target, width: Self.columns, height: Self.rows) else { return }
-            let cellColors = (0..<(Self.columns * Self.rows)).map { index in
-                UInt32(grid.rgba[index * 4]) << 16 | UInt32(grid.rgba[index * 4 + 1]) << 8 | UInt32(grid.rgba[index * 4 + 2])
+            // Passaggi separati: in un'espressione sola il compilatore non riesce a dedurre i tipi in tempo.
+            let cellColors: [UInt32] = (0..<(Self.columns * Self.rows)).map { (index: Int) -> UInt32 in
+                let start: Int = index * 4
+                let red = UInt32(grid.rgba[start]) << 16
+                let green = UInt32(grid.rgba[start + 1]) << 8
+                return red | green | UInt32(grid.rgba[start + 2])
             }
             cells = PartyShows.mosaic(cells: cellColors, tiles: tiles.map(\.color)).map { tiles[$0].image }
         }
