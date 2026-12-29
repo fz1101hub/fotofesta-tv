@@ -168,6 +168,11 @@ enum PhotoLibrary {
         )
     }
 
+    /// La foto o il video è ancora nella libreria (e la libreria si può leggere)?
+    static func contains(localIdentifier: String) -> Bool {
+        access == .authorized && PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).count > 0
+    }
+
     /// Foto ridotta al lato massimo indicato; scaricata da iCloud se sul dispositivo non c'è.
     static func image(localIdentifier: String, maxPixelSize: Int) async -> PlatformImage? {
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject else { return nil }

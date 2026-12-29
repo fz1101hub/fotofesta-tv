@@ -14,6 +14,7 @@ enum Route: Hashable {
     case absent, artwork, soundShow, livingQR, dream, museum, chapters, onThisDay, differences, quizHosts, quizKids
     case devices, photoBooth
     case history, pastParty(String)
+    case calendar, calendarOpen, calendarEdit, calendarSetup, calendarBox(Int), calendarPick(Int), calendarPhone
 }
 
 /// Da dove vengono le foto della raccolta mostrata nella home.
@@ -109,6 +110,8 @@ final class AppModel {
     let guests = GuestParty()
     /// Luci, stampanti e fotocamere della festa.
     let devices = PartyDevices()
+    /// Calendario a sorpresa.
+    let calendar = CalendarSession()
     #if os(macOS)
     /// Fotocamera con il cavo USB e cartella a caldo del Mac.
     let usbCameras = USBCameras()
@@ -237,6 +240,14 @@ final class AppModel {
         music.onFailure = { [weak self] in self?.showMessage(L("message.music_error")) }
         speaker.onSpeaking = { [music] in music.setSpeaking($0) }
         #endif
+        calendar.collection = { [weak self] in self?.calendarCollection ?? [] }
+        calendar.isDemo = { [weak self] in self?.baseIsDemo ?? true }
+        calendar.message = { [weak self] in self?.showMessage($0) }
+        calendar.onShow = { [weak self] in
+            guard let self else { return false }
+            if path.last == .calendar { path.append(.calendarOpen) }
+            return path.last == .calendarOpen
+        }
         guests.onChange = { [weak self] in self?.guestsChanged() }
         guests.onHistorySaved = { [weak self] saved in self?.showMessage(L(saved ? "message.history_saved" : "message.guests_ended")) }
         order.skip = { [weak self] index in
@@ -1708,6 +1719,32 @@ final class AppModel {
         if !keeping { showMessage(L("message.guests_ended")) }
     }
 
+    // MARK: - Calendario a sorpresa
+
+    /// Da dove si pescano le sorprese: la raccolta scelta, senza le foto degli invitati.
+    var calendarCollection: [Photo] { settings.videos ? basePhotos : basePhotos.filter { !$0.isVideo } }
+
+    /// La raccolta scelta sono ancora le foto demo.
+    var collectionIsDemo: Bool { baseIsDemo }
+
+    /// Crea il calendario e passa a prepararne le caselle, o salva nome e data di quello che c'è.
+    func planCalendar(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int) {
+        let isNew = calendar.calendar == nil
+        calendar.plan(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes)
+        if isNew { path.append(.calendarEdit) } else { goBack() }
+    }
+
+    func deleteCalendar() {
+        calendar.delete()
+        guard let index = path.firstIndex(of: .calendar) else { return }
+        #if os(macOS)
+        // Nella barra laterale il calendario resta: si può crearne un altro.
+        path = Array(path.prefix(through: index))
+        #else
+        path = Array(path.prefix(upTo: index))
+        #endif
+    }
+
     /// Slideshow delle foto di una festa passata, come una qualsiasi altra raccolta.
     func playPastParty(_ party: PastParty) {
         guard !party.shots.isEmpty else { return }
@@ -1821,6 +1858,11 @@ final class AppModel {
         foreground = isForeground
         guests.setForeground(isForeground)
         syncDevices()
+        if isForeground { calendar.tick() }
+        // In background il sistema ferma la pagina per il telefono: al ritorno ne serve una nuova.
+        if path.last == .calendarPhone {
+            if isForeground { calendar.startPage() } else { calendar.stopPage() }
+        }
     }
 
     /// Server FTP per le fotocamere Wi‑Fi: acceso durante la festa, se scelto.

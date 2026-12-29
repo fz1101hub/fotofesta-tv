@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Cosa chiede il tastierino del chiosco.
 enum PinPurpose: String, Identifiable {
-    case set, disable, settings, endParty
+    case set, disable, settings, endParty, calendar
     var id: String { rawValue }
 
     var title: String {
@@ -15,6 +15,7 @@ enum PinPurpose: String, Identifiable {
         case .disable: L("pin.disable")
         case .settings: L("pin.settings")
         case .endParty: L("pin.end_party")
+        case .calendar: L("pin.calendar")
         }
     }
 }
@@ -117,7 +118,7 @@ extension AppModel {
             showMessage(L("message.kiosk_off"))
         case .endParty:
             endGuestParty()
-        case .settings, .set:
+        case .settings, .set, .calendar:
             break
         }
         return true
@@ -140,6 +141,8 @@ extension AppModel {
     }
 
     func tickClock(now: Date) {
+        // `calendar` qui sotto è quello del sistema.
+        self.calendar.tick()
         let calendar = Calendar.current
         let parts = calendar.dateComponents([.year, .hour, .minute], from: now)
         let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)

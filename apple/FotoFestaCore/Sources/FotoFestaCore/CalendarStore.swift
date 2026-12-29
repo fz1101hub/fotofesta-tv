@@ -21,7 +21,7 @@ public final class CalendarStore: @unchecked Sendable {
     private let freeSpace: @Sendable () -> Int
     private let lock = NSRecursiveLock()
     private var current: SurpriseCalendar?
-    private var handler: (@Sendable (SurpriseCalendar?) -> Void)?
+    private var handler: (@Sendable () -> Void)?
 
     public init(directory: URL, defaults: UserDefaults = .standard, maxBytes: Int = CalendarStore.maxBytes, freeSpace: (@Sendable () -> Int)? = nil) {
         self.directory = directory
@@ -36,7 +36,7 @@ public final class CalendarStore: @unchecked Sendable {
     public var calendar: SurpriseCalendar? { lock.withLock { current } }
 
     /// Chiamato a ogni cambiamento, anche dal server della pagina per il telefono.
-    public func onChange(_ handler: (@Sendable (SurpriseCalendar?) -> Void)?) {
+    public func onChange(_ handler: (@Sendable () -> Void)?) {
         lock.withLock { self.handler = handler }
     }
 
@@ -174,7 +174,7 @@ public final class CalendarStore: @unchecked Sendable {
         } else {
             defaults.removeObject(forKey: Self.key)
         }
-        handler?(calendar)
+        handler?()
     }
 
     private func contents() -> [URL] {

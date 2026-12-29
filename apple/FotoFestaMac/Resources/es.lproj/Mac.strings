@@ -31,3 +31,7 @@
 "network.unreachable" = "Servidor no disponible: comprueba que esté encendido y en la misma red que el Mac.";
 "games.poll_body" = "Haz una pregunta a la sala: los invitados votan desde el móvil y la pantalla muestra los resultados.";
 "settings.history_body" = "Al terminar una fiesta, las fotos aprobadas, las dedicatorias y las clasificaciones se quedan en este dispositivo para volver a verlas. Desactivado: se borra todo, como siempre. Nunca con «Fiesta sin huellas».";
+"calendar.intro" = "Cada día se abre una casilla con una foto o un vídeo dentro. Los puede elegir el Mac, o tú.";
+"calendar.box_surprise" = "También es una sorpresa para ti: elige el Mac.";
+"calendar.too_big" = "Este vídeo es demasiado grande, o ya no queda espacio en el Mac.";
+"calendar.phone_network" = "El teléfono tiene que estar en la misma wifi que el Mac. La página sigue abierta mientras veas este código.";

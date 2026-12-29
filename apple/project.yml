@@ -30,6 +30,9 @@ targets:
       # Pagina per autorizzare Google Foto dal telefono: anche questa condivisa con Android.
       - path: ../shared/assets/guest/google.html
         buildPhase: resources
+      # Pagina per riempire le caselle del calendario a sorpresa dal telefono.
+      - path: ../shared/assets/guest/calendar.html
+        buildPhase: resources
       # Ingresso con il QR degli arrivi e parete delle foto per un secondo schermo, come su Android.
       - path: ../shared/assets/guest/door.html
         buildPhase: resources
@@ -99,6 +102,9 @@ targets:
       - path: ../shared/assets/guest/index.html
         buildPhase: resources
       - path: ../shared/assets/guest/google.html
+        buildPhase: resources
+      # Pagina per riempire le caselle del calendario a sorpresa dal telefono.
+      - path: ../shared/assets/guest/calendar.html
         buildPhase: resources
       - path: ../shared/assets/guest/door.html
         buildPhase: resources

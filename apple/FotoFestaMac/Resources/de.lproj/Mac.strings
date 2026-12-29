@@ -31,3 +31,7 @@
 "network.unreachable" = "Server nicht erreichbar: Prüfe, ob er eingeschaltet und im selben Netzwerk wie der Mac ist.";
 "games.poll_body" = "Stell der Runde eine Frage: Die Gäste stimmen am Handy ab, der Bildschirm zeigt das Ergebnis.";
 "settings.history_body" = "Nach der Party bleiben freigegebene Fotos, Grüße und Ranglisten auf diesem Gerät, um sie wieder anzusehen. Aus: Alles wird gelöscht, wie immer. Nie bei „Party ohne Spuren“.";
+"calendar.intro" = "Jeden Tag öffnet sich ein Türchen mit einem Foto oder Video. Auswählen kann der Mac oder du.";
+"calendar.box_surprise" = "Auch für dich eine Überraschung: Der Mac wählt aus.";
+"calendar.too_big" = "Dieses Video ist zu groß, oder auf dem Mac ist kein Platz mehr.";
+"calendar.phone_network" = "Das Handy muss im selben WLAN sein wie der Mac. Die Seite bleibt offen, solange du diesen Code siehst.";

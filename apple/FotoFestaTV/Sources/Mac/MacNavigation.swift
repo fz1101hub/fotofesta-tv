@@ -6,7 +6,7 @@ import SwiftUI
 /// Voci della barra laterale. Ognuna è la radice di una pila di schermate: la voce scelta si ricava dal
 /// primo elemento del percorso, così menu, Comandi rapidi e pulsanti la spostano da soli.
 enum MacSection: Hashable {
-    case home, library, google, network, guests, shows, history, games, partyGames
+    case home, library, google, network, guests, shows, calendar, history, games, partyGames
 
     init(path: [Route]) {
         switch path.first {
@@ -15,6 +15,7 @@ enum MacSection: Hashable {
         case .network: self = .network
         case .guests: self = .guests
         case .shows: self = .shows
+        case .calendar: self = .calendar
         case .history: self = .history
         case .games: self = .games
         case .partyGames: self = .partyGames
@@ -31,6 +32,7 @@ enum MacSection: Hashable {
         case .network: .network
         case .guests: .guests
         case .shows: .shows
+        case .calendar: .calendar
         case .history: .history
         case .games: .games
         case .partyGames: .partyGames
@@ -45,6 +47,7 @@ enum MacSection: Hashable {
         case .network: L("home.network_title")
         case .guests: L("home.tile_guests_title")
         case .shows: L("mac.shows")
+        case .calendar: L("calendar.name")
         case .history: L("history.title")
         case .games: L("mac.minigames")
         case .partyGames: L("games.party_title")
@@ -59,13 +62,14 @@ enum MacSection: Hashable {
         case .network: "server.rack"
         case .guests: "person.2"
         case .shows: "theatermasks"
+        case .calendar: "calendar"
         case .history: "clock.arrow.circlepath"
         case .games: "puzzlepiece"
         case .partyGames: "iphone"
         }
     }
 
-    static let party: [MacSection] = [.guests, .shows, .history]
+    static let party: [MacSection] = [.guests, .shows, .calendar, .history]
     static let play: [MacSection] = [.games, .partyGames]
 
     /// Senza client OAuth nella build Google Foto non compare.
@@ -76,7 +80,7 @@ extension Route {
     /// Schermate da guardare: la finestra diventa scura, senza barra laterale, e l'immagine arriva ai bordi.
     var isImmersive: Bool {
         switch self {
-        case .slideshow, .rewind, .credits, .teletext, .sky, .dream, .museum, .chapters: true
+        case .slideshow, .rewind, .credits, .teletext, .sky, .dream, .museum, .chapters, .calendarOpen: true
         default: false
         }
     }
@@ -288,9 +292,17 @@ private struct MacSidebar: View {
 
     private func row(_ section: MacSection) -> some View {
         Label(section.title, systemImage: section.systemImage)
-            // Foto e dediche che aspettano un sì.
-            .badge(section == .guests ? model.pendingGuestPhotos.count + model.guests.pendingMessages.count : 0)
+            .badge(waiting(section))
             .tag(section)
+    }
+
+    /// Foto e dediche che aspettano un sì, caselle del calendario da aprire.
+    private func waiting(_ section: MacSection) -> Int {
+        switch section {
+        case .guests: model.pendingGuestPhotos.count + model.guests.pendingMessages.count
+        case .calendar: model.calendar.waiting.count
+        default: 0
+        }
     }
 
     private var selection: Binding<MacSection?> {

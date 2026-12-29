@@ -11,6 +11,13 @@ struct MacHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 hero
+                // C'è una casella del calendario da aprire: è la sorpresa di oggi, va vista subito.
+                if let waiting = model.calendar.waitingLabel, let calendar = model.calendar.calendar {
+                    Button { model.open(.calendar) } label: {
+                        HubTileLabel(title: waiting, text: calendar.displayTitle, systemImage: "gift.fill")
+                    }
+                    .cardButtonStyle()
+                }
                 group(L("home.choose_photos")) {
                     CardShelf {
                         ShelfCard(title: L("home.library_title"), subtitle: L("home.tile_library_body"), systemImage: "photo.on.rectangle.angled", artwork: "demo_coast.jpg", badge: inUse(.library)) { model.open(.library) }

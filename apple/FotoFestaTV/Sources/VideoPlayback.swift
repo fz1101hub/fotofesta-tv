@@ -294,7 +294,9 @@ final class VideoPlayback {
             } else {
                 failed = true
             }
-        case .bundled, .guest, .past:
+        case let .local(file):
+            attach(AVPlayerItem(url: file))
+        case .bundled, .guest:
             failed = true
         }
     }

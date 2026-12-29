@@ -44,7 +44,7 @@ final class PartyHistoryTests: XCTestCase {
         XCTAssertEqual(party.photographers, [PastParty.Rank(name: "Anna", points: 2), PastParty.Rank(name: "Marco", points: 1)])
         XCTAssertEqual(party.quiz, [PastParty.Rank(name: "Sara", points: 5)])
         XCTAssertEqual(party.coins, [PastParty.Rank(name: "Luca", points: 30)])
-        guard case let .past(file) = party.photos[0].source else { return XCTFail("sorgente") }
+        guard case let .local(file) = party.photos[0].source else { return XCTFail("sorgente") }
         XCTAssertEqual(try Data(contentsOf: file).count, 10)
     }
 

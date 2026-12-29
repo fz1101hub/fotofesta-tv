@@ -216,6 +216,11 @@ for screen in guide_photos guide_party guide_qr essential_games essential_party_
   launch "$screen"
   capture "$screen" 6
 done
+# Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
+for screen in grid short finished note door edit change box box_chosen pick phone home setup; do
+  launch "calendar_$screen"
+  capture "calendar_$screen" 8
+done
 # Mosaico alla fine: cambia l'impostazione salvata. Dopo due cambi di foto le caselle sono piene.
 launch mosaic
 capture mosaic 20

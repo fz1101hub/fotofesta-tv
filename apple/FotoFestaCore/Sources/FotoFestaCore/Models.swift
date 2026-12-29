@@ -15,8 +15,8 @@ public enum PhotoSource: Codable, Hashable, Sendable {
     case library(localIdentifier: String)
     /// Foto o video di un server multimediale (DLNA) della rete di casa, letto al momento in http.
     case network(url: String)
-    /// Foto di una festa passata, dallo storico sul dispositivo.
-    case past(file: URL)
+    /// File sul dispositivo: foto di una festa passata, foto o video del calendario a sorpresa.
+    case local(file: URL)
 }
 
 public struct Photo: Identifiable, Hashable, Codable, Sendable {

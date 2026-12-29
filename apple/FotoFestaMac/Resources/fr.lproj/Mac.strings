@@ -31,3 +31,7 @@
 "network.unreachable" = "Serveur injoignable : vérifiez qu’il est allumé et sur le même réseau que le Mac.";
 "games.poll_body" = "Posez une question à la salle : les invités votent depuis leur téléphone et l’écran affiche les résultats.";
 "settings.history_body" = "À la fin d’une fête, les photos approuvées, les messages et les classements restent sur cet appareil pour les revoir. Désactivé : tout est effacé, comme toujours. Jamais avec « Fête sans traces ».";
+"calendar.intro" = "Chaque jour une case s’ouvre, avec une photo ou une vidéo à l’intérieur. Le Mac peut les choisir, ou vous.";
+"calendar.box_surprise" = "C’est une surprise pour vous aussi : le Mac choisit.";
+"calendar.too_big" = "Cette vidéo est trop grande, ou il n’y a plus de place sur le Mac.";
+"calendar.phone_network" = "Le téléphone doit être sur le même Wi‑Fi que le Mac. La page reste ouverte tant que vous voyez ce code.";

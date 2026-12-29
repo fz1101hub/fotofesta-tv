@@ -30,7 +30,9 @@ actor ImageLoader {
         cache.totalCostLimit = 160 * 1024 * 1024
     }
 
-    func image(for photo: Photo, maxPixelSize: Int) async -> PlatformImage? {
+    /// - Parameter keep: falso per le foto solo di passaggio, che non devono togliere dalla memoria quelle
+    ///   che servono allo schermo.
+    func image(for photo: Photo, maxPixelSize: Int, keep: Bool = true) async -> PlatformImage? {
         let hdr = Self.hdr
         let key = "\(photo.id)#\(maxPixelSize)\(hdr ? "#hdr" : "")" as NSString
         if let cached = cache.object(forKey: key) { return cached }
@@ -42,7 +44,7 @@ actor ImageLoader {
             guard let url = Bundle.main.url(forResource: name, withExtension: ext),
                   let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
             decoded = Self.thumbnail(source, maxPixelSize: maxPixelSize)
-        case let .past(file):
+        case let .local(file):
             guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
             decoded = Self.thumbnail(source, maxPixelSize: maxPixelSize)
         case let .google(mediaID):
@@ -78,12 +80,12 @@ actor ImageLoader {
             // com'è: porta con sé l'orientamento della foto, che il solo CGImage perderebbe.
             guard let image = await PhotoLibrary.image(localIdentifier: localIdentifier, maxPixelSize: maxPixelSize) else { return nil }
             let cost = image.platformCGImage.map { $0.bytesPerRow * $0.height } ?? maxPixelSize * maxPixelSize * 4
-            cache.setObject(image, forKey: key, cost: cost)
+            if keep { cache.setObject(image, forKey: key, cost: cost) }
             return image
         }
         guard let decoded else { return nil }
         let image = PlatformImage(cgImage: decoded)
-        cache.setObject(image, forKey: key, cost: decoded.bytesPerRow * decoded.height)
+        if keep { cache.setObject(image, forKey: key, cost: decoded.bytesPerRow * decoded.height) }
         return image
     }
 

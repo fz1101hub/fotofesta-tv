@@ -50,7 +50,7 @@ public struct PastParty: Identifiable, Equatable, Sendable {
     }
 
     private func photo(_ shot: Shot) -> Photo {
-        Photo(id: "past:\(id):\(shot.file.lastPathComponent)", title: shot.sender ?? "", source: .past(file: shot.file),
+        Photo(id: "past:\(id):\(shot.file.lastPathComponent)", title: shot.sender ?? "", source: .local(file: shot.file),
               receivedAt: shot.receivedAt, sender: shot.sender)
     }
 }

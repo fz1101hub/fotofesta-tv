@@ -72,7 +72,7 @@ class CalendarKeeper(
     /** Mette [item] nella casella [number] per scelta di chi prepara il calendario. */
     suspend fun choose(number: Int, item: PhotoItem): Result {
         val loaded = try {
-            load(item)
+            load(item, store.room())
         } catch (_: TooBigException) {
             return Result.TOO_BIG
         } ?: return Result.FAILED
@@ -145,7 +145,8 @@ class CalendarKeeper(
         items = items,
         used = calendar.boxes.mapNotNullTo(hashSetOf()) { it.media?.origin },
         boxes = calendar.boxes.size,
-        load = { item -> try { load(item) } catch (_: TooBigException) { null } },
+        // I video pescati non devono finire lo spazio: ne resta sempre per le altre caselle.
+        load = { item -> try { load(item, store.room() / 4) } catch (_: TooBigException) { null } },
         discard = { content: Content ->
             content.file?.delete()
             content.poster?.delete()
@@ -158,7 +159,7 @@ class CalendarKeeper(
         else -> false
     }
 
-    private suspend fun load(item: PhotoItem): SurpriseDraw.Loaded<Content>? = withContext(Dispatchers.IO) {
+    private suspend fun load(item: PhotoItem, videoLimit: Long): SurpriseDraw.Loaded<Content>? = withContext(Dispatchers.IO) {
         try {
             val ref = item.ref
             when {
@@ -172,7 +173,7 @@ class CalendarKeeper(
                         SurpriseDraw.Loaded(item, look(bitmap), Content(null, googleId = ref.mediaId))
                     }
                 }
-                item.video -> copyVideo(item)?.let { SurpriseDraw.Loaded(item, null, Content(it, poster(it))) }
+                item.video -> copyVideo(item, minOf(videoLimit, CalendarStore.MAX_VIDEO_BYTES))?.let { SurpriseDraw.Loaded(item, null, Content(it, poster(it))) }
                 else -> {
                     val bitmap = bitmap(item, maxSide) ?: return@withContext null
                     val file = store.newFile(video = false)
@@ -214,8 +215,7 @@ class CalendarKeeper(
 
     /** Copia un video, da dovunque venga, con lo stesso codice che lo legge per riprodurlo. */
     @OptIn(UnstableApi::class)
-    private suspend fun copyVideo(item: PhotoItem): File? = withContext(Dispatchers.IO) {
-        val limit = minOf(CalendarStore.MAX_VIDEO_BYTES, store.room())
+    private suspend fun copyVideo(item: PhotoItem, limit: Long): File? = withContext(Dispatchers.IO) {
         val source = sources.createDataSource()
         val file = store.newFile(video = true)
         var complete = false

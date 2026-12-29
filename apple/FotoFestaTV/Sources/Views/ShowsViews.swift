@@ -21,6 +21,7 @@ struct ShowsView: View {
             ShowTile(id: .recap, title: L("recap.title"), body: L("recap.tile_body"), systemImage: "film.stack.fill"),
             ShowTile(id: .souvenir, title: L("show.souvenir"), body: L("show.souvenir_body"), systemImage: "newspaper.fill"),
             ShowTile(id: .book, title: L("book.title"), body: L("book.tile_body"), systemImage: "book.pages.fill"),
+            ShowTile(id: .calendar, title: L("calendar.name"), body: L("calendar.tile_body"), systemImage: "calendar"),
             ShowTile(id: .rewind, title: L("show.rewind"), body: L("show.rewind_body"), systemImage: "backward.fill"),
             ShowTile(id: .photoMosaic, title: L("show.mosaic"), body: L("show.mosaic_body"), systemImage: "square.grid.3x3.fill"),
             ShowTile(id: .credits, title: L("show.credits"), body: L("show.credits_body"), systemImage: "film.fill"),

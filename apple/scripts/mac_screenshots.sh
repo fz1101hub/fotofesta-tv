@@ -97,6 +97,12 @@ for screen in guest_wifi announce guestbook awards poll tombola_calls door museu
 done
 for scenario in settings_music settings_venue settings_devices settings_privacy guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
 shot after_show 9 Light
+# Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
+for scenario in calendar_grid calendar_edit calendar_home calendar_setup; do
+  shot "$scenario" 8 Light
+  shot "$scenario" 8 Dark
+done
+for screen in short finished note door change box box_chosen pick phone setup; do shot "calendar_$screen" 8 Light; done
 # Il bingo si riempie un numero alla volta.
 shot wave_bingo 20 Light
 ls "$OUT"/*.png | wc -l

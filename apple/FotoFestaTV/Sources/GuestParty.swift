@@ -56,28 +56,26 @@ enum GuestStorage {
         return GuestVideoStore(directory: caches.appendingPathComponent("guest_videos", isDirectory: true), maxTotalBytes: 1024 * 1024 * 1024)
     }()
 
-    /// Preparazione della festa. Sul Mac resta in Application Support; tvOS non ha uno spazio
-    /// permanente per le app, quindi lì sta nella cache (il sistema può svuotarla).
-    static let setup: PartySetup = {
+    /// Cartella di quello che deve restare fra una festa e l'altra. Sul Mac è in Application Support; tvOS non
+    /// ha uno spazio permanente per le app, quindi lì sta nella cache (il sistema può svuotarla).
+    private static func lasting(_ name: String) -> URL {
         #if os(macOS)
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("FotoFesta", isDirectory: true)
         #else
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         #endif
-        return PartySetup(directory: base.appendingPathComponent("party_setup", isDirectory: true))
-    }()
+        return base.appendingPathComponent(name, isDirectory: true)
+    }
 
-    /// Feste passate, se si è scelto di tenerle: accanto alla preparazione, con gli stessi limiti di tvOS.
-    static let history: PartyHistory = {
-        #if os(macOS)
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("FotoFesta", isDirectory: true)
-        #else
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        #endif
-        return PartyHistory(directory: base.appendingPathComponent("party_history", isDirectory: true))
-    }()
+    /// Preparazione della festa.
+    static let setup = PartySetup(directory: lasting("party_setup"))
+
+    /// Feste passate, se si è scelto di tenerle.
+    static let history = PartyHistory(directory: lasting("party_history"))
+
+    /// Calendario a sorpresa: foto e video delle caselle. Quali sono resta nelle preferenze dell'app.
+    static let calendar = CalendarStore(directory: lasting("surprise_calendar"))
 }
 
 /// Festa con le foto degli invitati: tiene acceso il server sulla rete di casa mentre l'app è in

@@ -30,16 +30,25 @@ actor PhotoCurator {
                   kCGImageSourceCreateThumbnailWithTransform: true,
                   kCGImageSourceThumbnailMaxPixelSize: BestPhotos.side,
               ] as CFDictionary) else { return nil }
-        let (width, height) = (image.width, image.height)
+        return BestPhotos.look(at: image)
+    }
+}
+
+extension BestPhotos {
+    /// Esamina una foto di qualunque misura, riducendola a `side`.
+    static func look(at image: CGImage) -> Look? {
+        let scale = min(1, CGFloat(side) / CGFloat(max(image.width, image.height, 1)))
+        let width = max(Int(CGFloat(image.width) * scale), 1), height = max(Int(CGFloat(image.height) * scale), 1)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer in
             guard let context = CGContext(
                 data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) else { return false }
+            context.interpolationQuality = .high
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        return drawn ? BestPhotos.look(rgba: pixels, width: width, height: height) : nil
+        return drawn ? look(rgba: pixels, width: width, height: height) : nil
     }
 }

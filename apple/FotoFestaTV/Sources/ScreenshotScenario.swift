@@ -25,6 +25,7 @@ extension AppModel {
         case "essential_settings": showSettings()
         case "history", "history_party": openPastParties(first: scenario == "history_party")
         case "settings": showSettings()
+        case let screen where screen.hasPrefix("calendar"): Task { await openCalendar(String(screen.dropFirst("calendar_".count))) }
         #if os(macOS)
         case let pane where pane.hasPrefix("settings_"): showSettings()
         // Uscendo da una schermata scura la finestra deve tornare all'aspetto del sistema.
@@ -153,6 +154,45 @@ extension AppModel {
     }
 
     /// Le impostazioni: una schermata su Apple TV, una finestra sul Mac.
+    /// Calendario a sorpresa con le foto demo: oggi tocca alla casella 8 di 24, e la 5 è rimasta indietro.
+    private func openCalendar(_ screen: String) async {
+        let keeper = CalendarKeeper(store: GuestStorage.calendar)
+        let (store, photos, today) = (keeper.store, calendarCollection.filter { !$0.isVideo }, CalendarDay.today)
+        store.delete()
+        guard screen != "setup" else {
+            path = [.calendar]
+            return
+        }
+        switch screen {
+        case "short": store.plan(occasion: .birthday, title: "", lastDay: today + 3, boxes: 7)
+        case "finished": store.plan(occasion: .wedding, title: "", lastDay: today, boxes: 7)
+        default: store.plan(occasion: .advent, title: "", lastDay: today + 16, boxes: 24)
+        }
+        store.setNote(8, "La prima neve insieme: vi ricordate che freddo?")
+        store.setNote(12, "Ancora dodici giorni!")
+        if let photo = photos.first { _ = await keeper.choose(10, photo) }
+        let opened = switch screen {
+        case "short": [1, 2, 3]
+        case "finished": Array(1...7)
+        default: [1, 2, 3, 4, 6, 7]
+        }
+        for number in opened { _ = await keeper.open(number, from: photos) }
+        switch screen {
+        case "home": path = []
+        case "change": path = [.calendar, .calendarEdit, .calendarSetup]
+        case "edit": path = [.calendar, .calendarEdit]
+        case "box": path = [.calendar, .calendarEdit, .calendarBox(12)]
+        case "box_chosen": path = [.calendar, .calendarEdit, .calendarBox(10)]
+        case "pick": path = [.calendar, .calendarEdit, .calendarBox(12), .calendarPick(12)]
+        case "phone": path = [.calendar, .calendarEdit, .calendarPhone]
+        default: path = [.calendar]
+        }
+        if screen == "note" || screen == "door" {
+            try? await Task.sleep(for: .seconds(1))
+            calendar.open(8)
+        }
+    }
+
     private func showSettings() {
         #if os(macOS)
         wantsSettings = true

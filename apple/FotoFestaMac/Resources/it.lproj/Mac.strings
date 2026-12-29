@@ -31,3 +31,7 @@
 "network.unreachable" = "Server non raggiungibile: controlla che sia acceso e nella stessa rete del Mac.";
 "games.poll_body" = "Fai una domanda alla sala: gli invitati votano dal telefono e lo schermo mostra i risultati.";
 "settings.history_body" = "A fine festa le foto approvate, le dediche e le classifiche restano su questo dispositivo, per rivederle. Spento: si cancella tutto, come sempre. Mai con «Festa senza tracce».";
+"calendar.intro" = "Ogni giorno si apre una casella, con dentro una foto o un video. Li può scegliere il Mac, oppure tu.";
+"calendar.box_surprise" = "È una sorpresa anche per te: sceglie il Mac.";
+"calendar.too_big" = "Questo video è troppo grande, o sul Mac non c’è più spazio.";
+"calendar.phone_network" = "Il telefono deve essere nella stessa Wi‑Fi del Mac. La pagina resta aperta finché vedi questo codice.";

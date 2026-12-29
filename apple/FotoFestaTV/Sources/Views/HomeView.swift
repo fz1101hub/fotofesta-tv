@@ -62,6 +62,10 @@ struct HomeView: View {
                     } label: {
                         Label(model.guests.active ? L("home.party_running") : L("home.start_party"), systemImage: "person.2.fill")
                     }
+                    // C'è una casella del calendario da aprire: è la sorpresa di oggi, va vista subito.
+                    if let waiting = model.calendar.waitingLabel {
+                        NavigationLink(value: Route.calendar) { Label(waiting, systemImage: "gift.fill") }
+                    }
                 }
                 .padding(.top, 36)
 

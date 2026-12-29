@@ -31,7 +31,11 @@
     "network.unreachable": "Server not reachable: check that it’s on and on the same network as the Mac.",
     "slideshow.hint_playing": "← → change photo  ·  Space or click to pause  ·  Esc to exit",
     "slideshow.hint_paused": "Paused  ·  Space or click to resume",
-    "games.poll_body": "Ask the room a question: guests vote from their phones and the screen shows the results."
+    "games.poll_body": "Ask the room a question: guests vote from their phones and the screen shows the results.",
+    "calendar.intro": "One box opens every day, with a photo or a video inside. The Mac can choose them, or you can.",
+    "calendar.box_surprise": "It’s a surprise for you too: the Mac chooses.",
+    "calendar.too_big": "This video is too large, or there’s no more space on the Mac.",
+    "calendar.phone_network": "The phone must be on the same Wi‑Fi as the Mac. The page stays open as long as you see this code."
   },
   "it": {
     "message.google_removed": "Google Foto scollegato: accesso ed elenco delle foto rimossi da questo Mac.",
@@ -64,7 +68,11 @@
     "network.unreachable": "Server non raggiungibile: controlla che sia acceso e nella stessa rete del Mac.",
     "slideshow.hint_playing": "← → cambia foto  ·  Spazio o clic per la pausa  ·  Esc per uscire",
     "slideshow.hint_paused": "In pausa  ·  Spazio o clic per riprendere",
-    "games.poll_body": "Fai una domanda alla sala: gli invitati votano dal telefono e lo schermo mostra i risultati."
+    "games.poll_body": "Fai una domanda alla sala: gli invitati votano dal telefono e lo schermo mostra i risultati.",
+    "calendar.intro": "Ogni giorno si apre una casella, con dentro una foto o un video. Li può scegliere il Mac, oppure tu.",
+    "calendar.box_surprise": "È una sorpresa anche per te: sceglie il Mac.",
+    "calendar.too_big": "Questo video è troppo grande, o sul Mac non c’è più spazio.",
+    "calendar.phone_network": "Il telefono deve essere nella stessa Wi‑Fi del Mac. La pagina resta aperta finché vedi questo codice."
   },
   "fr": {
     "message.google_removed": "Google Photos déconnecté : l’accès et la liste des photos ont été supprimés de ce Mac.",
@@ -97,7 +105,11 @@
     "network.unreachable": "Serveur injoignable : vérifiez qu’il est allumé et sur le même réseau que le Mac.",
     "slideshow.hint_playing": "← → changer de photo  ·  Espace ou clic pour mettre en pause  ·  Échap pour quitter",
     "slideshow.hint_paused": "En pause  ·  Espace ou clic pour reprendre",
-    "games.poll_body": "Posez une question à la salle : les invités votent depuis leur téléphone et l’écran affiche les résultats."
+    "games.poll_body": "Posez une question à la salle : les invités votent depuis leur téléphone et l’écran affiche les résultats.",
+    "calendar.intro": "Chaque jour une case s’ouvre, avec une photo ou une vidéo à l’intérieur. Le Mac peut les choisir, ou vous.",
+    "calendar.box_surprise": "C’est une surprise pour vous aussi : le Mac choisit.",
+    "calendar.too_big": "Cette vidéo est trop grande, ou il n’y a plus de place sur le Mac.",
+    "calendar.phone_network": "Le téléphone doit être sur le même Wi‑Fi que le Mac. La page reste ouverte tant que vous voyez ce code."
   },
   "es": {
     "message.google_removed": "Google Fotos desconectado: el acceso y la lista de fotos se han eliminado de este Mac.",
@@ -130,7 +142,11 @@
     "network.unreachable": "Servidor no disponible: comprueba que esté encendido y en la misma red que el Mac.",
     "slideshow.hint_playing": "← → cambiar de foto  ·  Espacio o clic para pausar  ·  Esc para salir",
     "slideshow.hint_paused": "En pausa  ·  Espacio o clic para reanudar",
-    "games.poll_body": "Haz una pregunta a la sala: los invitados votan desde el móvil y la pantalla muestra los resultados."
+    "games.poll_body": "Haz una pregunta a la sala: los invitados votan desde el móvil y la pantalla muestra los resultados.",
+    "calendar.intro": "Cada día se abre una casilla con una foto o un vídeo dentro. Los puede elegir el Mac, o tú.",
+    "calendar.box_surprise": "También es una sorpresa para ti: elige el Mac.",
+    "calendar.too_big": "Este vídeo es demasiado grande, o ya no queda espacio en el Mac.",
+    "calendar.phone_network": "El teléfono tiene que estar en la misma wifi que el Mac. La página sigue abierta mientras veas este código."
   },
   "de": {
     "message.google_removed": "Google Fotos getrennt: Zugriff und Fotoliste wurden von diesem Mac entfernt.",
@@ -163,6 +179,10 @@
     "network.unreachable": "Server nicht erreichbar: Prüfe, ob er eingeschaltet und im selben Netzwerk wie der Mac ist.",
     "slideshow.hint_playing": "← → Foto wechseln  ·  Leertaste oder Klick zum Pausieren  ·  Esc zum Beenden",
     "slideshow.hint_paused": "Pausiert  ·  Leertaste oder Klick zum Fortsetzen",
-    "games.poll_body": "Stell der Runde eine Frage: Die Gäste stimmen am Handy ab, der Bildschirm zeigt das Ergebnis."
+    "games.poll_body": "Stell der Runde eine Frage: Die Gäste stimmen am Handy ab, der Bildschirm zeigt das Ergebnis.",
+    "calendar.intro": "Jeden Tag öffnet sich ein Türchen mit einem Foto oder Video. Auswählen kann der Mac oder du.",
+    "calendar.box_surprise": "Auch für dich eine Überraschung: Der Mac wählt aus.",
+    "calendar.too_big": "Dieses Video ist zu groß, oder auf dem Mac ist kein Platz mehr.",
+    "calendar.phone_network": "Das Handy muss im selben WLAN sein wie der Mac. Die Seite bleibt offen, solange du diesen Code siehst."
   }
 }

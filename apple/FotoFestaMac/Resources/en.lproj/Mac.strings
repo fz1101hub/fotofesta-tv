@@ -31,3 +31,7 @@
 "network.unreachable" = "Server not reachable: check that it’s on and on the same network as the Mac.";
 "games.poll_body" = "Ask the room a question: guests vote from their phones and the screen shows the results.";
 "settings.history_body" = "When a party ends, its approved photos, messages and rankings stay on this device so you can see them again. Off: everything is deleted, as always. Never with “Party without traces”.";
+"calendar.intro" = "One box opens every day, with a photo or a video inside. The Mac can choose them, or you can.";
+"calendar.box_surprise" = "It’s a surprise for you too: the Mac chooses.";
+"calendar.too_big" = "This video is too large, or there’s no more space on the Mac.";
+"calendar.phone_network" = "The phone must be on the same Wi‑Fi as the Mac. The page stays open as long as you see this code.";

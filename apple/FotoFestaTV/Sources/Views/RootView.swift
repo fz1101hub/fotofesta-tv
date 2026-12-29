@@ -77,6 +77,7 @@ struct RootView: View {
         case .door, .phoneWall: return true
         case .absent, .artwork, .soundShow, .livingQR, .dream, .museum, .chapters, .onThisDay, .differences, .quizHosts, .quizKids: return true
         case .photoBooth: return true
+        case .calendarOpen, .calendarPhone: return true
         case .googleConnect:
             if case .working = model.googleState { return true }
             return false
@@ -163,6 +164,14 @@ struct RouteView: View {
         case .photoBooth: PhotoBoothView()
         case .history: HistoryView()
         case let .pastParty(id): PastPartyView(id: id)
+        // Le caselle le apre chiunque; con il chiosco acceso, prepararle no.
+        case .calendar: CalendarView()
+        case .calendarOpen: CalendarOpenView()
+        case .calendarSetup: KioskGate(purpose: .calendar) { CalendarSetupView(calendar: model.calendar.calendar) }
+        case .calendarEdit: KioskGate(purpose: .calendar) { CalendarEditView() }
+        case let .calendarBox(number): CalendarBoxView(number: number)
+        case let .calendarPick(number): CalendarPickView(number: number)
+        case .calendarPhone: CalendarPhoneView()
         }
     }
 }
