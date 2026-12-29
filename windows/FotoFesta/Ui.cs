@@ -102,11 +102,14 @@ internal static class Ui
         return element;
     }
 
+    /// <summary>L'indirizzo di un file. Va già codificato: a WinRT arriva il testo com'è e un "#" nel nome lo troncherebbe.</summary>
+    public static Uri Address(string path) => new(new Uri(path).AbsoluteUri);
+
     /// <summary>Una foto ridotta alla misura che serve: intera occuperebbe centinaia di MB.</summary>
     public static BitmapImage Picture(string path, int height)
     {
         var image = new BitmapImage { DecodePixelHeight = height };
-        image.UriSource = new Uri(path);
+        image.UriSource = Address(path);
         return image;
     }
 
@@ -186,6 +189,23 @@ internal abstract partial class ScrollPage : UserControl
     protected UIElement Body
     {
         set => Content = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = value };
+    }
+}
+
+/// <summary>Il puntatore del mouse, nascosto mentre si guardano le foto.</summary>
+internal static partial class Pointer
+{
+    private static bool visible = true;
+
+    [LibraryImport("user32.dll")]
+    private static partial int ShowCursor([MarshalAs(UnmanagedType.Bool)] bool show);
+
+    public static void Show(bool on)
+    {
+        // Windows conta le richieste: una sola per ogni cambio.
+        if (on == visible) return;
+        visible = on;
+        ShowCursor(on);
     }
 }
 

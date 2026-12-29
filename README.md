@@ -75,6 +75,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Google Play | Banner Leanback 320×180 nell’app; per la scheda icona 512×512, grafica 1024×500 e banner TV 1280×720; AAB firmato | Pronta |
 | Apple TV | App tvOS 17+ con icona a livelli, Top Shelf, nelle stesse cinque lingue | Compilata e testata nella CI; da provare su una Apple TV ([apple/README.md](apple/README.md)) |
 | Mac | App macOS 14+ con gli stessi sorgenti SwiftUI e l’aspetto delle app di macOS (barra laterale, finestra Impostazioni, menu, chiaro o scuro), sandbox, stesso bundle ID per l’acquisto universale | Compilata nella CI con firma ad hoc (artifact `FotoFesta-TV-mac`); da provare su un Mac ([apple/README.md](apple/README.md#app-per-mac)) |
+| Windows | App WinUI 3 per Windows 10 e 11: Home «Cinema», cartelle e album del PC, slideshow a schermo intero; senza invitati e giochi | Prima tappa, compilata e fotografata nella CI (artifact `FotoFesta-Windows`); da provare su un PC ([windows/README.md](windows/README.md)) |
 
 ## Scelta dell’approccio
 

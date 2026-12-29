@@ -20,6 +20,9 @@ public static class Win {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettings(string device, int index, ref Mode mode);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ChangeDisplaySettings(ref Mode mode, int flags);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [StructLayout(LayoutKind.Sequential)] public struct Cursor { public int Size, Flags; public IntPtr Handle; public int X, Y; }
+    [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref Cursor cursor);
+    public static bool CursorVisible() { var c = new Cursor(); c.Size = Marshal.SizeOf(typeof(Cursor)); GetCursorInfo(ref c); return (c.Flags & 1) != 0; }
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
@@ -38,13 +41,16 @@ Write-Host "Schermo: $([Win]::Resize(1920, 1080))"
 $photos = Join-Path $env:TEMP 'Immagini'
 Remove-Item -Recurse -Force $photos -ErrorAction SilentlyContinue
 $age = 0
-foreach ($album in [ordered]@{
+$albums = [ordered]@{
     'Settimana in montagna' = 'mountains', 'picnic', 'coast'; 'Compleanno di Giulia' = 'birthday', 'picnic'
     'Estate in Liguria' = 'coast', 'mountains'; 'Pranzo in campagna' = 'picnic'; 'Ritratti' = @(); 'Natale' = 'birthday'; 'Gita al lago' = 'mountains'
-}.GetEnumerator()) {
+    'Festa #1 100%25 di Niccolò' = 'birthday'; 'Video' = @()
+}
+foreach ($album in $albums.GetEnumerator()) {
     $folder = New-Item -ItemType Directory -Force (Join-Path $photos $album.Key)
     foreach ($name in $album.Value) { Copy-Item "$App/Demo/demo_$name.jpg" $folder }
     if ($album.Key -eq 'Ritratti') { Copy-Item "$PSScriptRoot/samples/verticale.jpg" $folder }
+    if ($album.Key -eq 'Video') { Copy-Item "$PSScriptRoot/samples/video.mp4" $folder }
     Get-ChildItem $folder | ForEach-Object { $_.LastWriteTime = (Get-Date).AddDays(-$age) }
     $age++
 }
@@ -78,7 +84,7 @@ function Shot([string]$Name, [string]$Screen, [string]$Theme = 'Light', [string]
             $graphics = [System.Drawing.Graphics]::FromImage($image)
             $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $image.Size)
             $image.Save((Join-Path $Out "$Name.png")); $graphics.Dispose(); $image.Dispose()
-            Write-Host "$Name $($rect.Right - $rect.Left)x$($rect.Bottom - $rect.Top)"
+            Write-Host "$Name puntatore=$([Win]::CursorVisible()) $($rect.Right - $rect.Left)x$($rect.Bottom - $rect.Top)"
         }
         Stop-Process $process -Force
     }
@@ -97,5 +103,8 @@ Shot 'impostazioni-scuro' 'settings' -Theme 'Dark'
 Shot 'slideshow' 'slideshow' -Album 'Settimana in montagna' -Seconds 9
 Shot 'slideshow-verticale' 'slideshow' -Album 'Ritratti'
 Shot 'slideshow-comandi' 'slideshow' -Album 'Compleanno di Giulia' -Seconds 3
+# Nomi con caratteri che negli indirizzi hanno un altro significato.
+Shot 'slideshow-nome' 'slideshow' -Album 'Festa #1 100%25 di Niccolò'
+Shot 'slideshow-video' 'slideshow' -Album 'Video'
 Shot 'home-tedesco' 'home' -Album 'Gita al lago' -Language 'de-DE'
 if ($failed) { exit 1 }

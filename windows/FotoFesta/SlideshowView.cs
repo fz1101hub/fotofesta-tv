@@ -33,6 +33,7 @@ internal sealed partial class SlideshowView : Grid
     private int failures;
     private bool paused;
     private bool closed;
+    private Windows.Foundation.Point? pointer;
 
     public SlideshowView(IReadOnlyList<MediaItem> items, AppSettings settings, MainWindow window)
     {
@@ -83,9 +84,18 @@ internal sealed partial class SlideshowView : Grid
         // Un controllo con il fuoco: i tasti arrivano qui anche prima di premere un pulsante.
         IsTabStop = true;
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKey), handledEventsToo: false);
-        PointerMoved += (_, _) => ShowBar(true);
+        PointerMoved += (_, args) =>
+        {
+            // Windows avvisa anche se sotto il puntatore fermo cambia la foto: conta solo un vero movimento.
+            var point = args.GetCurrentPoint(this).Position;
+            var moved = pointer is { } last && Math.Abs(point.X - last.X) + Math.Abs(point.Y - last.Y) > 3;
+            if (moved || pointer == null) pointer = point;
+            if (moved) ShowBar(true);
+        };
         PointerPressed += (_, _) => ShowBar(true);
         DoubleTapped += (_, _) => window.ToggleFullScreen();
+        // Due clic veloci su "Successiva" non cambiano lo schermo.
+        bar.DoubleTapped += (_, args) => args.Handled = true;
         Loaded += (_, _) => Start();
     }
 
@@ -111,6 +121,7 @@ internal sealed partial class SlideshowView : Grid
         ReleasePlayer();
         slides.Children.Clear();
         Awake.Set(false);
+        Pointer.Show(true);
     }
 
     private void ShowTime() => clock.Text = DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
@@ -149,6 +160,7 @@ internal sealed partial class SlideshowView : Grid
         if (!on && FocusManager.GetFocusedElement(XamlRoot) is Button { FocusState: FocusState.Keyboard }) return;
         bar.IsHitTestVisible = on;
         Ui.Fade(bar, on ? 1 : 0, 200);
+        Pointer.Show(on);
         if (on) hide.Start();
     }
 
@@ -211,7 +223,7 @@ internal sealed partial class SlideshowView : Grid
     private void ShowVideo(MediaItem item)
     {
         var which = index;
-        var current = player = new MediaPlayer { IsMuted = !settings.VideoSound, AutoPlay = !paused, Source = MediaSource.CreateFromUri(new Uri(item.Path)) };
+        var current = player = new MediaPlayer { IsMuted = !settings.VideoSound, AutoPlay = !paused, Source = MediaSource.CreateFromUri(Ui.Address(item.Path)) };
         // La tastiera e i comandi multimediali di Windows restano alla musica di chi usa il PC.
         current.CommandManager.IsEnabled = false;
         var view = new MediaPlayerElement { AreTransportControlsEnabled = false, Stretch = settings.Fit == FitMode.Crop ? Stretch.UniformToFill : Stretch.Uniform };
