@@ -121,7 +121,7 @@ class RecapArtist(context: Context, private val width: Int, private val height: 
     /** Sfondo con i colori dell'app, scuro abbastanza per il testo bianco. */
     private fun gradient(): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
         val paint = Paint().apply {
-            shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), intArrayOf(0xFF8A3524.toInt(), 0xFF7A2450.toInt(), 0xFF3C2C78.toInt()), null, Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), intArrayOf(0xFF1F4A73.toInt(), 0xFF3C2C78.toInt(), 0xFF7A2450.toInt()), null, Shader.TileMode.CLAMP)
         }
         Canvas(it).drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
     }

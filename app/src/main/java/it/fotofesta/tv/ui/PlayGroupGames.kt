@@ -90,7 +90,7 @@ internal fun CitiesContent(game: PartyPlay.State) {
     if (!game.voting && !game.revealed) {
         val seconds = secondsLeft(game.deadlineMillis)
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(Accent, Corners.Large), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(AccentFill, Corners.Large), contentAlignment = Alignment.Center) {
                 Text(game.secret.orEmpty(), style = MaterialTheme.typography.displayLarge.copy(fontSize = 170.sp, lineHeight = 190.sp), color = OnAccent)
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -206,7 +206,7 @@ internal fun DareContent(game: PartyPlay.State) {
     val dare = game.dare
     val done = game.revealed && game.passed == true
     Column(
-        Modifier.fillMaxSize().background(if (done) Accent else SurfaceDark, Corners.Large).padding(28.dp),
+        Modifier.fillMaxSize().background(if (done) AccentFill else SurfaceDark, Corners.Large).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {

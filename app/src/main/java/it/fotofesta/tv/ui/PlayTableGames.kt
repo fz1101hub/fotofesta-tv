@@ -63,9 +63,9 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             state.options.forEachIndexed { index, side ->
-                val light = if (index == 0) Lights.Coral else Lights.Sky
+                val light = if (index == 0) Lights.Rose else Lights.Sky
                 val winner = revealed && total > 0 && side.voters.size == most
-                val color = if (winner) OnAccent else TextPrimary
+                val color = if (winner) OnLight else TextPrimary
                 Column(
                     Modifier.weight(1f).fillMaxHeight().background(if (winner) light else light.unlit(), Card).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -78,7 +78,7 @@ internal fun RatherContent(state: ChoiceState, revealed: Boolean) {
                         color = color, textAlign = TextAlign.Center, maxLines = if (revealed) 4 else 5, overflow = TextOverflow.Ellipsis,
                     )
                     if (revealed && side.voters.isNotEmpty()) {
-                        Text(side.voters.joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = if (winner) OnAccent else TextSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(side.voters.joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = if (winner) OnLight else TextSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -129,7 +129,7 @@ internal fun KnowContent(state: ChoiceState, revealed: Boolean) {
 @Composable
 private fun AnswerCard(option: Choice, modifier: Modifier) {
     Column(
-        modifier.background(if (option.right) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 8.dp),
+        modifier.background(if (option.right) AccentFill else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         Text(option.text, style = MaterialTheme.typography.titleLarge, color = if (option.right) OnAccent else TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -164,7 +164,7 @@ internal fun DictionaryContent(state: ChoiceState, voting: Boolean, revealed: Bo
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(lines, key = { "${it.id}$revealed" }) { line ->
                 Column(
-                    Modifier.fillMaxWidth().readable().background(if (line.right) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().readable().background(if (line.right) AccentFill else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     val color = if (line.right) OnAccent else TextPrimary
@@ -215,7 +215,7 @@ internal fun ClosestContent(state: NumberState, photo: PhotoItem?, revealed: Boo
                 itemsIndexed(state.ranking) { _, guess ->
                     val first = guess.distance == state.ranking.first().distance
                     Row(
-                        Modifier.fillMaxWidth().readable().background(if (first) Accent else SurfaceDark, Corners.Small).padding(horizontal = 16.dp, vertical = 9.dp),
+                        Modifier.fillMaxWidth().readable().background(if (first) AccentFill else SurfaceDark, Corners.Small).padding(horizontal = 16.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -246,7 +246,7 @@ internal fun TabooContent(state: TabooState, describer: String, revealed: Boolea
             state.scores.forEachIndexed { side, points ->
                 val playing = side == state.side && !revealed
                 Row(
-                    Modifier.background(if (playing) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 8.dp),
+                    Modifier.background(if (playing) AccentFill else SurfaceDark, Corners.Medium).padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(sideName(state, side), style = MaterialTheme.typography.titleMedium, color = if (playing) OnAccent else TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -327,7 +327,7 @@ internal fun WolvesContent(state: WolvesState) {
     val dark = state.phase == WolvesState.Phase.NIGHT
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(if (over) Accent else if (dark) NightSky else SurfaceDark, Card).padding(22.dp),
+            Modifier.fillMaxWidth().background(if (over) AccentFill else if (dark) NightSky else SurfaceDark, Card).padding(22.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(

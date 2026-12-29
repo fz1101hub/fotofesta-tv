@@ -425,7 +425,7 @@ test("adesivi e cornice: arrivano alla TV dentro la foto, dove li si è messi", 
   if (sent.width > 1440 || sent.height > 1080 || sent.height < 1000) throw new Error("misure: " + sent.width + " × " + sent.height);
   near(sent.at[0], [31, 35, 43], "cilindro");
   near(sent.at[1], [128, 128, 128], "foto libera");
-  if (sent.at[2][0] < 200) throw new Error("cornice assente: " + sent.at[2]);
+  near(sent.at[2], [148, 182, 254], "cornice, tra l'azzurro e il lilla");
   await until(async () => (await page.evaluate(() => document.querySelector("#list .state").textContent)).includes("TV"), "conferma");
 });
 
@@ -470,7 +470,7 @@ test("adesivi: due dita ingrandiscono e girano, un telefono in pausa non apre l'
 });
 
 test("festa a tema: colori, adesivi e cornice; il colore di chi organizza passa davanti", async (page, tv) => {
-  const accent = () => page.evaluate(() => ["--accent", "--pink", "--violet"].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
+  const accent = () => page.evaluate(() => ["--accent", "--tone-2", "--tone-3"].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
   const plain = await accent();
   tv.party.theme = { key: "christmas", colors: ["#ff7f6e", "#ffd76a", "#58c98a"] };
   await until(async () => (await accent())[0] === "#ff7f6e", "colori del tema");

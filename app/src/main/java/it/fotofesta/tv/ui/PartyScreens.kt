@@ -275,7 +275,7 @@ private fun PollBar(label: String, votes: Int, fraction: Float, highlighted: Boo
     Box(
         Modifier.fillMaxWidth().height(58.dp).background(SurfaceDark, Corners.Medium),
     ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(if (highlighted) Accent else SurfaceRaised, Corners.Medium))
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(if (highlighted) AccentFill else SurfaceRaised, Corners.Medium))
         Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label,
@@ -539,7 +539,7 @@ fun BoxScope.AnnouncementOverlay(announcement: PartyHub.Announcement?) {
         val shown = visible ?: return@AnimatedVisibility
         Column(
             Modifier.widthIn(max = 1100.dp)
-                .background(Accent, Corners.Large)
+                .background(AccentFill, Corners.Large)
                 .padding(horizontal = 48.dp, vertical = 34.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),

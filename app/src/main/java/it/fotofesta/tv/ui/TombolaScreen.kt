@@ -161,7 +161,7 @@ private fun TombolaBoard(drawn: List<Int>) {
                 row.forEach { number ->
                     val hit = number in out
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().background(if (number == last) FocusWhite else if (hit) Accent else SurfaceDark, Corners.Tiny),
+                        Modifier.weight(1f).fillMaxHeight().background(if (number == last) FocusWhite else if (hit) AccentFill else SurfaceDark, Corners.Tiny),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -184,11 +184,11 @@ private fun LastNumber(number: Int, before: List<Int>, calls: TombolaCalls.Setti
         Modifier.fillMaxWidth().background(Lights.Amber, Corners.Large).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black, color = OnAccent)
+        Text("$number", style = MaterialTheme.typography.displayLarge, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black, color = OnLight)
         TombolaCalls.call(number, calls, tradition).name?.let {
-            Text(it, style = MaterialTheme.typography.titleMedium, color = OnAccent, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(it, style = MaterialTheme.typography.titleMedium, color = OnLight, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (before.isNotEmpty()) Text(before.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = OnAccent)
+        if (before.isNotEmpty()) Text(before.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = OnLight)
     }
 }
 

@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.sp
 import it.fotofesta.tv.R
 
 // "Ora blu": una festa in giardino quando il cielo è ancora blu e si accendono le lampadine. Fondi blu
-// notte, testi bianco caldo (almeno 7:1), il corallo del logo come colore dell'app e cinque luci
+// notte, testi bianco caldo (almeno 7:1), l'azzurro come colore dell'app (chiaro per le scritte, pieno sotto
+// le scritte bianche) e cinque luci
 // (Lights) per distinguere le schede. Il fuoco del telecomando resta la cosa più luminosa: bianco pieno
 // sui pulsanti, la luce accesa sulle schede.
 val Background = Color(0xFF0D1530)
@@ -26,14 +27,19 @@ val Outline = Color(0xFF4F5F9C)
 val TextPrimary = Color(0xFFFFF9F0)
 val TextSecondary = Color(0xFFCFD7F0)
 val TextTertiary = Color(0xFFA3AFD6)
-val Accent = Color(0xFFFF7A57)
-val OnAccent = Color(0xFF1A0B06)
+/** L'azzurro delle scritte, delle icone e delle barre sottili. */
+val Accent = Color(0xFF78C2FF)
+/** Lo stesso azzurro, pieno: pulsanti accesi, interruttori, risposte giuste, numeri usciti. Sopra va [OnAccent]. */
+val AccentFill = Color(0xFF3A74A8)
+val OnAccent = Color(0xFFFFF9F0)
+/** Scritte e disegni sopra le [Lights] accese e gli altri colori chiari. */
+val OnLight = Color(0xFF1A0B06)
 val FocusWhite = Color(0xFFFFFFFF)
 val OnFocus = Color(0xFF0D1530)
 val OnFocusSecondary = Color(0xFF3D4871)
-val SwitchOff = Color(0xFF5B6AA0)
+val SwitchOff = Color(0xFF46538A)
 val SwitchThumbOff = Color(0xFFDCE2F5)
-val ErrorText = Color(0xFFFFA48F)
+val ErrorText = Color(0xFFFF9FA8)
 
 /** Gli angoli di schede, riquadri, pulsanti ed etichette: tutti qui, così si cambiano in un punto solo. */
 object Corners {
@@ -45,14 +51,14 @@ object Corners {
 
 val LARGE_CORNER = 12.dp
 
-/** Le lampadine della festa: una per scheda, sempre nello stesso ordine. Sopra ci si scrive con [OnAccent]. */
+/** Le lampadine della festa: una per scheda, sempre nello stesso ordine. Sopra ci si scrive con [OnLight]. */
 object Lights {
-    val Coral = Accent
+    val Lilac = Color(0xFFBFA2FF)
     val Amber = Color(0xFFFFC145)
     val Mint = Color(0xFF5FDDB4)
     val Sky = Color(0xFF78C2FF)
     val Rose = Color(0xFFFF8DB8)
-    val all = listOf(Coral, Amber, Mint, Sky, Rose)
+    val all = listOf(Lilac, Amber, Mint, Sky, Rose)
 
     fun of(index: Int): Color = all[index.mod(all.size)]
 }
@@ -77,11 +83,11 @@ val DynaPuff = FontFamily(
 
 private val FotoColors = darkColorScheme(
     primary = Accent,
-    onPrimary = OnAccent,
+    onPrimary = OnLight,
     secondary = TextSecondary,
     onSecondary = Background,
     tertiary = Accent,
-    onTertiary = OnAccent,
+    onTertiary = OnLight,
     background = Background,
     onBackground = TextPrimary,
     surface = SurfaceDark,

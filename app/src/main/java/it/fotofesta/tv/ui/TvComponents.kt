@@ -126,7 +126,7 @@ fun FocusSurface(
             .clickable(interactionSource = null, indication = null, enabled = enabled, role = role, onClick = onClick),
         propagateMinConstraints = true,
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (!focused) contentColor else if (light != null) OnAccent else OnFocus) {
+        CompositionLocalProvider(LocalContentColor provides if (!focused) contentColor else if (light != null) OnLight else OnFocus) {
             content(focused)
         }
     }
@@ -151,7 +151,7 @@ fun TvButton(
         modifier = modifier,
         shape = Corners.Medium,
         color = when {
-            selected -> Accent
+            selected -> AccentFill
             ghost -> Color.Transparent
             else -> SurfaceRaised.copy(alpha = .92f)
         },
@@ -213,14 +213,14 @@ fun SourceTile(
     ) { focused ->
         Box(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(28.dp))
+                Icon(icon, contentDescription = null, tint = if (focused) OnLight else light, modifier = Modifier.size(28.dp))
                 Column {
                     Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // Due righe: in francese e in tedesco una sola taglierebbe quasi tutte le descrizioni.
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                        color = if (focused) OnAccent else TextSecondary,
+                        color = if (focused) OnLight else TextSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -229,9 +229,9 @@ fun SourceTile(
             if (badge != null) {
                 Text(
                     badge,
-                    Modifier.align(Alignment.TopEnd).background(if (focused) OnAccent else light, Corners.Tiny).padding(horizontal = 9.dp, vertical = 3.dp),
+                    Modifier.align(Alignment.TopEnd).background(if (focused) OnLight else light, Corners.Tiny).padding(horizontal = 9.dp, vertical = 3.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (focused) light else OnAccent,
+                    color = if (focused) light else OnLight,
                     maxLines = 1,
                 )
             }
@@ -254,7 +254,7 @@ fun SmallTile(title: String, icon: ImageVector, light: Color, onClick: () -> Uni
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
-            Icon(icon, contentDescription = null, tint = if (focused) OnAccent else light, modifier = Modifier.size(32.dp))
+            Icon(icon, contentDescription = null, tint = if (focused) OnLight else light, modifier = Modifier.size(32.dp))
             Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -267,7 +267,7 @@ private val HOME_TILE_HEIGHT = 112.dp
 fun Badge(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier = modifier.background(Accent, Corners.Tiny).padding(horizontal = 9.dp, vertical = 3.dp),
+        modifier = modifier.background(AccentFill, Corners.Tiny).padding(horizontal = 9.dp, vertical = 3.dp),
         style = MaterialTheme.typography.labelSmall,
         color = OnAccent,
         maxLines = 1,
@@ -364,7 +364,7 @@ fun Modifier.readable(shape: Shape = Corners.Medium): Modifier {
 /** Interruttore acceso/spento, solo visivo: lo comanda la voce che lo contiene. */
 @Composable
 fun TvSwitch(checked: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.size(width = 40.dp, height = 22.dp).background(if (checked) Accent else SwitchOff, CircleShape)) {
+    Box(modifier.size(width = 40.dp, height = 22.dp).background(if (checked) AccentFill else SwitchOff, CircleShape)) {
         Box(
             Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
                 .padding(3.dp)
@@ -413,7 +413,7 @@ fun CategoryItem(
 @Composable
 fun BrandMark(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(30.dp).background(Accent, Corners.Tiny), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).background(AccentFill, Corners.Tiny), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Tv, contentDescription = null, tint = OnAccent, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(10.dp))

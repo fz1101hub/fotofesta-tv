@@ -142,7 +142,7 @@ fun BuzzerScreen(onBack: () -> Unit) {
                     Text(
                         stringResource(R.string.buzzer_team, index + 1),
                         style = MaterialTheme.typography.titleLarge,
-                        color = if (answering) OnAccent else TextPrimary,
+                        color = if (answering) OnLight else TextPrimary,
                     )
                     if (team == null) {
                         HintText(stringResource(R.string.buzzer_free))
@@ -150,7 +150,7 @@ fun BuzzerScreen(onBack: () -> Unit) {
                         Text(
                             quantityStringResource(R.plurals.buzzer_points, round.score(team)),
                             style = MaterialTheme.typography.headlineMedium,
-                            color = if (answering) OnAccent else color,
+                            color = if (answering) OnLight else color,
                             maxLines = 1,
                         )
                     }
@@ -326,7 +326,7 @@ private fun ApplauseMeter(level: Float, record: Float) {
         Box(Modifier.fillMaxWidth().height(34.dp).clip(Corners.Small).background(SurfaceRaised)) {
             Box(
                 Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).fillMaxHeight()
-                    .background(if (shown > .8f) Accent else TEAM_COLORS[3], Corners.Small),
+                    .background(if (shown > .8f) Lights.Amber else TEAM_COLORS[3], Corners.Small),
             )
         }
         Text(

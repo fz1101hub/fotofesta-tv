@@ -12,7 +12,7 @@ class PartyTheme(val key: String, val colors: List<Int>, val symbols: List<Strin
 
     companion object {
         /** Colori dell'app: la festa senza un tema. */
-        val NONE = theme("none", 0xFF7A57, 0xFF4F9A, 0x8B6CFF, "🎉", "🎈", "🎊", "✨")
+        val NONE = theme("none", 0x78C2FF, 0xBFA2FF, 0xFF8DB8, "🎉", "🎈", "🎊", "✨")
         val BIRTHDAY = theme("birthday", 0xFFC145, 0xFF6FAE, 0x9D86FF, "🎂", "🎈", "🎁", "🥳")
         val WEDDING = theme("wedding", 0xF2C4A4, 0xEDA9BD, 0xCBB8EA, "💍", "🌸", "🥂", "💕")
         val NEW_YEAR = theme("new_year", 0xFFD54A, 0xFF9550, 0x92A2FF, "🎆", "🥂", "✨", "🍾")

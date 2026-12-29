@@ -555,7 +555,7 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(shown, key = { it.id }) { entry ->
                         val won = entry.id == best?.id
-                        Column(Modifier.fillMaxWidth().readable().background(if (won) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().readable().background(if (won) AccentFill else SurfaceDark, Corners.Medium).padding(horizontal = 16.dp, vertical = 10.dp)) {
                             Text(entry.text.orEmpty(), style = MaterialTheme.typography.titleMedium, color = if (won) OnAccent else TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             // Chi l'ha scritta si scopre solo alla fine: si vota la battuta, non la persona.
                             if (game.revealed) {
@@ -611,7 +611,7 @@ private fun TruthsContent(game: PartyPlay.State) {
             val votes = game.statementVotes.getOrElse(index) { 0 }
             val lie = game.lie == index
             // Tre righe alte uguali: con frasi lunghe l'ultima non deve restare schiacciata.
-            Box(Modifier.fillMaxWidth().weight(1f).background(if (lie) Accent else SurfaceDark, Corners.Medium)) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(if (lie) AccentFill else SurfaceDark, Corners.Medium)) {
                 // Chi ha votato cosa si vede solo alla fine: prima farebbe cambiare idea.
                 if (game.revealed && !lie) Box(Modifier.fillMaxHeight().fillMaxWidth(votes.toFloat() / total).background(SurfaceRaised, Corners.Medium))
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -640,7 +640,7 @@ private fun PotatoContent(game: PartyPlay.State) {
         transition.animateFloat(-7f, 7f, infiniteRepeatable(tween(140, easing = LinearEasing), RepeatMode.Reverse), label = "tremolio").value
     }
     Column(
-        Modifier.fillMaxSize().background(if (game.revealed) Accent else SurfaceDark, Corners.Large).padding(24.dp),
+        Modifier.fillMaxSize().background(if (game.revealed) AccentFill else SurfaceDark, Corners.Large).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -797,7 +797,7 @@ fun GameTagBadge(text: String) {
     Text(
         text,
         modifier = Modifier
-            .background(Accent, Corners.Large)
+            .background(AccentFill, Corners.Large)
             .padding(horizontal = 24.dp, vertical = 10.dp),
         style = MaterialTheme.typography.titleMedium,
         color = OnAccent,
@@ -1090,7 +1090,7 @@ fun CoinsScreen(coins: List<PartyPlay.Coins>, onBack: () -> Unit) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(coins) { index, entry ->
                 Row(
-                    Modifier.fillMaxWidth().readable().background(if (index == 0) Accent else SurfaceDark, Corners.Medium).padding(horizontal = 24.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().readable().background(if (index == 0) AccentFill else SurfaceDark, Corners.Medium).padding(horizontal = 24.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val color = if (index == 0) OnAccent else TextPrimary
@@ -1147,7 +1147,7 @@ fun BingoScreen(partyActive: Boolean, bingo: PartyBingo.State?, url: String?, on
 @Composable
 private fun BingoCard(index: Int, card: PartyBingo.Card) {
     Row(
-        Modifier.fillMaxWidth().readable().background(if (card.full) Accent else SurfaceDark, Corners.Medium).padding(14.dp),
+        Modifier.fillMaxWidth().readable().background(if (card.full) AccentFill else SurfaceDark, Corners.Medium).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

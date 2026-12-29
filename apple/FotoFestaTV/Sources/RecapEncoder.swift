@@ -387,9 +387,9 @@ struct RecapArtist {
     /// Sfondo con i colori dell'app, scuro abbastanza per il testo bianco.
     private func gradient(in context: CGContext) {
         let stops = [
-            CGColor(srgbRed: 0.54, green: 0.21, blue: 0.14, alpha: 1),
-            CGColor(srgbRed: 0.48, green: 0.14, blue: 0.31, alpha: 1),
+            CGColor(srgbRed: 0.12, green: 0.29, blue: 0.45, alpha: 1),
             CGColor(srgbRed: 0.24, green: 0.17, blue: 0.47, alpha: 1),
+            CGColor(srgbRed: 0.48, green: 0.14, blue: 0.31, alpha: 1),
         ]
         guard let gradient = CGGradient(colorsSpace: Self.colors, colors: stops as CFArray, locations: [0, 0.5, 1]) else { return }
         context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: height), end: CGPoint(x: width, y: 0), options: [])

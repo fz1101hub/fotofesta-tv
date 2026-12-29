@@ -24,6 +24,7 @@ class LookTest {
         }
         readable("etichetta", Lights.Amber, SurfaceDark, 4.5f)
         readable("accento", Accent, SurfaceDark, 4.5f)
+        readable("scritte sull'accento", OnAccent, AccentFill, 4.5f)
         readable("errore", ErrorText, SurfaceDark, 4.5f)
         readable("con il fuoco", OnFocus, FocusWhite, 7f)
         readable("con il fuoco, secondario", OnFocusSecondary, FocusWhite, 4.5f)
@@ -32,7 +33,7 @@ class LookTest {
     @Test
     fun `tiles are readable both off and lit`() {
         for (light in Lights.all + TextSecondary) {
-            readable("accesa", OnAccent, light, 7f)
+            readable("accesa", OnLight, light, 7f)
             readable("spenta", TextPrimary, light.unlit(), 7f)
             readable("spenta, descrizione", TextSecondary, light.unlit(), 4.5f)
             // Accesa e spenta si distinguono anche senza vedere i colori.
@@ -42,8 +43,8 @@ class LookTest {
 
     @Test
     fun `lights repeat in order`() {
-        assertEquals(Lights.Coral, Lights.of(0))
-        assertEquals(Lights.Coral, Lights.of(Lights.all.size))
+        assertEquals(Lights.Lilac, Lights.of(0))
+        assertEquals(Lights.Lilac, Lights.of(Lights.all.size))
         assertEquals(Lights.Rose, Lights.of(4))
     }
 }

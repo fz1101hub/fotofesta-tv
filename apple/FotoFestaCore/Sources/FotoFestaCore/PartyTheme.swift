@@ -21,7 +21,7 @@ extension PartyTemplate {
     public var theme: PartyTheme {
         switch self {
         // Colori dell'app: la festa senza un tema.
-        case .none: PartyTheme(key: "none", colors: [0xFF7A57, 0xFF4F9A, 0x8B6CFF], symbols: ["🎉", "🎈", "🎊", "✨"])
+        case .none: PartyTheme(key: "none", colors: [0x78C2FF, 0xBFA2FF, 0xFF8DB8], symbols: ["🎉", "🎈", "🎊", "✨"])
         case .birthday: PartyTheme(key: "birthday", colors: [0xFFC145, 0xFF6FAE, 0x9D86FF], symbols: ["🎂", "🎈", "🎁", "🥳"])
         case .wedding: PartyTheme(key: "wedding", colors: [0xF2C4A4, 0xEDA9BD, 0xCBB8EA], symbols: ["💍", "🌸", "🥂", "💕"])
         case .newYear: PartyTheme(key: "new_year", colors: [0xFFD54A, 0xFF9550, 0x92A2FF], symbols: ["🎆", "🥂", "✨", "🍾"])

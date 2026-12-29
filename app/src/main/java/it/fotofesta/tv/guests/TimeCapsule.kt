@@ -89,7 +89,7 @@ object TimeCapsule {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-  :root { --bg: #0d0f13; --card: #1b1e25; --raised: #262a33; --fg: #f4f1ec; --muted: #a7a9b4; --accent: #ff7a57; --pink: #ff4f9a; --violet: #8b6cff; --gold: #ffc145; }
+  :root { --bg: #0d0f13; --card: #1b1e25; --raised: #262a33; --fg: #f4f1ec; --muted: #a7a9b4; --accent: #78c2ff; --tone-2: #bfa2ff; --tone-3: #ff8db8; --gold: #ffc145; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 1100px; margin: 0 auto; padding: 40px max(18px, env(safe-area-inset-left)) 64px; }
@@ -99,16 +99,16 @@ object TimeCapsule {
   .muted { color: var(--muted); }
   .lock { min-height: 80vh; display: grid; place-content: center; text-align: center; gap: 14px; }
   .lock .glass { font-size: 4rem; }
-  .lock .days { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 900; background: linear-gradient(120deg, var(--accent), var(--pink), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lock .days { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 900; background: linear-gradient(120deg, var(--accent), var(--tone-2), var(--tone-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   button { justify-self: center; margin-top: 10px; padding: 14px 26px; border: 0; border-radius: 16px; background: var(--raised); color: var(--fg); font: 700 1rem system-ui, sans-serif; cursor: pointer; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
   figure { margin: 0; background: var(--card); border-radius: 16px; overflow: hidden; }
   figure img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
   figcaption { padding: 8px 12px; font-size: .9rem; color: var(--muted); }
   .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-  .note { background: var(--card); border-radius: 16px; padding: 16px 18px; border-left: 4px solid var(--pink); }
+  .note { background: var(--card); border-radius: 16px; padding: 16px 18px; border-left: 4px solid var(--tone-2); }
   .note p { margin: 0 0 .4rem; font-size: 1.1rem; }
-  .wishes .note { border-left-color: var(--violet); }
+  .wishes .note { border-left-color: var(--tone-3); }
   .names { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
   .names li { background: var(--raised); border-radius: 999px; padding: 6px 14px; }
 </style>

@@ -125,7 +125,7 @@ fun MemoryGameScreen(photos: List<PhotoItem>, onBack: () -> Unit) {
                             PhotoContent(card.photo, FitMode.CROP, Modifier.fillMaxSize().clip(Corners.Small), contentDescription = null)
                         } else {
                             Box(
-                                Modifier.fillMaxSize().clip(Corners.Small).background(Brush.linearGradient(listOf(Accent, Color(0xFF8E3420)))),
+                                Modifier.fillMaxSize().clip(Corners.Small).background(Brush.linearGradient(listOf(AccentFill, Color(0xFF234A73)))),
                                 contentAlignment = Alignment.Center,
                             ) { Text("?", style = MaterialTheme.typography.displayLarge, color = OnAccent) }
                         }

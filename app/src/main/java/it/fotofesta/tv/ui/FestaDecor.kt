@@ -77,7 +77,7 @@ private val SkyLow = Color(0xFF152048)
  * Il cielo: blu notte in alto, più chiaro all'orizzonte, con il riverbero di una luce in basso a destra.
  * Con il dithering, perché su molte TV una sfumatura scura si vedrebbe a gradini.
  */
-fun Modifier.stage(light: Color = Lights.Coral): Modifier = drawWithCache {
+fun Modifier.stage(light: Color = Lights.Lilac): Modifier = drawWithCache {
     val w = size.width
     val h = size.height
     val sky = Paint(Paint.DITHER_FLAG).apply {
@@ -329,7 +329,7 @@ fun LampTile(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (focused) OnAccent.copy(alpha = .1f) else if (enabled) light else light.copy(alpha = .3f),
+                tint = if (focused) OnLight.copy(alpha = .1f) else if (enabled) light else light.copy(alpha = .3f),
                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 14.dp).size(86.dp).graphicsLayer { rotationZ = -10f },
             )
             Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 12.dp)) {

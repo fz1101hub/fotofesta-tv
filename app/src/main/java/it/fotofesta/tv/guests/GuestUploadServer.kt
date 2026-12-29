@@ -1003,8 +1003,8 @@ class GuestUploadServer(
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title>
 <style>body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#0d0f13;color:#fff}main{max-width:420px;margin:0 auto;padding:40px 20px}
 h1{font-size:1.6rem;margin:.2em 0}input{width:100%;box-sizing:border-box;font:700 2rem/1 ui-monospace,monospace;letter-spacing:.4em;text-align:center;padding:14px;border-radius:16px;border:2px solid #343945;background:#1b1e25;color:#fff}
-button{width:100%;margin-top:14px;min-height:56px;border:0;border-radius:16px;background:linear-gradient(120deg,#ff7a57,#ff4f9a,#8b6cff);color:#1a0b06;font:800 1.1rem system-ui,sans-serif}p{color:#c8cdd6}#e{color:#ff9c85;min-height:1.5em}</style></head>
-<body><main><p style="color:#ff7a57;font-weight:800;letter-spacing:.14em">FOTOFESTA</p><h1 id="t"></h1><p id="b"></p>
+button{width:100%;margin-top:14px;min-height:56px;border:0;border-radius:16px;background:linear-gradient(120deg,#78c2ff,#bfa2ff,#ff8db8);color:#1a0b06;font:800 1.1rem system-ui,sans-serif}p{color:#c8cdd6}#e{color:#ff9fa8;min-height:1.5em}</style></head>
+<body><main><p style="color:#78c2ff;font-weight:800;letter-spacing:.14em">FOTOFESTA</p><h1 id="t"></h1><p id="b"></p>
 <input id="c" inputmode="numeric" maxlength="4" autocomplete="one-time-code"><button id="go"></button><p id="e"></p></main>
 <script>
 var L={it:["Scrivi il codice della festa","Lo trovi sulla TV, accanto al QR.","Entra","Codice sbagliato: riprova.","Troppi tentativi: aspetta un minuto."],

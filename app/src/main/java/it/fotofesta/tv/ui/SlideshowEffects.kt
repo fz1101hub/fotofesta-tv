@@ -161,7 +161,7 @@ fun BoxScope.ZappingOverlay(key: Any?, channel: Int) {
 
 private class Confetto(val x: Float, val speed: Float, val drift: Float, val spin: Float, val color: Color, val size: Float)
 
-private val ConfettiColors = listOf(Color(0xFFFF7A59), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFFFFFFF))
+private val ConfettiColors = listOf(Color(0xFFFF6FAE), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFFFFFFF))
 
 /**
  * Coriandoli che cadono per qualche secondo a ogni [trigger] (foto nuova degli invitati, reazione 🎉); con
@@ -392,7 +392,7 @@ fun BoxScope.ArrivalOverlay(arrivals: Flow<PartyHub.Arrival>) {
     Column(
         Modifier.align(Alignment.Center)
             .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF7A57), Color(0xFFFF4F9A), Color(0xFF8B6CFF))),
+                androidx.compose.ui.graphics.Brush.linearGradient(PartyTheme.NONE.colors.map { Color(it) }),
                 Corners.Large,
             )
             .padding(horizontal = 56.dp, vertical = 32.dp),

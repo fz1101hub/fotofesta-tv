@@ -469,7 +469,7 @@ fun OnThisDayScreen(photos: List<Pair<PhotoItem, Long>>, onBack: () -> Unit, loa
             PhotoContent(current.first, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = null, placeholder = false)
             Text(
                 quantityStringResource(R.plurals.on_this_day_years, PartyGames.yearsAgo(current.second, now)),
-                Modifier.align(Alignment.BottomStart).padding(24.dp).background(Accent, Corners.Small).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.align(Alignment.BottomStart).padding(24.dp).background(AccentFill, Corners.Small).padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge,
                 color = OnAccent,
             )

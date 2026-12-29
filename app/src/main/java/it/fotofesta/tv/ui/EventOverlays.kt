@@ -113,7 +113,7 @@ fun BoxScope.EventFrame(style: FrameStyle, brand: PartySetup.Brand, logo: ImageB
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     logo?.let { Image(it, null, Modifier.height(28.dp), contentScale = ContentScale.Fit) }
-                    if (name.isNotBlank()) Text(name, style = MaterialTheme.typography.titleMedium, color = OnAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (name.isNotBlank()) Text(name, style = MaterialTheme.typography.titleMedium, color = OnLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

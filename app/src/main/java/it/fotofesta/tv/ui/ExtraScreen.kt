@@ -300,7 +300,7 @@ private fun WallScreen(client: ExtraScreenClient, party: ExtraScreenClient.Party
                 color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).widthIn(max = 900.dp)
-                    .background(Accent, Corners.Large).padding(horizontal = 32.dp, vertical = 24.dp),
+                    .background(AccentFill, Corners.Large).padding(horizontal = 32.dp, vertical = 24.dp),
             )
         }
         Row(

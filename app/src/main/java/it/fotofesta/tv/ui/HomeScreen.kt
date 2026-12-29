@@ -132,7 +132,7 @@ fun HomeScreen(
                     stringResource(R.string.home_tile_guests_title),
                     stringResource(R.string.home_tile_guests_body),
                     Icons.Rounded.Groups,
-                    Lights.Coral,
+                    Lights.Lilac,
                     onGuests,
                     Modifier.weight(1f),
                     badge = inUse.takeIf { collection.source == SourceType.GUESTS },

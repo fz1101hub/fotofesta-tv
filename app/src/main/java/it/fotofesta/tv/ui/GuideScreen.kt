@@ -69,7 +69,7 @@ fun GuideScreen(
                                 stringResource(R.string.guide_guests_title),
                                 stringResource(R.string.guide_guests_body),
                                 Icons.Rounded.Groups,
-                                Lights.Coral,
+                                Lights.Lilac,
                                 onGuests,
                                 Modifier.weight(1f).initialFocus(),
                             )
@@ -121,7 +121,7 @@ fun GuideScreen(
                         Box(Modifier.width(250.dp).height(250.dp), contentAlignment = Alignment.Center) {
                             val url = guests.url
                             if (url != null) {
-                                HangingPrint(244.dp, 228.dp, 0f, Lights.Coral, Modifier.wire()) {
+                                HangingPrint(244.dp, 228.dp, 0f, Lights.Lilac, Modifier.wire()) {
                                     QrCode(url, stringResource(R.string.guests_qr_send), Modifier.background(Color.White), size = 204.dp, padding = 12.dp)
                                 }
                             } else {

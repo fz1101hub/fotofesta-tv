@@ -106,7 +106,7 @@ fun ChoiceLabel(text: String, highlighted: Boolean, modifier: Modifier = Modifie
     Text(
         text,
         modifier = modifier.fillMaxWidth()
-            .background(if (highlighted) Accent else SurfaceRaised, Corners.Small)
+            .background(if (highlighted) AccentFill else SurfaceRaised, Corners.Small)
             .padding(horizontal = 22.dp, vertical = 9.dp),
         style = MaterialTheme.typography.labelLarge,
         color = if (highlighted) OnAccent else TextPrimary,

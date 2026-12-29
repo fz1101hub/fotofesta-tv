@@ -194,7 +194,7 @@ private fun PartyIntro(
 internal fun Step(number: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(26.dp).background(Lights.of(number - 1), CircleShape), contentAlignment = Alignment.Center) {
-            Text(number.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 18.sp), color = OnAccent)
+            Text(number.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 18.sp), color = OnLight)
         }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
@@ -340,7 +340,7 @@ private fun SendPanel(guests: GuestsUiState) {
             QrWithLabel(url, stringResource(R.string.guests_qr_send), stringResource(R.string.guests_qr_step_send), 140.dp)
         }
     } else {
-        HangingPrint(236.dp, 220.dp, 0f, Lights.Coral, string = 60.dp) {
+        HangingPrint(236.dp, 220.dp, 0f, Lights.Lilac, string = 60.dp) {
             QrCode(url, stringResource(R.string.guests_qr_send), Modifier.background(Color.White), size = 196.dp, padding = 12.dp)
         }
     }
