@@ -142,18 +142,22 @@ calendar() {
 # Menu dei giochi con i telefoni e giochi con le foto della raccolta, nei loro momenti.
 photo_games() {
   local screen
-  for screen in party_games play_merchant play_talk play_dub play_clue play_comic photo_talk_ready photo_talk_vote \
-    photo_clue_vote photo_comic_write photo_comic_vote photo_dub_vote; do
+  for screen in party_games play_merchant play_talk play_dub play_clue play_comic photo_talk_ready \
+    photo_clue_vote photo_comic_write photo_comic_vote; do
     launch "wave_$screen"
     capture "wave_$screen" 11
   done
-  # Le foto si mettono in fila una alla volta, e le aste durano qualche secondo l'una.
+  # Le foto vanno avanti dal telefono di chi parla, una alla volta.
+  launch wave_photo_talk_vote
+  capture wave_photo_talk_vote 26
+  launch wave_photo_dub_vote
+  capture wave_photo_dub_vote 14
   launch wave_photo_timeline_result
   capture wave_photo_timeline_result 7
   launch wave_play_timeline
   capture wave_play_timeline 18
   launch wave_photo_merchant_draw
-  capture wave_photo_merchant_draw 110
+  capture wave_photo_merchant_draw 14
 }
 
 if [ "$ONLY" = giochi ]; then
@@ -162,8 +166,10 @@ if [ "$ONLY" = giochi ]; then
     launch "wave_play_$screen"
     capture "wave_play_$screen" 9
   done
-  launch essential_party_games
-  capture essential_party_games 6
+  for screen in essential_party_games memory memory_teams; do
+    launch "$screen"
+    capture "$screen" 6
+  done
   exit 0
 fi
 if [ "$ONLY" = calendario ]; then

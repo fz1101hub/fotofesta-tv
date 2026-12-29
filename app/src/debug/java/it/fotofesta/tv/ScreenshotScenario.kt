@@ -510,7 +510,7 @@ object ScreenshotScenario {
             // La patata, il mimo e altri giochi vogliono i telefoni con la pagina aperta.
             services.partyHub.participants().forEach { services.partyPlay.phoneJson(it.player) }
             // Le foto demo non hanno la data: per "Prima o dopo?" se ne inventa una a testa.
-            val dated = vm.state.value.photos.filterNot { it.video }.mapIndexed { index, photo -> "${photo.id}=${1_325_000_000_000L + index * 37_000_000_000L}" }
+            val dated = vm.state.value.photos.filterNot { it.video }.mapIndexed { index, photo -> "${photo.id}=${1_325_000_000_000L + index * 17_000_000_000L}" }
             check(vm.startPlay(kind, askGuest = false, dated = dated)) { "Il gioco $kind non parte" }
             until("gioco $kind") { it.destination == Destination.PLAY }
             when (kind) {
@@ -583,7 +583,7 @@ object ScreenshotScenario {
                     phone(0, "command" to "bid", "target" to "2")
                     phone(1, "command" to "bid", "target" to "3")
                     if (moment == "draw") {
-                        // Un'offerta per ogni carta, poi l'estrazione: le aste durano qualche secondo l'una.
+                        // Un'offerta per ogni carta, chiusa subito dalla TV, poi l'estrazione fino alla sesta carta.
                         var sold = -1
                         waitGame(100_000) {
                             val table = it as MerchantState
@@ -592,6 +592,7 @@ object ScreenshotScenario {
                                 sold = lot
                                 services.partyPlay.handle(mapOf("player" to "telefono-prova-${sold % PEOPLE.size}", "round" to services.partyPlay.current()!!.round, "command" to "bid", "target" to "1"))
                             }
+                            if (table.phase == MerchantState.Phase.SALE) vm.playVoting()
                             table.phase == MerchantState.Phase.DRAW && table.cards.count { card -> card.out } >= 6
                         }
                     }

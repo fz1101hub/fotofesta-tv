@@ -25,7 +25,7 @@ Nella 1.0.0 i test unitari verificavano il protocollo Cast, poi rimosso. I test 
 
 ## Emulatore Android TV (1.4.0)
 
-Con `[screenshots]` nel messaggio del commit, o con l'avvio a mano di `android.yml`, la CI accende l'emulatore Android TV 14 a 1080p e apre l'APK di debug in 32 schermate in italiano, più 55 di festa, giochi e spettacoli in italiano e tedesco (`scripts/android_screenshots.sh`, scenari in `app/src/debug/.../ScreenshotScenario.kt`). Sul runner girano un Samba 4 e un server DLNA di prova con tre foto, una sottocartella e un video H.264 con audio (`scripts/android_test_servers.sh`), raggiunti dall'emulatore come un NAS della rete di casa. Il passo fallisce se l'app si chiude da sola o se una schermata non si apre.
+Con `[screenshots]` nel messaggio del commit, o con l'avvio a mano di `android.yml`, la CI accende l'emulatore Android TV 14 a 1080p e apre l'APK di debug in 32 schermate in italiano, più 55 di festa, giochi e spettacoli e quelle dei giochi con i telefoni (`giochi`) in italiano e tedesco (`scripts/android_screenshots.sh`, scenari in `app/src/debug/.../ScreenshotScenario.kt`). Sul runner girano un Samba 4 e un server DLNA di prova con tre foto, una sottocartella e un video H.264 con audio (`scripts/android_test_servers.sh`), raggiunti dall'emulatore come un NAS della rete di casa. Il passo fallisce se l'app si chiude da sola o se una schermata non si apre.
 
 | Flusso | Risultato nell'emulatore |
 | --- | --- |
@@ -66,6 +66,11 @@ Per le funzioni aggiunte per ultime servono in più queste prove:
 | Lupi e villaggio | Almeno sei telefoni veri: ruoli segreti, vibrazione a ogni fase, voce che racconta, durata della notte e del giorno, vittoria di entrambe le parti |
 | Parole vietate | Due squadre da almeno due persone, anche con la sfida a squadre attiva: gli avversari vedono la parola, chi indovina no; «Fallo!» premuto da due telefoni insieme |
 | Ripeti la sequenza | Tasti e note della TV in tempo, risposta dai telefoni fino al sesto livello almeno; chi sbaglia o non risponde esce |
+| Mercante in fiera | Aste con almeno due telefoni, offerta all'ultimo secondo che allunga il tempo, estrazione fino alle tre carte vincenti, voce della TV |
+| La conferenza, doppiaggio dal vivo | Foto e video avanti dal telefono di chi è sul palco e dal telecomando; video davvero senza audio; giudizio dagli altri telefoni |
+| Prima o dopo? | Date lette da chiavetta USB, libreria Foto e foto degli invitati; messaggio quando le foto con la data non bastano |
+| Foto e indizio, finisci il fumetto | Si vota dal telefono con il numero della foto; la battuta vincente compare sotto la foto nello slideshow |
+| Trova la coppia | Tre livelli, due squadre che si passano il telecomando, foto degli invitati che arrivano a metà partita |
 | Preferiresti, più vicino, quanto mi conosci, dizionario | Una manche ciascuno con quattro telefoni, compresa la domanda scritta da un invitato su una foto; definizioni e domande fatte rileggere a madrelingua |
 | Fotolibro | Con una festa di 50–150 foto vere: tempo e memoria sulla TV, sfogliare le pagine con il telecomando, PDF scaricato e aperto da un iPhone e da un Android, stampa fronte e retro in A4 |
 | Feste a tema | Natale e Halloween sulla TV e sui telefoni: colori leggibili, cornice con i simboli, coriandoli, battute giuste nel fumetto |

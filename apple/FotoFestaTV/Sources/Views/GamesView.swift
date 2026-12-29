@@ -195,7 +195,19 @@ struct MemoryGameView: View {
         }
         .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
-        .onAppear { if game == nil { newGame() } }
+        .onAppear {
+            guard game == nil else { return }
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] == "memory_teams" {
+                level = .hard
+                teams = true
+            }
+            #endif
+            newGame()
+            #if DEBUG
+            if teams { reveal(3) }
+            #endif
+        }
         // Le foto arrivate intanto bastano per cominciare.
         .onChange(of: model.stillPhotos.count) { if game == nil { newGame() } }
         .windowTitle(L("games.memory_title"))

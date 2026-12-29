@@ -38,7 +38,8 @@ extension AppModel {
             }
         #endif
         case "games": path = [.games]
-        case "memory": path = [.games, .memory]
+        // "memory_teams" apre il livello difficile in due squadre (vedi MemoryGameView).
+        case "memory", "memory_teams": path = [.games, .memory]
         case "mystery": path = [.games, .mystery]
         // "puzzle_game" apre anche il livello medio (vedi PuzzleGameView).
         case "puzzle", "puzzle_game": path = [.games, .puzzle]
@@ -438,7 +439,7 @@ extension AppModel {
         path = [.partyGames]
         for index in people.indices { _ = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)") }
         // Le foto demo non hanno la data: per "Prima o dopo?" se ne inventa una a testa.
-        let dated = stillPhotos.enumerated().map { "\($1.id)=\(1_325_000_000_000 + Int64($0) * 37_000_000_000)" }
+        let dated = stillPhotos.enumerated().map { "\($1.id)=\(1_325_000_000_000 + Int64($0) * 17_000_000_000)" }
         guard startPlay(kind, askGuest: false, dated: dated) else { return }
         func table() -> TableState? { guests.partyPlay.current()?.table }
         let pause = Duration.seconds(PartyPlay.entryGap + 0.2)
@@ -447,10 +448,11 @@ extension AppModel {
             phone(0, ["command": "bid", "target": "2"])
             phone(1, ["command": "bid", "target": "3"])
             guard moment == "draw" else { break }
-            // Un'offerta per ogni carta, poi l'estrazione: le aste durano qualche secondo l'una.
+            // Un'offerta per ogni carta, chiusa subito dalla TV, poi l'estrazione fino alla terza carta.
             while case let .merchant(state)? = table(), state.phase != .over, state.cards.filter(\.out).count < 3 {
                 if state.phase == .sale, let lot = state.lot, state.bidder == nil, !state.sold { phone(lot % people.count, ["command": "bid", "target": "1"]) }
-                try? await Task.sleep(for: .milliseconds(500))
+                playVoting()
+                try? await Task.sleep(for: .milliseconds(200))
             }
         case .talk, .dub:
             guard moment != "ready", case let .stage(state)? = table(), let speaker = people.firstIndex(of: state.performers.first ?? "") else { break }

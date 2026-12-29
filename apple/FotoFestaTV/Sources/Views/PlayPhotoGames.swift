@@ -438,6 +438,8 @@ private struct ComicContent: View {
             .frame(maxWidth: .infinity)
             .frame(height: stage(220))
             .background(lit ? AnyShapeStyle(Theme.highlight) : AnyShapeStyle(.white), in: RoundedRectangle(cornerRadius: stage(28), style: .continuous))
+            // Bianco su bianco, in una finestra chiara, il fumetto non si vedrebbe.
+            .overlay { RoundedRectangle(cornerRadius: stage(28), style: .continuous).strokeBorder(.black.opacity(lit ? 0 : 0.2), lineWidth: stage(3)) }
             NumberedPhoto(photo: photos[index], lit: lit, large: true)
         }
     }

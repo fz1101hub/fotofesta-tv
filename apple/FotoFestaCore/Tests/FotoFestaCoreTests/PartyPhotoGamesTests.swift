@@ -427,4 +427,26 @@ final class PartyPhotoGamesTests: XCTestCase {
         XCTAssertEqual(Set(ballots.flatMap { $0 }), Set(lines))
         XCTAssertEqual(PartyPlay.ballot(for: ids[0], Array(0..<6)), Array(0..<6))
     }
+
+    func testPhonesNeverLearnWhichPhotoIsOnTheTV() {
+        open(4)
+        let dated = photos.prefix(12).enumerated().map { "\($1)=\(1_500_000_000_000 + Int64($0) * 40_000_000_000)" }
+        for kind in [PartyPlay.Kind.merchant, .talk, .dub, .clue, .comic, .timeline] {
+            let more = switch kind {
+            case .timeline: dated
+            case .dub: Array(photos.prefix(1))
+            case .comic: Array(photos.prefix(3))
+            default: photos
+            }
+            XCTAssertNotNil(play.start(kind, prompt: "titolo", pool: ["Una battuta=Un'altra"], more: more), kind.rawValue)
+            // Le barre possono arrivare scritte "\\/": si cerca solo la fine del nome.
+            for step in 0..<12 {
+                for id in ids.prefix(4) { XCTAssertFalse(play.phoneJSON(player: id).contains("jpg"), "\(kind.rawValue), passo \(step)") }
+                play.startVoting()
+                pass(5)
+            }
+            play.reveal()
+            for id in ids.prefix(4) { XCTAssertFalse(play.phoneJSON(player: id).contains("jpg"), kind.rawValue) }
+        }
+    }
 }

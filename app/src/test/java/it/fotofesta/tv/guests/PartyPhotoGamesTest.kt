@@ -446,4 +446,26 @@ class PartyPhotoGamesTest {
         assertEquals("tutte le frasi arrivano su qualche telefono", lines.toSet(), ballots.flatten().toSet())
         assertEquals((0..5).toList(), PartyPlay.ballotFor(ids[0], (0..5).toList()))
     }
+
+    @Test
+    fun `phones never learn which photo is on the TV`() {
+        open(4)
+        val dated = photos.take(12).mapIndexed { index, photo -> "$photo=${1_500_000_000_000L + index * 40_000_000_000L}" }
+        listOf(PartyPlay.Kind.MERCHANT, PartyPlay.Kind.TALK, PartyPlay.Kind.DUB, PartyPlay.Kind.CLUE, PartyPlay.Kind.COMIC, PartyPlay.Kind.TIMELINE).forEach { kind ->
+            val more = when (kind) {
+                PartyPlay.Kind.TIMELINE -> dated
+                PartyPlay.Kind.DUB -> photos.take(1)
+                PartyPlay.Kind.COMIC -> photos.take(3)
+                else -> photos
+            }
+            assertNotNull("$kind", play.start(kind, "titolo", listOf("Una battuta=Un'altra"), more))
+            repeat(12) { step ->
+                ids.take(4).forEach { assertFalse("$kind, passo $step", play.phoneJson(it).contains(".jpg")) }
+                play.startVoting()
+                pass(5_000)
+            }
+            play.reveal()
+            ids.take(4).forEach { assertFalse("$kind alla fine", play.phoneJson(it).contains(".jpg")) }
+        }
+    }
 }

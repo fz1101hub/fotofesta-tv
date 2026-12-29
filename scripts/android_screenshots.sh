@@ -145,6 +145,13 @@ elif [ "$SET" = games ]; then
     shoot "photo_$moment" 2
   done
   shoot photo_merchant_draw 1 150
+  shoot memory 3
+  # Dalla prima carta su ai pulsanti: livello più difficile, due squadre, e le prime due carte girate.
+  for key in DPAD_UP DPAD_LEFT DPAD_LEFT DPAD_CENTER DPAD_CENTER DPAD_RIGHT DPAD_CENTER; do adb shell input keyevent "KEYCODE_$key"; sleep 0.6; done
+  adb exec-out screencap -p > "$OUT/memory_teams.png"
+  for key in DPAD_DOWN DPAD_CENTER DPAD_LEFT; do adb shell input keyevent "KEYCODE_$key"; sleep 0.6; done
+  adb exec-out screencap -p > "$OUT/memory_card.png"
+  SHOTS+=(memory_teams memory_card)
 elif [ "$SET" = waves ]; then
   for screen in guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins \
     bingo tombola tombola_calls teams shows rewind barcode photo_mosaic credits teletext sky stats buzzer camera door extra_screen anywhere \

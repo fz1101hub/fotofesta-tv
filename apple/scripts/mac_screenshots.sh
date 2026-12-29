@@ -110,15 +110,17 @@ calendar() {
 
 # Menu dei giochi con i telefoni e giochi con le foto della raccolta, nei loro momenti.
 photo_games() {
-  for scenario in play_merchant play_talk play_clue play_comic photo_talk_ready photo_talk_vote photo_comic_vote; do shot "wave_$scenario" 10 Light; done
+  for scenario in play_merchant play_talk play_clue play_comic photo_talk_ready photo_comic_vote; do shot "wave_$scenario" 10 Light; done
   shot wave_play_timeline 18 Light
-  shot wave_photo_merchant_draw 110 Dark
+  shot wave_photo_talk_vote 26 Light
+  shot wave_photo_merchant_draw 14 Dark
 }
 
 if [ "$ONLY" = giochi ]; then
   shot home 15 Light
   shot wave_party_games 8 Light
   shot wave_party_games 8 Dark
+  shot memory_teams 8 Light
   photo_games
   exit "$FAILED"
 fi
