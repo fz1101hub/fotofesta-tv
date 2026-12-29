@@ -587,7 +587,7 @@
     <string name="play_body_tournament">Duelle: Die Handys stimmen für das beste Foto.</string>
     <string name="play_title_bets">Wetten</string>
     <string name="play_body_bets">Gewettet wird am Handy: Wer richtig liegt, gewinnt Münzen.</string>
-    <string name="play_title_toast">Trinkspruch-Roulette</string>
+    <string name="play_title_toast">Trinkspruch-\u200BRoulette</string>
     <string name="play_body_toast">Das Roulette wählt, wer den nächsten Trinkspruch hält.</string>
     <string name="play_title_treasure">QR-Jagd</string>
     <string name="play_body_treasure">Ein QR-Code für 30 Sekunden: Die ersten drei gewinnen</string>
