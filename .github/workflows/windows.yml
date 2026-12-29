@@ -42,7 +42,9 @@ jobs:
         run: dotnet publish FotoFesta/FotoFesta.csproj -c Release -p:Platform=x64 -o build/FotoFesta
 
       - name: Schermate
-        run: scripts/riga.ps1 -App build/FotoFesta # scripts/screenshots
+        run: |
+          scripts/riga.ps1 -App build/FotoFesta # scripts/screenshots
+          scripts/screenshots.ps1 -App build/FotoFesta -Out build/schermate
 
       - name: Carica le schermate
         if: always()

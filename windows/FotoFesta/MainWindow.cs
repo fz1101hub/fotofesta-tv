@@ -76,10 +76,6 @@ public sealed partial class MainWindow : Window
         Content = root;
         Frame(true);
 
-        AppWindow.Changed += (_, args) =>
-        {
-            if (args.DidPresenterChange) Frame(AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen);
-        };
         library.Changed += Refresh;
         library.SaveFailed += () => Say(App.Text["settings.save_failed"]);
         Closed += (_, _) => slideshow?.Stop();
@@ -90,10 +86,7 @@ public sealed partial class MainWindow : Window
 
     private static NavigationViewItem Item(string glyph, string text) => new NavigationViewItem { Icon = Ui.Icon(glyph), Content = text };
 
-    /// <summary>
-    /// Bordo e barra del titolo dell'app; a schermo intero nessuno dei due, o in cima resta scoperta una riga
-    /// di un punto, bianca: su un televisore si vede.
-    /// </summary>
+    /// <summary>Bordo e barra del titolo dell'app, da togliere a schermo intero.</summary>
     private void Frame(bool on)
     {
         Native.Border(this, on);
@@ -189,7 +182,7 @@ public sealed partial class MainWindow : Window
         Grid.SetRowSpan(slideshow, 2);
         root.Children.Add(slideshow);
         backdrop.Run(false);
-        AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+        FullScreen(true);
         ApplyTheme(navigation.Content is HomePage);
     }
 
@@ -201,7 +194,7 @@ public sealed partial class MainWindow : Window
         slideshow.Stop();
         root.Children.Remove(slideshow);
         slideshow = null;
-        AppWindow.SetPresenter(AppWindowPresenterKind.Default);
+        FullScreen(false);
         var onHome = navigation.Content is HomePage;
         backdrop.Run(onHome);
         ApplyTheme(onHome);
@@ -209,8 +202,17 @@ public sealed partial class MainWindow : Window
         if (reason != null) Say(reason);
     }
 
-    public void ToggleFullScreen() =>
-        AppWindow.SetPresenter(AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen ? AppWindowPresenterKind.Default : AppWindowPresenterKind.FullScreen);
+    public void ToggleFullScreen() => FullScreen(AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen);
+
+    private void FullScreen(bool on)
+    {
+        if (on == (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)) return;
+        // Con la barra del titolo nell'app WinUI lascia libera la prima riga di punti, per il bordo della finestra.
+        // Va tolta prima di allargarsi, o la riga resta: bianca, e su un televisore si vede.
+        if (on) Frame(false);
+        AppWindow.SetPresenter(on ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Default);
+        if (!on) Frame(true);
+    }
 
     // Cartelle
 

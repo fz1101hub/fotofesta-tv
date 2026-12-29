@@ -36,10 +36,9 @@ $p = Start-Process -PassThru (Join-Path $App 'FotoFesta.exe'); Start-Sleep 14; $
 Write-Host ([W]::Tree($h))
 $at = New-Object W+P; $at.X = 900; $at.Y = 0; Write-Host "sotto 900,0: $([W]::Class([W]::WindowFromPoint($at)))"
 Rows 'slideshow'
-$off = 1; [W]::DwmSetWindowAttribute($h, 2, [ref]$off, 4) | Out-Null; Rows 'senza cornice DWM'
-$off = 0; [W]::DwmSetWindowAttribute($h, 2, [ref]$off, 4) | Out-Null
-$style = [W]::GetLong($h, -16)
-[W]::SetLong($h, -16, [IntPtr]([long]$style -band (-bnot 0x00CF0000L))) | Out-Null
-[W]::SetWindowPos($h, 0, 0, 0, 0, 0, 0x37) | Out-Null; Rows 'stile senza bordi'; Write-Host ([W]::Info($h))
-[W]::SetWindowPos($h, 0, 0, -1, 1920, 1081, 0x34) | Out-Null; Rows 'un punto piu in alto'; Write-Host ([W]::Tree($h))
+Add-Type 'using System; using System.Runtime.InteropServices; public static class F { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t); }'
+$child = [F]::FindWindowEx($h, 0, 'Microsoft.UI.Content.DesktopChildSiteBridge', $null)
+$r = New-Object W+R; [W]::GetClientRect($h, [ref]$r) | Out-Null
+[W]::SetWindowPos($child, 0, 0, 0, $r.Rt, $r.B, 0x14) | Out-Null; Rows 'interfaccia spostata a mano'; Write-Host ([W]::Tree($h))
+Start-Sleep 9; Rows 'dopo la foto seguente'
 Stop-Process $p -Force
