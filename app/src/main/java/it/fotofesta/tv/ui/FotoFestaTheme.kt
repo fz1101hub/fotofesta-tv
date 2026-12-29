@@ -67,12 +67,12 @@ val Figtree = FontFamily(
 )
 
 /**
- * Caprasimo (licenza SIL OFL): morbido e caldo come un invito, solo per i titoli e i numeri grandi. Ha un
- * peso solo, dichiarato per tutti: altrimenti Android ingrosserebbe da sé i titoli chiesti in grassetto.
+ * DynaPuff (licenza SIL OFL): gonfio come i palloncini, solo per i titoli e i numeri grandi. Qui ha un
+ * peso solo (600), dichiarato per tutti: altrimenti Android ingrosserebbe da sé i titoli chiesti in grassetto.
  */
-val Caprasimo = FontFamily(
+val DynaPuff = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black)
-        .map { Font(R.font.caprasimo, it) },
+        .map { Font(R.font.dynapuff, it) },
 )
 
 private val FotoColors = darkColorScheme(
@@ -101,7 +101,7 @@ private fun style(size: Int, weight: FontWeight, lineHeight: Int, tracking: Doub
 )
 
 private fun title(size: Int, lineHeight: Int) = TextStyle(
-    fontFamily = Caprasimo,
+    fontFamily = DynaPuff,
     fontSize = size.sp,
     fontWeight = FontWeight.Normal,
     lineHeight = lineHeight.sp,
@@ -113,13 +113,13 @@ private fun title(size: Int, lineHeight: Int) = TextStyle(
  * body per i testi, label per pulsanti ed etichette.
  */
 private val TvTypography = Typography(
-    displayLarge = title(50, 52),
-    displayMedium = title(40, 46),
-    displaySmall = title(33, 39),
-    headlineLarge = title(38, 44),
-    headlineMedium = title(29, 34),
+    displayLarge = title(48, 52),
+    displayMedium = title(38, 45),
+    displaySmall = title(31, 38),
+    headlineLarge = title(36, 43),
+    headlineMedium = title(28, 34),
     headlineSmall = style(22, FontWeight.Bold, 29, tracking = -0.1),
-    titleLarge = title(22, 27),
+    titleLarge = title(21, 27),
     titleMedium = style(16, FontWeight.Bold, 21),
     titleSmall = style(15, FontWeight.Bold, 20),
     bodyLarge = style(17, FontWeight.Normal, 24),

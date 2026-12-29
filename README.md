@@ -38,7 +38,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Slideshow | Movimento lento (effetto Ken Burns) e pausa automatica dopo 30, 60 o 120 minuti | Pronta |
 | Slideshow | Mosaico: la foto nuova in grande, accanto le ultime mostrate | Pronta |
 | Slideshow | Conto alla rovescia verso un’ora scelta (mezzanotte, torta, brindisi, sorpresa), con gli ultimi secondi a tutto schermo | Pronta |
-| Interfaccia | Android TV e Fire TV: stile «Ora blu», una festa in giardino al tramonto (filo di lampadine acceso durante la festa, foto appese con le mollette, schede che si accendono con il fuoco, titoli in Caprasimo e testi in Figtree), con i contrasti controllati da `LookTest`; impostazioni a sezioni. Apple TV: componenti nativi di tvOS (schede che si sollevano, pulsanti e impostazioni di sistema). Su entrambe la home mostra le foto della raccolta in uso | Pronta |
+| Interfaccia | Android TV e Fire TV: stile «Ora blu», una festa in giardino al tramonto (filo di lampadine acceso durante la festa, foto appese con le mollette, schede che si accendono con il fuoco, titoli in DynaPuff e testi in Figtree), con i contrasti controllati da `LookTest`; impostazioni a sezioni. Apple TV: componenti nativi di tvOS (schede che si sollevano, pulsanti e impostazioni di sistema). Su entrambe la home mostra le foto della raccolta in uso | Pronta |
 | Accessibilità | Focus visibile, D-pad, tasti media, riduzione movimento, contrasto elevato | Pronta |
 | Audio | Brano locale o cartella intera come playlist, volume; si ferma mentre un video suona | Pronta su Android TV, Fire TV e Mac (tvOS non dà alle app accesso ai file dell’utente) |
 | Salvaschermo | Foto dell’ultima raccolta quando la TV è inattiva, con dissolvenza, movimento lento e orologio che cambia angolo | Pronta |
@@ -195,6 +195,6 @@ Risultati della validazione locale della versione 1.0.0:
 
 ## Licenze di terze parti
 
-I caratteri [Figtree](https://github.com/erikdkennedy/figtree) e [Caprasimo](https://github.com/docrepair-fonts/caprasimo-fonts), usati dall'app Android, sono distribuiti con la SIL Open Font License 1.1; i testi delle licenze sono inclusi nell'app (`app/src/main/assets/licenses/Figtree-OFL.txt` e `Caprasimo-OFL.txt`). L'app Apple TV usa il carattere di sistema.
+I caratteri [Figtree](https://github.com/erikdkennedy/figtree) e [DynaPuff](https://github.com/googlefonts/dynapuff), usati dall'app Android, sono distribuiti con la SIL Open Font License 1.1; i testi delle licenze sono inclusi nell'app (`app/src/main/assets/licenses/Figtree-OFL.txt` e `DynaPuff-OFL.txt`). L'app Apple TV usa il carattere di sistema.
 
 Le librerie dell'app Android (AndroidX, Media3, Coil, OkHttp, ZXing e, per le cartelle condivise, smbj, dcerpc, Bouncy Castle, MBassador, SLF4J, Guava e Apache Commons) hanno licenze Apache 2.0, BSD 3-Clause o MIT; l'elenco con i testi completi e gli avvisi richiesti è incluso nell'app (`app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt`).
