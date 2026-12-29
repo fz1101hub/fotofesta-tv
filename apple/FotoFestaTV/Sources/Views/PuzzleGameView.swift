@@ -149,6 +149,7 @@ private struct PuzzleBoardView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .windowTitle(L("games.puzzle_title"))
         .defaultFocus($focusedCell, 0)
         .task(id: round) { await load() }
         // A foto ricomposta i pezzi non servono più: il fuoco passa a "Nuova partita".
@@ -174,7 +175,7 @@ private struct PuzzleBoardView: View {
             ProgressView()
         } else {
             // A foto ricomposta i pezzi si uniscono senza spazi.
-            let gap: CGFloat = board.isSolved ? 0 : 8
+            let gap = board.isSolved ? 0 : stage(8)
             ZStack {
                 VStack(spacing: gap) {
                     ForEach(0..<level.rows, id: \.self) { row in

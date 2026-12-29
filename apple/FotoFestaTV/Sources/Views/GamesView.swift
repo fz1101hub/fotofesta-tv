@@ -183,6 +183,9 @@ struct MemoryGameView: View {
         .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
         .onAppear { if cards.isEmpty { newGame() } }
+        // Le foto arrivate intanto bastano per cominciare.
+        .onChange(of: model.stillPhotos.count) { if cards.isEmpty { newGame() } }
+        .windowTitle(L("games.memory_title"))
     }
 
     @ViewBuilder
@@ -254,7 +257,7 @@ struct MysteryGameView: View {
                     Theme.panel(0.12)
                     if let answer {
                         PhotoImage(photo: answer, fitMode: .crop, maxPixelSize: 1600, accessibilityLabel: revealed ? answer.title : L("mystery.hidden_photo"))
-                            .blur(radius: revealed ? 0 : CGFloat(40 - hintLevel * 12))
+                            .blur(radius: revealed ? 0 : stage(CGFloat(40 - hintLevel * 12)))
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: stage(28)))
@@ -299,6 +302,7 @@ struct MysteryGameView: View {
         }
         .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
+        .windowTitle(L("games.mystery_title"))
         .onAppear { if answer == nil { newRound() } }
         // Le foto arrivate intanto possono bastare per cominciare.
         .onChange(of: model.stillPhotos.count) { if answer == nil { newRound() } }

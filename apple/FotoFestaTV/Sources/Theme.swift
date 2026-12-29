@@ -11,6 +11,8 @@ enum Theme {
     #if os(macOS)
     static let highlight = Color.accentColor
     static let onHighlight = Color.white
+    /// Il nome di chi ha scritto, su un riquadro scuro sopra una foto: il blu di sistema lì non si legge.
+    static let onPhoto = Color.white.opacity(0.8)
     static let background = Color(nsColor: .windowBackgroundColor)
     static let secondaryText = Color.secondary
     static let text = Color.primary
@@ -19,6 +21,7 @@ enum Theme {
     /// sistema, che si adatta da solo al contrasto aumentato.
     static let highlight = Color.orange
     static let onHighlight = Color.black
+    static let onPhoto = Color.orange
     static let background = Color.black
     /// Testo secondario su fondo scuro, più chiaro del grigio di sistema per la lettura da lontano.
     static let secondaryText = Color(hex: 0xC8CDD6)

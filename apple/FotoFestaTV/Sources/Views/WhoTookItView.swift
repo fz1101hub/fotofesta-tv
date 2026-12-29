@@ -96,6 +96,7 @@ struct WhoTookItView: View {
             .frame(width: stage(640), alignment: .leading)
         }
         .padding(tv(64, mac: 0))
+        .windowTitle(L("games.who_title"))
     }
 
     @ViewBuilder

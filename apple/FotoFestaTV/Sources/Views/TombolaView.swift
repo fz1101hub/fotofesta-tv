@@ -174,13 +174,13 @@ private struct LastNumber: View {
     /// La parola più lunga sta su una riga: il testo si rimpicciolisce, ma non si spezza.
     private func size(_ name: String) -> CGFloat {
         let longest = name.split(separator: " ").map(\.count).max() ?? 1
-        return min(54, 470 / CGFloat(max(longest, 1)))
+        return stage(min(54, 470 / CGFloat(max(longest, 1))))
     }
 
     var body: some View {
         VStack(alignment: call.name == nil ? .center : .leading, spacing: stage(18)) {
             HStack(spacing: stage(24)) {
-                TombolaBall(number: number, size: 172)
+                TombolaBall(number: number, size: stage(172))
                 if let name = call.name {
                     VStack(alignment: .leading, spacing: stage(6)) {
                         Text(name)
@@ -201,7 +201,7 @@ private struct LastNumber: View {
             }
             if !before.isEmpty {
                 HStack(spacing: stage(14)) {
-                    ForEach(before, id: \.self) { TombolaBall(number: $0, size: 60) }
+                    ForEach(before, id: \.self) { TombolaBall(number: $0, size: stage(60)) }
                 }
             }
         }

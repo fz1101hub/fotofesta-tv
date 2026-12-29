@@ -117,11 +117,14 @@ struct MacMainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     @State private var columns = NavigationSplitViewVisibility.all
+    /// Una finestra che nasce già sullo slideshow (Comandi rapidi, avvio automatico) ignora la richiesta di
+    /// nascondere la barra laterale: gliela si fa appena è comparsa.
+    @State private var settled = false
 
     var body: some View {
         let immersive = model.path.last?.isImmersive == true
         // Nelle schermate da guardare la barra laterale non c'è; uscendo torna com'era.
-        let visibility = Binding { immersive ? .detailOnly : columns } set: { if !immersive { columns = $0 } }
+        let visibility = Binding { immersive && settled ? .detailOnly : columns } set: { if !immersive { columns = $0 } }
         NavigationSplitView(columnVisibility: visibility) {
             MacSidebar()
                 .toolbar(removing: immersive ? .sidebarToggle : nil)
@@ -151,6 +154,10 @@ struct MacMainView: View {
         .modifier(ImmersiveChrome(on: immersive))
         .background(WindowAppearance(dark: immersive))
         .modifier(EndPartyDialog())
+        .task {
+            try? await Task.sleep(for: .milliseconds(300))
+            settled = true
+        }
         .onChange(of: model.wantsSettings, initial: true) { _, wanted in
             guard wanted else { return }
             model.wantsSettings = false
@@ -295,8 +302,13 @@ private struct ImmersiveChrome: ViewModifier {
             content
                 .toolbarBackgroundVisibility(on ? .hidden : .automatic, for: .windowToolbar)
                 .windowToolbarFullScreenVisibility(on ? .onHover : .automatic)
+                .toolbarColorScheme(on ? .dark : nil, for: .windowToolbar)
+                // Il titolo è già nell'immagine, in grande.
+                .toolbar(removing: on ? .title : nil)
         } else {
-            content.toolbarBackground(on ? .hidden : .automatic, for: .windowToolbar)
+            content
+                .toolbarBackground(on ? .hidden : .automatic, for: .windowToolbar)
+                .toolbarColorScheme(on ? .dark : nil, for: .windowToolbar)
         }
     }
 }

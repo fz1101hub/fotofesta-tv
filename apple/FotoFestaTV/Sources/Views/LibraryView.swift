@@ -71,6 +71,7 @@ struct LibraryView: View {
         } actions: {
             actions()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         #else
         VStack(alignment: .leading, spacing: 32) {
             Text(text)

@@ -48,7 +48,7 @@ struct ShowsView: View {
         let enoughPhotos = model.stillPhotos.count >= 2
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
                 ScreenTitle(title: L("games.shows_title"), subtitle: L("games.shows_body"))
                 ScrollView {
                     LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
@@ -67,7 +67,7 @@ struct ShowsView: View {
                             .cardButtonStyle()
                         }
                     }
-                    .padding(.vertical, 30)
+                    .padding(.vertical, tv(30, mac: 0))
                 }
                 .scrollClipDisabled()
             }
@@ -476,11 +476,11 @@ struct SkyView: View {
                         graphics.stroke(path, with: .color(Color(red: 0.63, green: 0.77, blue: 1).opacity(0.35)), lineWidth: stage(2))
                     }
                     for (name, point) in zip(names, points) {
-                        graphics.fill(Path(ellipseIn: CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)), with: .color(Color(red: 1, green: 0.96, blue: 0.76)))
+                        graphics.fill(Path(ellipseIn: CGRect(x: point.x - stage(7), y: point.y - stage(7), width: stage(14), height: stage(14))), with: .color(Color(red: 1, green: 0.96, blue: 0.76)))
                         // Accanto alla stella, dalla parte dove il nome sta tutto nello schermo.
                         let label = graphics.resolve(Text(name).font(stageFont(.callout)).foregroundColor(Color(red: 0.87, green: 0.9, blue: 1)))
-                        let fits = point.x + 18 + label.measure(in: size).width < size.width * 0.97
-                        graphics.draw(label, at: CGPoint(x: point.x + (fits ? 18 : -18), y: point.y), anchor: fits ? .leading : .trailing)
+                        let fits = point.x + stage(18) + label.measure(in: size).width < size.width * 0.97
+                        graphics.draw(label, at: CGPoint(x: point.x + stage(fits ? 18 : -18), y: point.y), anchor: fits ? .leading : .trailing)
                     }
                     let t = context.date.timeIntervalSince(shootingAt) / 1.4
                     if !reduceMotion, t >= 0, t < 1 {
@@ -548,7 +548,9 @@ struct StatsView: View {
                                         Spacer(minLength: 0)
                                         RoundedRectangle(cornerRadius: stage(6))
                                             .fill(hour == stats.busiestHour ? Theme.highlight : Theme.panel(0.3))
-                                            .frame(height: CGFloat(stats.hourly[hour]) / CGFloat(maximum) * 300)
+                                            .frame(height: CGFloat(stats.hourly[hour]) / CGFloat(maximum) * stage(300))
+                                            // Con poche ore le colonne resterebbero larghe quanto il riquadro.
+                                            .frame(maxWidth: tv(.infinity, mac: stage(120)))
                                         Text(String(format: "%02d", hour)).font(stageFont(.caption2)).foregroundStyle(Theme.secondaryText)
                                     }
                                 }

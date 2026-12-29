@@ -78,8 +78,18 @@ struct RecapView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .passiveScreen()
             } else {
+                #if os(macOS)
+                Picker(L("recap.length"), selection: $long) {
+                    Text(L("recap.length_short")).tag(false)
+                    Text(L("recap.length_long")).tag(true)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                Toggle(L("recap.music"), isOn: $music)
+                #else
                 Button { long.toggle() } label: { row(L("recap.length"), long ? L("recap.length_long") : L("recap.length_short")) }
                 Button { music.toggle() } label: { row(L("recap.music"), music ? L("recap.on") : L("recap.off")) }
+                #endif
                 Button { model.createRecap(length: long ? .long : .short, music: music, still: reduceMotion) } label: {
                     Label(L("recap.create"), systemImage: "film.stack.fill")
                 }

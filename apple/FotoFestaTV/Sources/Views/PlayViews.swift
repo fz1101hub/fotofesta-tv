@@ -170,13 +170,13 @@ struct PartyGamesView: View {
                     Button(L("lights.off")) { model.setLights(nil) }
                         .disabled(!partyOn || model.guests.lights == nil)
                 }
-                .padding(.top, 12)
+                .padding(.top, tv(12, mac: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // Le schede che scorrono (senza ritaglio, per il fuoco) passano sotto questa riga.
                 .background { Theme.background.ignoresSafeArea() }
             }
             if let url = model.treasureURL {
-                TreasureOverlay(url: url, finders: model.guests.treasureFinders).padding(40)
+                TreasureOverlay(url: url, finders: model.guests.treasureFinders).padding(tv(40, mac: 0))
             }
         }
     }
@@ -515,11 +515,11 @@ struct WinningCaption: View {
     var body: some View {
         VStack(spacing: stage(6)) {
             Text("«\(text)»").font(small ? stageFont(.headline) : stageFont(.title2).bold()).foregroundStyle(.white).lineLimit(small ? 5 : 3).minimumScaleFactor(0.7)
-            if let name { Text("💬 \(name)").font(stageFont(.callout)).foregroundStyle(Theme.highlight).lineLimit(1) }
+            if let name { Text("💬 \(name)").font(stageFont(.callout)).foregroundStyle(Theme.onPhoto).lineLimit(1) }
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, small ? 24 : 36)
-        .padding(.vertical, small ? 14 : 18)
+        .padding(.horizontal, stage(small ? 24 : 36))
+        .padding(.vertical, stage(small ? 14 : 18))
         .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: stage(24), style: .continuous))
     }
 }

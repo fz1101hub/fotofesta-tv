@@ -66,7 +66,7 @@ private struct KnowContent: View {
         if let person = state.person {
             VStack(alignment: .leading, spacing: stage(24)) {
                 Text(verbatim: "\(person): \(state.question ?? "")").font(stageFont(.title2).bold()).lineLimit(2).minimumScaleFactor(0.7)
-                Grid(horizontalSpacing: 24, verticalSpacing: 24) {
+                Grid(horizontalSpacing: stage(24), verticalSpacing: stage(24)) {
                     ForEach(Array(stride(from: 0, to: state.options.count, by: 2)), id: \.self) { start in
                         GridRow {
                             ForEach(state.options[start..<min(start + 2, state.options.count)]) { answer($0) }
@@ -336,23 +336,32 @@ private struct WolvesContent: View {
         }
     }
 
+    /// La notte è scura anche in una finestra chiara.
+    private var ink: Color {
+        switch state.phase {
+        case .over: Theme.onHighlight
+        case .night: .white
+        default: .primary
+        }
+    }
+
     var body: some View {
         let over = state.phase == .over
         let columns = state.seats.count > 24 ? 6 : state.seats.count > 12 ? 5 : 3
         VStack(alignment: .leading, spacing: stage(28)) {
             HStack(spacing: stage(32)) {
                 Text(verbatim: state.emoji).font(.system(size: stage(84)))
-                Text(state.story).font(stageFont(.title2).bold()).foregroundStyle(over ? Theme.onHighlight : Color.primary).lineLimit(6).minimumScaleFactor(0.6)
+                Text(state.story).font(stageFont(.title2).bold()).foregroundStyle(ink).lineLimit(6).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !over {
                     VStack(spacing: stage(6)) {
                         TimelineView(.periodic(from: .now, by: 0.25)) { context in
                             let seconds = secondsLeft(state.deadline, now: context.date)
                             Text(verbatim: "\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.system(size: stage(72), weight: .bold).monospacedDigit())
-                                .foregroundStyle(seconds <= 10 ? Theme.highlight : Color.primary)
+                                .foregroundStyle(seconds <= 10 ? Theme.highlight : ink)
                         }
                         if [.roles, .night, .vote].contains(state.phase) {
-                            Text(L("wolves.acted", state.acted, state.living)).font(stageFont(.callout)).foregroundStyle(Theme.secondaryText)
+                            Text(L("wolves.acted", state.acted, state.living)).font(stageFont(.callout)).foregroundStyle(state.phase == .night ? Color.white.opacity(0.7) : Theme.secondaryText)
                         }
                     }
                     .fixedSize()
@@ -371,7 +380,7 @@ private struct WolvesContent: View {
                     }
                     .font(state.seats.count > 24 ? stageFont(.callout) : stageFont(.headline))
                     .padding(.horizontal, stage(22))
-                    .padding(.vertical, state.seats.count > 24 ? 10 : 14)
+                    .padding(.vertical, stage(state.seats.count > 24 ? 10 : 14))
                     .background(Theme.panel(0.12), in: RoundedRectangle(cornerRadius: stage(16), style: .continuous))
                     .opacity(seat.alive || over ? 1 : 0.6)
                 }
@@ -395,7 +404,7 @@ private struct SequenceContent: View {
 
     var body: some View {
         HStack(spacing: stage(48)) {
-            Grid(horizontalSpacing: 24, verticalSpacing: 24) {
+            Grid(horizontalSpacing: stage(24), verticalSpacing: stage(24)) {
                 GridRow { pad(0); pad(1) }
                 GridRow { pad(2); pad(3) }
             }

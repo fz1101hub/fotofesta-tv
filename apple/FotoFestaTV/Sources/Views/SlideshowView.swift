@@ -243,7 +243,7 @@ struct SlideshowView: View {
     /// Distanza dall'alto di QR e riquadri: la fascia dell'evento, con nome e logo, li sposta più in basso.
     private func topInset(_ settings: SlideshowSettings) -> CGFloat {
         let brand = model.guests.setup.brand
-        return settings.frameStyle == .band && (brand.hasLogo || !brand.name.isEmpty) ? 156 : 60
+        return settings.frameStyle == .band && (brand.hasLogo || !brand.name.isEmpty) ? stage(156) : stage(60)
     }
 
     /// Effetti dello slideshow (zapping, coriandoli, TG, sigla), cornice, sponsor e margini.
@@ -494,7 +494,7 @@ private struct MosaicSlideView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let spacing: CGFloat = 16
+            let spacing = stage(16)
             let mainWidth = (geometry.size.width - spacing) * 2 / 3
             HStack(spacing: spacing) {
                 SlideView(photo: photo, settings: settings, playing: playing)

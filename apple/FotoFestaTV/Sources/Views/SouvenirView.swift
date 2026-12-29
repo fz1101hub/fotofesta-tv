@@ -17,7 +17,7 @@ struct SouvenirView: View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
             if let ready = souvenir.ready {
-                page(ready, souvenir: souvenir)
+                page(ready, souvenir: souvenir).windowTitle(L("show.souvenir"))
             } else {
                 choice(souvenir)
             }

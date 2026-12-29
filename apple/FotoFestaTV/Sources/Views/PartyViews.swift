@@ -24,7 +24,7 @@ struct ReactionsOverlay: View {
             ForEach(floating) { item in
                 FloatingEmoji(emoji: item.emoji, reduceMotion: reduceMotion)
                     // Corsie nella parte destra dello schermo, lontano dalla didascalia e dal QR.
-                    .padding(.trailing, 110 + item.lane * 420)
+                    .padding(.trailing, stage(110 + item.lane * 420))
                     .padding(.bottom, stage(230))
             }
         }
@@ -65,7 +65,7 @@ private struct FloatingEmoji: View {
         Text(emoji)
             .font(.system(size: stage(84)))
             .scaleEffect(risen && !reduceMotion ? 1.2 : 0.8)
-            .offset(y: risen && !reduceMotion ? -600 : 0)
+            .offset(y: risen && !reduceMotion ? -stage(600) : 0)
             .opacity(risen ? 0 : 1)
             .onAppear {
                 withAnimation(.easeOut(duration: reduceMotion ? 1.6 : 3.2)) { risen = true }

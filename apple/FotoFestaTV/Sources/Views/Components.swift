@@ -305,3 +305,14 @@ struct SourceHeader: View {
         #endif
     }
 }
+
+extension View {
+    /// Nome nella barra della finestra per le schermate senza ScreenTitle. Su tvOS non c'è una barra: niente.
+    func windowTitle(_ title: String) -> some View {
+        #if os(macOS)
+        navigationTitle(title)
+        #else
+        self
+        #endif
+    }
+}

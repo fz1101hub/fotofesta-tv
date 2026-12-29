@@ -84,7 +84,8 @@ shot() {
   stop
 }
 
-for scenario in home settings_slideshow settings_party games guests party_slideshow puzzle_game memory network library \
+# I giochi prima della festa: chiusa a metà, la festa riprende e alla raccolta restano le sue foto.
+for scenario in home settings_slideshow settings_party games puzzle_game memory guests party_slideshow network library \
   wave_party_games wave_shows wave_tombola wave_teams history; do
   shot "$scenario" 8 Light
   shot "$scenario" 8 Dark

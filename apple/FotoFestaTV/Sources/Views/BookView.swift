@@ -23,7 +23,7 @@ struct BookView: View {
             case .none: setup(failure: nil)
             case let .failed(problem): setup(failure: problem)
             case let .working(percent): working(percent)
-            case let .ready(pages, bytes): reader(book.shelf, pages: pages, bytes: bytes)
+            case let .ready(pages, bytes): reader(book.shelf, pages: pages, bytes: bytes).windowTitle(L("book.title"))
             }
         }
         .focusScope(namespace)

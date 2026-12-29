@@ -16,7 +16,7 @@ extension View {
         case .vintage:
             saturation(0.7)
                 .colorMultiply(Color(red: 1, green: 0.92, blue: 0.78))
-                .overlay(RadialGradient(colors: [.clear, .black.opacity(0.55)], center: .center, startRadius: 300, endRadius: 1300))
+                .overlay(RadialGradient(colors: [.clear, .black.opacity(0.55)], center: .center, startRadius: stage(300), endRadius: stage(1300)))
         }
     }
 
@@ -270,7 +270,7 @@ private struct Polaroid: View {
         let hash = Self.stableHash(photo.id)
         PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 1600, placeholder: false)
             .photoFilter(filter)
-            .frame(width: height * 0.86 - 36, height: height - 88)
+            .frame(width: height * 0.86 - stage(36), height: height - stage(88))
             .clipped()
             .padding(.horizontal, stage(18))
             .padding(.top, stage(18))
@@ -278,7 +278,7 @@ private struct Polaroid: View {
             .background(Color(red: 0.97, green: 0.96, blue: 0.93), in: RoundedRectangle(cornerRadius: stage(4)))
             .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
             .rotationEffect(.degrees(Double(hash % 15) - 7))
-            .offset(x: CGFloat((hash / 7) % 120) - 60)
+            .offset(x: CGFloat((hash / 7) % 120) * stage(1) - stage(60))
             .scaleEffect(dropped || !isNew ? 1 : 1.35)
             .opacity(dropped || !isNew ? 1 : 0)
             .onAppear { withAnimation(.easeOut(duration: 0.65)) { dropped = true } }
