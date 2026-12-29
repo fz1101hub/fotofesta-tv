@@ -33,7 +33,7 @@ private struct BoxGrid<Cell: View>: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 }
@@ -184,9 +184,17 @@ struct CalendarView: View {
 /// già aperte con sinistra e destra.
 struct CalendarOpenView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     private static let replaySeconds = 7
+
+    private var reduceMotion: Bool {
+        #if DEBUG
+        // I Mac su cui si fanno le schermate hanno le animazioni ridotte (vedi ScreenshotScenario).
+        if ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] == "calendar_door" { return false }
+        #endif
+        return systemReduceMotion
+    }
 
     var body: some View {
         let session = model.calendar
@@ -437,10 +445,15 @@ struct CalendarSetupView: View {
                 }
             }
             .settingsForm()
+            // Alto quanto le sue voci, con il pulsante subito sotto.
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 saveButton.controlSize(.large).keyboardShortcut(.defaultAction)
             }
+            // Il bordo del modulo.
+            .padding(.horizontal, 20)
         }
         .frame(maxWidth: 640)
     }

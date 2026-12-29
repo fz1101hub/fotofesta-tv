@@ -14,7 +14,16 @@ struct MacHomeView: View {
                 // C'è una casella del calendario da aprire: è la sorpresa di oggi, va vista subito.
                 if let waiting = model.calendar.waitingLabel, let calendar = model.calendar.calendar {
                     Button { model.open(.calendar) } label: {
-                        HubTileLabel(title: waiting, text: calendar.displayTitle, systemImage: "gift.fill")
+                        HStack(spacing: 12) {
+                            Image(systemName: "gift.fill").font(.system(size: 20)).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(waiting).font(.headline)
+                                Text(calendar.displayTitle).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(14)
+                        .background(Theme.panel(0.14))
                     }
                     .cardButtonStyle()
                 }
