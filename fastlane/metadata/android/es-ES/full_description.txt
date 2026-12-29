@@ -34,6 +34,7 @@ FotoFesta TV convierte tu televisor en un marco digital de fotos para fiestas, c
 <b>Para la fiesta</b>
 • Responde desde el móvil: en “Foto misteriosa” y “¿Quién hizo la foto?”, los invitados responden desde su propio móvil, en la misma página de la fiesta que usan para enviar fotos, sin instalar ninguna app. La TV muestra cuántos han respondido y después revela la respuesta y la clasificación.
 • Premios de la fiesta: al final, el Objetivo de oro para quien ha enviado más fotos, la primera foto de la fiesta y el Gran final, la última.
+• Calendario sorpresa: una casilla al día hasta la fecha que elijas, con tus fotos y vídeos, elegidos por ti o al azar.
 
 <b>Pensada para el mando</b>
 Todo funciona con las flechas del mando, con un foco bien visible, textos legibles desde el sofá y una opción para reducir el movimiento.

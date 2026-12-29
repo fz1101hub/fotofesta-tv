@@ -31,6 +31,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Festa | Feste a tema: compleanno, matrimonio, Capodanno, laurea, bambini, rimpatriata, Natale e Halloween, con colori, cornice, adesivi, coriandoli e battute su schermo e telefoni | Pronte ovunque |
 | Festa | Adesivi e cornici da mettere sulla foto prima di mandarla, dalla pagina dei telefoni | Pronta ovunque; tutto sul telefono di chi manda |
 | Festa | Storico delle feste: foto approvate, dediche e classifiche delle ultime dieci feste da rivedere o eliminare | Pronta ovunque, spenta di default; mai con “Festa senza tracce” |
+| Calendario | **Calendario a sorpresa**: una casella al giorno fino alla data che si sceglie (Avvento, compleanno, matrimonio, partenza), con dentro foto e video pescati a caso dalla raccolta, senza dire quali, o scelti uno per uno dallo schermo o dal telefono, con una dedica | Pronto ovunque; un calendario alla volta. Le foto di Google Foto restano su Google: se la selezione scade, l’app ne pesca un’altra |
 | Slideshow | Durata 3, 5, 8, 12 o 20 secondi | Pronta |
 | Slideshow | Dissolvenza, scorrimento e zoom dolce | Pronta |
 | Slideshow | Foto verticali con sfondo sfocato della stessa foto, bande nere o riempimento schermo; shuffle, orologio | Pronta |

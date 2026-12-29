@@ -33,12 +33,13 @@ FotoFesta TV transforme votre téléviseur en cadre photo numérique pour les f�
 
 <b>Pour la fête</b>
 • Répondez depuis le téléphone : dans « Photo mystère » et « Qui l’a prise ? », les invités répondent sur la page de la fête qui sert à envoyer les photos, sans application. Le téléviseur compte les réponses, puis révèle la solution et le classement.
-• Prix de la fête : à la fin, l’Objectif d’or pour qui a envoyé le plus de photos, la première photo de la fête et le Grand final, la dernière.
+• Prix de la fête : l’Objectif d’or (le plus de photos envoyées), la première photo et la dernière.
+• Calendrier surprise : une case par jour jusqu’à la date choisie, avec vos photos et vidéos.
 
 <b>Conçu pour la télécommande</b>
-Tout fonctionne avec les flèches de la télécommande, avec une sélection bien visible, des textes lisibles depuis le canapé et une option pour réduire les animations.
+Tout fonctionne avec les flèches de la télécommande, avec une sélection bien visible, des textes lisibles de loin et des animations réductibles.
 
 <b>Confidentialité</b>
-Aucune publicité, aucun pistage et aucun serveur du développeur. Les photos Google s’affichent directement depuis Google Photos et ne sont jamais copiées sur le téléviseur : elles n’occupent donc aucun espace de stockage. Les photos des invités vont du téléphone au téléviseur sans passer par Internet et sont supprimées à la fin, sauf si vous les gardez.
+Aucune publicité, aucun pistage et aucun serveur du développeur. Les photos Google s’affichent directement depuis Google Photos et ne sont jamais copiées sur le téléviseur : elles n’occupent donc aucun espace. Les photos des invités vont du téléphone au téléviseur sans passer par Internet et sont supprimées à la fin, sauf si vous les gardez.
 
 Google Photos ne permet pas aux applications de lire toute votre bibliothèque : vous choisissez les photos depuis votre téléphone à chaque fois.

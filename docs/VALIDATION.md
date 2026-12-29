@@ -71,6 +71,7 @@ Per le funzioni aggiunte per ultime servono in più queste prove:
 | Feste a tema | Natale e Halloween sulla TV e sui telefoni: colori leggibili, cornice con i simboli, coriandoli, battute giuste nel fumetto |
 | Adesivi e cornici | Trascinare, ingrandire e girare gli adesivi con le dita su un iPhone e su un Android |
 | Storico delle feste | Fine della festa con lo storico acceso, riavvio della TV, slideshow di una festa passata, eliminazione; su Apple TV anche dopo qualche giorno, perché il sistema può svuotare la cache |
+| Calendario a sorpresa | Un calendario di qualche giorno su ogni TV: casella nuova dopo mezzanotte con l’app aperta e dopo un riavvio, sorprese da Google Foto, USB, NAS e libreria Foto, NAS spento il giorno dell’apertura, video lungo, caselle riempite da un iPhone e da un Android; su Apple TV anche dopo qualche giorno, perché il sistema può svuotare la cache |
 | Musica sul Mac | Cartella e brani scelti, riavvio dell’app, pausa durante i video con l’audio, volume più basso durante gli annunci |
 | Lingue dei telefoni | Portoghese, romeno, polacco, ucraino e cinese riletti da madrelingua |
 

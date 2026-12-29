@@ -33,10 +33,11 @@ FotoFesta TV verwandelt deinen Fernseher in einen digitalen Bilderrahmen für Pa
 
 <b>Für die Party</b>
 • Antworte am Handy: Bei „Rätselfoto“ und „Wer hat’s geknipst?“ antworten die Gäste auf ihrem eigenen Smartphone – auf derselben Partyseite, über die sie auch Fotos senden, ohne App. Der Fernseher zeigt, wie viele schon geantwortet haben, deckt dann die Lösung auf und zeigt die Rangliste.
-• Party-Preise: Am Ende gibt es die Goldene Linse für den Gast, der die meisten Fotos geschickt hat, das erste Foto der Party und das Große Finale mit dem letzten Foto.
+• Party-Preise: die Goldene Linse für den Gast mit den meisten Fotos, dazu das erste und das letzte Foto der Party.
+• Überraschungskalender: jeden Tag ein Türchen bis zu deinem Datum, mit deinen Fotos und Videos.
 
 <b>Für die Fernbedienung gemacht</b>
-Alles funktioniert mit den Pfeiltasten der Fernbedienung, mit gut sichtbarem Fokus, Texten, die vom Sofa aus lesbar sind, und einer Option zum Reduzieren von Bewegungen.
+Alles funktioniert mit den Pfeiltasten der Fernbedienung, mit gut sichtbarem Fokus, vom Sofa aus lesbaren Texten und einer Option für weniger Bewegung.
 
 <b>Datenschutz</b>
 Keine Werbung, kein Tracking und kein Server des Entwicklers. Fotos von Google werden direkt aus Google Fotos angezeigt und nie auf den Fernseher kopiert, belegen also keinen Speicherplatz. Gästefotos gelangen vom Smartphone zum Fernseher, ohne über das Internet zu gehen, und werden am Ende gelöscht, außer du behältst sie.
