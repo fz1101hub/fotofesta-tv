@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import Observation
 import SwiftUI
 
 /// Voci della barra laterale. Ognuna è la radice di una pila di schermate: la voce scelta si ricava dal
@@ -117,14 +118,17 @@ struct MacMainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     @State private var columns = NavigationSplitViewVisibility.all
+    /// Com'era la barra laterale prima di una schermata da guardare.
+    @State private var before = NavigationSplitViewVisibility.all
     /// Una finestra che nasce già sullo slideshow (Comandi rapidi, avvio automatico) ignora la richiesta di
     /// nascondere la barra laterale: gliela si fa appena è comparsa.
     @State private var settled = false
 
     var body: some View {
         let immersive = model.path.last?.isImmersive == true
-        // Nelle schermate da guardare la barra laterale non c'è; uscendo torna com'era.
-        let visibility = Binding { immersive && settled ? .detailOnly : columns } set: { if !immersive { columns = $0 } }
+        // Nelle schermate da guardare la barra laterale non c'è; uscendo torna com'era. Mentre si chiude,
+        // SwiftUI scrive ".detailOnly" anche da un aggiornamento di prima: vale il percorso di adesso.
+        let visibility = Binding { immersive && settled ? .detailOnly : columns } set: { if model.path.last?.isImmersive != true { columns = $0 } }
         NavigationSplitView(columnVisibility: visibility) {
             MacSidebar()
                 .toolbar(removing: immersive ? .sidebarToggle : nil)
@@ -152,10 +156,11 @@ struct MacMainView: View {
             }
         }
         .modifier(ImmersiveChrome(on: immersive))
-        // SwiftUI riscrive l'aspetto della finestra per conto suo: gli si chiede lo stesso scuro. Da solo non
-        // basta, perché con nil non sempre torna all'aspetto del sistema.
-        .preferredColorScheme(immersive ? .dark : nil)
-        .background(WindowAppearance(dark: immersive))
+        .onChange(of: immersive) { _, watching in
+            if watching { before = columns } else { columns = before }
+        }
+        // Scura mentre si guarda. Con nil la finestra non tornerebbe all'aspetto del sistema: glielo si dice.
+        .preferredColorScheme(immersive ? .dark : SystemAppearance.shared.scheme)
         .modifier(EndPartyDialog())
         .task {
             try? await Task.sleep(for: .milliseconds(300))
@@ -311,25 +316,24 @@ private struct ImmersiveChrome: ViewModifier {
     }
 }
 
-/// Aspetto della finestra: scuro mentre si guardano foto e spettacoli, altrimenti quello del sistema.
-private struct WindowAppearance: NSViewRepresentable {
-    let dark: Bool
+/// Chiaro o scuro secondo le Impostazioni di Sistema, anche quando cambia con l'app aperta.
+@MainActor
+@Observable
+final class SystemAppearance {
+    static let shared = SystemAppearance()
+    private(set) var scheme = ColorScheme.light
+    @ObservationIgnored private var observation: NSKeyValueObservation?
 
-    func makeNSView(context: Context) -> Holder { Holder() }
-
-    func updateNSView(_ view: Holder, context: Context) { view.dark = dark }
-
-    final class Holder: NSView {
-        var dark = false {
-            didSet { apply() }
+    private init() {
+        update()
+        observation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.update() }
         }
+    }
 
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            apply()
-        }
-
-        private func apply() { window?.appearance = dark ? NSAppearance(named: .darkAqua) : nil }
+    private func update() {
+        let dark = NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        if scheme != (dark ? .dark : .light) { scheme = dark ? .dark : .light }
     }
 }
 
