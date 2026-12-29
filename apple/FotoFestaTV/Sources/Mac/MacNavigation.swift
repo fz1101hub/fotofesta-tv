@@ -152,6 +152,9 @@ struct MacMainView: View {
             }
         }
         .modifier(ImmersiveChrome(on: immersive))
+        // SwiftUI riscrive l'aspetto della finestra per conto suo: gli si chiede lo stesso scuro. Da solo non
+        // basta, perché con nil non sempre torna all'aspetto del sistema.
+        .preferredColorScheme(immersive ? .dark : nil)
         .background(WindowAppearance(dark: immersive))
         .modifier(EndPartyDialog())
         .task {
@@ -302,13 +305,8 @@ private struct ImmersiveChrome: ViewModifier {
             content
                 .toolbarBackgroundVisibility(on ? .hidden : .automatic, for: .windowToolbar)
                 .windowToolbarFullScreenVisibility(on ? .onHover : .automatic)
-                .toolbarColorScheme(on ? .dark : nil, for: .windowToolbar)
-                // Il titolo è già nell'immagine, in grande.
-                .toolbar(removing: on ? .title : nil)
         } else {
-            content
-                .toolbarBackground(on ? .hidden : .automatic, for: .windowToolbar)
-                .toolbarColorScheme(on ? .dark : nil, for: .windowToolbar)
+            content.toolbarBackground(on ? .hidden : .automatic, for: .windowToolbar)
         }
     }
 }

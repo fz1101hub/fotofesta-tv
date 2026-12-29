@@ -96,6 +96,7 @@ for screen in guest_wifi announce guestbook awards poll tombola_calls door museu
   shot "wave_$screen" 9 Light
 done
 for scenario in settings_music settings_venue settings_devices settings_privacy guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
+shot after_show 9 Light
 # Il bingo si riempie un numero alla volta.
 shot wave_bingo 20 Light
 ls "$OUT"/*.png | wc -l

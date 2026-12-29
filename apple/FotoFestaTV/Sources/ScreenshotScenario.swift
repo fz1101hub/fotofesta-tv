@@ -27,6 +27,14 @@ extension AppModel {
         case "settings": showSettings()
         #if os(macOS)
         case let pane where pane.hasPrefix("settings_"): showSettings()
+        // Uscendo da una schermata scura la finestra deve tornare all'aspetto del sistema.
+        case "after_show":
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                path = [.sky]
+                try? await Task.sleep(for: .seconds(3))
+                path = []
+            }
         #endif
         case "games": path = [.games]
         case "memory": path = [.games, .memory]
