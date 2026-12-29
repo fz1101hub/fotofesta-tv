@@ -71,7 +71,7 @@ function Shot([string]$Name, [string]$Screen, [string]$Theme = 'Light', [string]
     $process.Refresh()
     if ($process.HasExited -or (Test-Path (Join-Path $data 'errore.txt'))) {
         Write-Host "::error::L'app si e' chiusa o ha dato un errore in $Name (codice $($process.ExitCode))"
-        Get-Content (Join-Path $data 'errore.txt'), $log -ErrorAction SilentlyContinue | Select-Object -First 60
+        Get-Content (Join-Path $data 'errore.txt'), $log -ErrorAction SilentlyContinue | Select-Object -First 90
         $script:failed = $true
     }
     if (-not $process.HasExited) {

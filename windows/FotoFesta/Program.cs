@@ -13,6 +13,15 @@ public static class Program
     [STAThread]
     public static void Main()
     {
+        if (App.Option("SCREENSHOT") != null)
+        {
+            // Nella CI ogni errore si scrive quando nasce: più tardi XAML può averlo già nascosto con un altro.
+            var left = 20;
+            AppDomain.CurrentDomain.FirstChanceException += (_, args) =>
+            {
+                if (left-- > 0) Console.Error.WriteLine($"{args.Exception.GetType()}: {args.Exception.Message}\n{Environment.StackTrace}\n");
+            };
+        }
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(parameters =>
         {
