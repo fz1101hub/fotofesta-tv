@@ -50,7 +50,7 @@ struct ShowsView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
-                ScreenTitle(title: L("games.shows_title"), subtitle: L("games.shows_body"))
+                ScreenTitle(title: L("games.shows_title"), subtitle: L("games.shows_body"), systemImage: "theatermasks.fill")
                 ScrollView {
                     LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
                         ForEach(model.showsEverything ? mainTiles + otherTiles : mainTiles) { tile in
@@ -70,7 +70,7 @@ struct ShowsView: View {
                     }
                     .padding(.vertical, tv(30, mac: 0))
                 }
-                .scrollClipDisabled()
+                .cardScroll()
             }
         }
     }

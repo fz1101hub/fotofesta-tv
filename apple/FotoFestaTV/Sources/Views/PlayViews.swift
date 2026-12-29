@@ -147,7 +147,7 @@ struct PartyGamesView: View {
         ZStack(alignment: .bottomTrailing) {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
-                ScreenTitle(title: L("games.party_title"), subtitle: partyOn ? L("games.party_body") : L("games.poll_unavailable"))
+                ScreenTitle(title: L("games.party_title"), subtitle: partyOn ? L("games.party_body") : L("games.poll_unavailable"), systemImage: "iphone")
                 ScrollView {
                     LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
                         ForEach(tiles) { tile in
@@ -160,7 +160,7 @@ struct PartyGamesView: View {
                     }
                     .padding(.vertical, tv(30, mac: 0))
                 }
-                .scrollClipDisabled()
+                .cardScroll()
                 HStack(spacing: tv(24, mac: 8)) {
                     Label(L("play.title_lights"), systemImage: "lightbulb.fill").font(.headline)
                     ForEach(PartyPlay.Lights.allCases, id: \.self) { lights in
@@ -966,9 +966,9 @@ struct BetsView: View {
     private var presetList: some View {
         let names = model.lotteryCandidates()
         return ScrollView {
-            VStack(alignment: .leading, spacing: stage(20)) {
+            PresetList {
                 ForEach(presets) { preset in
-                    Button {
+                    PresetButton(title: preset.question, systemImage: "banknote.fill") {
                         let options = preset.choices ?? Array(names.shuffled().prefix(4))
                         guard options.count >= 2 else { return }
                         question = preset.question
@@ -976,15 +976,13 @@ struct BetsView: View {
                         closed = false
                         winners = nil
                         game.askPoll(question: preset.question, choices: options)
-                    } label: {
-                        Label(preset.question, systemImage: "banknote.fill")
                     }
                     .disabled(preset.choices == nil && names.count < 2)
                 }
             }
-            .padding(.vertical, stage(20))
+            .padding(.vertical, tv(20, mac: 0))
         }
-        .scrollClipDisabled()
+        .cardScroll()
     }
 
     private func running(_ url: String) -> some View {

@@ -90,8 +90,7 @@ struct CardShelf<Content: View>: View {
         }
         .scrollClipDisabled()
         #else
-        // Il margine lascia intere le ombre delle schede ai bordi di ciò che scorre.
-        if scrolls { ScrollView { grid.padding(10) }.padding(-10) } else { grid }
+        if scrolls { ScrollView { grid }.cardScroll() } else { grid }
         #endif
     }
 
@@ -115,6 +114,56 @@ let hubSpacing: CGFloat = 16
 let hubColumns = [GridItem(.adaptive(minimum: 210), spacing: hubSpacing)]
 #endif
 
+extension View {
+    /// Griglia di schede che scorre sotto un titolo fisso: su Apple TV senza ritaglio, per il sollevamento
+    /// con il fuoco; sul Mac ritagliata sotto il titolo, con il margine per le ombre ai bordi.
+    @ViewBuilder
+    func cardScroll() -> some View {
+        #if os(tvOS)
+        scrollClipDisabled()
+        #else
+        contentMargins(.all, 10, for: .scrollContent).padding(-10)
+        #endif
+    }
+}
+
+/// Domande e frasi pronte da premere: su Apple TV pulsanti uno sotto l'altro, sul Mac schede affiancate.
+struct PresetList<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: stage(20)) { content() }
+        #else
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: hubSpacing)], spacing: hubSpacing) { content() }
+        #endif
+    }
+}
+
+struct PresetButton: View {
+    let title: String
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        #if os(tvOS)
+        Button(action: action) { Label(title, systemImage: systemImage) }
+        #else
+        Button(action: action) {
+            HStack(spacing: 14) {
+                MacIcon(systemImage: systemImage, size: 40)
+                Text(title).font(.title3.weight(.semibold)).lineLimit(3).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .background(macCardBackground(systemImage))
+        }
+        .cardButtonStyle()
+        #endif
+    }
+}
+
 /// Contenuto delle schede piccole di "Giochi con i telefoni" e "Spettacoli": tutte alte uguali, con il
 /// titolo su due righe perché in alcune lingue è lungo.
 struct HubTileLabel: View {
@@ -124,7 +173,6 @@ struct HubTileLabel: View {
 
     #if os(macOS)
     var body: some View {
-        let tint = macTint(systemImage)
         VStack(alignment: .leading, spacing: 10) {
             MacIcon(systemImage: systemImage)
             VStack(alignment: .leading, spacing: 3) {
@@ -136,7 +184,7 @@ struct HubTileLabel: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 148, maxHeight: 148, alignment: .topLeading)
-        .background(LinearGradient(colors: [tint.opacity(0.2), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(macCardBackground(systemImage))
         // Il testo intero, quando nella scheda non ci sta.
         .help(text)
         .accessibilityElement(children: .combine)
@@ -236,6 +284,8 @@ struct ScreenTitle: View {
     var subtitle: String?
     /// Titolo nel contenuto anche sul Mac: nella guida iniziale non c'è una barra che lo mostri.
     var prominent = false
+    /// Sul Mac il simbolo della schermata accanto al titolo, nel suo colore.
+    var systemImage: String?
 
     #if os(macOS)
     @Environment(\.onStage) private var onStage
@@ -244,10 +294,13 @@ struct ScreenTitle: View {
     var body: some View {
         if prominent {
             // La finestra tiene il nome dell'app.
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.largeTitle.bold())
-                if let subtitle {
-                    Text(subtitle).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                if let systemImage { MacIcon(systemImage: systemImage, size: 56) }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.largeTitle.bold())
+                    if let subtitle {
+                        Text(subtitle).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         } else if onStage {
@@ -257,21 +310,24 @@ struct ScreenTitle: View {
                     Text(subtitle).font(stageFont(.title3)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .navigationTitle(title)
+            .modifier(TitleInContent(title: title))
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                if TitleInContent.supported {
-                    Text(title).font(.largeTitle.bold()).fixedSize(horizontal: false, vertical: true)
-                } else {
-                    // Anche senza descrizione deve restare una vista, o il titolo della finestra si perde.
-                    Color.clear.frame(width: 0, height: 0)
-                }
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 760, alignment: .leading)
+            HStack(spacing: 14) {
+                if let systemImage { MacIcon(systemImage: systemImage, size: 48) }
+                VStack(alignment: .leading, spacing: 4) {
+                    if TitleInContent.supported {
+                        Text(title).font(.largeTitle.bold()).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        // Anche senza descrizione deve restare una vista, o il titolo della finestra si perde.
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 760, alignment: .leading)
+                    }
                 }
             }
             .modifier(TitleInContent(title: title))
@@ -293,11 +349,12 @@ struct ScreenTitle: View {
 }
 
 /// Intestazione delle schermate che scelgono le foto: occhiello, titolo e spiegazione. Sul Mac il titolo
-/// sta nella barra della finestra.
+/// come nelle altre schermate, con il suo simbolo.
 struct SourceHeader: View {
     let kicker: String
     let title: String
     let subtitle: String
+    var systemImage: String?
 
     var body: some View {
         #if os(tvOS)
@@ -309,7 +366,7 @@ struct SourceHeader: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         #else
-        ScreenTitle(title: title, subtitle: subtitle)
+        ScreenTitle(title: title, subtitle: subtitle, systemImage: systemImage)
         #endif
     }
 }

@@ -31,7 +31,7 @@ struct HistoryView: View {
             Theme.background.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
-                    ScreenTitle(title: L("history.title"), subtitle: L(parties.isEmpty ? "history.empty" : "history.body"))
+                    ScreenTitle(title: L("history.title"), subtitle: L(parties.isEmpty ? "history.empty" : "history.body"), systemImage: "clock.arrow.circlepath")
                     LazyVGrid(columns: Self.columns, alignment: .leading, spacing: tv(48, mac: 16)) {
                         ForEach(parties) { party in
                             Button { model.path.append(.pastParty(party.id)) } label: { card(party) }

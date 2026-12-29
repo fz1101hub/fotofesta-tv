@@ -25,10 +25,19 @@ func macTint(_ symbol: String) -> Color {
     }
 }
 
+/// Fondo delle schede: il colore della voce, appena accennato.
+func macCardBackground(_ symbol: String) -> LinearGradient {
+    let tint = macTint(symbol)
+    return LinearGradient(colors: [tint.opacity(0.2), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)
+}
+
 /// Simbolo bianco su un quadrato arrotondato del suo colore.
 struct MacIcon: View {
     let systemImage: String
     var size: CGFloat = 36
+
+    /// Nelle icone piccole il simbolo occupa più spazio, o non si riconosce.
+    private var glyph: CGFloat { size < 30 ? 0.7 : 0.6 }
 
     var body: some View {
         // Dentro un riquadro fisso: alcuni simboli sono molto più larghi degli altri.
@@ -37,7 +46,7 @@ struct MacIcon: View {
             .scaledToFit()
             .fontWeight(.semibold)
             .foregroundStyle(.white)
-            .frame(width: size * 0.58, height: size * 0.5)
+            .frame(width: size * glyph, height: size * glyph * 0.88)
             .frame(width: size, height: size)
             .background(macTint(systemImage).gradient, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
             .accessibilityHidden(true)
@@ -93,6 +102,23 @@ extension View {
     @ViewBuilder
     func underSidebar() -> some View {
         if #available(macOS 26.0, *) { backgroundExtensionEffect() } else { self }
+    }
+}
+
+/// La foto in cima alla Home arriva fino al bordo della finestra: sull'ultimo macOS la barra degli
+/// strumenti sfuma il contenuto solo quando ci passano sotto le schede.
+struct UnderToolbar: ViewModifier {
+    let height: CGFloat
+    @State private var past = false
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .scrollEdgeEffectHidden(!past, for: .top)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > height - 60 } action: { past = $1 }
+        } else {
+            content
+        }
     }
 }
 

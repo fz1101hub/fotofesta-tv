@@ -25,11 +25,21 @@ struct GuideView: View {
                     Spacer()
                     dots
                 }
-                switch step {
-                case .photos: photos
-                case .party: party
-                case .qr: qr
+                #if os(macOS)
+                // Al centro della finestra, che può essere molto più grande del contenuto.
+                Spacer(minLength: 0)
+                #endif
+                Group {
+                    switch step {
+                    case .photos: photos
+                    case .party: party
+                    case .qr: qr
+                    }
                 }
+                #if os(macOS)
+                .frame(maxWidth: 980, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                #endif
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,7 +72,7 @@ struct GuideView: View {
 
     private var photos: some View {
         VStack(alignment: .leading, spacing: tv(30, mac: 20)) {
-            ScreenTitle(title: L("guide.photos_title"), subtitle: L("guide.photos_body"), prominent: true)
+            ScreenTitle(title: L("guide.photos_title"), subtitle: L("guide.photos_body"), prominent: true, systemImage: "photo.on.rectangle.angled")
             CardShelf(minimum: 300) {
                 ShelfCard(
                     title: L("guide.guests_title"),
@@ -97,7 +107,7 @@ struct GuideView: View {
 
     private var party: some View {
         VStack(alignment: .leading, spacing: tv(48, mac: 24)) {
-            ScreenTitle(title: L("guide.party_title"), subtitle: model.guests.active ? L("guide.party_running") : L("guide.party_body"), prominent: true)
+            ScreenTitle(title: L("guide.party_title"), subtitle: model.guests.active ? L("guide.party_running") : L("guide.party_body"), prominent: true, systemImage: "person.2.wave.2.fill")
             VStack(alignment: .leading, spacing: tv(22, mac: 12)) {
                 StepRow(number: 1, text: L("guests.step_1"))
                 StepRow(number: 2, text: L("guests.step_2"))

@@ -151,6 +151,12 @@ struct MacMainView: View {
                     .help(L("mac.full_screen"))
                 }
             } else {
+                // Senza il titolo nella barra i pulsanti finirebbero a sinistra.
+                if #available(macOS 26.0, *) {
+                    ToolbarSpacer(.flexible, placement: .primaryAction)
+                } else {
+                    ToolbarItem(placement: .primaryAction) { Spacer() }
+                }
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { model.openParty() } label: { PartyLabel(active: model.guests.active) }
                         .help(model.guests.active ? L("home.party_running") : L("home.start_party"))
@@ -159,7 +165,7 @@ struct MacMainView: View {
                 }
             }
         }
-        .modifier(ImmersiveChrome(on: immersive))
+        .modifier(ImmersiveChrome(on: immersive, clear: model.section == .home && model.path.isEmpty))
         .onChange(of: immersive) { _, watching in
             if watching { before = columns } else { columns = before }
         }
@@ -259,7 +265,8 @@ struct MacScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .environment(\.onStage, true)
                 .font(stageFont(.body))
-                .controlSize(.large)
+                .controlSize(.extraLarge)
+                .buttonBorderShape(.capsule)
                 .safeAreaPadding(.horizontal, stage(60))
                 .safeAreaPadding(.vertical, stage(40))
         } else {
@@ -315,12 +322,17 @@ private struct MacSidebar: View {
 }
 
 /// Barra del titolo delle schermate da guardare: trasparente e, a schermo intero, visibile solo con il
-/// puntatore in alto.
+/// puntatore in alto. Trasparente anche sulla foto della Home, dove i pulsanti di vetro si leggono comunque.
 private struct ImmersiveChrome: ViewModifier {
     let on: Bool
+    let clear: Bool
 
     func body(content: Content) -> some View {
-        if #available(macOS 15.0, *) {
+        if #available(macOS 26.0, *) {
+            content
+                .toolbarBackgroundVisibility(on || clear ? .hidden : .automatic, for: .windowToolbar)
+                .windowToolbarFullScreenVisibility(on ? .onHover : .automatic)
+        } else if #available(macOS 15.0, *) {
             content
                 .toolbarBackgroundVisibility(on ? .hidden : .automatic, for: .windowToolbar)
                 .windowToolbarFullScreenVisibility(on ? .onHover : .automatic)

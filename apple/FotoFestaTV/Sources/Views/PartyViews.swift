@@ -203,25 +203,23 @@ struct PollView: View {
     private var presetList: some View {
         let names = model.lotteryCandidates()
         return ScrollView {
-            VStack(alignment: .leading, spacing: stage(20)) {
+            PresetList {
                 ForEach(presets) { preset in
-                    Button {
+                    PresetButton(title: preset.question, systemImage: "chart.bar.fill") {
                         let options = preset.choices ?? Array(names.shuffled().prefix(Self.maxNameChoices))
                         guard options.count >= 2 else { return }
                         question = preset.question
                         choices = options
                         revealed = false
                         game.askPoll(question: preset.question, choices: options)
-                    } label: {
-                        Label(preset.question, systemImage: "chart.bar.fill")
                     }
                     // Le domande con i nomi servono almeno due partecipanti con un nome.
                     .disabled(preset.choices == nil && names.count < 2)
                 }
             }
-            .padding(.vertical, stage(20))
+            .padding(.vertical, tv(20, mac: 0))
         }
-        .scrollClipDisabled()
+        .cardScroll()
     }
 
     private func running(_ url: String) -> some View {
@@ -561,14 +559,22 @@ struct AnnounceView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
-                ScreenTitle(title: L("guests.announce"), subtitle: L("announce.body"))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: tv(460, mac: 240)), spacing: tv(32, mac: 8))], alignment: .leading, spacing: tv(32, mac: 8)) {
+                ScreenTitle(title: L("guests.announce"), subtitle: L("announce.body"), systemImage: "megaphone.fill")
+                #if os(tvOS)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 460), spacing: 32)], alignment: .leading, spacing: 32) {
                     ForEach(presets, id: \.self) { preset in
                         Button { send(preset) } label: {
                             Label(preset, systemImage: "megaphone.fill").frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
+                #else
+                PresetList {
+                    ForEach(presets, id: \.self) { preset in
+                        PresetButton(title: preset, systemImage: "megaphone.fill") { send(preset) }
+                    }
+                }
+                #endif
                 HStack(spacing: tv(32, mac: 8)) {
                     TextField(L("announce.custom"), text: $text)
                         .onSubmit { send(text) }

@@ -29,13 +29,14 @@ struct MacPictureCard: View {
                         }
                 }
             }
-            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom) }
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .init(x: 0.5, y: 0.3), endPoint: .bottom) }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline).lineLimit(1)
                     Text(subtitle).font(.subheadline).opacity(0.85).lineLimit(2)
                 }
                 .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
                 .multilineTextAlignment(.leading)
                 .padding(14)
             }

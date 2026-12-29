@@ -384,7 +384,7 @@ struct CalendarSetupView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(32, mac: 12)) {
-                ScreenTitle(title: isNew ? L("calendar.new") : L("calendar.change"), subtitle: isNew ? L("calendar.intro") : nil)
+                ScreenTitle(title: isNew ? L("calendar.new") : L("calendar.change"), subtitle: isNew ? L("calendar.intro") : nil, systemImage: "calendar")
                 fields
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -451,15 +451,16 @@ struct CalendarSetupView: View {
                 }
             }
             .settingsForm()
+            .controlSize(.regular)
             // Alto quanto le sue voci, con il pulsante subito sotto.
             .scrollDisabled(true)
             .fixedSize(horizontal: false, vertical: true)
+            // Il modulo ha un suo bordo: così è allineato al titolo.
+            .padding(.horizontal, -20)
             HStack {
                 Spacer()
-                saveButton.controlSize(.large).keyboardShortcut(.defaultAction)
+                saveButton.keyboardShortcut(.defaultAction)
             }
-            // Il bordo del modulo.
-            .padding(.horizontal, 20)
         }
         .frame(maxWidth: 640)
     }
@@ -665,7 +666,7 @@ struct CalendarPickView: View {
                     }
                     .padding(.vertical, tv(30, mac: 0))
                 }
-                .scrollClipDisabled()
+                .cardScroll()
             }
             if copying {
                 ProgressView()
@@ -705,7 +706,7 @@ struct CalendarPhoneView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(48, mac: 20)) {
-                ScreenTitle(title: L("calendar.phone_title"), subtitle: L("calendar.phone_body"))
+                ScreenTitle(title: L("calendar.phone_title"), subtitle: L("calendar.phone_body"), systemImage: "calendar")
                 HStack(alignment: .top, spacing: tv(72, mac: 28)) {
                     switch session.pageURL {
                     case nil: ProgressView().frame(width: tv(420, mac: 220), height: tv(420, mac: 220))

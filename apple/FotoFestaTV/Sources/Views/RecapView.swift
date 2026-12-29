@@ -25,13 +25,13 @@ struct RecapView: View {
             VStack(alignment: .leading, spacing: pageSpacing) {
                 switch recap.state {
                 case .none:
-                    ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"))
+                    ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"), systemImage: "film.stack.fill")
                     setup(failure: nil)
                 case let .failed(problem):
-                    ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"))
+                    ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"), systemImage: "film.stack.fill")
                     setup(failure: problem)
                 case let .working(percent):
-                    ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"))
+                    ScreenTitle(title: L("recap.title"), subtitle: L("recap.body"), systemImage: "film.stack.fill")
                     working(percent)
                 case let .ready(url, seconds, bytes):
                     ScreenTitle(title: L("recap.title"), subtitle: nil)

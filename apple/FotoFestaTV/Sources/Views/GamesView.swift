@@ -16,7 +16,7 @@ struct GamesView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: pageSpacing) {
-                ScreenTitle(title: L("games.title"), subtitle: L("games.subtitle"))
+                ScreenTitle(title: L("games.title"), subtitle: L("games.subtitle"), systemImage: "puzzlepiece.fill")
                 // Fila di schede come le altre di tvOS: con più giochi scorre di lato. Sul Mac una griglia.
                 CardShelf(spacing: 44, minimum: 260, scrolls: true) {
                     gameCard(L("games.memory_title"), L("games.memory_body"), "square.grid.2x2.fill", .memory, enabled: playable)

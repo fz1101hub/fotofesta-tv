@@ -32,7 +32,7 @@ struct SouvenirView: View {
 
     private func choice(_ souvenir: PartySouvenir) -> some View {
         VStack(alignment: .leading, spacing: pageSpacing) {
-            ScreenTitle(title: L("show.souvenir"), subtitle: L("souvenir.intro"))
+            ScreenTitle(title: L("show.souvenir"), subtitle: L("souvenir.intro"), systemImage: "newspaper.fill")
             VStack(alignment: .leading, spacing: tv(28, mac: 12)) {
                 problem(souvenir)
                 if let obstacle = model.souvenirObstacle {

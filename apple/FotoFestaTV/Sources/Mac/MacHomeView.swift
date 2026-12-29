@@ -7,6 +7,7 @@ import SwiftUI
 /// barra laterale.
 struct MacHomeView: View {
     @Environment(AppModel.self) private var model
+    private static let heroHeight: CGFloat = 390
 
     var body: some View {
         ScrollView {
@@ -42,6 +43,7 @@ struct MacHomeView: View {
             .padding(.bottom, 32)
         }
         .ignoresSafeArea(edges: .top)
+        .modifier(UnderToolbar(height: Self.heroHeight))
         .modifier(TitleInContent(title: L("mac.home")))
     }
 
@@ -49,7 +51,7 @@ struct MacHomeView: View {
         HomeBackdrop(photos: Array(model.stillPhotos.prefix(12)))
             .overlay { LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .init(x: 0.5, y: 0.35), endPoint: .bottom) }
             .frame(maxWidth: .infinity)
-            .frame(height: 440)
+            .frame(height: Self.heroHeight)
             .underSidebar()
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 18) {

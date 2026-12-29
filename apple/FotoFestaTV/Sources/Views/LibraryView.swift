@@ -18,7 +18,7 @@ struct LibraryView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
-                SourceHeader(kicker: L("library.kicker"), title: L("library.title"), subtitle: L("library.subtitle"))
+                SourceHeader(kicker: L("library.kicker"), title: L("library.title"), subtitle: L("library.subtitle"), systemImage: "photo.on.rectangle.angled")
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }

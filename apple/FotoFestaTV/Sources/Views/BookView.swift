@@ -42,7 +42,7 @@ struct BookView: View {
 
     private func setup(failure: PartyBook.Problem?) -> some View {
         VStack(alignment: .leading, spacing: pageSpacing) {
-            ScreenTitle(title: L("book.title"), subtitle: L("book.body"))
+            ScreenTitle(title: L("book.title"), subtitle: L("book.body"), systemImage: "book.pages.fill")
             VStack(alignment: .leading, spacing: tv(28, mac: 12)) {
                 if let failure {
                     Label(text(for: failure), systemImage: "exclamationmark.triangle.fill")
@@ -68,7 +68,7 @@ struct BookView: View {
 
     private func working(_ percent: Int) -> some View {
         VStack(alignment: .leading, spacing: pageSpacing) {
-            ScreenTitle(title: L("book.title"), subtitle: L("book.body"))
+            ScreenTitle(title: L("book.title"), subtitle: L("book.body"), systemImage: "book.pages.fill")
             VStack(alignment: .leading, spacing: tv(32, mac: 12)) {
                 HStack {
                     Text(L("book.working")).font(.title2.bold())

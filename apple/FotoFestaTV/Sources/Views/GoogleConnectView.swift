@@ -9,7 +9,7 @@ struct GoogleConnectView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
-                SourceHeader(kicker: L("google.kicker"), title: L("google.title"), subtitle: L("google.subtitle"))
+                SourceHeader(kicker: L("google.kicker"), title: L("google.title"), subtitle: L("google.subtitle"), systemImage: "photo.stack.fill")
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     #if os(tvOS)
