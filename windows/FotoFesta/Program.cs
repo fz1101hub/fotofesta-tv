@@ -60,15 +60,16 @@ public sealed partial class App : Application, IXamlMetadataProvider
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, "errore.txt"), $"{DateTime.Now:s}\n{error}\n");
         }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { }
+        // Un errore qui dentro richiamerebbe questo stesso metodo, senza fine.
+        catch (Exception) { }
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        folder = Option("DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoFesta");
         UnhandledException += (_, error) => Log(error.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, error) => Log(error.ExceptionObject);
         Resources.MergedDictionaries.Add(new XamlControlsResources());
-        folder = Option("DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoFesta");
         window = new MainWindow(new Library(new SettingsStore(Path.Combine(folder, "settings.json"))));
         window.Activate();
     }

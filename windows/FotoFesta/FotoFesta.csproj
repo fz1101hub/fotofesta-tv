@@ -11,6 +11,8 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <!-- Su Linux e macOS si controlla solo che il codice compili: gli strumenti dell'SDK sono per Windows. -->
     <WindowsAppSDKSelfContained Condition="'$(OS)' != 'Windows_NT'">false</WindowsAppSDKSelfContained>
+    <!-- L'aspetto dei controlli sta in un file .pri: senza XAML nel progetto non si creerebbe da solo. -->
+    <AppxGeneratePriEnabled>true</AppxGeneratePriEnabled>
     <AppxGeneratePriEnabled Condition="'$(OS)' != 'Windows_NT'">false</AppxGeneratePriEnabled>
     <SelfContained>true</SelfContained>
     <Platforms>x64;ARM64</Platforms>
@@ -28,4 +30,13 @@
     <Content Include="../../apple/FotoFestaTV/Resources/Demo/*.jpg" Link="Demo/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../FotoFesta.Core/FotoFesta.Core.csproj" />
   </ItemGroup>
+  <!-- "dotnet publish" lo lascia fuori dalla cartella pubblicata, e l'app non partirebbe. -->
+  <Target Name="PublishPri" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
+    <ItemGroup>
+      <_AppPri Include="$(OutDir)*.pri" />
+    </ItemGroup>
+    <Error Condition="'@(_AppPri)' == ''" Text="Manca il file .pri con l'aspetto dei controlli." />
+    <Copy SourceFiles="@(_AppPri)" DestinationFolder="$(PublishDir)" />
+    <Message Importance="high" Text="Risorse: @(_AppPri->'%(Filename)%(Extension)')" />
+  </Target>
 </Project>
