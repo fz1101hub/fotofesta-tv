@@ -38,6 +38,12 @@ extension PartyPlay.Kind {
         case .taboo: L("play.title_taboo")
         case .wolves: L("play.title_wolves")
         case .sequence: L("play.title_sequence")
+        case .merchant: L("play.title_merchant")
+        case .talk: L("play.title_talk")
+        case .timeline: L("play.title_timeline")
+        case .clue: L("play.title_clue")
+        case .comic: L("play.title_comic")
+        case .dub: L("play.title_dub")
         }
     }
 
@@ -68,6 +74,12 @@ extension PartyPlay.Kind {
         case .taboo: L("play.body_taboo")
         case .wolves: L("play.body_wolves")
         case .sequence: L("play.body_sequence")
+        case .merchant: L("play.body_merchant")
+        case .talk: L("play.body_talk")
+        case .timeline: L("play.body_timeline")
+        case .clue: L("play.body_clue")
+        case .comic: L("play.body_comic")
+        case .dub: L("play.body_dub")
         }
     }
 
@@ -98,6 +110,12 @@ extension PartyPlay.Kind {
         case .taboo: "nosign"
         case .wolves: "moon.stars.fill"
         case .sequence: "square.grid.2x2.fill"
+        case .merchant: "tag.fill"
+        case .talk: "music.mic"
+        case .timeline: "clock.arrow.circlepath"
+        case .clue: "eye.slash.fill"
+        case .comic: "quote.bubble.fill"
+        case .dub: "waveform"
         }
     }
 }
@@ -116,32 +134,56 @@ struct PartyGamesView: View {
 
     private var partyOn: Bool { model.guests.active && model.guests.url != nil }
 
-    /// Giochi mostrati per primi, e da soli nella modalità Essenziale.
-    private static let mainKinds: [PartyPlay.Kind] = [.drawGuess, .drawingWall, .missions, .story]
+    /// Un gruppo di giochi con il suo titolo; nella modalità Essenziale ce n'è uno solo, senza titolo.
+    private struct TileGroup: Identifiable {
+        let id: String
+        let tiles: [PlayTile]
+    }
 
     private func tile(_ kind: PartyPlay.Kind) -> PlayTile {
         PlayTile(id: kind.rawValue, title: kind.title, body: kind.summary, systemImage: kind.systemImage) { _ = model.startPlay(kind) }
     }
 
-    private var tiles: [PlayTile] {
-        var tiles = Self.mainKinds.map { tile($0) }
-        tiles.append(PlayTile(id: "tombola", title: L("play.title_tombola"), body: L("play.body_tombola"), systemImage: "ticket.fill") { model.path.append(.tombola) })
-        tiles.append(PlayTile(id: "tournament", title: L("play.title_tournament"), body: L("play.body_tournament"), systemImage: "trophy.fill") { model.path.append(.tournament) })
-        tiles.append(PlayTile(id: "toast", title: L("play.title_toast"), body: L("play.body_toast"), systemImage: "wineglass.fill") { model.path.append(.toast) })
-        tiles.append(PlayTile(id: "treasure", title: L("play.title_treasure"), body: L("play.body_treasure"), systemImage: "qrcode") { model.startTreasure() })
+    private func tile(_ name: String, _ systemImage: String, action: @escaping () -> Void) -> PlayTile {
+        let title = "play.title_" + name, body = "play.body_" + name
+        return PlayTile(id: name, title: L(title), body: L(body), systemImage: systemImage, action: action)
+    }
+
+    private func tiles(_ kinds: PartyPlay.Kind...) -> [PlayTile] { kinds.map { tile($0) } }
+
+    private var groups: [TileGroup] {
+        var main = [tile("surprise", "shuffle") { model.startSurprise() }]
+        main += tiles(.drawGuess, .drawingWall, .missions, .story)
+        main.append(tile("tombola", "ticket.fill") { model.path.append(.tombola) })
+        main.append(tile("tournament", "trophy.fill") { model.path.append(.tournament) })
         guard model.showsEverything else {
-            tiles.append(PlayTile(id: Self.showAllID, title: L("hub.show_all"), body: L("hub.show_all_games"), systemImage: "square.grid.2x2") { model.showAllHubs = true })
-            return tiles
+            main.append(PlayTile(id: Self.showAllID, title: L("hub.show_all"), body: L("hub.show_all_games"), systemImage: "square.grid.2x2") { model.showAllHubs = true })
+            return [TileGroup(id: "", tiles: main)]
         }
-        tiles += PartyPlay.Kind.allCases.filter { !Self.mainKinds.contains($0) }.map { tile($0) }
-        tiles.append(PlayTile(id: "bingo", title: L("play.title_bingo"), body: L("play.body_bingo"), systemImage: "square.grid.3x3.fill") { model.path.append(.bingo) })
-        tiles.append(PlayTile(id: "teams", title: L("play.title_teams"), body: L("play.body_teams"), systemImage: "person.3.fill") { model.path.append(.teams) })
-        tiles.append(PlayTile(id: "bets", title: L("play.title_bets"), body: L("play.body_bets"), systemImage: "banknote.fill") { model.path.append(.bets) })
-        tiles.append(PlayTile(id: "coins", title: L("play.title_coins"), body: L("play.body_coins"), systemImage: "dollarsign.circle.fill") { model.path.append(.coins) })
-        return tiles
+        var prizes = [tile("teams", "person.3.fill") { model.path.append(.teams) }]
+        prizes += tiles(.taboo, .wolves)
+        prizes.append(tile("bingo", "square.grid.3x3.fill") { model.path.append(.bingo) })
+        prizes.append(tile("toast", "wineglass.fill") { model.path.append(.toast) })
+        prizes.append(tile("treasure", "qrcode") { model.startTreasure() })
+        prizes.append(tile("bets", "banknote.fill") { model.path.append(.bets) })
+        prizes.append(tile("coins", "dollarsign.circle.fill") { model.path.append(.coins) })
+        return [
+            TileGroup(id: "play.group_start", tiles: main + tiles(.merchant)),
+            TileGroup(id: "play.group_photos", tiles: tiles(.talk, .clue, .comic, .timeline, .dub, .caption, .recreate, .paparazzi)),
+            TileGroup(id: "play.group_people", tiles: tiles(.know, .rather, .likely, .truths, .dare, .compliments, .mole, .capsule)),
+            TileGroup(id: "play.group_words", tiles: tiles(.cities, .dictionary, .whisper, .closest)),
+            TileGroup(id: "play.group_action", tiles: tiles(.mime, .potato, .sequence, .sameMoment)),
+            TileGroup(id: "play.group_prizes", tiles: prizes),
+        ]
     }
 
     private static let showAllID = "show_all"
+
+    #if os(macOS)
+    private static let groupFont = Font.title3.bold()
+    #else
+    private static let groupFont = Font.headline
+    #endif
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -149,13 +191,23 @@ struct PartyGamesView: View {
             VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
                 ScreenTitle(title: L("games.party_title"), subtitle: partyOn ? L("games.party_body") : L("games.poll_unavailable"), systemImage: "iphone")
                 ScrollView {
-                    LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
-                        ForEach(tiles) { tile in
-                            Button(action: tile.action) {
-                                HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
+                    LazyVGrid(columns: hubColumns, alignment: .leading, spacing: hubSpacing) {
+                        ForEach(groups) { group in
+                            Section {
+                                ForEach(group.tiles) { tile in
+                                    Button(action: tile.action) {
+                                        HubTileLabel(title: tile.title, text: tile.body, systemImage: tile.systemImage)
+                                    }
+                                    .cardButtonStyle()
+                                    .disabled(!partyOn && tile.id != Self.showAllID)
+                                }
+                            } header: {
+                                if !group.id.isEmpty {
+                                    Text(L(group.id)).font(Self.groupFont).foregroundStyle(Theme.secondaryText)
+                                        .padding(.top, group.id == "play.group_start" ? 0 : tv(16, mac: 8))
+                                        .accessibilityAddTraits(.isHeader)
+                                }
                             }
-                            .cardButtonStyle()
-                            .disabled(!partyOn && tile.id != Self.showAllID)
                         }
                     }
                     .padding(.vertical, tv(30, mac: 0))
@@ -230,9 +282,15 @@ struct PlayView: View {
         .onDisappear { model.stopPlay() }
     }
 
-    /// La tabella di "Nomi, cose, città" e un villaggio numeroso hanno bisogno di tutta la larghezza.
+    /// La tabella di "Nomi, cose, città", un villaggio numeroso e i giochi con le foto hanno bisogno di tutta la larghezza.
     private func hasSidePanel(_ game: PartyPlay.State) -> Bool {
-        if case let .wolves(village) = game.table { return village.seats.count <= 12 }
+        switch game.table {
+        case let .wolves(village): return village.seats.count <= 12
+        // Le foto vanno viste dal divano.
+        case .merchant, .timeline, .clue, .comic: return false
+        case let .stage(state): return state.phase != .show
+        default: break
+        }
         return game.kind != .cities || (!game.voting && !game.revealed)
     }
 
@@ -256,6 +314,18 @@ struct PlayView: View {
             }
         // Qui a mandare avanti il gioco è il tempo.
         case .taboo, .sequence: return .none
+        case let .merchant(state):
+            // Mentre si annuncia com'è andata il pulsante resta, così il fuoco non finisce su "Nuovo turno".
+            return .next(state.phase == .draw || state.sold ? "merchant.next_card" : "merchant.close_lot")
+        case let .stage(state):
+            switch state.phase {
+            case .ready: return .next("stage.start")
+            case .show: return .next(state.index < state.media.count - 1 ? "stage.next" : "stage.end")
+            default: return .reveal
+            }
+        case let .timeline(state): return .next(state.phase == .guess ? "play.reveal" : "stage.next")
+        case let .clue(state): return state.clue == nil ? .none : .reveal
+        case let .comic(state): return game.voting ? .reveal : state.answered > 0 ? .vote : .none
         case nil: break
         }
         switch game.kind {
@@ -290,7 +360,7 @@ struct PlayView: View {
             }
             if game.kind == .know, game.special != nil { Button(L("know.change")) { model.changePerson() } }
             if game.kind == .closest { Button(L("closest.ask")) { model.askGuest() } }
-            if game.kind == .wolves {
+            if game.kind == .wolves || game.kind == .merchant {
                 SwitchButton(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice) {
                     model.toggleGameVoice()
                 }
@@ -316,6 +386,14 @@ private struct PlayContent: View {
                     } else if game.revealed {
                         BigText(L("play.word", game.secret ?? ""))
                     } else {
+                        // Se nessuno indovina: prima quante lettere, poi la prima.
+                        if let word = game.secret {
+                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                                if let hint = PartyPlay.hint(word, elapsed: context.date.timeIntervalSince(game.startedAt)) {
+                                    Text(L("play.hint", hint)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.6)
+                                }
+                            }
+                        }
                         ForEach(Array(game.entries.filter { $0.text != nil }.suffix(6).reversed())) { guess in
                             Text("\(guess.name ?? "?"): \(guess.text ?? "")").font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).lineLimit(1)
                         }
@@ -426,6 +504,8 @@ private struct PlayContent: View {
             DareContent(game: game)
         case .rather, .closest, .know, .dictionary, .taboo, .wolves, .sequence:
             TableContent(game: game)
+        case .merchant, .talk, .timeline, .clue, .comic, .dub:
+            PhotoGameContent(game: game)
         }
     }
 }
@@ -452,7 +532,7 @@ private struct CaptionContent: View {
             }
             VStack(alignment: .leading, spacing: stage(20)) {
                 if !game.voting, !game.revealed {
-                    Waiting(text: game.entries.isEmpty ? L("play.waiting") : LP("play.captions", game.entries.count))
+                    Waiting(text: game.entries.isEmpty ? L("play.waiting") : "\(LP("play.captions", game.entries.count))\n\n\(answersText(Set(game.entries.map(\.player)).count, game.waiting))")
                 } else {
                     if let best = game.best {
                         Text(L("play.caption_winner", best.name ?? "?")).font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
@@ -460,6 +540,7 @@ private struct CaptionContent: View {
                         BigText(L("play.caption_none"))
                     } else {
                         Text(L("play.caption_vote")).font(stageFont(.title3).bold())
+                        Text(answersText(game.entryVotes.values.reduce(0, +), game.waiting)).font(stageFont(.headline)).foregroundStyle(Theme.highlight)
                     }
                     ScrollView {
                         VStack(spacing: stage(14)) {
@@ -538,7 +619,7 @@ private struct TruthsContent: View {
                     Text(L("play.truths_question", teller)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     // Quanti hanno votato, senza dire che cosa: prima farebbe cambiare idea.
-                    if !game.revealed { Text(LP("poll.votes", game.statementVotes.reduce(0, +))).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText).fixedSize() }
+                    if !game.revealed { Text(answersText(game.statementVotes.reduce(0, +), game.waiting)).font(stageFont(.headline)).foregroundStyle(Theme.secondaryText).fixedSize() }
                 }
                 ForEach(Array(game.statements.enumerated()), id: \.offset) { index, statement in
                     row(index, statement)

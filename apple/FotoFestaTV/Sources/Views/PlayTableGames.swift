@@ -12,15 +12,15 @@ struct TableContent: View {
         switch game.table {
         case let .choice(state):
             switch game.kind {
-            case .know: KnowContent(state: state, revealed: game.revealed)
-            case .dictionary: DictionaryContent(state: state, voting: game.voting, revealed: game.revealed)
-            default: RatherContent(state: state, revealed: game.revealed)
+            case .know: KnowContent(state: state, waiting: game.waiting, revealed: game.revealed)
+            case .dictionary: DictionaryContent(state: state, waiting: game.waiting, voting: game.voting, revealed: game.revealed)
+            default: RatherContent(state: state, waiting: game.waiting, revealed: game.revealed)
             }
-        case let .number(state): ClosestContent(state: state, photo: state.asker == nil ? nil : model.playPhoto, revealed: game.revealed)
+        case let .number(state): ClosestContent(state: state, waiting: game.waiting, photo: state.asker == nil ? nil : model.playPhoto, revealed: game.revealed)
         case let .taboo(state): TabooContent(state: state, describer: game.special?.name ?? "?", revealed: game.revealed)
         case let .wolves(state): WolvesContent(state: state)
         case let .sequence(state): SequenceContent(state: state)
-        case nil: EmptyView()
+        case .merchant, .stage, .timeline, .clue, .comic, nil: EmptyView()
         }
     }
 }
@@ -30,6 +30,7 @@ private func names(_ list: [String]) -> String { list.joined(separator: " · ") 
 /// Le due scelte una accanto all'altra; alla fine quanti stanno da una parte e dall'altra.
 private struct RatherContent: View {
     let state: ChoiceState
+    let waiting: Int?
     let revealed: Bool
 
     var body: some View {
@@ -52,7 +53,7 @@ private struct RatherContent: View {
                     .modifier(Panel(highlighted: winner))
                 }
             }
-            if !revealed { Text(LP("poll.votes", state.answered)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight) }
+            if !revealed { Text(answersText(state.answered, waiting)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight) }
         }
     }
 }
@@ -60,6 +61,7 @@ private struct RatherContent: View {
 /// Chi si fa indovinare, la domanda con le quattro risposte e, alla fine, quella giusta e chi l'ha presa.
 private struct KnowContent: View {
     let state: ChoiceState
+    let waiting: Int?
     let revealed: Bool
 
     var body: some View {
@@ -82,7 +84,7 @@ private struct KnowContent: View {
                     HStack(spacing: stage(28)) {
                         Text(L(state.personReady ? "know.ready" : "know.thinking", person)).font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
                         Spacer(minLength: 0)
-                        Text(L("play.answers", state.answered)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).fixedSize()
+                        Text(answersText(state.answered, waiting)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).fixedSize()
                     }
                 }
             }
@@ -111,6 +113,7 @@ private struct KnowContent: View {
 /// La parola strana, poi le definizioni tutte uguali e infine chi le ha inventate.
 private struct DictionaryContent: View {
     let state: ChoiceState
+    let waiting: Int?
     let voting: Bool
     let revealed: Bool
 
@@ -119,7 +122,7 @@ private struct DictionaryContent: View {
             VStack(spacing: stage(28)) {
                 Text(state.question ?? "").font(.system(size: stage(110), weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.5)
                 Text(L("dictionary.writing")).font(stageFont(.title2)).lineLimit(4).minimumScaleFactor(0.7)
-                Text(L("play.answers", state.answered)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
+                Text(answersText(state.answered, waiting)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText)
             }
             .modifier(Panel())
         } else {
@@ -127,7 +130,7 @@ private struct DictionaryContent: View {
                 HStack(spacing: stage(28)) {
                     Text(state.question ?? "").font(.system(size: stage(60), weight: .bold)).foregroundStyle(Theme.highlight).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
-                    if voting { Text(LP("poll.votes", state.answered)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).fixedSize() }
+                    if voting { Text(answersText(state.answered, waiting)).font(stageFont(.title3)).foregroundStyle(Theme.secondaryText).fixedSize() }
                 }
                 ScrollView {
                     VStack(spacing: stage(14)) {
@@ -163,6 +166,7 @@ private func readable(_ value: Int64) -> String { value.formatted(.number.groupi
 /// La domanda (con la foto, se l'ha scritta un invitato) e poi chi si è avvicinato di più.
 private struct ClosestContent: View {
     let state: NumberState
+    let waiting: Int?
     let photo: Photo?
     let revealed: Bool
 
@@ -190,7 +194,7 @@ private struct ClosestContent: View {
                 VStack(spacing: stage(32)) {
                     Text(state.question ?? L("closest.writing", state.asker ?? "?"))
                         .font(.system(size: stage(state.asker == nil ? 72 : 48), weight: .bold)).lineLimit(7).minimumScaleFactor(0.5)
-                    if state.question != nil { Text(L("play.answers", state.answered)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight) }
+                    if state.question != nil { Text(answersText(state.answered, waiting)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight) }
                 }
                 .modifier(Panel())
             }

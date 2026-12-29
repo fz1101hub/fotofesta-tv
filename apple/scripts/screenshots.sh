@@ -1,12 +1,12 @@
 #!/bin/bash
 # Schermate dell'app nel simulatore Apple TV, una per scenario (vedi ScreenshotScenario.swift).
-# Uso, dalla cartella apple dopo `xcodegen generate`: scripts/screenshots.sh [lingua] [calendario]
+# Uso, dalla cartella apple dopo `xcodegen generate`: scripts/screenshots.sh [lingua] [calendario|giochi]
 # Le PNG a piena risoluzione finiscono in build/screenshots; alla fine il log riporta anche una
 # versione ridotta di ogni schermata in base64, fra "===SHOT nome===" e "===END===".
 set -euo pipefail
 
 LANGUAGE="${1:-it}"
-# "calendario": solo le schermate del calendario, per provarne una modifica in pochi minuti.
+# "calendario" o "giochi": solo quelle schermate, per provarne una modifica in pochi minuti.
 ONLY="${2:-tutto}"
 case "$LANGUAGE" in
   it) LOCALE=it_IT ;; fr) LOCALE=fr_FR ;; es) LOCALE=es_ES ;; de) LOCALE=de_DE ;; *) LOCALE=en_US ;;
@@ -139,6 +139,33 @@ calendar() {
   done
 }
 
+# Menu dei giochi con i telefoni e giochi con le foto della raccolta, nei loro momenti.
+photo_games() {
+  local screen
+  for screen in party_games play_merchant play_talk play_dub play_clue play_comic photo_talk_ready photo_talk_vote \
+    photo_clue_vote photo_comic_write photo_comic_vote photo_dub_vote; do
+    launch "wave_$screen"
+    capture "wave_$screen" 11
+  done
+  # Le foto si mettono in fila una alla volta, e le aste durano qualche secondo l'una.
+  launch wave_photo_timeline_result
+  capture wave_photo_timeline_result 7
+  launch wave_play_timeline
+  capture wave_play_timeline 18
+  launch wave_photo_merchant_draw
+  capture wave_photo_merchant_draw 110
+}
+
+if [ "$ONLY" = giochi ]; then
+  photo_games
+  for screen in draw_guess caption rather know likely truths; do
+    launch "wave_play_$screen"
+    capture "wave_play_$screen" 9
+  done
+  launch essential_party_games
+  capture essential_party_games 6
+  exit 0
+fi
 if [ "$ONLY" = calendario ]; then
   calendar
   exit 0
@@ -205,7 +232,7 @@ capture library 8
 launch library_slideshow
 capture library_slideshow 14
 # Funzioni per la festa, con una festa piena preparata dallo scenario stesso.
-for screen in guests settings games guestbook announce guest_wifi awards poll lottery party_games tournament bets toast coins teams tombola tombola_calls \
+for screen in guests settings games guestbook announce guest_wifi awards poll lottery tournament bets toast coins teams tombola tombola_calls \
   shows recap souvenir book rewind barcode photo_mosaic credits teletext sky stats door phone_wall absent artwork sound_show living_qr \
   dream museum chapters on_this_day differences quiz_hosts quiz_kids devices \
   play_draw_guess play_wall play_story play_whisper play_compliments play_missions play_paparazzi play_moment \
@@ -214,6 +241,7 @@ for screen in guests settings games guestbook announce guest_wifi awards poll lo
   launch "wave_$screen"
   capture "wave_$screen" 9
 done
+photo_games
 # Tra una casella e l'altra ogni telefono aspetta: tre giri prendono una quindicina di secondi.
 launch wave_bingo
 capture wave_bingo 24

@@ -339,6 +339,11 @@ extension AppModel {
                 let captioned = playPhoto?.id
                 play()
                 for _ in photos.indices where currentPhoto?.id != captioned { next() }
+            } else if name.hasPrefix("photo_"), let kind = PartyPlay.Kind(rawValue: name.components(separatedBy: "_")[1]) {
+                // Un gioco con le foto in un momento preciso: "photo_merchant_draw".
+                await playPhotoGame(kind, moment: name.components(separatedBy: "_")[2], people: people)
+            } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")), [.merchant, .talk, .timeline, .clue, .comic, .dub].contains(kind) {
+                await playPhotoGame(kind, moment: "", people: people)
             } else if let kind = PartyPlay.Kind(rawValue: name.replacingOccurrences(of: "play_", with: "")) {
                 path = [.partyGames]
                 // Un villaggio più grande della festa di prova.
@@ -426,6 +431,65 @@ extension AppModel {
             for index in people.indices { phone(index, ["command": "seen"]) }
             playTick()
         }
+    }
+
+    /// Uno dei giochi con le foto fino al momento voluto; senza `moment` fino al risultato o alla scena principale.
+    private func playPhotoGame(_ kind: PartyPlay.Kind, moment: String, people: [String]) async {
+        path = [.partyGames]
+        for index in people.indices { _ = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)") }
+        // Le foto demo non hanno la data: per "Prima o dopo?" se ne inventa una a testa.
+        let dated = stillPhotos.enumerated().map { "\($1.id)=\(1_325_000_000_000 + Int64($0) * 37_000_000_000)" }
+        guard startPlay(kind, askGuest: false, dated: dated) else { return }
+        func table() -> TableState? { guests.partyPlay.current()?.table }
+        let pause = Duration.seconds(PartyPlay.entryGap + 0.2)
+        switch kind {
+        case .merchant:
+            phone(0, ["command": "bid", "target": "2"])
+            phone(1, ["command": "bid", "target": "3"])
+            guard moment == "draw" else { break }
+            // Un'offerta per ogni carta, poi l'estrazione: le aste durano qualche secondo l'una.
+            while case let .merchant(state)? = table(), state.phase != .over, state.cards.filter(\.out).count < 3 {
+                if state.phase == .sale, let lot = state.lot, state.bidder == nil, !state.sold { phone(lot % people.count, ["command": "bid", "target": "1"]) }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        case .talk, .dub:
+            guard moment != "ready", case let .stage(state)? = table(), let speaker = people.firstIndex(of: state.performers.first ?? "") else { break }
+            let steps = moment == "vote" ? state.media.count + 1 : min(state.media.count, 2)
+            for step in 0..<steps {
+                try? await Task.sleep(for: pause)
+                phone(speaker, ["command": "go", "target": "\(step)"])
+            }
+            guard moment == "vote" else { break }
+            for index in people.indices.filter({ !state.performers.contains(people[$0]) }).prefix(1) { phone(index, ["command": "vote", "target": "3"]) }
+        case .timeline:
+            for level in 1...(moment == "result" ? 1 : 2) {
+                while case let .timeline(state)? = table(), state.phase == .result || state.round < level { try? await Task.sleep(for: .milliseconds(300)) }
+                for index in people.indices {
+                    guard let data = guests.partyPlay.phoneJSON(player: "telefono-prova-\(index)").data(using: .utf8),
+                          let game = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["game"] as? [String: Any],
+                          let gaps = game["gaps"] as? [[String: Any]], !gaps.isEmpty, let gap = gaps[index % gaps.count]["id"] as? String else { continue }
+                    phone(index, ["command": "vote", "target": gap])
+                }
+            }
+        case .clue:
+            guard let teller = people.firstIndex(of: guests.partyPlay.current()?.special?.name ?? "") else { break }
+            phone(teller, ["command": "clue", "target": "2", "text": "Il silenzio prima della torta"])
+            let others = people.indices.filter { $0 != teller }
+            for index in moment == "vote" ? Array(others.prefix(1)) : others { phone(index, ["command": "vote", "target": index % 2 == 0 ? "2" : "5"]) }
+            if moment != "vote" { playReveal() }
+        case .comic:
+            guard moment != "write" else { break }
+            for (index, line) in ["E infatti era finita la pizza.", "Chiamate la nonna, lei sa cosa fare!", "Nessuno saprà mai che siamo stati noi, a parte tutti quelli che guardano la TV"].enumerated() {
+                phone(index, ["text": line])
+            }
+            playVoting()
+            try? await Task.sleep(for: pause)
+            guard case let .comic(state)? = table(), let best = state.options.first(where: { $0.text.hasPrefix("Chiamate") })?.id else { break }
+            for index in [0, 2, 3] { phone(index, ["command": "vote", "target": best]) }
+            if moment != "vote" { playReveal() }
+        default: break
+        }
+        guests.refreshPlay()
     }
 
     /// Tre giri di caselle: chi ne segna tre in fila, chi meno; tra una e l'altra serve una pausa.

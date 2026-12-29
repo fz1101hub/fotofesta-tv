@@ -1159,9 +1159,58 @@ final class AppModel {
 
     /// Nuovo gioco `kind` con i testi tradotti; false (con un messaggio) se mancano invitati con il nome.
     @discardableResult
-    func startPlay(_ kind: PartyPlay.Kind) -> Bool { startPlay(kind, askGuest: false) }
+    func startPlay(_ kind: PartyPlay.Kind) -> Bool {
+        guard kind == .timeline else { return startPlay(kind, askGuest: false) }
+        // Le date si leggono dai file: con tante foto ci vuole un momento.
+        Task { _ = startPlay(kind, askGuest: false, dated: await datedPhotos()) }
+        return true
+    }
 
-    private func startPlay(_ kind: PartyPlay.Kind, askGuest: Bool) -> Bool {
+    /// I giochi fatti stasera, dal più lontano: il gioco a sorpresa ne propone uno nuovo.
+    @ObservationIgnored private var playedKinds: [PartyPlay.Kind] = []
+
+    /// Gioco a sorpresa: il primo che si può fare con gli invitati e le foto che ci sono.
+    func startSurprise() {
+        Task {
+            let dated = await datedPhotos()
+            let kinds = PartyPlay.surprises(played: playedKinds)
+            if !kinds.contains(where: { startPlay($0, askGuest: false, dated: dated, quiet: true) }) { showMessage(L("play.need_names")) }
+        }
+    }
+
+    /// Foto della raccolta con la data, come le vuole "Prima o dopo?": una parte a caso, se sono tante.
+    private func datedPhotos() async -> [String] {
+        let stills = Array(stillPhotos.shuffled().prefix(150))
+        return await Task.detached(priority: .userInitiated) { PhotoDates.read(stills) }.value
+    }
+
+    /// Foto della raccolta con quegli identificativi, per i giochi che le mostrano.
+    func collectionPhotos(_ ids: [String]) -> [Photo?] {
+        let wanted = Set(ids)
+        let found = Dictionary(photos.lazy.filter { wanted.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.map { found[$0] }
+    }
+
+    /// - Parameters:
+    ///   - dated: le foto con la data, per "Prima o dopo?".
+    ///   - quiet: se il gioco non può partire si prova con un altro, senza messaggi.
+    func startPlay(_ kind: PartyPlay.Kind, askGuest: Bool, dated: [String] = [], quiet: Bool = false) -> Bool {
+        func refuse(_ message: String) -> Bool {
+            if !quiet { showMessage(message) }
+            return false
+        }
+        let stills = stillPhotos
+        let neededPhotos = switch kind {
+        case .merchant: PartyPlay.minMerchantPhotos
+        case .talk, .comic: 3
+        case .clue: PartyPlay.minCluePhotos
+        case .recreate, .caption: 1
+        case .dub: photos.isEmpty ? 1 : 0
+        case .closest: askGuest ? 1 : 0
+        default: 0
+        }
+        guard stills.count >= neededPhotos else { return refuse(L("games.need_photos", neededPhotos)) }
+        if kind == .timeline, !PartyPlay.canOrder(dated) { return refuse(L("timeline.no_dates")) }
         func texts(_ list: String) -> [String] {
             list.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.shuffled()
         }
@@ -1170,7 +1219,7 @@ final class AppModel {
         var more: [String] = []
         switch kind {
         case .drawGuess: prompt = L("play.prompt_draw_guess"); pool = texts(L("play.words"))
-        case .drawingWall: prompt = texts(L("play.wall_themes")).first ?? ""
+        case .drawingWall: prompt = guests.partyPlay.fresh(kind, from: texts(L("play.wall_themes"))) ?? ""
         case .story: prompt = L("play.prompt_story"); pool = texts(L("play.story_starts"))
         case .whisper: prompt = L("play.prompt_whisper"); pool = texts(L("play.whisper_phrases"))
         case .compliments: prompt = L("play.prompt_compliments")
@@ -1178,20 +1227,14 @@ final class AppModel {
         case .paparazzi: prompt = L("play.prompt_paparazzi")
         case .sameMoment: prompt = L("play.prompt_moment")
         case .recreate:
-            guard let original = stillPhotos.randomElement() else {
-                showMessage(L("games.need_photos", 1))
-                return false
-            }
+            guard let original = stills.randomElement() else { return false }
             playPhoto = original
             prompt = L("play.prompt_recreate")
             pool = [original.id]
         case .mole: prompt = L("play.prompt_mole"); pool = texts(L("play.mole_missions"))
         case .capsule: prompt = L("play.prompt_capsule")
         case .caption:
-            guard let photo = captionCandidate() else {
-                showMessage(L("games.need_photos", 1))
-                return false
-            }
+            guard let photo = captionCandidate() else { return false }
             playPhoto = photo
             prompt = L("play.prompt_caption")
             pool = [photo.id]
@@ -1213,11 +1256,7 @@ final class AppModel {
         case .closest:
             playPhoto = nil
             if askGuest {
-                guard let photo = stillPhotos.randomElement() else {
-                    showMessage(L("games.need_photos", 1))
-                    return false
-                }
-                playPhoto = photo
+                playPhoto = stills.randomElement()
                 prompt = L("play.prompt_closest_ask")
             } else {
                 prompt = L("play.prompt_closest")
@@ -1228,19 +1267,39 @@ final class AppModel {
         case .taboo: prompt = L("play.prompt_taboo"); pool = texts(L("play.taboo_cards"))
         case .wolves: prompt = L("play.prompt_wolves")
         case .sequence: prompt = L("play.prompt_sequence")
+        case .merchant:
+            prompt = L("play.prompt_merchant")
+            more = stills.shuffled().map(\.id)
+        case .talk:
+            prompt = L("play.prompt_talk")
+            pool = texts(L("play.talk_titles"))
+            more = stills.shuffled().map(\.id)
+        case .timeline:
+            prompt = L("play.prompt_timeline")
+            more = dated
+        case .clue:
+            prompt = L("play.prompt_clue")
+            more = stills.shuffled().map(\.id)
+        case .comic:
+            prompt = L("play.prompt_comic")
+            pool = texts(L("play.comic_lines"))
+            // La battuta resta sotto all'ultima foto: meglio una che non ne ha ancora una.
+            let three = stills.shuffled().prefix(3).map(\.id)
+            more = three.filter { guests.partyPlay.caption($0) != nil } + three.filter { guests.partyPlay.caption($0) == nil }
+        case .dub:
+            prompt = L("play.prompt_dub")
+            pool = texts(L("play.dub_scenes"))
+            more = dubCandidate().map { [$0.id] } ?? []
         }
         guard guests.partyPlay.start(kind, prompt: prompt, pool: pool, more: more) != nil else {
             let people = guests.partyHub.participants()
             let needed = PartyPlay.needed(kind)
-            if needed > 1 {
-                showMessage(L("play.need_many", needed))
-            } else if kind == .potato || kind == .mime {
-                showMessage(L("play.need_open"))
-            } else {
-                showMessage([.compliments, .likely, .dare, .know].contains(kind) && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
-            }
-            return false
+            if needed > 1 { return refuse(L("play.need_many", needed)) }
+            if kind == .potato || kind == .mime { return refuse(L("play.need_open")) }
+            return refuse([.compliments, .likely, .dare, .know].contains(kind) && !people.isEmpty ? L("play.need_two") : L("play.need_names"))
         }
+        playedKinds.removeAll { $0 == kind }
+        playedKinds.append(kind)
         guests.refreshPlay()
         if path.last != .play { path.append(.play) }
         return true
@@ -1266,6 +1325,7 @@ final class AppModel {
     /// Giochi che vanno avanti da soli: la fanfara quando finiscono e, in "Lupi e villaggio", la voce che racconta.
     private func followTable(_ game: PartyPlay.State) {
         let village: WolvesState?
+        var merchant: MerchantState?
         let over: Bool
         switch game.table {
         case let .wolves(state):
@@ -1277,21 +1337,46 @@ final class AppModel {
         case .taboo:
             village = nil
             over = game.revealed
+        case let .merchant(state):
+            village = nil
+            merchant = state
+            over = state.phase == .over
+        case let .stage(state):
+            village = nil
+            over = state.average != nil
+        case let .timeline(state):
+            village = nil
+            over = state.phase == .over && !state.scores.isEmpty
         default: return
         }
-        let phase = "\(game.round) \(over) \(village.map { "\($0.phase) \($0.night)" } ?? "")"
+        let auction = merchant.map { "\($0.lot ?? -1) \($0.sold) \($0.lastOut ?? -1)" } ?? ""
+        let phase = "\(game.round) \(over) \(village.map { "\($0.phase) \($0.night)" } ?? "") \(auction)"
         guard phase != toldPhase else { return }
         toldPhase = phase
-        guard over || village != nil else { return }
+        let story = village?.story ?? merchant.flatMap { merchantCall($0) }
+        guard over || story != nil else { return }
         // Dopo che la schermata è cambiata: un gioco lasciato indietro non parla sopra allo slideshow.
         Task { [weak self] in
             guard let self, self.path.last == .play else { return }
             if over { PartySynth.playFanfare() }
-            guard let village, self.gameVoice else { return }
+            guard let story, self.gameVoice else { return }
             if over { try? await Task.sleep(for: .seconds(1.2)) }
             guard self.gameVoice, self.path.last == .play else { return }
-            self.speaker.speak(village.story)
+            self.speaker.speak(story)
         }
+    }
+
+    /// Il mercante grida la carta all'asta, chi se la prende e le ultime che escono; le prime escono troppo in fretta.
+    private func merchantCall(_ state: MerchantState) -> String? {
+        if state.phase == .sale, let lot = state.lot {
+            guard state.sold else { return L("merchant.lot", lot + 1) }
+            return state.bidder.map { L("merchant.sold", $0, state.bid) } ?? L("merchant.unsold")
+        }
+        guard let out = state.lastOut else { return L("merchant.draw") }
+        let card = state.cards[out]
+        if card.prize == nil, state.cards.filter({ !$0.out && $0.prize == nil }).count > 7 { return nil }
+        let owner = card.owners.isEmpty ? L("merchant.bank") : card.owners.joined(separator: ", ")
+        return L(card.prize != nil ? "merchant.finalist" : "merchant.out", out + 1, owner)
     }
 
     /// Qualcuno ha indovinato: si festeggia.
@@ -1299,8 +1384,22 @@ final class AppModel {
         switch table {
         case let .choice(state): state.options.contains { $0.right && !$0.voters.isEmpty }
         case let .number(state): !state.ranking.isEmpty
+        case let .clue(state): state.right.map { !state.voters[$0].isEmpty } ?? false
+        case let .comic(state): state.best != nil
         default: false
         }
+    }
+
+    @ObservationIgnored private var dubbed: String?
+
+    /// Da doppiare: meglio un video degli invitati, poi uno qualunque; senza video si dà voce a una foto.
+    private func dubCandidate() -> Photo? {
+        let others = photos.filter { $0.id != dubbed }
+        let all = others.isEmpty ? photos : others
+        let sent = all.filter { if case .guestVideo = $0.source { return true } else { return false } }
+        let chosen = sent.randomElement() ?? all.filter(\.isVideo).randomElement() ?? all.randomElement()
+        dubbed = chosen?.id
+        return chosen
     }
 
     /// Una foto degli invitati ancora senza didascalia, se c'è; altrimenti una qualunque.
@@ -1478,7 +1577,7 @@ final class AppModel {
 
     func stopPlay() {
         // Il narratore non continua a raccontare sopra allo slideshow.
-        if guests.play?.kind == .wolves { speaker.stop() }
+        if [.wolves, .merchant].contains(guests.play?.kind) { speaker.stop() }
         guests.partyPlay.stop()
         guests.refreshPlay()
     }

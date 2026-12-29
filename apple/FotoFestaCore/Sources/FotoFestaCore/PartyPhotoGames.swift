@@ -358,6 +358,11 @@ public struct TimelineState: Equatable, Sendable {
     public struct Placed: Equatable, Sendable {
         public let photo: String
         public let date: Date
+
+        public init(photo: String, date: Date) {
+            self.photo = photo
+            self.date = date
+        }
     }
 
     public let phase: Phase

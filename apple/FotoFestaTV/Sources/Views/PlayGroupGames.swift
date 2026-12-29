@@ -50,7 +50,7 @@ struct LikelyContent: View {
             VStack(spacing: stage(32)) {
                 Text(game.secret ?? "").font(.system(size: stage(72), weight: .bold)).lineLimit(4).minimumScaleFactor(0.5)
                 // Quanti, ma non per chi: vedere i voti farebbe cambiare idea.
-                Text(LP("poll.votes", total)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight)
+                Text(answersText(total, game.waiting)).font(stageFont(.title2).bold()).foregroundStyle(Theme.highlight)
             }
             .modifier(Panel())
         }

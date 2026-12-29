@@ -1,11 +1,11 @@
 #!/bin/bash
 # Schermate dell'app per Mac: ogni scenario di ScreenshotScenario.swift in una finestra vera, in chiaro e in
-# scuro. Uso, dalla cartella apple dopo `xcodegen generate`: scripts/mac_screenshots.sh [lingua] [calendario]
+# scuro. Uso, dalla cartella apple dopo `xcodegen generate`: scripts/mac_screenshots.sh [lingua] [calendario|giochi]
 # Se l'app si chiude da sola o la finestra non compare, il passo fallisce.
 set -euo pipefail
 
 LANGUAGE="${1:-it}"
-# "calendario": solo le schermate del calendario.
+# "calendario" o "giochi": solo quelle schermate.
 ONLY="${2:-tutto}"
 case "$LANGUAGE" in
   it) LOCALE=it_IT ;; fr) LOCALE=fr_FR ;; es) LOCALE=es_ES ;; de) LOCALE=de_DE ;; *) LOCALE=en_US ;;
@@ -108,6 +108,20 @@ calendar() {
   for scenario in short finished note door change box box_chosen pick phone setup; do shot "calendar_$scenario" 8 Light; done
 }
 
+# Menu dei giochi con i telefoni e giochi con le foto della raccolta, nei loro momenti.
+photo_games() {
+  for scenario in play_merchant play_talk play_clue play_comic photo_talk_ready photo_talk_vote photo_comic_vote; do shot "wave_$scenario" 10 Light; done
+  shot wave_play_timeline 18 Light
+  shot wave_photo_merchant_draw 110 Dark
+}
+
+if [ "$ONLY" = giochi ]; then
+  shot home 15 Light
+  shot wave_party_games 8 Light
+  shot wave_party_games 8 Dark
+  photo_games
+  exit "$FAILED"
+fi
 if [ "$ONLY" = calendario ]; then
   # Un avvio a vuoto: il primo dopo l'installazione è lento.
   shot home 15 Light
@@ -129,6 +143,7 @@ done
 for scenario in settings_music settings_venue settings_devices settings_privacy guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
 shot after_show 9 Light
 calendar
+photo_games
 # Il bingo si riempie un numero alla volta.
 shot wave_bingo 20 Light
 ls "$OUT"/*.png | wc -l

@@ -434,8 +434,8 @@ private fun Panel(photo: PhotoItem?, line: String, author: String?, modifier: Mo
 /** Il pulsante che porta avanti questi giochi, se ce n'è uno: il testo, e true per la fase dopo o false per il risultato. */
 internal fun photoGameStep(state: it.fotofesta.tv.guests.TableState, voting: Boolean): Pair<Int, Boolean>? = when (state) {
     is MerchantState -> when (state.phase) {
-        // Mentre si annuncia com'è andata non c'è niente da premere.
-        MerchantState.Phase.SALE -> (R.string.merchant_close_lot to true).takeIf { !state.sold }
+        // Mentre si annuncia com'è andata il pulsante resta, così il fuoco non finisce su "Nuovo turno".
+        MerchantState.Phase.SALE -> (if (state.sold) R.string.merchant_next_card else R.string.merchant_close_lot) to true
         MerchantState.Phase.DRAW -> R.string.merchant_next_card to true
         MerchantState.Phase.OVER -> null
     }

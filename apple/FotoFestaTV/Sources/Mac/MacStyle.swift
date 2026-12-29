@@ -10,17 +10,17 @@ import SwiftUI
 func macTint(_ symbol: String) -> Color {
     switch symbol.replacingOccurrences(of: ".fill", with: "") {
     case "house", "icloud", "square.grid.2x2", "tv", "paintbrush.pointed", "text.bubble", "rectangle.split.3x1": .blue
-    case "photo.on.rectangle.angled", "camera.on.rectangle", "backward", "paintpalette", "heart", "scope", "megaphone": .pink
-    case "photo.stack", "person.2", "person.2.wave.2", "camera", "questionmark.bubble", "newspaper", "book", "person.3": .orange
-    case "server.rack", "chart.bar", "chart.bar.xaxis", "person.questionmark", "qrcode", "hand.thumbsup": .teal
-    case "theatermasks", "eye", "square.grid.3x3", "wineglass", "camera.aperture": .purple
-    case "calendar", "gift", "dice", "video", "film", "music.note", "ticket", "flame", "nosign": .red
+    case "photo.on.rectangle.angled", "camera.on.rectangle", "backward", "paintpalette", "heart", "scope", "megaphone", "waveform": .pink
+    case "photo.stack", "person.2", "person.2.wave.2", "camera", "questionmark.bubble", "newspaper", "book", "person.3", "shuffle": .orange
+    case "server.rack", "chart.bar", "chart.bar.xaxis", "person.questionmark", "qrcode", "hand.thumbsup", "eye.slash": .teal
+    case "theatermasks", "eye", "square.grid.3x3", "wineglass", "camera.aperture", "music.mic": .purple
+    case "calendar", "gift", "dice", "video", "film", "music.note", "ticket", "flame", "nosign", "tag": .red
     case "puzzlepiece", "book.pages", "flag", "arrow.counterclockwise", "banknote", "checkmark.circle": .green
     case "iphone", "magnifyingglass", "film.stack", "sparkles", "timer", "arrow.left.arrow.right", "moon.stars": .indigo
     case "clock.arrow.circlepath", "building.columns", "hourglass", "character.book.closed", "door.left.hand.open": .brown
     case "trophy", "textformat.abc", "dollarsign.circle": Color(hex: 0xD99A00)
     case "figure.and.child.holdinghands", "figure.wave": .mint
-    case "cloud", "bubble.left.and.bubble.right": .cyan
+    case "cloud", "bubble.left.and.bubble.right", "quote.bubble": .cyan
     case "barcode", "iphone.slash": .gray
     default: .accentColor
     }

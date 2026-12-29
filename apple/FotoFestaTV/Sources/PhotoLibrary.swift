@@ -168,6 +168,16 @@ enum PhotoLibrary {
         )
     }
 
+    /// Quando sono state scattate queste foto; quelle senza data mancano.
+    static func creationDates(_ identifiers: [String]) -> [String: Date] {
+        guard access == .authorized, !identifiers.isEmpty else { return [:] }
+        var dates: [String: Date] = [:]
+        PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil).enumerateObjects { asset, _, _ in
+            dates[asset.localIdentifier] = asset.creationDate
+        }
+        return dates
+    }
+
     /// La foto o il video è ancora nella libreria (e la libreria si può leggere)?
     static func contains(localIdentifier: String) -> Bool {
         access == .authorized && PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).count > 0
