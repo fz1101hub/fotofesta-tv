@@ -40,12 +40,12 @@ jobs:
       # l'app lo segnala quando si sceglie Google Foto; per provarlo si compila con local.properties.
       - name: Test, lint e build debug
         # Due versioni: Google Play (Android TV, Google TV) e Amazon Appstore (Fire TV).
-        run: ./gradlew --no-daemon testPlayDebugUnitTest lintPlayDebug lintAmazonDebug assemblePlayDebug assembleAmazonDebug
+        run: ./gradlew --no-daemon --stacktrace testPlayDebugUnitTest lintPlayDebug lintAmazonDebug assemblePlayDebug assembleAmazonDebug
 
       # La release passa da R8, che toglie e rinomina il codice: deve compilare anche lei, con le
       # regole per le librerie SMB. Senza chiave di firma l'APK resta non firmato e non si pubblica.
       - name: Build release con R8
-        run: ./gradlew --no-daemon assemblePlayRelease assembleAmazonRelease
+        run: ./gradlew --no-daemon --stacktrace assemblePlayRelease assembleAmazonRelease
 
       - name: Report test e lint
         if: always()

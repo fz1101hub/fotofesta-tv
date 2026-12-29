@@ -96,13 +96,39 @@ class TombolaCallsTest {
     @Test
     fun `phones read how the last number is called`() {
         val play = PartyPlay(PartyHub())
-        play.tombola.caller = { if (it == 90) null else "nome del $it" }
+        play.tombola.caller = { TombolaCalls.Call(it, if (it == 90) null else "nome del $it", null, if (it < 10) "vuol dire $it" else null) }
         play.tombola.start()
         fun phone() = JSONObject(play.phoneJson("telefono-prova-1")).getJSONObject("tombola")
         assertFalse(phone().has("call"))
         repeat(5) {
             val number = play.drawTombola()!!.number
             assertEquals(if (number == 90) "" else "nome del $number", phone().optString("call"))
+            assertEquals(if (number < 10) "vuol dire $number" else "", phone().optString("meaning"))
+        }
+    }
+
+    @Test
+    fun `a Neapolitan name comes with its translation`() {
+        val meanings = "8=La Madonna|25=Natale|77=I diavoli"
+        fun call(number: Int, settings: Settings) = TombolaCalls.call(number, settings, "8=Altro", meanings)
+        assertEquals(TombolaCalls.Call(8, "’A Maronna", "it", "La Madonna"), call(8, Settings(Style.SMORFIA)))
+        assertEquals("si legge solo il nome", "8. ’A Maronna", call(8, Settings(Style.SMORFIA)).spoken)
+        assertEquals("uguale nelle due lingue: una volta sola", null, call(25, Settings(Style.SMORFIA)).meaning)
+        assertEquals("la descrizione della festa non si traduce", null, call(77, Settings(Style.SMORFIA, names = mapOf(77 to "Le gambe"))).meaning)
+        (Style.entries - Style.SMORFIA).forEach { assertEquals(it.key, null, call(8, Settings(it)).meaning) }
+    }
+
+    @Test
+    fun `every language translates the ninety names, the same on Apple`() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "apple").isDirectory }
+        mapOf("" to "en", "-it" to "it", "-fr" to "fr", "-es" to "es", "-de" to "de").forEach { (folder, language) ->
+            val android = java.io.File(root, "app/src/main/res/values$folder/strings.xml").readText()
+                .substringAfter("<string name=\"tombola_meanings\">").substringBefore("</string>")
+            val apple = java.io.File(root, "apple/FotoFestaTV/Resources/$language.lproj/Localizable.strings").readText()
+                .substringAfter("\"tombola.meanings\" = \"").substringBefore("\";")
+            assertEquals(language, android, apple)
+            assertEquals(language, (1..90).toList(), android.split('|').map { it.substringBefore('=').toInt() })
+            assertTrue(language, android.split('|').all { it.substringAfter('=').isNotBlank() })
         }
     }
 

@@ -916,11 +916,13 @@ test("tombola: cartelle che si coprono da sole, premi e chi arriva tardi", async
   equal(await text(page, "tombolaInfo"), await page.evaluate("T.tombolaNext.replace('%s', T.tombolaPrizes[0]) + '. ' + T.tombolaNear"), "manca un numero");
   equal(await visible(page, "tombolaChoose"), false, "le cartelle non si cambiano più");
   equal(await visible(page, "tombolaCall"), false, "senza nome non resta un buco");
-  Object.assign(tombola, { drawn: [21, 77, 63], call: "’A sposa <b>$&</b>", won: ["ambo"], wins: [{ prize: "ambo", names: ["Giulia $&", "Marco"] }], next: "terno", count: 3 });
+  equal(await visible(page, "tombolaMeaning"), false, "né la traduzione");
+  Object.assign(tombola, { drawn: [21, 77, 63], call: "’A sposa <b>$&</b>", meaning: "La sposa <i>$&</i>", won: ["ambo"], wins: [{ prize: "ambo", names: ["Giulia $&", "Marco"] }], next: "terno", count: 3 });
   await until(async () => (await text(page, "tombolaInfo")) === await page.evaluate("T.tombolaWon.replace('%s', T.tombolaPrizes[0])"), "ambo mio");
   equal(await text(page, "tombolaWins"), "Ambo: Giulia $& · Marco", "chi ha vinto");
   equal(await text(page, "tombolaBefore"), "77 · 21", "numeri prima");
   equal(await text(page, "tombolaCall"), "’A sposa <b>$&</b>", "come si chiama il numero");
+  equal(await text(page, "tombolaMeaning"), "La sposa <i>$&</i>", "che cosa vuol dire");
   await shot(page, "tombola");
   tv.actionStatus = 409;
   tv.party.play = { now: Date.now(), coins: 0, game: null, tombola: { cards: [], drawn: [5, 6, 7], wins: [], won: [], finished: false, choose: false, next: "terno", count: 3 } };

@@ -24,8 +24,11 @@ object TombolaCalls {
     /** Quello che si è scelto; [style] null è il primo modo disponibile, [names] le descrizioni per numero. */
     data class Settings(val style: Style? = null, val custom: Boolean = true, val names: Map<Int, String> = emptyMap())
 
-    /** Un numero da chiamare; [voice] è la lingua con cui va letto, null quella dell'app. */
-    data class Call(val number: Int, val name: String?, val voice: String?) {
+    /**
+     * Un numero da chiamare; [voice] è la lingua con cui va letto, null quella dell'app. [meaning] traduce un nome
+     * in napoletano: si scrive sotto e non si legge ad alta voce.
+     */
+    data class Call(val number: Int, val name: String?, val voice: String?, val meaning: String? = null) {
         val spoken: String get() = if (name == null) "$number" else "$number. $name"
     }
 
@@ -45,7 +48,8 @@ object TombolaCalls {
         Style.NUMBER -> null
     }
 
-    fun call(number: Int, settings: Settings, tradition: String): Call {
+    /** [meanings] traduce la smorfia napoletana, scritto come [tradition]. */
+    fun call(number: Int, settings: Settings, tradition: String, meanings: String = ""): Call {
         if (settings.custom) settings.names[number]?.let { return Call(number, it, null) }
         val style = style(settings, tradition)
         val voice = when (style) {
@@ -53,7 +57,10 @@ object TombolaCalls {
             Style.BINGO -> "en"
             else -> null
         }
-        return Call(number, name(number, style, tradition), voice)
+        val name = name(number, style, tradition)
+        // "Natale" è uguale nelle due lingue: non si scrive due volte.
+        val meaning = if (style == Style.SMORFIA) name(number, Style.TRADITION, meanings)?.takeIf { !it.equals(name, ignoreCase = true) } else null
+        return Call(number, name, voice, meaning)
     }
 
     /** Descrizioni scritte una per riga ("77 Le gambe della zia"); le righe senza un numero da 1 a 90 si saltano. */

@@ -114,7 +114,7 @@ class AppServices(context: Context) {
     /** Nome, logo, colori, scaletta, sponsor e invitati attesi: restano sulla TV tra una festa e l'altra. */
     val partySetup = PartySetup(java.io.File(context.noBackupFilesDir, "party_setup")).also { setup ->
         val appContext = context.applicationContext
-        partyPlay.tombola.caller = { number -> TombolaCalls.call(number, setup.state.value.tombola, appContext.getString(R.string.tombola_calls)).name }
+        partyPlay.tombola.caller = { number -> TombolaCalls.call(number, setup.state.value.tombola, appContext.getString(R.string.tombola_calls), appContext.getString(R.string.tombola_meanings)) }
     }
 
     /** Muro di telefoni: un pezzo della stessa foto su ogni telefono, uno accanto all'altro. */

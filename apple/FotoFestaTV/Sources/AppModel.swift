@@ -1376,7 +1376,7 @@ final class AppModel {
 
     /// Come si chiama un numero adesso: con la descrizione scritta per la festa, o nel modo scelto.
     func tombolaCall(_ number: Int) -> TombolaCalls.Call {
-        TombolaCalls.call(number, settings: guests.setup.tombola, tradition: L("tombola.calls"))
+        TombolaCalls.call(number, settings: guests.setup.tombola, tradition: L("tombola.calls"), meanings: L("tombola.meanings"))
     }
 
     /// Modo di chiamare i numeri: se la voce è accesa se ne sente subito uno.

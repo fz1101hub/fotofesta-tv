@@ -306,6 +306,7 @@
   .drawn b { flex: none; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle, #fff9f0 0 33px, transparent 34px), var(--party); color: #0d1530; font: 900 2.2rem/1 var(--display); }
   .drawn div { flex: 1; min-width: 0; display: grid; gap: 5px; }
   .drawn em { font: 800 clamp(1.3rem, 6.4vw, 1.75rem)/1.15 var(--display); overflow-wrap: anywhere; }
+  .drawn small { color: var(--accent); font: 700 1.05rem/1.25 var(--display); overflow-wrap: anywhere; }
   .drawn span { min-width: 0; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
   .card90 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-top: 12px; padding: 6px; border-radius: 12px; background: var(--raised); }
   .card90 i { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 7px; background: var(--card); color: var(--fg); font: 700 1rem/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -464,7 +465,7 @@
   <section id="tombola" class="box" hidden>
     <p class="box-title" id="tombolaTitle"></p>
     <p class="muted" id="tombolaInfo" aria-live="polite"></p>
-    <div class="drawn" id="tombolaDrawn" hidden><b id="tombolaNumber"></b><div><em id="tombolaCall" hidden></em><span id="tombolaBefore"></span></div></div>
+    <div class="drawn" id="tombolaDrawn" hidden><b id="tombolaNumber"></b><div><em id="tombolaCall" hidden></em><small id="tombolaMeaning" hidden></small><span id="tombolaBefore"></span></div></div>
     <div id="tombolaChoose" hidden>
       <p id="tombolaCardsLabel"></p>
       <div class="how-many" id="tombolaCount"></div>
@@ -5748,6 +5749,9 @@ function showTombola(game) {
     $("tombolaNumber").setAttribute("aria-label", T.tombolaLast + ": " + last);
     $("tombolaCall").hidden = !game.call;
     setText("tombolaCall", game.call || "");
+    // La traduzione di un nome in napoletano.
+    $("tombolaMeaning").hidden = !game.meaning;
+    setText("tombolaMeaning", game.meaning || "");
     setText("tombolaBefore", drawn.slice(-7, -1).reverse().join(" · "));
   }
   $("tombolaChoose").hidden = !(game.choose && game.cards.length);

@@ -89,12 +89,24 @@ final class TombolaCallsTests: XCTestCase {
 
     func testPhonesReadHowTheLastNumberIsCalled() throws {
         let tombola = PartyTombola()
-        tombola.setCaller { $0 == 90 ? nil : "nome del \($0)" }
+        tombola.setCaller { TombolaCalls.Call(number: $0, name: $0 == 90 ? nil : "nome del \($0)", voice: nil, meaning: $0 < 10 ? "vuol dire \($0)" : nil) }
         tombola.start()
         XCTAssertNil(tombola.phoneJSON("telefono-prova-1", name: "Giulia")?["call"])
         for _ in 0..<5 {
             let number = try XCTUnwrap(tombola.draw()).number
             XCTAssertEqual(tombola.phoneJSON("telefono-prova-1", name: "Giulia")?["call"] as? String, number == 90 ? nil : "nome del \(number)")
+            XCTAssertEqual(tombola.phoneJSON("telefono-prova-1", name: "Giulia")?["meaning"] as? String, number < 10 ? "vuol dire \(number)" : nil)
         }
+    }
+
+    func testANeapolitanNameComesWithItsTranslation() {
+        func call(_ number: Int, _ settings: Settings) -> TombolaCalls.Call {
+            TombolaCalls.call(number, settings: settings, tradition: "8=Altro", meanings: "8=La Madonna|25=Natale|77=I diavoli")
+        }
+        XCTAssertEqual(call(8, Settings(style: .smorfia)), TombolaCalls.Call(number: 8, name: "’A Maronna", voice: "it", meaning: "La Madonna"))
+        XCTAssertEqual(call(8, Settings(style: .smorfia)).spoken, "8. ’A Maronna")
+        XCTAssertNil(call(25, Settings(style: .smorfia)).meaning)
+        XCTAssertNil(call(77, Settings(style: .smorfia, names: [77: "Le gambe"])).meaning)
+        for style in Style.allCases where style != .smorfia { XCTAssertNil(call(8, Settings(style: style)).meaning) }
     }
 }

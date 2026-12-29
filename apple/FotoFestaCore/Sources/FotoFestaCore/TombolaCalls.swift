@@ -23,16 +23,19 @@ public enum TombolaCalls {
         }
     }
 
-    /// Un numero da chiamare; `voice` è la lingua con cui va letto, nil quella dell'app.
+    /// Un numero da chiamare; `voice` è la lingua con cui va letto, nil quella dell'app. `meaning` traduce un
+    /// nome in napoletano: si scrive sotto e non si legge ad alta voce.
     public struct Call: Equatable, Sendable {
         public let number: Int
         public let name: String?
         public let voice: String?
+        public let meaning: String?
 
-        public init(number: Int, name: String?, voice: String?) {
+        public init(number: Int, name: String?, voice: String?, meaning: String? = nil) {
             self.number = number
             self.name = name
             self.voice = voice
+            self.meaning = meaning
         }
 
         public var spoken: String { name.map { "\(number). \($0)" } ?? "\(number)" }
@@ -64,7 +67,8 @@ public enum TombolaCalls {
         }
     }
 
-    public static func call(_ number: Int, settings: Settings, tradition: String) -> Call {
+    /// `meanings` traduce la smorfia napoletana, scritto come `tradition`.
+    public static func call(_ number: Int, settings: Settings, tradition: String, meanings: String = "") -> Call {
         if settings.custom, let own = settings.names[number] { return Call(number: number, name: own, voice: nil) }
         let style = style(settings, tradition: tradition)
         let voice: String?
@@ -73,7 +77,11 @@ public enum TombolaCalls {
         case .bingo: voice = "en"
         default: voice = nil
         }
-        return Call(number: number, name: name(number, style: style, tradition: tradition), voice: voice)
+        let name = name(number, style: style, tradition: tradition)
+        // "Natale" è uguale nelle due lingue: non si scrive due volte.
+        var meaning = style == .smorfia ? self.name(number, style: .tradition, tradition: meanings) : nil
+        if meaning?.lowercased() == name?.lowercased() { meaning = nil }
+        return Call(number: number, name: name, voice: voice, meaning: meaning)
     }
 
     /// Descrizioni scritte una per riga ("77 Le gambe della zia"); le righe senza un numero da 1 a 90 si saltano.

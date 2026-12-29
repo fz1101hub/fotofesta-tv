@@ -192,18 +192,20 @@ private fun TombolaBoard(drawn: List<Int>) {
 
 /**
  * L'ultimo numero: la pallina appena pescata e, grande quanto ci sta, come si chiama (smorfia, bingo o la
- * descrizione di chi organizza), da leggere dal divano. Sotto, le palline di prima.
+ * descrizione di chi organizza), da leggere dal divano. Un nome in napoletano ha sotto la traduzione. In
+ * fondo, le palline di prima.
  */
 @Composable
 private fun LastNumber(drawn: List<Int>, calls: TombolaCalls.Settings, modifier: Modifier = Modifier) {
     val number = drawn.last()
     val light = ballLight(drawn.lastIndex)
-    val name = TombolaCalls.call(number, calls, stringResource(R.string.tombola_calls)).name
+    val call = TombolaCalls.call(number, calls, stringResource(R.string.tombola_calls), stringResource(R.string.tombola_meanings))
+    val name = call.name
     val reduced = LocalReducedMotion.current
     val pop = remember(number) { Animatable(if (reduced) 1f else .5f) }
     LaunchedEffect(number) { pop.animateTo(1f, spring(dampingRatio = .45f, stiffness = 320f)) }
     Column(
-        modifier.fillMaxWidth().background(light.unlit(), Corners.Large).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().background(NUMBER_BOX, Corners.Large).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -220,7 +222,14 @@ private fun LastNumber(drawn: List<Int>, calls: TombolaCalls.Settings, modifier:
                         scaleY = pop.value
                     }.drawBehind { drawCircle(Brush.radialGradient(listOf(light.copy(alpha = .5f), light.copy(alpha = 0f)), radius = size.width * .72f), size.width * .72f) },
                 )
-                if (name != null) FittedTitle(name, Modifier.weight(1f).fillMaxHeight())
+                if (name != null) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                        FittedTitle(name, Modifier.weight(1f, fill = false))
+                        call.meaning?.let {
+                            Text(it, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp), color = light, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
         }
         if (drawn.size > 1) {
@@ -315,6 +324,8 @@ private fun Prizes(tombola: PartyTombola.State) {
 private const val BOARD_COLUMNS = 10
 private const val BEFORE = 6
 private val MAX_BALL = 132.dp
+/** Antracite come il riquadro sui telefoni: le palline sono la cosa più luminosa. */
+private val NUMBER_BOX = Color(0xFF20253A)
 private val BALLS = listOf(Lights.Amber, Lights.Rose, Lights.Mint, Lights.Lilac)
 private val NAME_SIZES = listOf(40, 37, 34, 31, 28, 26, 24, 22, 20, 18, 16)
 private const val TIED_FROM = 28f

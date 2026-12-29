@@ -87,7 +87,7 @@ struct TombolaView: View {
     private var side: some View {
         VStack(spacing: 20) {
             if let last = tombola?.drawn.last {
-                LastNumber(number: last, call: model.tombolaCall(last).name, before: Array((tombola?.drawn ?? []).dropLast().suffix(6).reversed()))
+                LastNumber(number: last, call: model.tombolaCall(last), before: Array((tombola?.drawn ?? []).dropLast().suffix(6).reversed()))
             }
             if tombola?.drawn.isEmpty != false, let url = model.guests.url {
                 PartyQRPanel(url: url, text: L("tombola.scan"))
@@ -165,28 +165,39 @@ private struct TombolaBoard: View {
 }
 
 /// L'ultimo numero: la pallina appena pescata e, grande, come si chiama (smorfia, bingo o la descrizione di
-/// chi organizza), da leggere dal divano. Sotto, le palline di prima.
+/// chi organizza), da leggere dal divano. Un nome in napoletano ha sotto la traduzione. In fondo, le
+/// palline di prima.
 private struct LastNumber: View {
     let number: Int
-    let call: String?
+    let call: TombolaCalls.Call
     let before: [Int]
 
     /// La parola più lunga sta su una riga: il testo si rimpicciolisce, ma non si spezza.
-    private func size(_ call: String) -> CGFloat {
-        let longest = call.split(separator: " ").map(\.count).max() ?? 1
+    private func size(_ name: String) -> CGFloat {
+        let longest = name.split(separator: " ").map(\.count).max() ?? 1
         return min(54, 470 / CGFloat(max(longest, 1)))
     }
 
     var body: some View {
-        VStack(alignment: call == nil ? .center : .leading, spacing: 18) {
+        VStack(alignment: call.name == nil ? .center : .leading, spacing: 18) {
             HStack(spacing: 24) {
                 TombolaBall(number: number, size: 172)
-                if let call {
-                    Text(call)
-                        .font(.system(size: size(call), weight: .bold, design: .rounded))
-                        .lineLimit(4)
-                        .minimumScaleFactor(0.45)
-                        .frame(maxWidth: .infinity, maxHeight: 172, alignment: .leading)
+                if let name = call.name {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(name)
+                            .font(.system(size: size(name), weight: .bold, design: .rounded))
+                            .lineLimit(4)
+                            .minimumScaleFactor(0.45)
+                        if let meaning = call.meaning {
+                            Text(meaning)
+                                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Theme.highlight)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.7)
+                                .layoutPriority(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: 172, alignment: .leading)
                 }
             }
             if !before.isEmpty {
@@ -196,7 +207,7 @@ private struct LastNumber: View {
             }
         }
         .padding(24)
-        .frame(maxWidth: .infinity, alignment: call == nil ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: call.name == nil ? .center : .leading)
         .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
