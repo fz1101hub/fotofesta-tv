@@ -979,7 +979,7 @@
 "calendar.phone_body" = "Scanne den Code: Auf dem Handy findest du die Türchen, bereit für deine Fotos, Videos und Widmungen.";
 "calendar.phone_network" = "Das Handy muss im selben WLAN wie der Fernseher sein. Die Seite bleibt offen, solange du diesen Code siehst.";
 "calendar.home_one" = "Türchen %ld öffnen";
-"calendar.home_many" = "%ld Türchen offen";
+"calendar.home_many" = "%ld Türchen zum Öffnen";
 "calendar.delete_question" = "Kalender löschen?";
 "calendar.delete_body" = "Auch die Kopien der Fotos und Videos für die Türchen verschwinden. Deine Sammlung bleibt unberührt.";
 "history.title" = "Vergangene Partys";

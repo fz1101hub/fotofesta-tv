@@ -320,7 +320,8 @@ private fun CalendarViewer(
         }
     }
     Box(
-        Modifier.fillMaxSize().background(Color.Black)
+        // Intorno allo sportello, la luce della sua casella.
+        Modifier.fillMaxSize().then(if (animated) Modifier.stage(Lights.of(shown.number - 1)) else Modifier.background(Color.Black))
             .onPreviewKeyEvent { event ->
                 val delta = when (event.nativeKeyEvent.keyCode) {
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -1
@@ -523,6 +524,7 @@ private fun StepButton(step: Long, icon: Boolean, onStep: (Long) -> Unit) {
 @Composable
 fun CalendarEditScreen(
     state: CalendarUiState,
+    picture: (SurpriseCalendar.Box) -> PhotoItem?,
     onBox: (Int) -> Unit,
     onPhone: () -> Unit,
     onPlan: () -> Unit,
@@ -565,7 +567,7 @@ fun CalendarEditScreen(
                 day = calendar.dayOf(box.number),
                 side = side,
                 ready = false,
-                picture = null,
+                picture = remember(box) { if (box.opened) picture(box) else null },
                 loading = false,
                 onClick = { onBox(box.number) },
                 modifier = modifier,

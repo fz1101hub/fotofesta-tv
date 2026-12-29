@@ -1680,6 +1680,6 @@
     <string name="calendar_phone_body">Scanne den Code: Auf dem Handy findest du die Türchen, bereit für deine Fotos, Videos und Widmungen.</string>
     <string name="calendar_phone_network">Das Handy muss im selben WLAN wie der Fernseher sein. Die Seite bleibt offen, solange du diesen Code siehst.</string>
     <string name="calendar_home_one">Türchen %1$d öffnen</string>
-    <string name="calendar_home_many">%1$d Türchen offen</string>
+    <string name="calendar_home_many">%1$d Türchen zum Öffnen</string>
     <string name="pin_calendar">PIN zum Vorbereiten des Kalenders</string>
 </resources>

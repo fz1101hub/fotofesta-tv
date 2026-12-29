@@ -252,6 +252,10 @@ private struct OpenedBox: View {
     var body: some View {
         let full = phase == .full
         ZStack {
+            // Intorno allo sportello, la luce della sua casella.
+            if shown.fresh {
+                RadialGradient(colors: [calendar.occasion.color(shown.number).opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: stage(1200))
+            }
             Group {
                 if shown.photo.isVideo {
                     VideoSlideView(photo: shown.photo, settings: settings, playing: full, loop: false, onEnded: onEnded)
@@ -515,6 +519,7 @@ struct CalendarEditView: View {
                         color: calendar.occasion.color(box.number),
                         look: box.opened ? .opened : .closed,
                         size: size,
+                        picture: box.opened ? session.picture(of: box) : nil,
                         // Le sorprese non dicono nemmeno se sono già state pescate.
                         mark: box.opened ? "checkmark" : box.chosen ? (box.media?.video == true ? "film" : "photo") : box.note != nil ? "heart.fill" : nil
                     )

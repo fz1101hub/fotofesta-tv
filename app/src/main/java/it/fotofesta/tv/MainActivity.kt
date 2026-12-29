@@ -752,6 +752,7 @@ class MainActivity : ComponentActivity() {
                             )
                             Destination.CALENDAR_EDIT -> CalendarEditScreen(
                                 state = state.calendar,
+                                picture = viewModel.calendar::picture,
                                 onBox = viewModel::editCalendarBox,
                                 onPhone = viewModel::prepareCalendarFromPhone,
                                 onPlan = { viewModel.navigate(Destination.CALENDAR_SETUP) },

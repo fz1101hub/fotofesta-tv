@@ -394,7 +394,9 @@ object ScreenshotScenario {
                     if (screen != "new") {
                         keeper.store.setNote(8, "La prima neve insieme: vi ricordate che freddo?")
                         keeper.store.setNote(12, "Ancora dodici giorni!")
-                        check(keeper.choose(10, photos.first()) == CalendarKeeper.Result.OK) { "foto non messa nella casella" }
+                        if (screen !in listOf("short", "finished")) {
+                            check(keeper.choose(10, photos.first()) == CalendarKeeper.Result.OK) { "foto non messa nella casella" }
+                        }
                         val opened = when (screen) {
                             "short" -> listOf(1, 2, 3)
                             "finished" -> (1..7).toList()
