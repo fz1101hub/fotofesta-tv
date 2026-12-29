@@ -63,7 +63,7 @@ internal sealed partial class SettingsPage : ScrollPage
     private Border Switch(string glyph, string title, string? body, bool on, Func<AppSettings, bool, AppSettings> change)
     {
         // Senza "Attivato" accanto: la larghezza fissa del controllo lo staccherebbe dal bordo.
-        var toggle = new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0 };
+        var toggle = new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0, Margin = new Thickness(0, 0, -10, 0) };
         AutomationProperties.SetName(toggle, title);
         toggle.Toggled += (_, _) => library.Update(settings => change(settings, toggle.IsOn));
         return Row(glyph, title, body, toggle);

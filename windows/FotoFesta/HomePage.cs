@@ -22,7 +22,10 @@ internal sealed partial class Backdrop : Grid
         Children.Add(new Border { Background = Ui.Shade(0, 0.94, new Point(0, 0.35), new Point(0, 1)) });
         // Dietro i pulsanti della finestra.
         Children.Add(new Border { Background = Ui.Shade(0.55, 0, new Point(0, 0), new Point(0, 0.16)) });
-        timer.Tick += (_, _) => Show(index + 1);
+        timer.Tick += (_, _) =>
+        {
+            if (paths.Count > 1) Show((index + 1) % paths.Count);
+        };
     }
 
     /// <summary>Foto da mostrare; se sono le stesse di prima non ricomincia.</summary>
@@ -48,8 +51,6 @@ internal sealed partial class Backdrop : Grid
             photos.Children.Clear();
             return;
         }
-        next %= paths.Count;
-        if (next == index && photos.Children.Count > 0 && paths.Count == 1) return;
         index = next;
         var image = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0 };
         photos.Children.Add(image);

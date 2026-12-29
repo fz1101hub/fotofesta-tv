@@ -213,8 +213,10 @@ internal sealed partial class SlideshowView : Grid
         frame.Children.Add(photo);
         if (settings.Fit == FitMode.Blur)
         {
-            slide.Children.Add(new Image { Source = source, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
-            slide.Children.Add(new Border { Background = new AcrylicBrush { TintColor = Windows.UI.Color.FromArgb(255, 0, 0, 0), TintOpacity = 0.35, TintLuminosityOpacity = 0.3, FallbackColor = Windows.UI.Color.FromArgb(230, 0, 0, 0) } });
+            // Ingrandita da pochi punti è già sfocata: l'acrilico da solo non basta, perché Windows lo spegne
+            // con gli effetti di trasparenza o con il risparmio energetico.
+            slide.Children.Add(new Image { Source = Ui.Picture(item.Path, 36), Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            slide.Children.Add(new Border { Background = new AcrylicBrush { TintColor = Windows.UI.Color.FromArgb(255, 0, 0, 0), TintOpacity = 0.35, TintLuminosityOpacity = 0.3, FallbackColor = Windows.UI.Color.FromArgb(110, 0, 0, 0) } });
         }
         slide.Children.Add(frame);
         Add(slide);

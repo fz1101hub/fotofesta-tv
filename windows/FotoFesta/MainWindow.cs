@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using FotoFesta.Core;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -77,6 +78,11 @@ public sealed partial class MainWindow : Window
         Content = root;
         SetTitleBar(titleBar);
 
+        Native.BlackBackground(this);
+        AppWindow.Changed += (_, args) =>
+        {
+            if (args.DidPresenterChange) Native.Border(this, AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen);
+        };
         library.Changed += Refresh;
         library.SaveFailed += () => Say(App.Text["settings.save_failed"]);
         Closed += (_, _) => slideshow?.Stop();
@@ -91,7 +97,7 @@ public sealed partial class MainWindow : Window
     private void Place()
     {
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        var scale = Dpi.Of(this);
+        var scale = Native.Scale(this);
         var size = new SizeInt32(Math.Min((int)(1280 * scale), area.Width), Math.Min((int)(820 * scale), area.Height));
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2, size.Width, size.Height));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
@@ -213,11 +219,29 @@ public sealed partial class MainWindow : Window
     }
 }
 
-internal static partial class Dpi
+/// <summary>Quello che WinUI non offre ancora sulla finestra.</summary>
+internal static partial class Native
 {
-    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    [LibraryImport("user32.dll")]
     private static partial uint GetDpiForWindow(nint window);
 
+    [LibraryImport("user32.dll", EntryPoint = "SetClassLongPtrW")]
+    private static partial nint SetClassLongPtr(nint window, int index, nint value);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial nint GetStockObject(int index);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(nint window, uint attribute, in uint value, uint size);
+
+    private static nint Handle(Window window) => WinRT.Interop.WindowNative.GetWindowHandle(window);
+
     /// <summary>Ingrandimento dello schermo in cui sta la finestra: 1 al 100%.</summary>
-    public static double Of(Window window) => GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(window)) / 96.0;
+    public static double Scale(Window window) => GetDpiForWindow(Handle(window)) / 96.0;
+
+    /// <summary>Fondo nero sotto l'interfaccia: a schermo intero ne resta scoperta una riga in cima, che sarebbe bianca.</summary>
+    public static void BlackBackground(Window window) => SetClassLongPtr(Handle(window), -10, GetStockObject(4));
+
+    /// <summary>Il bordo sottile di Windows 11, da togliere a schermo intero. Su Windows 10 non c'è: la richiesta si ignora.</summary>
+    public static void Border(Window window, bool on) => DwmSetWindowAttribute(Handle(window), 34, on ? 0xFFFF_FFFF : 0xFFFF_FFFE, sizeof(uint));
 }
