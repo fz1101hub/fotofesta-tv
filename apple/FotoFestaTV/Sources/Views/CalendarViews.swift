@@ -54,7 +54,13 @@ private struct BoxLabel: View {
     var body: some View {
         ZStack {
             switch look {
-            case .closed: Theme.panel(0.14)
+            case .closed:
+                #if os(tvOS)
+                Theme.panel(0.14)
+                #else
+                // Il colore dell'occasione, appena accennato: i numeri si leggono in chiaro e in scuro.
+                LinearGradient(colors: [color.opacity(0.26), color.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                #endif
             case .ready: LinearGradient(colors: [color, color.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing).background(.black)
             case .opened:
                 Theme.panel(0.26)
@@ -538,7 +544,7 @@ struct CalendarEditView: View {
                 // Aperta, non si cambia più: si guarda soltanto. (Un collegamento disattivato perderebbe gli
                 // angoli su tvOS e sbiadirebbe fino a non leggersi sul Mac.)
                 if box.opened {
-                    label.clipShape(RoundedRectangle(cornerRadius: tv(24, mac: 10), style: .continuous))
+                    label.clipShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
                 } else {
                     NavigationLink(value: Route.calendarBox(box.number)) { label }.cardButtonStyle()
                 }

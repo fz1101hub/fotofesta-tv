@@ -39,6 +39,13 @@ extension Image {
 }
 #endif
 
+/// Angoli delle schede: su tvOS quelli dello stile `.card`.
+#if os(tvOS)
+let cardRadius: CGFloat = 24
+#else
+let cardRadius: CGFloat = 16
+#endif
+
 /// Ruolo dei pulsanti che cancellano, fuori dagli elenchi e dagli avvisi: su tvOS `.destructive` li fa
 /// rosso su rosso e non si leggono.
 #if os(tvOS)
@@ -51,11 +58,11 @@ extension View {
     /// Schede della home e dei giochi: su Apple TV lo stile `.card` del sistema (sollevamento e ombra
     /// con il fuoco); sul Mac una scheda che risponde al puntatore.
     @ViewBuilder
-    func cardButtonStyle() -> some View {
+    func cardButtonStyle(macRadius: CGFloat = cardRadius) -> some View {
         #if os(tvOS)
         buttonStyle(.card)
         #else
-        buttonStyle(HoverCardButtonStyle())
+        buttonStyle(HoverCardButtonStyle(radius: macRadius))
         #endif
     }
 
@@ -96,24 +103,34 @@ extension View {
 }
 
 #if os(macOS)
-/// Scheda da premere: si scurisce appena al passaggio del puntatore e quando si preme, come negli elenchi
-/// a icone delle app di macOS.
+/// Scheda da premere: al passaggio del puntatore si solleva appena, premuta si abbassa.
 private struct HoverCardButtonStyle: ButtonStyle {
+    let radius: CGFloat
+
     func makeBody(configuration: Configuration) -> some View {
-        HoverCard(configuration: configuration)
+        HoverCard(configuration: configuration, radius: radius)
     }
 
     private struct HoverCard: View {
         let configuration: ButtonStyleConfiguration
+        let radius: CGFloat
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var hovering = false
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            let pressed = configuration.isPressed && isEnabled
+            let lifted = hovering && isEnabled && !pressed
             configuration.label
                 .clipShape(shape)
-                .overlay(shape.fill(Color.primary.opacity(!isEnabled ? 0 : configuration.isPressed ? 0.12 : hovering ? 0.06 : 0)))
+                .overlay(shape.fill(Color.primary.opacity(pressed ? 0.12 : lifted ? 0.05 : 0)))
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.08)))
+                .shadow(color: .black.opacity(lifted ? 0.2 : 0), radius: 10, y: 5)
+                .scaleEffect(reduceMotion ? 1 : pressed ? 0.985 : lifted ? 1.015 : 1)
                 .opacity(isEnabled ? 1 : 0.4)
+                .animation(.easeOut(duration: 0.15), value: lifted)
+                .animation(.easeOut(duration: 0.1), value: pressed)
                 .contentShape(shape)
                 .onHover { hovering = $0 }
         }

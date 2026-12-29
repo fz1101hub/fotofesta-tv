@@ -265,7 +265,9 @@ struct MacScreen: View {
         } else {
             RouteView(route: route)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .safeAreaPadding(.horizontal, 24)
+                .controlSize(.large)
+                .buttonBorderShape(.capsule)
+                .safeAreaPadding(.horizontal, 28)
                 .safeAreaPadding(.vertical, 20)
         }
     }
@@ -291,7 +293,7 @@ private struct MacSidebar: View {
     }
 
     private func row(_ section: MacSection) -> some View {
-        Label(section.title, systemImage: section.systemImage)
+        Label { Text(section.title) } icon: { MacIcon(systemImage: section.systemImage, size: 22) }
             .badge(waiting(section))
             .tag(section)
     }

@@ -2,93 +2,105 @@
 import FotoFestaCore
 import SwiftUI
 
-/// Home del Mac: la raccolta in uso in un riquadro con i due pulsanti principali, poi da dove prendere le
-/// foto e i giochi. Le stesse voci stanno nella barra laterale.
+/// Home del Mac: la raccolta in uso a tutta larghezza, sotto la barra degli strumenti e quella laterale,
+/// con i due pulsanti principali; poi da dove prendere le foto e i giochi. Le stesse voci stanno nella
+/// barra laterale.
 struct MacHomeView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 32) {
                 hero
-                // C'è una casella del calendario da aprire: è la sorpresa di oggi, va vista subito.
-                if let waiting = model.calendar.waitingLabel, let calendar = model.calendar.calendar {
-                    Button { model.open(.calendar) } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "gift.fill").font(.system(size: 20)).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(waiting).font(.headline)
-                                Text(calendar.displayTitle).font(.subheadline).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 32) {
+                    // C'è una casella del calendario da aprire: è la sorpresa di oggi, va vista subito.
+                    if let waiting = model.calendar.waitingLabel, let calendar = model.calendar.calendar {
+                        Button { model.open(.calendar) } label: { surprise(waiting, calendar.displayTitle) }
+                            .cardButtonStyle()
+                    }
+                    group(L("home.choose_photos")) {
+                        CardShelf {
+                            ShelfCard(title: L("home.library_title"), subtitle: L("home.tile_library_body"), systemImage: "photo.on.rectangle.angled", artwork: "demo_coast.jpg", badge: inUse(.library)) { model.open(.library) }
+                            if model.isGoogleConfigured {
+                                ShelfCard(title: L("home.google_title"), subtitle: L("home.tile_google_body"), systemImage: "photo.stack", artwork: "demo_mountains.jpg", badge: inUse(.google)) { model.open(.google) }
                             }
-                            Spacer(minLength: 0)
+                            ShelfCard(title: L("home.network_title"), subtitle: L("home.tile_network_body"), systemImage: "server.rack", badge: inUse(.network)) { model.open(.network) }
+                            ShelfCard(title: L("home.tile_guests_title"), subtitle: L("home.tile_guests_body"), systemImage: "person.2", artwork: "demo_birthday.jpg", badge: inUse(.guests)) { model.open(.guests) }
+                            ShelfCard(title: L("collection.demo"), subtitle: L("home.tile_demo_body"), systemImage: "sparkles", artwork: "demo_picnic.jpg", badge: inUse(.demo)) { model.startDemo() }
                         }
-                        .padding(14)
-                        .background(Theme.panel(0.14))
                     }
-                    .cardButtonStyle()
-                }
-                group(L("home.choose_photos")) {
-                    CardShelf {
-                        ShelfCard(title: L("home.library_title"), subtitle: L("home.tile_library_body"), systemImage: "photo.on.rectangle.angled", artwork: "demo_coast.jpg", badge: inUse(.library)) { model.open(.library) }
-                        if model.isGoogleConfigured {
-                            ShelfCard(title: L("home.google_title"), subtitle: L("home.tile_google_body"), systemImage: "photo.stack", artwork: "demo_mountains.jpg", badge: inUse(.google)) { model.open(.google) }
+                    group(L("home.tile_games")) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: hubSpacing)], spacing: hubSpacing) {
+                            tile(.games, L("games.title"), "puzzlepiece.fill")
+                            tile(.partyGames, L("games.party_body"), "iphone")
+                            tile(.shows, L("games.shows_body"), "theatermasks.fill")
                         }
-                        ShelfCard(title: L("home.network_title"), subtitle: L("home.tile_network_body"), systemImage: "server.rack", badge: inUse(.network)) { model.open(.network) }
-                        ShelfCard(title: L("home.tile_guests_title"), subtitle: L("home.tile_guests_body"), systemImage: "person.2", artwork: "demo_birthday.jpg", badge: inUse(.guests)) { model.open(.guests) }
-                        ShelfCard(title: L("collection.demo"), subtitle: L("home.tile_demo_body"), systemImage: "sparkles", artwork: "demo_picnic.jpg", badge: inUse(.demo)) { model.startDemo() }
                     }
                 }
-                group(L("home.tile_games")) {
-                    LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
-                        tile(.games, L("games.title"))
-                        tile(.partyGames, L("games.party_body"))
-                        tile(.shows, L("games.shows_body"))
-                    }
-                }
+                .padding(.horizontal, 28)
             }
-            .padding(24)
+            .padding(.bottom, 32)
         }
-        .navigationTitle(L("mac.home"))
+        .ignoresSafeArea(edges: .top)
+        .modifier(TitleInContent(title: L("mac.home")))
     }
 
     private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            HomeBackdrop(photos: Array(model.stillPhotos.prefix(12)))
-            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
-            HStack(alignment: .bottom, spacing: 20) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("home.collection_kicker")).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Text(model.collectionTitle).font(.largeTitle.bold()).lineLimit(2)
-                    Text(model.collectionDetail).foregroundStyle(.secondary).lineLimit(1)
+        HomeBackdrop(photos: Array(model.stillPhotos.prefix(12)))
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .init(x: 0.5, y: 0.35), endPoint: .bottom) }
+            .frame(maxWidth: .infinity)
+            .frame(height: 440)
+            .underSidebar()
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("home.collection_kicker")).font(.headline).opacity(0.8)
+                        Text(model.collectionTitle).font(.system(size: 46, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
+                        Text(model.collectionDetail).font(.title3).opacity(0.85).lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
+                    HStack(spacing: 12) {
+                        Button { model.play() } label: { Label(L("action.start_slideshow"), systemImage: "play.fill") }
+                            .glassButton(prominent: true)
+                            .keyboardShortcut(.defaultAction)
+                        Button { model.openParty() } label: { PartyLabel(active: model.guests.active) }
+                            .glassButton()
+                    }
+                    .controlSize(.extraLarge)
+                    .buttonBorderShape(.capsule)
+                    .fixedSize()
                 }
-                Spacer(minLength: 0)
-                HStack(spacing: 10) {
-                    Button { model.openParty() } label: { PartyLabel(active: model.guests.active) }
-                    Button { model.play() } label: { Label(L("action.start_slideshow"), systemImage: "play.fill") }
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut(.defaultAction)
-                }
-                .controlSize(.large)
-                .fixedSize()
+                .padding(28)
             }
-            .padding(20)
+            // Testi e pulsanti stanno sopra la foto: chiari anche con l'aspetto chiaro.
+            .environment(\.colorScheme, .dark)
+    }
+
+    private func surprise(_ waiting: String, _ calendar: String) -> some View {
+        HStack(spacing: 14) {
+            MacIcon(systemImage: "gift.fill", size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(waiting).font(.headline)
+                Text(calendar).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.headline).foregroundStyle(.tertiary).accessibilityHidden(true)
         }
-        .frame(height: 340)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        // Testi e pulsanti stanno sopra la foto: chiari anche con l'aspetto chiaro.
-        .environment(\.colorScheme, .dark)
+        .padding(16)
+        .background(LinearGradient(colors: [macTint("gift").opacity(0.22), macTint("gift").opacity(0.07)], startPoint: .leading, endPoint: .trailing))
     }
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.title2.bold())
             content()
         }
     }
 
-    private func tile(_ section: MacSection, _ text: String) -> some View {
+    private func tile(_ section: MacSection, _ text: String, _ symbol: String) -> some View {
         Button { model.open(section) } label: {
-            HubTileLabel(title: section.title, text: text, systemImage: section.systemImage)
+            MacFeatureCard(title: section.title, text: text, systemImage: symbol)
         }
         .cardButtonStyle()
     }

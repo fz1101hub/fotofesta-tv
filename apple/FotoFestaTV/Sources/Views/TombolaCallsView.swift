@@ -43,7 +43,7 @@ struct TombolaCallsView: View {
                     LazyVGrid(columns: Self.columns, spacing: tv(22, mac: 8)) {
                         ForEach(1...PartyTombola.numbers, id: \.self) { number in
                             Button { editing = Edited(id: number) } label: { row(number, own: calls.names[number] != nil) }
-                                .cardButtonStyle()
+                                .cardButtonStyle(macRadius: 10)
                         }
                     }
                     .focusSection()

@@ -9,7 +9,7 @@ struct LibraryView: View {
 
     #if os(macOS)
     // Tante colonne quante ne entrano nella finestra.
-    private let columns = [GridItem(.adaptive(minimum: 180, maximum: 260), spacing: 12, alignment: .top)]
+    private let columns = [GridItem(.adaptive(minimum: 200), spacing: hubSpacing, alignment: .top)]
     #else
     private let columns = Array(repeating: GridItem(.fixed(400), spacing: 48), count: 4)
     #endif
@@ -105,7 +105,7 @@ struct LibraryView: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: tv(24, mac: 8)) {
                 Text(title).font(.headline).foregroundStyle(Theme.secondaryText)
-                LazyVGrid(columns: columns, alignment: .leading, spacing: tv(48, mac: 12)) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: tv(48, mac: 16)) {
                     ForEach(items) { album in
                         Button {
                             model.useLibraryAlbum(album)

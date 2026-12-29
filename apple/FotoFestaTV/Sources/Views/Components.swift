@@ -76,7 +76,7 @@ struct ShelfCardLabel: View {
 struct CardShelf<Content: View>: View {
     var spacing: CGFloat = 48
     /// Sul Mac larghezza minima di una scheda.
-    var minimum: CGFloat = 190
+    var minimum: CGFloat = 230
     /// Sul Mac la griglia scorre da sola, se non sta già in una schermata che scorre.
     var scrolls = false
     @ViewBuilder let content: () -> Content
@@ -90,13 +90,14 @@ struct CardShelf<Content: View>: View {
         }
         .scrollClipDisabled()
         #else
-        if scrolls { ScrollView { grid } } else { grid }
+        // Il margine lascia intere le ombre delle schede ai bordi di ciò che scorre.
+        if scrolls { ScrollView { grid.padding(10) }.padding(-10) } else { grid }
         #endif
     }
 
     #if os(macOS)
     private var grid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum, maximum: minimum * 1.6), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: hubSpacing, alignment: .top)], alignment: .leading, spacing: hubSpacing) {
             content()
         }
     }
@@ -110,8 +111,8 @@ let hubSpacing: CGFloat = 32
 let hubColumns = Array(repeating: GridItem(.flexible(), spacing: hubSpacing), count: 4)
 #else
 let pageSpacing: CGFloat = 16
-let hubSpacing: CGFloat = 12
-let hubColumns = [GridItem(.adaptive(minimum: 240, maximum: 420), spacing: hubSpacing)]
+let hubSpacing: CGFloat = 16
+let hubColumns = [GridItem(.adaptive(minimum: 210), spacing: hubSpacing)]
 #endif
 
 /// Contenuto delle schede piccole di "Giochi con i telefoni" e "Spettacoli": tutte alte uguali, con il
@@ -123,12 +124,9 @@ struct HubTileLabel: View {
 
     #if os(macOS)
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: 20))
-                .foregroundStyle(.tint)
-                .frame(width: 28, height: 24)
-                .accessibilityHidden(true)
+        let tint = macTint(systemImage)
+        VStack(alignment: .leading, spacing: 10) {
+            MacIcon(systemImage: systemImage)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline).lineLimit(2)
                 Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
@@ -136,9 +134,11 @@ struct HubTileLabel: View {
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84, alignment: .topLeading)
-        .background(Theme.panel(0.12))
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 148, maxHeight: 148, alignment: .topLeading)
+        .background(LinearGradient(colors: [tint.opacity(0.2), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        // Il testo intero, quando nella scheda non ci sta.
+        .help(text)
         .accessibilityElement(children: .combine)
     }
     #else
@@ -229,8 +229,8 @@ struct ClockText: View {
     }
 }
 
-/// Titolo di una schermata nello stile di tvOS: titolo grande ed eventuale descrizione. Sul Mac il titolo
-/// sta nella barra della finestra e qui resta la descrizione, salvo nelle schermate da guardare.
+/// Titolo di una schermata: titolo grande ed eventuale descrizione. Sul Mac con macOS 14 il titolo sta nella
+/// barra della finestra e qui resta la descrizione, salvo nelle schermate da guardare.
 struct ScreenTitle: View {
     let title: String
     var subtitle: String?
@@ -258,15 +258,23 @@ struct ScreenTitle: View {
                 }
             }
             .navigationTitle(title)
-        } else if let subtitle {
-            Text(subtitle)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 760, alignment: .leading)
-                .navigationTitle(title)
         } else {
-            // Anche senza descrizione deve restare una vista, o il titolo della finestra si perde.
-            Color.clear.frame(width: 0, height: 0).navigationTitle(title)
+            VStack(alignment: .leading, spacing: 4) {
+                if TitleInContent.supported {
+                    Text(title).font(.largeTitle.bold()).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    // Anche senza descrizione deve restare una vista, o il titolo della finestra si perde.
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 760, alignment: .leading)
+                }
+            }
+            .modifier(TitleInContent(title: title))
         }
     }
     #else

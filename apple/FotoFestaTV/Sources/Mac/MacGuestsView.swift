@@ -18,13 +18,9 @@ struct MacGuestsView: View {
     private var intro: some View {
         VStack(spacing: 24) {
             VStack(spacing: 10) {
-                Image(systemName: "person.2.wave.2.fill")
-                    .font(.system(size: 56))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
+                MacIcon(systemImage: "person.2.wave.2.fill", size: 84).padding(.bottom, 6)
                 Text(L("guests.title")).font(.largeTitle.bold())
-                Text(L("guests.same_network")).foregroundStyle(.secondary)
+                Text(L("guests.same_network")).font(.title3).foregroundStyle(.secondary)
             }
             GroupBox {
                 VStack(alignment: .leading, spacing: 12) {
@@ -63,7 +59,7 @@ struct MacGuestsView: View {
                 SendPanel(guests: guests)
                     .frame(width: guests.wifi == nil ? 260 : 380)
                     .padding(16)
-                    .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Theme.panel(0.1), in: RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 10) {
                         Button { model.play() } label: { Label(L("action.start_slideshow"), systemImage: "play.fill") }
@@ -80,7 +76,7 @@ struct MacGuestsView: View {
                                 PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 500, placeholder: false)
                                     .aspectRatio(16 / 9, contentMode: .fit)
                                     .background(Theme.panel(0.15))
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                         }
                     }

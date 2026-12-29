@@ -2,8 +2,8 @@
 import FotoFestaCore
 import SwiftUI
 
-/// Scheda con un'immagine sopra e il testo sotto, come gli album dell'app Foto. Per album, sorgenti e
-/// feste passate.
+/// Scheda con l'immagine a tutta superficie e il testo sopra, come le raccolte dell'app Foto. Per album,
+/// sorgenti e feste passate; senza immagine, il colore della voce con il suo simbolo.
 struct MacPictureCard: View {
     let title: String
     let subtitle: String
@@ -12,33 +12,38 @@ struct MacPictureCard: View {
     var badge: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // L'immagine riempie il riquadro senza allargarlo.
-            Theme.panel(0.12)
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .overlay {
-                    if let photo {
-                        PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 600, placeholder: false).accessibilityHidden(true)
-                    } else {
-                        Image(systemName: systemImage).font(.system(size: 34)).foregroundStyle(.tint)
-                    }
+        Color.clear
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                if let photo {
+                    PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 900, placeholder: false).accessibilityHidden(true)
+                } else {
+                    macTint(systemImage)
+                        .overlay {
+                            Image(systemName: systemImage)
+                                .font(.system(size: 44, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .padding(.bottom, 34)
+                                .accessibilityHidden(true)
+                        }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(title).font(.headline).lineLimit(1)
-                    if let badge {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint).accessibilityLabel(badge).help(badge)
-                    }
-                }
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityElement(children: .combine)
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom) }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline).lineLimit(1)
+                    Text(subtitle).font(.subheadline).opacity(0.85).lineLimit(2)
+                }
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.leading)
+                .padding(14)
+            }
+            .overlay(alignment: .topTrailing) {
+                if let badge { Badge(text: badge).padding(10) }
+            }
+            .background(Theme.panel(0.12))
+            .accessibilityElement(children: .combine)
     }
 }
 

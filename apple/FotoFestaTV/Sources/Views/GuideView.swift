@@ -34,6 +34,8 @@ struct GuideView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             #if os(macOS)
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
             .padding(40)
             #endif
         }
@@ -61,7 +63,7 @@ struct GuideView: View {
     private var photos: some View {
         VStack(alignment: .leading, spacing: tv(30, mac: 20)) {
             ScreenTitle(title: L("guide.photos_title"), subtitle: L("guide.photos_body"), prominent: true)
-            CardShelf {
+            CardShelf(minimum: 300) {
                 ShelfCard(
                     title: L("guide.guests_title"),
                     subtitle: L("guide.guests_body"),

@@ -20,7 +20,7 @@ struct HistoryView: View {
     #if os(tvOS)
     private static let columns = [GridItem(.adaptive(minimum: 420, maximum: 420), spacing: 48)]
     #else
-    private static let columns = [GridItem(.adaptive(minimum: 190, maximum: 280), spacing: 12, alignment: .top)]
+    private static let columns = [GridItem(.adaptive(minimum: 230), spacing: hubSpacing, alignment: .top)]
     #endif
 
     @Environment(AppModel.self) private var model
@@ -32,7 +32,7 @@ struct HistoryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: tv(40, mac: 16)) {
                     ScreenTitle(title: L("history.title"), subtitle: L(parties.isEmpty ? "history.empty" : "history.body"))
-                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: tv(48, mac: 12)) {
+                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: tv(48, mac: 16)) {
                         ForEach(parties) { party in
                             Button { model.path.append(.pastParty(party.id)) } label: { card(party) }
                                 .cardButtonStyle()
