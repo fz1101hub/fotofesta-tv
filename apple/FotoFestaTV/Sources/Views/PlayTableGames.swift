@@ -361,7 +361,7 @@ private struct WolvesContent: View {
                                 .foregroundStyle(seconds <= 10 ? Theme.highlight : ink)
                         }
                         if [.roles, .night, .vote].contains(state.phase) {
-                            Text(L("wolves.acted", state.acted, state.living)).font(stageFont(.callout)).foregroundStyle(state.phase == .night ? Color.white.opacity(0.7) : Theme.secondaryText)
+                            Text(L("wolves.acted", state.acted, state.living)).font(stageFont(.callout)).foregroundStyle(state.phase == .night ? Color(hex: 0xC8CDD6) : Theme.secondaryText)
                         }
                     }
                     .fixedSize()
