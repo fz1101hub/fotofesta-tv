@@ -1,0 +1,218 @@
+import FotoFestaCore
+import SwiftUI
+
+// MARK: - Giochi di gruppo: chi è più probabile, nomi cose città, mimo, obbligo o verità
+
+/// Secondi che mancano a `deadline`, arrotondati per eccesso.
+func secondsLeft(_ deadline: Date?, now: Date) -> Int {
+    max(Int((deadline ?? now).timeIntervalSince(now).rounded(.up)), 0)
+}
+
+/// Riquadro grande al centro di un gioco; acceso quando si festeggia.
+struct Panel: ViewModifier {
+    var highlighted = false
+
+    func body(content: Content) -> some View {
+        content
+            .multilineTextAlignment(.center)
+            .foregroundStyle(highlighted ? Theme.onHighlight : Color.primary)
+            .padding(40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(highlighted ? Theme.highlight : Color(white: 0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+    }
+}
+
+/// La domanda in grande e quanti hanno votato; alla fine chi ha vinto e i voti di tutti.
+struct LikelyContent: View {
+    let game: PartyPlay.State
+
+    var body: some View {
+        let total = game.votes.map(\.votes).reduce(0, +)
+        if game.revealed {
+            let winners = game.votes.filter { $0.votes == game.votes.first?.votes }
+            VStack(alignment: .leading, spacing: 18) {
+                Text(game.secret ?? "").font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.7)
+                if winners.isEmpty {
+                    BigText(L("play.likely_none"))
+                } else {
+                    BigText(L(winners.count > 1 ? "play.likely_tie" : "play.likely_winner", winners.map(\.name).joined(separator: " · ")))
+                }
+                ScrollView {
+                    VStack(spacing: 14) {
+                        ForEach(game.votes, id: \.name) { vote in
+                            VoteBar(label: vote.name, votes: vote.votes, fraction: CGFloat(vote.votes) / CGFloat(max(total, 1)))
+                                .focusable()
+                        }
+                    }
+                }
+            }
+        } else {
+            VStack(spacing: 32) {
+                Text(game.secret ?? "").font(.system(size: 72, weight: .bold)).lineLimit(4).minimumScaleFactor(0.5)
+                // Quanti, ma non per chi: vedere i voti farebbe cambiare idea.
+                Text(LP("poll.votes", total)).font(.title2.bold()).foregroundStyle(Theme.highlight)
+            }
+            .modifier(Panel())
+        }
+    }
+}
+
+/// La lettera e il tempo, poi la tabella delle risposte: da contestare, e alla fine con i punti.
+struct CitiesContent: View {
+    let game: PartyPlay.State
+
+    var body: some View {
+        if !game.voting, !game.revealed {
+            HStack(alignment: .top, spacing: 40) {
+                Text(game.secret ?? "")
+                    .font(.system(size: 300, weight: .heavy))
+                    .foregroundStyle(Theme.onHighlight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.highlight, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+                VStack(alignment: .leading, spacing: 14) {
+                    TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                        let seconds = secondsLeft(game.deadline, now: context.date)
+                        Text(verbatim: "\(seconds)").font(.system(size: 130, weight: .bold).monospacedDigit()).foregroundStyle(seconds <= 15 ? Theme.highlight : Color.primary)
+                    }
+                    ForEach(game.categories, id: \.self) { Text($0).font(.title3.bold()).lineLimit(1) }
+                    Spacer(minLength: 0)
+                    Text(LP("play.cities_sheets", game.sheets.count)).font(.title3).foregroundStyle(Theme.secondaryText)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        } else if game.sheets.isEmpty {
+            Waiting(text: L("play.cities_nobody"))
+        } else {
+            table
+        }
+    }
+
+    private var best: Int { game.sheets.map(\.points).max() ?? 0 }
+
+    private var headline: String {
+        guard game.revealed else { return L("play.cities_contest") }
+        let winners = game.sheets.filter { $0.points == best && best > 0 }
+        if winners.isEmpty { return "" }
+        return winners.count == 1 ? L("play.cities_winner", winners[0].name) : L("play.likely_tie", winners.map(\.name).joined(separator: " · "))
+    }
+
+    private var table: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 28) {
+                Text(game.secret ?? "").font(.system(size: 72, weight: .heavy)).foregroundStyle(Theme.highlight)
+                Text(headline).font(.title2.bold()).foregroundStyle(game.revealed ? Theme.highlight : Color.primary).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            HStack(spacing: 16) {
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                ForEach(game.categories, id: \.self) { category in
+                    Text(category).font(.callout.bold()).foregroundStyle(Theme.secondaryText).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if game.revealed { Color.clear.frame(width: 90, height: 1) }
+            }
+            .padding(.horizontal, 28)
+            ScrollView {
+                VStack(spacing: 10) {
+                    ForEach(Array(game.sheets.enumerated()), id: \.offset) { _, sheet in row(sheet).focusable() }
+                }
+            }
+            // Alla fine l'ordine cambia: la lista riparte dall'alto, dal migliore.
+            .id(game.revealed)
+        }
+    }
+
+    private func row(_ sheet: PartyPlay.Sheet) -> some View {
+        HStack(spacing: 16) {
+            Text(sheet.name).font(.headline).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Array(sheet.answers.enumerated()), id: \.offset) { _, answer in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(answer.text ?? "—").font(.callout).strikethrough(answer.text != nil && !answer.valid).lineLimit(1)
+                        .foregroundStyle(answer.valid ? Color.primary : Theme.secondaryText)
+                    Text(verbatim: game.revealed ? "\(answer.points)" : answer.contested > 0 ? "👎 \(answer.contested)" : " ").font(.caption)
+                        .foregroundStyle(game.revealed && answer.points > 0 ? Theme.highlight : Theme.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if game.revealed {
+                Text(verbatim: "\(sheet.points)").font(.title2.bold().monospacedDigit()).foregroundStyle(sheet.points == best ? Theme.highlight : Color.primary)
+                    .frame(width: 90, alignment: .trailing)
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 12)
+        .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+/// Chi mima e quanto manca: la parola non si vede, è solo sul suo telefono.
+struct MimeContent: View {
+    let game: PartyPlay.State
+
+    var body: some View {
+        let name = game.special?.name ?? "?"
+        let count = LP("play.mime_count", game.entries.count)
+        if game.revealed {
+            VStack(alignment: .leading, spacing: 18) {
+                BigText(game.entries.isEmpty ? L("play.mime_none") : "\(name): \(count)")
+                if let word = game.secret { Text(L("play.mime_last", word)).font(.title3).foregroundStyle(Theme.secondaryText) }
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ForEach(game.entries) { entry in
+                            HStack(spacing: 20) {
+                                Text(entry.text ?? "").font(.title3).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text(entry.name ?? L("play.mime_someone")).font(.title3.bold()).foregroundStyle(Theme.highlight).lineLimit(1)
+                            }
+                            .padding(.horizontal, 28)
+                            .padding(.vertical, 16)
+                            .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .focusable()
+                        }
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: 40) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(verbatim: "🎭").font(.system(size: 110))
+                    Text(L("play.mime_who")).font(.title2).foregroundStyle(Theme.secondaryText)
+                    Text(name).font(.system(size: 84, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+                    Text(count).font(.title3.bold()).foregroundStyle(Theme.highlight)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                    let seconds = secondsLeft(game.deadline, now: context.date)
+                    Text(verbatim: "\(seconds)").font(.system(size: 200, weight: .bold).monospacedDigit()).foregroundStyle(seconds <= 10 ? Theme.highlight : Color.primary)
+                }
+            }
+            .modifier(Panel())
+        }
+    }
+}
+
+/// Chi è di turno, poi la verità o l'obbligo che gli è toccato, il giudizio degli altri e com'è finita.
+struct DareContent: View {
+    let game: PartyPlay.State
+
+    var body: some View {
+        let name = game.special?.name ?? "?"
+        let done = game.revealed && game.passed == true
+        VStack(spacing: 22) {
+            if let dare = game.dare {
+                Text(verbatim: "\(name) · \(L(dare ? "play.dare_dare" : "play.dare_truth"))").font(.title2.bold())
+                    .foregroundStyle(done ? Theme.onHighlight : Theme.highlight).lineLimit(1)
+                Text(game.secret ?? "").font(.system(size: 60, weight: .bold)).lineLimit(4).minimumScaleFactor(0.5)
+                if game.passed == nil {
+                    Text(verbatim: "👍 \(game.ayes)     👎 \(game.noes)").font(.title.bold())
+                    Text(L("play.dare_judge")).font(.title3).foregroundStyle(Theme.secondaryText)
+                } else {
+                    Text(L(done ? "play.dare_passed" : "play.dare_failed", name)).font(.title.bold()).lineLimit(2).minimumScaleFactor(0.7)
+                }
+            } else {
+                Text(verbatim: "🎲").font(.system(size: 130))
+                Text(L("play.dare_choose", name)).font(.system(size: 72, weight: .bold)).lineLimit(3).minimumScaleFactor(0.5)
+            }
+        }
+        .modifier(Panel(highlighted: done))
+    }
+}
