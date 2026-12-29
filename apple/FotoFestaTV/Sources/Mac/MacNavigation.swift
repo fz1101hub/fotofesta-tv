@@ -141,29 +141,29 @@ struct MacMainView: View {
             SectionStack(section: model.section)
                 .id(model.section)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { Stage.shared.fit($0) }
-        }
-        .toolbar {
-            if immersive {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: {
-                        Label(L("mac.full_screen"), systemImage: "arrow.up.left.and.arrow.down.right")
+                .toolbar {
+                    if immersive {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: {
+                                Label(L("mac.full_screen"), systemImage: "arrow.up.left.and.arrow.down.right")
+                            }
+                            .help(L("mac.full_screen"))
+                        }
+                    } else {
+                        // A destra anche senza il titolo nella barra: con .primaryAction finirebbero a sinistra.
+                        if #available(macOS 26.0, *) {
+                            ToolbarSpacer(.flexible)
+                        } else {
+                            ToolbarItem { Spacer() }
+                        }
+                        ToolbarItemGroup {
+                            Button { model.openParty() } label: { PartyLabel(active: model.guests.active) }
+                                .help(model.guests.active ? L("home.party_running") : L("home.start_party"))
+                            Button { model.play() } label: { Label(L("action.start_slideshow"), systemImage: "play.fill") }
+                                .help(L("action.start_slideshow"))
+                        }
                     }
-                    .help(L("mac.full_screen"))
                 }
-            } else {
-                // Senza il titolo nella barra i pulsanti finirebbero a sinistra.
-                if #available(macOS 26.0, *) {
-                    ToolbarSpacer(.flexible, placement: .primaryAction)
-                } else {
-                    ToolbarItem(placement: .primaryAction) { Spacer() }
-                }
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button { model.openParty() } label: { PartyLabel(active: model.guests.active) }
-                        .help(model.guests.active ? L("home.party_running") : L("home.start_party"))
-                    Button { model.play() } label: { Label(L("action.start_slideshow"), systemImage: "play.fill") }
-                        .help(L("action.start_slideshow"))
-                }
-            }
         }
         .modifier(ImmersiveChrome(on: immersive, clear: model.section == .home && model.path.isEmpty))
         .onChange(of: immersive) { _, watching in

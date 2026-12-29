@@ -99,6 +99,8 @@ shot() {
 # Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
 calendar() {
   local scenario
+  # Il primo prepara il calendario di esempio, copiando le foto: più lento degli altri.
+  shot calendar_grid 15 Light
   for scenario in calendar_grid calendar_edit calendar_home calendar_setup; do
     shot "$scenario" 8 Light
     shot "$scenario" 8 Dark
@@ -107,7 +109,7 @@ calendar() {
 }
 
 if [ "$ONLY" = calendario ]; then
-  # Un avvio a vuoto: il primo è lento, e la prima schermata uscirebbe con il calendario ancora in preparazione.
+  # Un avvio a vuoto: il primo dopo l'installazione è lento.
   shot home 15 Light
   calendar
   exit "$FAILED"
