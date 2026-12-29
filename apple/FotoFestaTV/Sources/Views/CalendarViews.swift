@@ -525,22 +525,23 @@ struct CalendarEditView: View {
             }
             .focusSection()
             BoxGrid(calendar: calendar) { box, size in
-                NavigationLink(value: Route.calendarBox(box.number)) {
-                    BoxLabel(
-                        box: box,
-                        day: calendar.day(of: box.number),
-                        color: calendar.occasion.color(box.number),
-                        look: box.opened ? .opened : .closed,
-                        size: size,
-                        picture: box.opened ? session.picture(of: box) : nil,
-                        // Le sorprese non dicono nemmeno se sono già state pescate.
-                        mark: box.opened ? "checkmark" : box.chosen ? (box.media?.video == true ? "film" : "photo") : box.note != nil ? "heart.fill" : nil
-                    )
-                    // Su tvOS una scheda disattivata non arrotonda più gli angoli.
-                    .clipShape(RoundedRectangle(cornerRadius: box.opened ? tv(24, mac: 10) : 0, style: .continuous))
+                let label = BoxLabel(
+                    box: box,
+                    day: calendar.day(of: box.number),
+                    color: calendar.occasion.color(box.number),
+                    look: box.opened ? .opened : .closed,
+                    size: size,
+                    picture: box.opened ? session.picture(of: box) : nil,
+                    // Le sorprese non dicono nemmeno se sono già state pescate.
+                    mark: box.opened ? "checkmark" : box.chosen ? (box.media?.video == true ? "film" : "photo") : box.note != nil ? "heart.fill" : nil
+                )
+                // Aperta, non si cambia più: si guarda soltanto. (Un collegamento disattivato perderebbe gli
+                // angoli su tvOS e sbiadirebbe fino a non leggersi sul Mac.)
+                if box.opened {
+                    label.clipShape(RoundedRectangle(cornerRadius: tv(24, mac: 10), style: .continuous))
+                } else {
+                    NavigationLink(value: Route.calendarBox(box.number)) { label }.cardButtonStyle()
                 }
-                .cardButtonStyle()
-                .disabled(box.opened)
             }
             .focusSection()
         }

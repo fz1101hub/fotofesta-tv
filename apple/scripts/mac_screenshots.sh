@@ -75,8 +75,18 @@ shot() {
     PID=""
     return
   fi
+  # Il primo avvio dopo l'installazione può metterci di più: si aspetta la finestra, e poi che si riempia.
   local window
   window=$(build/window_id "$PID")
+  for waited in $(seq 20); do
+    [ -z "$window" ] || break
+    sleep 1
+    window=$(build/window_id "$PID")
+    if [ -n "$window" ]; then
+      echo "Finestra di $1 ($3) dopo altri $waited secondi"
+      sleep 4
+    fi
+  done
   if [ -n "$window" ]; then
     screencapture -x -o -l "$window" "$OUT/$1-$3.png"
   else
