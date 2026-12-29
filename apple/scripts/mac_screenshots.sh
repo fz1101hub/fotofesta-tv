@@ -34,6 +34,22 @@ if let front = own.first(where: { area($0) > 40_000 }), let id = front[kCGWindow
 SWIFT
 swiftc -O build/window_id.swift -o build/window_id
 
+# Lo schermo virtuale del runner parte da 1024×768: alla misura più grande che c'è la finestra è quella vera.
+cat > build/display.swift <<'SWIFT'
+import CoreGraphics
+let display = CGMainDisplayID()
+let modes = (CGDisplayCopyAllDisplayModes(display, nil) as? [CGDisplayMode] ?? []).filter { $0.width <= 1920 && $0.height <= 1200 }
+print("Schermo:", modes.map { "\($0.width)x\($0.height)" }.joined(separator: " "))
+if let best = modes.max(by: { $0.width * $0.height < $1.width * $1.height }) {
+    // Per la sessione: CGDisplaySetDisplayMode tornerebbe indietro alla fine di questo programma.
+    var config: CGDisplayConfigRef?
+    CGBeginDisplayConfiguration(&config)
+    CGConfigureDisplayWithDisplayMode(config, display, best, nil)
+    print("Scelto \(best.width)x\(best.height):", CGCompleteDisplayConfiguration(config, .forSession).rawValue)
+}
+SWIFT
+swiftc -O build/display.swift -o build/display && build/display || true
+
 PID=""
 stop() {
   [ -n "$PID" ] || return 0
@@ -74,10 +90,12 @@ for scenario in home settings_slideshow settings_party games guests party_slides
   shot "$scenario" 8 Dark
 done
 for screen in guest_wifi announce guestbook awards poll tombola_calls door museum stats recap book_ready souvenir_comic \
-  chapters bets bingo tournament differences quiz_hosts teletext credits \
+  chapters bets tournament differences quiz_hosts teletext credits \
   play_draw_guess play_caption play_cities play_dictionary play_rather play_wolves play_sequence play_taboo play_know; do
   shot "wave_$screen" 9 Light
 done
 for scenario in settings_music settings_venue settings_devices settings_privacy guide_photos guide_party guide_qr history_party; do shot "$scenario" 6 Light; done
+# Il bingo si riempie un numero alla volta.
+shot wave_bingo 20 Light
 ls "$OUT"/*.png | wc -l
 exit "$FAILED"

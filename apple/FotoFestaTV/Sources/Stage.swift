@@ -17,7 +17,7 @@ final class Stage {
 
     func fit(_ size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
-        let new = min(max(min(size.width / 1920, size.height / 1080), 0.4), 2)
+        let new = min(max(min(size.width / 1920, size.height / 1080), 0.3), 2)
         if abs(new - scale) > 0.005 { scale = new }
     }
 }

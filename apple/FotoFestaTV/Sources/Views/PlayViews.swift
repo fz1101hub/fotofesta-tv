@@ -146,7 +146,7 @@ struct PartyGamesView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             Theme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: tv(32, mac: 16)) {
                 ScreenTitle(title: L("games.party_title"), subtitle: partyOn ? L("games.party_body") : L("games.poll_unavailable"))
                 ScrollView {
                     LazyVGrid(columns: hubColumns, spacing: hubSpacing) {
@@ -158,14 +158,13 @@ struct PartyGamesView: View {
                             .disabled(!partyOn && tile.id != Self.showAllID)
                         }
                     }
-                    .padding(.vertical, 30)
+                    .padding(.vertical, tv(30, mac: 0))
                 }
                 .scrollClipDisabled()
-                HStack(spacing: 24) {
+                HStack(spacing: tv(24, mac: 8)) {
                     Label(L("play.title_lights"), systemImage: "lightbulb.fill").font(.headline)
                     ForEach(PartyPlay.Lights.allCases, id: \.self) { lights in
-                        Button { model.setLights(lights) } label: { SwitchLabel(title: lightsName(lights), on: model.guests.lights == lights) }
-                            .tint(model.guests.lights == lights ? Theme.highlight : nil)
+                        SwitchButton(title: lightsName(lights), on: model.guests.lights == lights) { model.setLights(lights) }
                             .disabled(!partyOn)
                     }
                     Button(L("lights.off")) { model.setLights(nil) }
@@ -292,10 +291,9 @@ struct PlayView: View {
             if game.kind == .know, game.special != nil { Button(L("know.change")) { model.changePerson() } }
             if game.kind == .closest { Button(L("closest.ask")) { model.askGuest() } }
             if game.kind == .wolves {
-                Button { model.toggleGameVoice() } label: {
-                    SwitchLabel(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice)
+                SwitchButton(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice) {
+                    model.toggleGameVoice()
                 }
-                .tint(model.gameVoice ? Theme.highlight : nil)
             }
         }
     }

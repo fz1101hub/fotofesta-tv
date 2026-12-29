@@ -9,7 +9,7 @@ struct AwardsView: View {
     var body: some View {
         let awards = PartyAwards(model.photos, reactions: model.guests.partyHub.allReactionCounts())
         // Con quattro premi le schede si stringono per restare tutte sullo schermo.
-        let width: CGFloat = awards.favorite != nil ? 400 : 520
+        let width = stage(awards.favorite != nil ? 400 : 520)
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(alignment: .leading, spacing: stage(56)) {

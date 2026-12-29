@@ -67,8 +67,7 @@ struct TombolaCallsView: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: tv(24, mac: 8)) {
                 ForEach(TombolaCalls.styles(tradition), id: \.self) { style in
-                    Button { model.setTombolaStyle(style) } label: { SwitchLabel(title: style.title, on: style == chosen) }
-                        .tint(style == chosen ? Theme.highlight : nil)
+                    SwitchButton(title: style.title, on: style == chosen) { model.setTombolaStyle(style) }
                 }
             }
         }
@@ -78,10 +77,9 @@ struct TombolaCallsView: View {
 
     private func own(_ calls: TombolaCalls.Settings) -> some View {
         HStack(spacing: tv(24, mac: 8)) {
-            Button { model.setTombolaCustom(!calls.custom) } label: {
-                SwitchLabel(title: L("tombola.custom_on", calls.names.count), systemImage: "pencil", on: calls.custom)
+            SwitchButton(title: L("tombola.custom_on", calls.names.count), systemImage: "pencil", on: calls.custom) {
+                model.setTombolaCustom(!calls.custom)
             }
-            .tint(calls.custom ? Theme.highlight : nil)
             Button { clearing = true } label: { Label(L("tombola.custom_clear"), systemImage: "trash") }
         }
         .focusSection()

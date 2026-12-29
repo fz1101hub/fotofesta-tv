@@ -46,6 +46,8 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let name = ProcessInfo.processInfo.environment["FOTOFESTA_APPEARANCE"] else { return }
         NSApp.appearance = NSAppearance(named: name == "Dark" ? .darkAqua : .aqua)
+        // In primo piano, come la vede chi la usa: senza, pulsanti e titoli sono spenti.
+        NSApp.activate(ignoringOtherApps: true)
     }
     #endif
 }

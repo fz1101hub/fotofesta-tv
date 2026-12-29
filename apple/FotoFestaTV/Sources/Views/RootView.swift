@@ -58,6 +58,7 @@ struct RootView: View {
         if let step = model.guide {
             NavigationStack(path: $model.path) {
                 GuideView(step: step)
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                     .navigationDestination(for: Route.self) { MacScreen(route: $0) }
             }
         } else {

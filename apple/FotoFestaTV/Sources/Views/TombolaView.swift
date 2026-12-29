@@ -106,10 +106,9 @@ struct TombolaView: View {
                 Button(tombola == nil ? L("tombola.start") : L("tombola.again")) { model.startTombola() }.focused($mainFocused)
             }
             if let tombola {
-                Button { model.toggleGameVoice() } label: {
-                    SwitchLabel(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice)
+                SwitchButton(title: L("tombola.voice"), systemImage: model.gameVoice ? "speaker.wave.2.fill" : "speaker.slash.fill", on: model.gameVoice) {
+                    model.toggleGameVoice()
                 }
-                .tint(model.gameVoice ? Theme.highlight : nil)
                 if !tombola.drawn.isEmpty, !tombola.finished {
                     Button(restarting ? L("tombola.restart_confirm") : L("tombola.restart")) {
                         if restarting {

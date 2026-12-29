@@ -116,22 +116,20 @@ extension AppModel {
 struct MacMainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
-    @State private var columns = NavigationSplitViewVisibility.automatic
-    /// Barra laterale com'era prima di una schermata da guardare, per rimetterla uguale all'uscita.
-    @State private var columnsBefore = NavigationSplitViewVisibility.automatic
+    @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
         let immersive = model.path.last?.isImmersive == true
-        NavigationSplitView(columnVisibility: $columns) {
+        // Nelle schermate da guardare la barra laterale non c'è; uscendo torna com'era.
+        let visibility = Binding { immersive ? .detailOnly : columns } set: { if !immersive { columns = $0 } }
+        NavigationSplitView(columnVisibility: visibility) {
             MacSidebar()
+                .toolbar(removing: immersive ? .sidebarToggle : nil)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
         } detail: {
-            NavigationStack(path: stack) {
-                root
-                    .navigationDestination(for: Route.self) { MacScreen(route: $0) }
-            }
-            .id(model.section)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { Stage.shared.fit($0) }
+            SectionStack(section: model.section)
+                .id(model.section)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { Stage.shared.fit($0) }
         }
         .toolbar {
             if immersive {
@@ -152,10 +150,6 @@ struct MacMainView: View {
         }
         .modifier(ImmersiveChrome(on: immersive))
         .background(WindowAppearance(dark: immersive))
-        .onChange(of: immersive) { _, on in
-            if on { columnsBefore = columns }
-            columns = on ? .detailOnly : columnsBefore
-        }
         .modifier(EndPartyDialog())
         .onChange(of: model.wantsSettings, initial: true) { _, wanted in
             guard wanted else { return }
@@ -163,23 +157,54 @@ struct MacMainView: View {
             openSettings()
         }
     }
+}
+
+/// Le schermate di una voce, una sopra l'altra. Il percorso vero è quello del modello; qui se ne tiene una
+/// copia perché, quando cambia la voce scelta, NavigationSplitView svuota la pila: con il percorso del
+/// modello collegato direttamente, una schermata aperta insieme alla sua voce si perderebbe.
+private struct SectionStack: View {
+    @Environment(AppModel.self) private var model
+    let section: MacSection
+    @State private var shown: [Route] = []
+    @State private var ready = false
+
+    var body: some View {
+        NavigationStack(path: $shown) {
+            root.navigationDestination(for: Route.self) { MacScreen(route: $0) }
+        }
+        .onChange(of: wanted) { _, screens in
+            if ready, shown != screens { shown = screens }
+        }
+        .onChange(of: shown) { _, screens in
+            guard ready, model.section == section, screens != wanted else { return }
+            model.path = Array(model.path.prefix(kept)) + screens
+        }
+        .task {
+            for _ in 0..<3 {
+                if shown != wanted {
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { shown = wanted }
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled else { return }
+            }
+            ready = true
+            if shown != wanted { shown = wanted }
+        }
+    }
 
     @ViewBuilder
     private var root: some View {
-        if let route = model.section.route { MacScreen(route: route) } else { MacHomeView() }
+        if let route = section.route { MacScreen(route: route) } else { MacHomeView() }
     }
 
-    /// Le schermate sopra la radice della voce scelta.
-    private var stack: Binding<[Route]> {
-        let section = model.section
-        let kept = section == .home ? 0 : 1
-        return Binding {
-            Array(model.path.dropFirst(kept))
-        } set: { screens in
-            // Una pila che si sta chiudendo non deve toccare il percorso della voce appena scelta.
-            guard model.section == section else { return }
-            model.path = Array(model.path.prefix(kept)) + screens
-        }
+    /// Elementi del percorso che sono la radice stessa.
+    private var kept: Int { section == .home ? 0 : 1 }
+
+    /// Le schermate sopra la radice; mentre la voce cambia restano quelle di prima.
+    private var wanted: [Route] {
+        model.section == section ? Array(model.path.dropFirst(kept)) : shown
     }
 }
 
@@ -198,6 +223,14 @@ struct MacScreen: View {
     let route: Route
 
     var body: some View {
+        screen
+            // Senza un minimo esplicito la finestra chiede quanto spazio serve nel caso peggiore, con i testi
+            // in una colonna strettissima, e dà alla schermata un'altezza più grande della sua.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         if route == .slideshow {
             RouteView(route: route)
                 .font(stageFont(.body))

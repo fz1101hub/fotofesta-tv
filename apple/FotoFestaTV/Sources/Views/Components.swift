@@ -164,6 +164,7 @@ struct HubTileLabel: View {
 }
 
 /// Etichetta di un pulsante che resta acceso: sull'arancione il testo del sistema è chiaro e non si legge.
+#if os(tvOS)
 struct SwitchLabel: View {
     let title: String
     var systemImage: String?
@@ -175,6 +176,27 @@ struct SwitchLabel: View {
 
     @ViewBuilder private var label: some View {
         if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
+    }
+}
+#endif
+
+/// Pulsante acceso o spento: su Apple TV colorato quando è acceso, sul Mac un pulsante a due stati.
+struct SwitchButton: View {
+    let title: String
+    var systemImage: String?
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        #if os(tvOS)
+        Button(action: action) { SwitchLabel(title: title, systemImage: systemImage, on: on) }
+            .tint(on ? Theme.highlight : nil)
+        #else
+        Toggle(isOn: Binding(get: { on }, set: { _ in action() })) {
+            if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
+        }
+        .toggleStyle(.button)
+        #endif
     }
 }
 
@@ -218,37 +240,33 @@ struct ScreenTitle: View {
     #if os(macOS)
     @Environment(\.onStage) private var onStage
 
-    var body: some View {
-        content.navigationTitle(title)
-    }
-
     @ViewBuilder
-    private var content: some View {
-        if onStage {
-            VStack(alignment: .leading, spacing: stage(12)) {
-                Text(title).font(stageFont(.title).bold())
-                if let subtitle {
-                    Text(subtitle)
-                        .font(stageFont(.title3))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        } else if prominent {
+    var body: some View {
+        if prominent {
+            // La finestra tiene il nome dell'app.
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.largeTitle.bold())
                 if let subtitle {
                     Text(subtitle).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
+        } else if onStage {
+            VStack(alignment: .leading, spacing: stage(12)) {
+                Text(title).font(stageFont(.title).bold())
+                if let subtitle {
+                    Text(subtitle).font(stageFont(.title3)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .navigationTitle(title)
         } else if let subtitle {
             Text(subtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 760, alignment: .leading)
+                .navigationTitle(title)
         } else {
             // Anche senza descrizione deve restare una vista, o il titolo della finestra si perde.
-            Color.clear.frame(width: 0, height: 0)
+            Color.clear.frame(width: 0, height: 0).navigationTitle(title)
         }
     }
     #else
