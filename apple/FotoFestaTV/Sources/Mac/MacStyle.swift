@@ -1,4 +1,5 @@
 #if os(macOS)
+import FotoFestaCore
 import SwiftUI
 
 // L'aspetto delle schede del Mac: un colore per ogni voce, l'icona in un quadrato arrotondato come in
@@ -53,37 +54,30 @@ struct MacIcon: View {
     }
 }
 
-/// Scheda grande a tutto colore, per le poche voci principali della Home.
-struct MacFeatureCard: View {
+/// Una sezione nella Home: una foto sfumata nel colore della voce, con il simbolo e il nome.
+struct MacSectionCard: View {
     let title: String
-    let text: String
     let systemImage: String
+    let photo: Photo
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: systemImage).font(.system(size: 30, weight: .semibold)).accessibilityHidden(true)
-            Spacer(minLength: 12)
-            Text(title).font(.title3.bold()).lineLimit(1)
-            Text(text).font(.subheadline).opacity(0.9).lineLimit(2)
-        }
-        .foregroundStyle(.white)
-        .multilineTextAlignment(.leading)
-        .padding(18)
-        .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 150, alignment: .topLeading)
-        .background {
-            ZStack(alignment: .topTrailing) {
-                macTint(systemImage)
-                // Più scuro in basso, dove c'è il testo.
-                LinearGradient(colors: [.white.opacity(0.12), .black.opacity(0.42)], startPoint: .top, endPoint: .bottom)
-                Image(systemName: systemImage)
-                    .font(.system(size: 120, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.13))
-                    .offset(x: 22, y: -14)
-                    .accessibilityHidden(true)
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: 124)
+            .overlay { PhotoImage(photo: photo, fitMode: .crop, maxPixelSize: 600, placeholder: false).accessibilityHidden(true) }
+            .overlay { LinearGradient(colors: [macTint(systemImage).opacity(0.1), macTint(systemImage).opacity(0.75)], startPoint: .top, endPoint: .bottom) }
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .init(x: 0.5, y: 0.3), endPoint: .bottom) }
+            .overlay(alignment: .bottomLeading) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+                    .padding(12)
             }
-        }
-        .help(text)
-        .accessibilityElement(children: .combine)
+            .overlay(alignment: .topLeading) { MacIcon(systemImage: systemImage, size: 28).padding(10) }
+            .accessibilityElement(children: .combine)
     }
 }
 
@@ -97,28 +91,12 @@ extension View {
             if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
         }
     }
-
-    /// Un'immagine in cima alla finestra continua, sfocata, sotto la barra laterale di vetro.
-    @ViewBuilder
-    func underSidebar() -> some View {
-        if #available(macOS 26.0, *) { backgroundExtensionEffect() } else { self }
-    }
 }
 
-/// La foto in cima alla Home arriva fino al bordo della finestra: sull'ultimo macOS la barra degli
-/// strumenti sfuma il contenuto solo quando ci passano sotto le schede.
-struct UnderToolbar: ViewModifier {
-    let height: CGFloat
-    @State private var past = false
-
+/// La foto della Home arriva fino in cima: sull'ultimo macOS la barra degli strumenti non la sfuma.
+struct ClearToolbarEdge: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            content
-                .scrollEdgeEffectHidden(!past, for: .top)
-                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > height - 60 } action: { past = $1 }
-        } else {
-            content
-        }
+        if #available(macOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .top) } else { content }
     }
 }
 

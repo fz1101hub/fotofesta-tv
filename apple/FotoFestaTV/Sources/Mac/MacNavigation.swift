@@ -130,6 +130,7 @@ struct MacMainView: View {
 
     var body: some View {
         let immersive = model.path.last?.isImmersive == true
+        let onHome = model.section == .home && model.path.isEmpty
         // Nelle schermate da guardare la barra laterale non c'è; uscendo torna com'era. Mentre si chiude,
         // SwiftUI scrive ".detailOnly" anche da un aggiornamento di prima: vale il percorso di adesso.
         let visibility = Binding { immersive && settled ? .detailOnly : columns } set: { if model.path.last?.isImmersive != true { columns = $0 } }
@@ -149,7 +150,8 @@ struct MacMainView: View {
                             }
                             .help(L("mac.full_screen"))
                         }
-                    } else {
+                    } else if !onHome {
+                        // Nella Home gli stessi pulsanti sono sulla foto.
                         // A destra anche senza il titolo nella barra: con .primaryAction finirebbero a sinistra.
                         if #available(macOS 26.0, *) {
                             ToolbarSpacer(.flexible)
@@ -165,7 +167,7 @@ struct MacMainView: View {
                     }
                 }
         }
-        .modifier(ImmersiveChrome(on: immersive, clear: model.section == .home && model.path.isEmpty))
+        .modifier(ImmersiveChrome(on: immersive, clear: onHome))
         .onChange(of: immersive) { _, watching in
             if watching { before = columns } else { columns = before }
         }
