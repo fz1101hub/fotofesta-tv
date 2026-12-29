@@ -65,7 +65,7 @@ Il target `FotoFestaMac` compila per macOS 14 o successivo gli stessi sorgenti S
 
 | Su Apple TV | Su Mac |
 | --- | --- |
-| Home a schede, una schermata alla volta | Barra laterale con le sezioni (foto, festa, giochi) e barra degli strumenti con "Avvia la festa" e "Avvia slideshow" |
+| Home a schede, una schermata alla volta | Home «Cinema» con una foto a tutta finestra, barra laterale con le sezioni (foto, festa, giochi) che si può nascondere e barra degli strumenti con "Avvia la festa" e "Avvia slideshow" |
 | Impostazioni in una schermata | Finestra Impostazioni (⌘,) divisa in schede |
 | Telecomando: frecce, Play/Pausa, Menu | Menu con scorciatoie (⌘1…⌘9 per le sezioni, ⌘[ per tornare indietro, ⌥⌘P per lo slideshow, ⌘← e ⌘→ per le foto); nello slideshow anche frecce, barra spaziatrice ed Esc |
 | Sempre scura | Aspetto chiaro o scuro e colore in risalto scelti in Impostazioni di Sistema; slideshow e spettacoli sempre scuri |
