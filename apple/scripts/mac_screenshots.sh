@@ -107,6 +107,8 @@ calendar() {
 }
 
 if [ "$ONLY" = calendario ]; then
+  # Un avvio a vuoto: il primo è lento, e la prima schermata uscirebbe con il calendario ancora in preparazione.
+  shot home 15 Light
   calendar
   exit "$FAILED"
 fi
