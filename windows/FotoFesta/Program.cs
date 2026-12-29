@@ -37,6 +37,7 @@ public sealed partial class App : Application, IXamlMetadataProvider
     private readonly XamlControlsXamlMetaDataProvider controls = new();
     private MainWindow? window;
     private string folder = "";
+    private int errors;
 
     /// <summary>Per le schermate della CI (scripts/screenshots.ps1): che cosa mostrare, in che lingua, con quali foto.</summary>
     public static string? Option(string name) => Environment.GetEnvironmentVariable("FOTOFESTA_" + name) is { Length: > 0 } value ? value : null;
@@ -49,16 +50,22 @@ public sealed partial class App : Application, IXamlMetadataProvider
         var culture = Option("LANGUAGE") is { } language ? CultureInfo.GetCultureInfo(language) : CultureInfo.CurrentUICulture;
         Text = new Texts(culture);
         // Anche i testi dei controlli di Windows ("Chiudi", "Apri spostamento") nella stessa lingua.
-        if (Option("LANGUAGE") is { } chosen) Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = chosen;
+        if (Option("LANGUAGE") is not { } chosen) return;
+        Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = chosen;
+        CultureInfo.CurrentCulture = culture;
     }
 
     /// <summary>Un errore imprevisto lascia una traccia accanto alle impostazioni; niente parte dal PC.</summary>
     private void Log(object? error)
     {
+        // I primi errori spiegano gli altri: il file ricomincia a ogni avvio e poi si ferma.
+        if (errors++ >= 10) return;
         try
         {
             Directory.CreateDirectory(folder);
-            File.WriteAllText(Path.Combine(folder, "errore.txt"), $"{DateTime.Now:s}\n{error}\n");
+            var file = Path.Combine(folder, "errore.txt");
+            if (errors == 1) File.Delete(file);
+            File.AppendAllText(file, $"{DateTime.Now:s}\n{error}\n");
         }
         // Un errore qui dentro richiamerebbe questo stesso metodo, senza fine.
         catch (Exception) { }

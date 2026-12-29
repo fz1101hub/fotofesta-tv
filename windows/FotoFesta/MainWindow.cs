@@ -22,7 +22,8 @@ public sealed partial class MainWindow : Window
     private readonly Library library;
     private readonly Grid root = new();
     private readonly Backdrop backdrop = new();
-    private readonly TitleBar titleBar = new() { Title = "FotoFesta", IsPaneToggleButtonVisible = true };
+    // Il contenuto vuoto la fa alta quanto i pulsanti della finestra: senza, resta più bassa di loro.
+    private readonly TitleBar titleBar = new() { Title = "FotoFesta", IsPaneToggleButtonVisible = true, Content = new Grid() };
     private readonly NavigationView navigation = new()
     {
         PaneDisplayMode = NavigationViewPaneDisplayMode.LeftCompact,

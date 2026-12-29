@@ -6,6 +6,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -19,6 +20,7 @@ namespace FotoFesta;
 internal static class Ui
 {
     private static readonly UISettings System = new();
+    private static Style? card;
 
     /// <summary>Falso se in Windows gli effetti di animazione sono spenti.</summary>
     public static bool Animations => System.AnimationsEnabled;
@@ -27,32 +29,18 @@ internal static class Ui
 
     public static SolidColorBrush Brush(byte alpha, byte red, byte green, byte blue) => new(Color.FromArgb(alpha, red, green, blue));
 
-    /// <summary>Un colore di Windows per nome, nel tema dell'elemento e aggiornato quando cambia.</summary>
-    public static T Themed<T>(this T element, Action<T, Func<string, Brush>> apply) where T : FrameworkElement
-    {
-        void Refresh() => apply(element, name => ThemeBrush(name, element.ActualTheme));
-        element.ActualThemeChanged += (_, _) => Refresh();
-        element.Loaded += (_, _) => Refresh();
-        Refresh();
-        return element;
-    }
-
-    private static Brush ThemeBrush(string name, ElementTheme theme)
-    {
-        // I dizionari dei temi si chiamano "Default" (scuro), "Light" e "HighContrast".
-        var themeName = new AccessibilitySettings().HighContrast ? "HighContrast" : theme == ElementTheme.Light ? "Light" : "Default";
-        return Find(Application.Current.Resources, themeName, name) ?? new SolidColorBrush(theme == ElementTheme.Light ? Colors.Black : Colors.White);
-    }
-
-    private static Brush? Find(ResourceDictionary resources, string theme, string name)
-    {
-        if (resources.ThemeDictionaries.TryGetValue(theme, out var found) && found is ResourceDictionary dictionary && dictionary.TryGetValue(name, out var brush)) return brush as Brush;
-        foreach (var merged in resources.MergedDictionaries)
-        {
-            if (Find(merged, theme, name) is { } inner) return inner;
-        }
-        return null;
-    }
+    /// <summary>
+    /// Il riquadro delle righe di impostazioni. Come stile, e non come colori presi dal codice, perché solo così
+    /// Windows li cambia insieme al tema della finestra, che può non essere quello del sistema.
+    /// </summary>
+    public static Style Card => card ??= (Style)XamlReader.Load("""
+        <Style TargetType="Border" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+          <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+          <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+          <Setter Property="BorderThickness" Value="1" />
+          <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        """);
 
     public static Style? Style(string name) => Application.Current.Resources.TryGetValue(name, out var style) ? style as Style : null;
 
@@ -102,15 +90,32 @@ internal static class Ui
         return element;
     }
 
-    /// <summary>L'indirizzo di un file. Va già codificato: a WinRT arriva il testo com'è e un "#" nel nome lo troncherebbe.</summary>
-    public static Uri Address(string path) => new(new Uri(path).AbsoluteUri);
-
-    /// <summary>Una foto ridotta alla misura che serve: intera occuperebbe centinaia di MB.</summary>
-    public static BitmapImage Picture(string path, int height)
+    /// <summary>
+    /// Una foto ridotta alla misura che serve: intera occuperebbe centinaia di MB. Si legge dal file e non da un
+    /// indirizzo, dove un "#" o un "%" nel nome di una cartella hanno un altro significato.
+    /// </summary>
+    public static BitmapImage Picture(string path, int height, Action? opened = null, Action? failed = null)
     {
         var image = new BitmapImage { DecodePixelHeight = height };
-        image.UriSource = Address(path);
+        Load();
         return image;
+
+        async void Load()
+        {
+            try
+            {
+                // Aprire un file che sta solo nel cloud può durare a lungo: mai nel thread della finestra.
+                using var file = await Task.Run(() => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, useAsync: true));
+                await image.SetSourceAsync(file.AsRandomAccessStream());
+            }
+            catch (Exception)
+            {
+                // Qualunque sia il motivo (file sparito, formato sconosciuto, rete assente) la foto non c'è.
+                failed?.Invoke();
+                return;
+            }
+            opened?.Invoke();
+        }
     }
 
     /// <summary>Sfumatura verticale o orizzontale fra due colori neri più o meno trasparenti.</summary>
@@ -127,7 +132,9 @@ internal static class Ui
     public static Button PhotoCard(string title, string subtitle, string? cover, bool inUse, Action action, double height = 128)
     {
         var content = new Grid { Height = height };
-        content.Children.Add(new Border { Background = Shade(0.55, 0.85, new Point(0, 0), new Point(1, 1)) });
+        content.Children.Add(new Border { Background = Brush(255, 30, 36, 52) });
+        // Sotto la copertina: si vede finché carica, o se nell'album ci sono solo video.
+        content.Children.Add(new FontIcon { Glyph = cover == null ? "\uE714" : "\uE91B", FontSize = 28, Opacity = 0.6, Margin = new Thickness(0, 0, 0, 28) });
         if (cover != null) content.Children.Add(new Image { Source = Picture(cover, 300), Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         content.Children.Add(new Border { Background = Shade(0, 0.86, new Point(0, 0.25), new Point(0, 1)) });
         var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 0, 14, 12) };

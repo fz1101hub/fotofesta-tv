@@ -20,9 +20,6 @@ public static class Win {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettings(string device, int index, ref Mode mode);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ChangeDisplaySettings(ref Mode mode, int flags);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
-    [StructLayout(LayoutKind.Sequential)] public struct Cursor { public int Size, Flags; public IntPtr Handle; public int X, Y; }
-    [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref Cursor cursor);
-    public static bool CursorVisible() { var c = new Cursor(); c.Size = Marshal.SizeOf(typeof(Cursor)); GetCursorInfo(ref c); return (c.Flags & 1) != 0; }
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
@@ -38,7 +35,8 @@ public static class Win {
 Write-Host "Schermo: $([Win]::Resize(1920, 1080))"
 
 # Una raccolta di prova: le foto dimostrative in cartelle con nomi veri, una salvata di traverso.
-$photos = Join-Path $env:TEMP 'Immagini'
+$temp = [IO.Path]::GetFullPath($env:TEMP) # senza nomi abbreviati come RUNNER~1
+$photos = Join-Path $temp 'Immagini'
 Remove-Item -Recurse -Force $photos -ErrorAction SilentlyContinue
 $age = 0
 $albums = [ordered]@{
@@ -51,13 +49,16 @@ foreach ($album in $albums.GetEnumerator()) {
     foreach ($name in $album.Value) { Copy-Item "$App/Demo/demo_$name.jpg" $folder }
     if ($album.Key -eq 'Ritratti') { Copy-Item "$PSScriptRoot/samples/verticale.jpg" $folder }
     if ($album.Key -eq 'Video') { Copy-Item "$PSScriptRoot/samples/video.mp4" $folder }
+    # La prima foto è la più recente, quindi la copertina.
     Get-ChildItem $folder | ForEach-Object { $_.LastWriteTime = (Get-Date).AddDays(-$age) }
+    $minutes = 0
+    foreach ($name in $album.Value) { (Get-Item "$folder/demo_$name.jpg").LastWriteTime = (Get-Date).AddDays(-$age).AddMinutes(-$minutes); $minutes++ }
     $age++
 }
 
 $failed = $false
 function Shot([string]$Name, [string]$Screen, [string]$Theme = 'Light', [string]$Album, [int]$Seconds = 7, [string[]]$Folders = @($photos), [string]$Language = 'it-IT') {
-    $data = Join-Path $env:TEMP "fotofesta-$Name"
+    $data = Join-Path $temp "fotofesta-$Name"
     New-Item -ItemType Directory -Force $data | Out-Null
     $settings = @{ Folders = $Folders; Theme = $Theme; Clock = $true }
     if ($Album) { $settings.Album = Join-Path $photos $Album }
@@ -85,7 +86,7 @@ function Shot([string]$Name, [string]$Screen, [string]$Theme = 'Light', [string]
             $graphics = [System.Drawing.Graphics]::FromImage($image)
             $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $image.Size)
             $image.Save((Join-Path $Out "$Name.png")); $graphics.Dispose(); $image.Dispose()
-            Write-Host "$Name puntatore=$([Win]::CursorVisible()) $($rect.Right - $rect.Left)x$($rect.Bottom - $rect.Top)"
+            Write-Host "$Name $($rect.Right - $rect.Left)x$($rect.Bottom - $rect.Top)"
         }
         Stop-Process $process -Force
     }

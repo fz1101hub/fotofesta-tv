@@ -15,10 +15,9 @@ internal sealed partial class SettingsPage : ScrollPage
         this.library = library;
         var settings = library.Settings;
         var version = typeof(App).Assembly.GetName().Version;
-        Body = new StackPanel
+        var rows = new StackPanel
         {
             Spacing = 4,
-            MaxWidth = 1000,
             Padding = new Thickness(36, 20, 36, 36),
             Children =
             {
@@ -36,6 +35,8 @@ internal sealed partial class SettingsPage : ScrollPage
                 Ui.Text($"FotoFesta {version?.ToString(3)}", 12, opacity: 0.7),
             },
         };
+        // Righe non troppo larghe: il controllo resta vicino al suo nome.
+        Body = new Grid { ColumnDefinitions = { new ColumnDefinition { MaxWidth = 1072 } }, Children = { rows } };
     }
 
     private static string FitName(FitMode fit) => fit switch
@@ -96,11 +97,6 @@ internal sealed partial class SettingsPage : ScrollPage
             Grid.SetColumn(cells[column], column);
             grid.Children.Add(cells[column]);
         }
-        return new Border { Child = grid, MinHeight = 64, Padding = new Thickness(18, 10, 18, 10), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1) }
-            .Themed((row, brush) =>
-            {
-                row.Background = brush("CardBackgroundFillColorDefaultBrush");
-                row.BorderBrush = brush("CardStrokeColorDefaultBrush");
-            });
+        return new Border { Style = Ui.Card, Child = grid, MinHeight = 64, Padding = new Thickness(18, 10, 18, 10) };
     }
 }

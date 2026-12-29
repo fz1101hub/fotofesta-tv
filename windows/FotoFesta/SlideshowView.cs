@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Media.Core;
 using Windows.Media.Playback;
+using Windows.Storage;
 using Windows.System;
 
 namespace FotoFesta;
@@ -193,37 +194,36 @@ internal sealed partial class SlideshowView : Grid
         var which = index;
         // Alta quanto lo schermo, con il margine per lo zoom; se la foto riempie lo schermo ne serve di più.
         var height = ActualHeight * (XamlRoot?.RasterizationScale ?? 1) * (settings.Fit == FitMode.Crop ? 1.5 : 1.1);
-        var source = Ui.Picture(item.Path, Math.Clamp((int)height, 480, 2880));
+        var slide = new Grid { Background = Ui.Brush(255, 0, 0, 0) };
+        var frame = new Grid();
+        var source = Ui.Picture(item.Path, Math.Clamp((int)height, 480, 2880), opened: () =>
+        {
+            if (closed || which != index || !slides.Children.Contains(slide)) return;
+            failures = 0;
+            if (settings.Motion && Ui.Animations) Animate(frame, item);
+            Appear(slide);
+            if (!paused) next.Start();
+        }, failed: () =>
+        {
+            slides.Children.Remove(slide);
+            Failed(which);
+        });
         var photo = new Image { Source = source, Stretch = settings.Fit == FitMode.Crop ? Stretch.UniformToFill : Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(photo, Path.GetFileNameWithoutExtension(item.Path));
-        var slide = new Grid { Background = Ui.Brush(255, 0, 0, 0) };
+        frame.Children.Add(photo);
         if (settings.Fit == FitMode.Blur)
         {
             slide.Children.Add(new Image { Source = source, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             slide.Children.Add(new Border { Background = new AcrylicBrush { TintColor = Windows.UI.Color.FromArgb(255, 0, 0, 0), TintOpacity = 0.35, TintLuminosityOpacity = 0.3, FallbackColor = Windows.UI.Color.FromArgb(230, 0, 0, 0) } });
         }
-        var frame = new Grid { Children = { photo } };
         slide.Children.Add(frame);
-        source.ImageOpened += (_, _) =>
-        {
-            if (closed || which != index) return;
-            failures = 0;
-            if (settings.Motion && Ui.Animations) Animate(frame, item);
-            Appear(slide);
-            if (!paused) next.Start();
-        };
-        source.ImageFailed += (_, _) =>
-        {
-            slides.Children.Remove(slide);
-            Failed(which);
-        };
         Add(slide);
     }
 
     private void ShowVideo(MediaItem item)
     {
         var which = index;
-        var current = player = new MediaPlayer { IsMuted = !settings.VideoSound, AutoPlay = !paused, Source = MediaSource.CreateFromUri(Ui.Address(item.Path)) };
+        var current = player = new MediaPlayer { IsMuted = !settings.VideoSound, AutoPlay = !paused };
         // La tastiera e i comandi multimediali di Windows restano alla musica di chi usa il PC.
         current.CommandManager.IsEnabled = false;
         var view = new MediaPlayerElement { AreTransportControlsEnabled = false, Stretch = settings.Fit == FitMode.Crop ? Stretch.UniformToFill : Stretch.Uniform };
@@ -246,6 +246,21 @@ internal sealed partial class SlideshowView : Grid
             Failed(which);
         });
         Add(slide);
+        Open();
+
+        async void Open()
+        {
+            try
+            {
+                var file = await StorageFile.GetFileFromPathAsync(item.Path);
+                if (!closed && player == current) current.Source = MediaSource.CreateFromStorageFile(file);
+            }
+            catch (Exception)
+            {
+                slides.Children.Remove(slide);
+                if (player == current) Failed(which);
+            }
+        }
     }
 
     private void ReleasePlayer()

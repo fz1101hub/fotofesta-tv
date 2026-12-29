@@ -51,15 +51,13 @@ internal sealed partial class Backdrop : Grid
         next %= paths.Count;
         if (next == index && photos.Children.Count > 0 && paths.Count == 1) return;
         index = next;
-        var source = Ui.Picture(paths[index], 1440);
-        var image = new Image { Source = source, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0 };
+        var image = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0 };
         photos.Children.Add(image);
-        source.ImageOpened += (_, _) => Ui.Fade(image, 1, 1200, () =>
+        image.Source = Ui.Picture(paths[index], 1440, opened: () => Ui.Fade(image, 1, 1200, () =>
         {
             // Restano solo questa e quelle arrivate dopo.
-            while (photos.Children.Count > 1 && photos.Children[0] != image) photos.Children.RemoveAt(0);
-        });
-        source.ImageFailed += (_, _) => photos.Children.Remove(image);
+            while (photos.Children.Count > 1 && photos.Children[0] != image && photos.Children.Contains(image)) photos.Children.RemoveAt(0);
+        }), failed: () => photos.Children.Remove(image));
     }
 }
 
