@@ -98,9 +98,7 @@
 </style>
 <!-- sistema: fine -->
 <style>
-  #picture { display: block; max-width: 100%; max-height: 72vh; margin: 1.2rem auto 0; border-radius: 12px; border: 8px solid #fff9f0; box-shadow: 0 14px 34px -6px rgba(0,0,0,.55); }
-  [data-os=ios] #picture { border: 0; border-radius: 20px; }
-  #picture:not(.ready) { border: 0; box-shadow: none; }
+  #picture { display: block; max-width: 100%; max-height: 72vh; margin: 1.2rem auto 0; border-radius: 20px; box-shadow: 0 14px 34px -6px rgba(0,0,0,.55); }
   #status { min-height: 1.5em; color: var(--err); }
 </style>
 </head>
@@ -143,8 +141,6 @@ document.title = T.title;
 const show = () => { $("picture").src = "/party/souvenir.jpg?v=" + Date.now() + "&k=" + KEY; };
 show();
 $("picture").alt = T.title;
-// La cornice compare insieme all'immagine, non prima.
-$("picture").addEventListener("load", () => $("picture").classList.add("ready"));
 $("save").href = "/party/souvenir.jpg?dl=1&k=" + KEY;
 $("party").href = "/?k=" + KEY;
 $("iphone").hidden = !/iPhone|iPad|iPod/.test(navigator.userAgent);

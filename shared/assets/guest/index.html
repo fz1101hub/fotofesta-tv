@@ -8243,14 +8243,15 @@ function celebrate() {
     canvas.setAttribute("aria-hidden", "true");
     document.body.appendChild(canvas);
   }
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = innerWidth * ratio;
-  canvas.height = innerHeight * ratio;
+  // Le misure restano quelle dell'inizio: girando il telefono a metà, i coriandoli si cancellano lo stesso tutti.
+  const ratio = Math.min(window.devicePixelRatio || 1, 2), width = innerWidth, height = innerHeight;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
   const context = canvas.getContext("2d");
   context.scale(ratio, ratio);
   const colors = ["#78c2ff", "#ff4f9a", "#8b6cff", "#ffc145", "#4cd787", "#3da9fc"];
   const pieces = Array.from({ length: 90 }, () => ({
-    x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .55,
+    x: width / 2 + (Math.random() - .5) * 80, y: height * .55,
     vx: (Math.random() - .5) * 9, vy: -7 - Math.random() * 8,
     size: 5 + Math.random() * 6, spin: Math.random() * 6, turn: (Math.random() - .5) * .4,
     color: colors[Math.floor(Math.random() * colors.length)],
@@ -8258,7 +8259,7 @@ function celebrate() {
   const started = performance.now();
   (function frame(now) {
     const elapsed = now - started;
-    context.clearRect(0, 0, innerWidth, innerHeight);
+    context.clearRect(0, 0, width, height);
     pieces.forEach((p) => {
       p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.spin += p.turn;
       context.save();
@@ -8269,7 +8270,7 @@ function celebrate() {
       context.restore();
     });
     if (elapsed < 1800) requestAnimationFrame(frame);
-    else context.clearRect(0, 0, innerWidth, innerHeight);
+    else context.clearRect(0, 0, width, height);
   })(started);
 }
 

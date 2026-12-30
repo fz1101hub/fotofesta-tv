@@ -73,7 +73,7 @@ Il repository contiene anche la versione per **Apple TV** (cartella [`apple/`](a
 | Android TV | Canale “FotoFesta” nella guida della TV (TvInputService) con le foto approvate della festa | Pronta nel codice (versione Google Play); da provare su una TV con Live Channels |
 | Fire TV | Versione per l’Amazon Appstore (Fire OS 7 e 8): senza la libreria degli aggiornamenti di Google Play; sul Fire TV niente salvaschermo e canale Home (non disponibili), comandi vocali di Alexa, tasto Menu nello slideshow, aiuto per il disco USB con adattatore OTG | Pronta nel codice; da provare su un Fire TV |
 | Privacy | Nessuna pubblicità, analisi o SDK che inviano dati; token AES-GCM in Android Keystore ([DATA_SAFETY.md](docs/DATA_SAFETY.md)) | Pronta |
-| Pagine dei telefoni | Si aprono dal QR, senza installare niente, con l’aspetto del telefono: iOS su iPhone e iPad, Material 3 su Android, in chiaro o in scuro. Il colore scelto per la festa si adatta perché le scritte restino leggibili | Pronte ovunque; prove automatiche su entrambi gli aspetti, da guardare su telefoni veri |
+| Pagine dei telefoni | Si aprono dal QR, senza installare niente, divise in Foto, Gioca e Festa: quando sulla TV parte un gioco si passa a Gioca da soli. Su iPhone «Cinema»: la foto appena mandata riempie lo sfondo e i comandi sono di vetro. Su Android Material 3 con i colori di Ora blu e le foto in un carosello. Il colore scelto per la festa si adatta perché le scritte restino leggibili | Pronte ovunque; prove automatiche su leggibilità e sovrapposizioni in dieci lingue, da guardare su telefoni veri |
 | Lingue | Italiano, inglese, francese, spagnolo e tedesco, anche nella pagina per i telefoni degli invitati, che segue la lingua del telefono e parla anche portoghese, romeno, polacco, ucraino e cinese (da far rileggere a madrelingua); inglese per le altre lingue | Pronta |
 | Google Play | Banner Leanback 320×180 nell’app; per la scheda icona 512×512, grafica 1024×500 e banner TV 1280×720; AAB firmato | Pronta |
 | Apple TV | App tvOS 17+ con icona a livelli, Top Shelf, nelle stesse cinque lingue | Compilata e testata nella CI; da provare su una Apple TV ([apple/README.md](apple/README.md)) |
@@ -200,6 +200,6 @@ Risultati della validazione locale della versione 1.0.0:
 
 ## Licenze di terze parti
 
-I caratteri [Figtree](https://github.com/erikdkennedy/figtree) e [DynaPuff](https://github.com/googlefonts/dynapuff), usati dall'app Android, sono distribuiti con la SIL Open Font License 1.1; i testi delle licenze sono inclusi nell'app (`app/src/main/assets/licenses/Figtree-OFL.txt` e `DynaPuff-OFL.txt`). L'app Apple TV usa il carattere di sistema.
+I caratteri [Figtree](https://github.com/erikdkennedy/figtree) e [DynaPuff](https://github.com/googlefonts/dynapuff), usati dall'app Android e dalle pagine dei telefoni, sono distribuiti con la SIL Open Font License 1.1; i testi delle licenze sono inclusi nell'app (`app/src/main/assets/licenses/Figtree-OFL.txt` e `DynaPuff-OFL.txt`). L'app Apple TV usa il carattere di sistema.
 
 Le librerie dell'app Android (AndroidX, Media3, Coil, OkHttp, ZXing e, per le cartelle condivise, smbj, dcerpc, Bouncy Castle, MBassador, SLF4J, Guava e Apache Commons) hanno licenze Apache 2.0, BSD 3-Clause o MIT; l'elenco con i testi completi e gli avvisi richiesti è incluso nell'app (`app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt`).
