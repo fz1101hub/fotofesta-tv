@@ -41,20 +41,31 @@ internal fun openingMs(art: CalendarArt): Int = when (art) {
 private const val OPENING_SCALE = .64f
 
 /** Dove sta la casella in uno schermo grande [screen], e dove sta la foto nella casella. */
-private class Place(art: CalendarArt, screen: Size) {
+private class Place(private val art: CalendarArt, screen: Size) {
     private val unit = screen.height * OPENING_SCALE / CalendarArt.BOX_HEIGHT
     private val wide = CalendarArt.BOX_HEIGHT * art.wide
-    val frame = art.photo(wide, CalendarArt.BOX_HEIGHT)
+    private val frame = art.photo(wide, CalendarArt.BOX_HEIGHT)
     val width = wide * unit
     val left = (screen.width - width) / 2
     val center = Offset(left, (screen.height - CalendarArt.BOX_HEIGHT * unit) / 2) + frame.center * unit
 
     /** Quanto è rimpicciolita la foto per riempire la sua cornice. */
     val scale = maxOf(frame.width * unit / screen.width, frame.height * unit / screen.height)
-    val outline: Path = art.outline(frame, wide).apply {
+
+    /** Il contorno della cornice intorno al centro della foto, [wider] volte più grande. */
+    fun outline(wider: Float): Path = art.outline(frame, wide).apply {
+        val zoom = wider * unit / this@Place.scale
         translate(-frame.center)
-        transform(Matrix().apply { scale(unit / scale, unit / scale) })
+        transform(Matrix().apply { scale(zoom, zoom) })
     }
+}
+
+/** Quanto è girato il cubo della nascita, da 0 a 1. */
+private fun turned(t: Float) = t.part(0f, 1f)
+
+/** Lo spostamento del cubo mentre gira. Sta in un livello a parte: insieme alla rotazione verrebbe accorciato anche lui. */
+private fun GraphicsLayerScope.slide(art: CalendarArt, t: Float, width: Float) {
+    if (art == BirthArt) translationX = width * (1 - turned(t))
 }
 
 /** Il movimento della foto, e di quello che le sta sotto, mentre la casella si apre: la casella è larga [width] e comincia a [left] dal bordo. */
@@ -71,12 +82,10 @@ private fun GraphicsLayerScope.reveal(art: CalendarArt, t: Float, left: Float, w
         }
         // La faccia accanto del cubo, che arriva da destra.
         BirthArt -> {
-            val turned = t.part(0f, 1f)
             cameraDistance = 24f * density
             transformOrigin = TransformOrigin(left / size.width, .5f)
-            translationX = width * (1 - turned)
-            rotationY = 90f * (1 - turned)
-            alpha = if (turned > 0f) 1f else 0f
+            rotationY = 90f * (1 - turned(t))
+            alpha = if (turned(t) > 0f) 1f else 0f
         }
         else -> Unit
     }
@@ -84,6 +93,7 @@ private fun GraphicsLayerScope.reveal(art: CalendarArt, t: Float, left: Float, w
 
 /** Per la foto a tutto schermo: all'inizio è piccola, dentro la finestra, la porta o la pagina, e si muove con la casella; poi si allarga. */
 internal fun Modifier.artReveal(art: CalendarArt, swing: () -> Float, grow: () -> Float): Modifier = this
+    .graphicsLayer { slide(art, swing(), Place(art, size).width) }
     .graphicsLayer {
         val place = Place(art, size)
         reveal(art, swing(), place.left, place.width)
@@ -98,7 +108,7 @@ internal fun Modifier.artReveal(art: CalendarArt, swing: () -> Float, grow: () -
         clip = opened < 1f
         shape = GenericShape { size, _ ->
             // Il ritaglio si allarga più in fretta della foto, fino a non tagliare più niente.
-            addPath(place.outline.apply { transform(Matrix().apply { scale(1 + opened * 2.5f, 1 + opened * 2.5f) }) }, size.center)
+            addPath(place.outline(1 + opened * 2.5f), size.center)
         }
     }
 
@@ -123,7 +133,7 @@ private fun OpeningBox(art: CalendarArt, grow: () -> Float, content: @Composable
 @Composable
 internal fun ArtBehind(art: CalendarArt, box: ArtBox, swing: () -> Float, grow: () -> Float) = OpeningBox(art, grow) { width, height ->
     Box(
-        Modifier.fillMaxSize().graphicsLayer {
+        Modifier.fillMaxSize().graphicsLayer { slide(art, swing(), size.width) }.graphicsLayer {
             reveal(art, swing(), 0f, size.width)
             alpha *= 1 - grow()
         },
@@ -231,13 +241,13 @@ internal fun ArtOpening(art: CalendarArt, box: ArtBox, swing: () -> Float, grow:
             }) { w, h -> over(w, h, box) }
         }
 
-        BirthArt -> Part(move = { t ->
-            val turned = t.part(0f, 1f)
-            cameraDistance = 24f * density
-            transformOrigin = TransformOrigin(1f, .5f)
-            translationX = -size.width * turned
-            rotationY = -90f * turned
-        }) { w, h -> with(art) { closed(w, h, box) } }
+        BirthArt -> Box(Modifier.fillMaxSize().graphicsLayer { translationX = -size.width * turned(swing()) }) {
+            Part(move = { t ->
+                cameraDistance = 24f * density
+                transformOrigin = TransformOrigin(1f, .5f)
+                rotationY = -90f * turned(t)
+            }) { w, h -> with(art) { closed(w, h, box) } }
+        }
 
         HolidayArt -> with(HolidayArt) {
             Part { w, h -> roof(w, h, box) }
