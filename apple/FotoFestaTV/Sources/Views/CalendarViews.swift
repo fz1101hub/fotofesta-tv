@@ -95,9 +95,9 @@ private struct BoxLabel: View {
         .overlay(alignment: .topLeading) {
             if let symbol, look != .opened {
                 Image(systemName: symbol)
-                    .font(.system(size: size.height * 0.13, weight: .semibold))
+                    .font(.system(size: size.height * 0.11, weight: .semibold))
                     .foregroundStyle(symbolInk)
-                    .padding(size.height * 0.09)
+                    .padding(size.height * 0.08)
             }
         }
         .clipped()
@@ -455,7 +455,7 @@ struct CalendarSetupView: View {
                                 }
                             }
                         } label: {
-                            Text(themeName(theme))
+                            Text(themeName(theme)).lineLimit(1).fixedSize()
                         }
                         ThemeSample(theme: theme ?? occasion.theme, lastDay: lastDay)
                     }
