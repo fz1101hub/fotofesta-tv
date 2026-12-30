@@ -468,4 +468,15 @@ class PartyPhotoGamesTest {
             ids.take(4).forEach { assertFalse("$kind alla fine", play.phoneJson(it).contains(".jpg")) }
         }
     }
+
+    @Test
+    fun `nobody waits for the author of the only line to vote`() {
+        open(3)
+        listOf(PartyPlay.Kind.COMIC, PartyPlay.Kind.CAPTION).forEach { kind ->
+            play.start(kind, "titolo", listOf("Una battuta=Un'altra"), photos.take(3))
+            assertEquals(200, send(ids[0], null, text = "L'unica battuta"))
+            play.startVoting()
+            assertEquals("$kind", 2, play.current()!!.waiting)
+        }
+    }
 }

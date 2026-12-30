@@ -680,7 +680,10 @@ final class ComicGame: TableGame {
         super.init(table: table)
     }
 
-    override func waits(_ player: String) -> Bool { open && (voting ? votes[player] == nil : written[player] == nil) }
+    /// Chi ha scritto l'unica battuta non può votarla: non lo si aspetta.
+    override func waits(_ player: String) -> Bool {
+        open && (voting ? votes[player] == nil && ballot.contains { $0.player != player } : written[player] == nil)
+    }
 
     override func advance(_ now: Date) -> Bool {
         guard !voting, !revealed, !written.isEmpty else { return false }

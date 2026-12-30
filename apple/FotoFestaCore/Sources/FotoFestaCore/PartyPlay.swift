@@ -1168,7 +1168,9 @@ public final class PartyPlay: @unchecked Sendable {
         func silent(_ player: String) -> Bool { !current.votes.contains { $0.voter == player } }
         switch current.kind {
         case .likely: return silent
-        case .caption where current.voting, .mole where current.voting: return silent
+        case .mole where current.voting: return silent
+        // Chi ha scritto l'unica didascalia non può votarla: non lo si aspetta.
+        case .caption where current.voting: return { player in silent(player) && current.entries.contains { $0.player != player } }
         case .caption: return { player in !current.entries.contains { $0.player == player } }
         case .truths where !current.statements.isEmpty: return { player in player != current.special?.player && silent(player) }
         default: return nil

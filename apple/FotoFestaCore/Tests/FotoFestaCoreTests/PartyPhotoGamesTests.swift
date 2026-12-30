@@ -449,4 +449,14 @@ final class PartyPhotoGamesTests: XCTestCase {
             for id in ids.prefix(4) { XCTAssertFalse(play.phoneJSON(player: id).contains("jpg"), kind.rawValue) }
         }
     }
+
+    func testNobodyWaitsForTheAuthorOfTheOnlyLineToVote() {
+        open(3)
+        for kind in [PartyPlay.Kind.comic, .caption] {
+            play.start(kind, prompt: "titolo", pool: ["Una battuta=Un'altra"], more: Array(photos.prefix(3)))
+            XCTAssertEqual(send(ids[0], nil, text: "L'unica battuta"), 200)
+            play.startVoting()
+            XCTAssertEqual(play.current()?.waiting, 2, kind.rawValue)
+        }
+    }
 }

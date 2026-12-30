@@ -642,7 +642,8 @@ internal class ComicGame(table: GameTable, private val photos: List<String>, lin
     private val votes = LinkedHashMap<String, String>()
     private var best: Ballot? = null
 
-    override fun waits(player: String) = open && if (voting) player !in votes else player !in written
+    /** Chi ha scritto l'unica battuta non può votarla: non lo si aspetta. */
+    override fun waits(player: String) = open && if (voting) player !in votes && ballot.any { it.player != player } else player !in written
 
     override fun advance(now: Long): Boolean {
         if (voting || revealed || written.isEmpty()) return false

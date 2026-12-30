@@ -1008,7 +1008,9 @@ class PartyPlay(
         return when {
             !current.open -> null
             game != null -> game::waits
-            current.kind == Kind.LIKELY || current.voting && current.kind in setOf(Kind.CAPTION, Kind.MOLE) -> { player -> player !in current.votes }
+            current.kind == Kind.LIKELY || current.voting && current.kind == Kind.MOLE -> { player -> player !in current.votes }
+            // Chi ha scritto l'unica didascalia non può votarla: non lo si aspetta.
+            current.voting && current.kind == Kind.CAPTION -> { player -> player !in current.votes && current.entries.any { it.player != player } }
             current.kind == Kind.CAPTION -> { player -> current.entries.none { it.player == player } }
             current.kind == Kind.TRUTHS && current.statements.isNotEmpty() -> { player -> player != current.special?.player && player !in current.votes }
             else -> null
