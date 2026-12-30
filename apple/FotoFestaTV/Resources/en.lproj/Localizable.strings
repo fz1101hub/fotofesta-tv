@@ -1346,6 +1346,8 @@
 "memory.teams" = "Two teams";
 "memory.solo" = "All together";
 "memory.turn" = "Your turn: %@";
+"play.waiting_lines" = "Waiting for the first lines…";
+"play.prompt_dub_photo" = "No video here: give the photo a voice";
 "mac.home" = "Home";
 "mac.photos" = "Photos";
 "mac.shows" = "Shows";

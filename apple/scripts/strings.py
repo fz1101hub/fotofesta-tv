@@ -1394,6 +1394,8 @@ STRINGS = {
     "memory.teams": ("Two teams", "Due squadre"),
     "memory.solo": ("All together", "Tutti insieme"),
     "memory.turn": ("Your turn: %@", "Tocca a: %@"),
+    "play.waiting_lines": ("Waiting for the first lines…", "Aspetto le prime battute…"),
+    "play.prompt_dub_photo": ("No video here: give the photo a voice", "Niente video: date voce alla foto"),
     # Finestra, menu e barra laterale del Mac
     "mac.home": ("Home", "Home"),
     "mac.photos": ("Photos", "Foto"),

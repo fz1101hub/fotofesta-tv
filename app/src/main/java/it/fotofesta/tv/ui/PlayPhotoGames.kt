@@ -221,17 +221,20 @@ internal fun StageContent(state: StageState, dub: Boolean, waiting: Int?, photo:
         StageState.Phase.OVER -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val labels = stringResource(R.string.stage_marks).split('|')
             val average = state.average
-            Text(state.performers.joinToString(" + "), style = MaterialTheme.typography.titleLarge, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(state.performers.joinToString(" + "), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (average != null) Text(stringResource(R.string.stage_verdict), style = MaterialTheme.typography.titleSmall, color = TextSecondary, maxLines = 1)
+            }
             if (average == null) {
                 PlayWaiting(stringResource(R.string.stage_no_votes))
                 return@Column
             }
             val verdict = Math.round(average)
             BigText("${MARKS[verdict]} ${labels.getOrElse(verdict) { "" }}")
-            Text(stringResource(R.string.stage_verdict), style = MaterialTheme.typography.titleSmall, color = TextSecondary)
             val total = state.marks.sum().coerceAtLeast(1)
             state.marks.indices.reversed().forEach { mark ->
-                VoteBar("${MARKS[mark]}  ${labels.getOrElse(mark) { "" }}", state.marks[mark], state.marks[mark].toFloat() / total)
+                // Quattro voti in una colonna bassa: le righe si stringono invece di uscire dal fondo.
+                VoteBar("${MARKS[mark]}  ${labels.getOrElse(mark) { "" }}", state.marks[mark], state.marks[mark].toFloat() / total, Modifier.weight(1f, fill = false))
             }
         }
     }
@@ -384,7 +387,7 @@ internal fun ComicContent(state: ComicState, voting: Boolean, revealed: Boolean,
                 style = MaterialTheme.typography.titleLarge, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             else -> Text(
-                if (state.answered == 0) stringResource(R.string.play_waiting) else answersText(state.answered, waiting),
+                if (state.answered == 0) stringResource(R.string.play_waiting_lines) else answersText(state.answered, waiting),
                 style = MaterialTheme.typography.titleLarge, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

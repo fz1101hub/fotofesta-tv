@@ -1287,9 +1287,10 @@ final class AppModel {
             let three = stills.shuffled().prefix(3).map(\.id)
             more = three.filter { guests.partyPlay.caption($0) != nil } + three.filter { guests.partyPlay.caption($0) == nil }
         case .dub:
-            prompt = L("play.prompt_dub")
+            let chosen = dubCandidate()
+            prompt = L(chosen?.isVideo == false ? "play.prompt_dub_photo" : "play.prompt_dub")
             pool = texts(L("play.dub_scenes"))
-            more = dubCandidate().map { [$0.id] } ?? []
+            more = chosen.map { [$0.id] } ?? []
         }
         guard guests.partyPlay.start(kind, prompt: prompt, pool: pool, more: more) != nil else {
             let people = guests.partyHub.participants()

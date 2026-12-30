@@ -1756,4 +1756,6 @@
     <string name="memory_teams">Two teams</string>
     <string name="memory_solo">All together</string>
     <string name="memory_turn">Your turn: %s</string>
+    <string name="play_waiting_lines">Waiting for the first lines…</string>
+    <string name="play_prompt_dub_photo">No video here: give the photo a voice</string>
 </resources>

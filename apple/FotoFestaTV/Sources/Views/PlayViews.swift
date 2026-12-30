@@ -532,7 +532,7 @@ private struct CaptionContent: View {
             }
             VStack(alignment: .leading, spacing: stage(20)) {
                 if !game.voting, !game.revealed {
-                    Waiting(text: game.entries.isEmpty ? L("play.waiting") : "\(LP("play.captions", game.entries.count))\n\n\(answersText(Set(game.entries.map(\.player)).count, game.waiting))")
+                    Waiting(text: game.entries.isEmpty ? L("play.waiting_lines") : "\(LP("play.captions", game.entries.count))\n\n\(answersText(Set(game.entries.map(\.player)).count, game.waiting))")
                 } else {
                     if let best = game.best {
                         Text(L("play.caption_winner", best.name ?? "?")).font(stageFont(.title3).bold()).foregroundStyle(Theme.highlight).lineLimit(2).minimumScaleFactor(0.7)

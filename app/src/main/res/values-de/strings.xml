@@ -1754,4 +1754,6 @@
     <string name="memory_teams">Zwei Teams</string>
     <string name="memory_solo">Alle zusammen</string>
     <string name="memory_turn">Am Zug: %s</string>
+    <string name="play_waiting_lines">Warte auf die ersten Sprüche …</string>
+    <string name="play_prompt_dub_photo">Kein Video da: Gebt dem Foto eine Stimme</string>
 </resources>

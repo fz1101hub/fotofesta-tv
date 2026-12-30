@@ -1812,4 +1812,6 @@
     <string name="memory_teams">Deux équipes</string>
     <string name="memory_solo">Tous ensemble</string>
     <string name="memory_turn">À vous : %s</string>
+    <string name="play_waiting_lines">En attente des premières répliques…</string>
+    <string name="play_prompt_dub_photo">Pas de vidéo : donnez une voix à la photo</string>
 </resources>

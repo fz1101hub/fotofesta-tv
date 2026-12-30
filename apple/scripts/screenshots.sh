@@ -142,7 +142,7 @@ calendar() {
 # Menu dei giochi con i telefoni e giochi con le foto della raccolta, nei loro momenti.
 photo_games() {
   local screen
-  for screen in party_games play_merchant play_talk play_dub play_clue play_comic photo_talk_ready \
+  for screen in party_games play_talk play_dub play_clue play_comic photo_talk_ready \
     photo_clue_vote photo_comic_write photo_comic_vote; do
     launch "wave_$screen"
     capture "wave_$screen" 11
@@ -156,6 +156,8 @@ photo_games() {
   capture wave_photo_timeline_result 7
   launch wave_play_timeline
   capture wave_play_timeline 18
+  launch wave_play_merchant
+  capture wave_play_merchant 18
   launch wave_photo_merchant_draw
   capture wave_photo_merchant_draw 14
 }

@@ -1812,4 +1812,6 @@
     <string name="memory_teams">Due squadre</string>
     <string name="memory_solo">Tutti insieme</string>
     <string name="memory_turn">Tocca a: %s</string>
+    <string name="play_waiting_lines">Aspetto le prime battute…</string>
+    <string name="play_prompt_dub_photo">Niente video: date voce alla foto</string>
 </resources>

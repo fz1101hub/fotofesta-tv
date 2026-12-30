@@ -1272,6 +1272,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         if (kind == PartyPlay.Kind.TIMELINE && !PartyPlay.canOrder(dated)) return refuse(context.getString(R.string.timeline_no_dates))
         fun texts(id: Int) = context.getString(id).split('|').map(String::trim).filter(String::isNotEmpty).shuffled()
         val people = partyHub.participants()
+        val dub = if (kind == PartyPlay.Kind.DUB) dubCandidate() else null
         val (prompt, pool) = when (kind) {
             PartyPlay.Kind.DRAW_GUESS -> context.getString(R.string.play_prompt_draw_guess) to texts(R.string.play_words)
             PartyPlay.Kind.DRAWING_WALL -> (partyPlay.fresh(kind, texts(R.string.play_wall_themes)) ?: "") to emptyList<String>()
@@ -1316,7 +1317,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.TIMELINE -> context.getString(R.string.play_prompt_timeline) to emptyList<String>()
             PartyPlay.Kind.CLUE -> context.getString(R.string.play_prompt_clue) to emptyList<String>()
             PartyPlay.Kind.COMIC -> context.getString(R.string.play_prompt_comic) to texts(R.string.play_comic_lines)
-            PartyPlay.Kind.DUB -> context.getString(R.string.play_prompt_dub) to texts(R.string.play_dub_scenes)
+            PartyPlay.Kind.DUB -> context.getString(if (dub?.video == false) R.string.play_prompt_dub_photo else R.string.play_prompt_dub) to texts(R.string.play_dub_scenes)
         }
         val more = when (kind) {
             PartyPlay.Kind.CITIES -> texts(R.string.play_cities_letters)
@@ -1324,7 +1325,7 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
             PartyPlay.Kind.MERCHANT, PartyPlay.Kind.TALK, PartyPlay.Kind.CLUE -> stills.shuffled().map { it.id }
             // La battuta resta sotto all'ultima foto: meglio una che non ne ha ancora una.
             PartyPlay.Kind.COMIC -> stills.shuffled().take(3).sortedByDescending { partyPlay.caption(it.id) != null }.map { it.id }
-            PartyPlay.Kind.DUB -> listOfNotNull(dubCandidate()?.id)
+            PartyPlay.Kind.DUB -> listOfNotNull(dub?.id)
             PartyPlay.Kind.TIMELINE -> dated
             else -> emptyList()
         }

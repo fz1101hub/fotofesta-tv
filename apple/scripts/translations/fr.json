@@ -1368,7 +1368,9 @@
     "memory.level": "Niveau : %@",
     "memory.teams": "Deux équipes",
     "memory.solo": "Tous ensemble",
-    "memory.turn": "À vous : %@"
+    "memory.turn": "À vous : %@",
+    "play.waiting_lines": "En attente des premières répliques…",
+    "play.prompt_dub_photo": "Pas de vidéo : donnez une voix à la photo"
   },
   "infoPlist": {
     "NSLocalNetworkUsageDescription": "FotoFesta TV reçoit les photos que vos invités envoient depuis leur téléphone et affiche les photos des serveurs multimédias (NAS, PC) de votre réseau domestique.",

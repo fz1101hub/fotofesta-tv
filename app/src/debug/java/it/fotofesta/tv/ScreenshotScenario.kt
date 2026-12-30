@@ -505,6 +505,11 @@ object ScreenshotScenario {
 
         private suspend fun playGame(kind: PartyPlay.Kind, moment: String = "") {
             fullParty()
+            // I giochi con tante carte vogliono otto foto diverse: le stesse di prima, girate nell'altro verso.
+            if (kind in setOf(PartyPlay.Kind.MERCHANT, PartyPlay.Kind.CLUE, PartyPlay.Kind.TALK, PartyPlay.Kind.TIMELINE)) {
+                PEOPLE.forEachIndexed { index, sender -> upload(sender, portrait = index % 2 != 0) }
+                until("otto foto") { it.guests.shown >= PEOPLE.size * 2 }
+            }
             // Un villaggio più grande della festa di prova.
             if (kind == PartyPlay.Kind.WOLVES) EXTRAS.forEachIndexed { index, name -> services.partyHub.join("telefono-prova-${PEOPLE.size + index}", name) }
             // La patata, il mimo e altri giochi vogliono i telefoni con la pagina aperta.
@@ -583,7 +588,7 @@ object ScreenshotScenario {
                     phone(0, "command" to "bid", "target" to "2")
                     phone(1, "command" to "bid", "target" to "3")
                     if (moment == "draw") {
-                        // Un'offerta per ogni carta, chiusa subito dalla TV, poi l'estrazione fino alla sesta carta.
+                        // Un'offerta per ogni carta, chiusa subito dalla TV, poi l'estrazione fino alla terza carta.
                         var sold = -1
                         waitGame(100_000) {
                             val table = it as MerchantState
@@ -593,7 +598,7 @@ object ScreenshotScenario {
                                 services.partyPlay.handle(mapOf("player" to "telefono-prova-${sold % PEOPLE.size}", "round" to services.partyPlay.current()!!.round, "command" to "bid", "target" to "1"))
                             }
                             if (table.phase == MerchantState.Phase.SALE) vm.playVoting()
-                            table.phase == MerchantState.Phase.DRAW && table.cards.count { card -> card.out } >= 6
+                            table.phase == MerchantState.Phase.DRAW && table.cards.count { card -> card.out } >= 3
                         }
                     }
                 }

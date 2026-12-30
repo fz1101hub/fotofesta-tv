@@ -1346,6 +1346,8 @@
 "memory.teams" = "Dos equipos";
 "memory.solo" = "Todos juntos";
 "memory.turn" = "Le toca a: %@";
+"play.waiting_lines" = "Esperando las primeras frases…";
+"play.prompt_dub_photo" = "Sin vídeo: ponedle voz a la foto";
 "mac.home" = "Inicio";
 "mac.photos" = "Fotos";
 "mac.shows" = "Espectáculos";

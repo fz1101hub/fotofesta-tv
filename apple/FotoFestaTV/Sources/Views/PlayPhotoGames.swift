@@ -399,7 +399,7 @@ private struct ComicContent: View {
         if let best = state.best { return L("play.caption_winner", best.author ?? "?") }
         if game.revealed { return L("play.caption_none") }
         if game.voting { return "\(L("play.caption_vote")) · \(answersText(state.answered, game.waiting))" }
-        return state.answered == 0 ? L("play.waiting") : answersText(state.answered, game.waiting)
+        return state.answered == 0 ? L("play.waiting_lines") : answersText(state.answered, game.waiting)
     }
 
     var body: some View {

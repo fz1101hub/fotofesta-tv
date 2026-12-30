@@ -613,7 +613,7 @@ private fun CaptionContent(game: PartyPlay.State, original: PhotoItem?) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!game.voting && !game.revealed) {
                 PlayWaiting(
-                    if (game.entries.isEmpty()) stringResource(R.string.play_waiting) else
+                    if (game.entries.isEmpty()) stringResource(R.string.play_waiting_lines) else
                         "${quantityStringResource(R.plurals.play_captions, game.entries.size)}\n\n${answersText(game.entries.distinctBy { it.player }.size, game.waiting)}",
                 )
                 return@Column
