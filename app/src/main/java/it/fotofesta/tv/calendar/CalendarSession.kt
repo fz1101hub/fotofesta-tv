@@ -82,9 +82,9 @@ class CalendarSession(
         if (today != _state.value.today) _state.update { it.copy(today = today) }
     }
 
-    fun plan(occasion: CalendarOccasion, title: String, lastDay: LocalDate, count: Int, then: () -> Unit) {
+    fun plan(occasion: CalendarOccasion, title: String, lastDay: LocalDate, count: Int, theme: CalendarTheme?, then: () -> Unit) {
         scope.launch {
-            withContext(disk) { store.plan(occasion, title, lastDay, count) }
+            withContext(disk) { store.plan(occasion, title, lastDay, count, theme) }
             // Subito, senza aspettare il giro della raccolta: la schermata dopo cerca il calendario nello stato.
             _state.update { it.copy(calendar = store.calendar.value, last = null) }
             then()
@@ -255,8 +255,28 @@ class CalendarSession(
             CalendarOccasion.BIRTHDAY -> R.string.calendar_title_birthday
             CalendarOccasion.WEDDING -> R.string.calendar_title_wedding
             CalendarOccasion.TRIP -> R.string.calendar_title_trip
+            CalendarOccasion.BIRTH -> R.string.calendar_title_birth
+            CalendarOccasion.HOLIDAY -> R.string.calendar_title_holiday
+            CalendarOccasion.HALLOWEEN -> R.string.calendar_title_halloween
+            CalendarOccasion.GRADUATION -> R.string.calendar_title_graduation
             CalendarOccasion.OTHER -> R.string.calendar_title_other
         }
+
+        /** Nome di un'occasione; [CalendarTheme.CLASSIC] ne ha uno suo, gli altri temi quello della loro. */
+        fun name(occasion: CalendarOccasion): Int = when (occasion) {
+            CalendarOccasion.ADVENT -> R.string.calendar_occasion_advent
+            CalendarOccasion.BIRTHDAY -> R.string.calendar_occasion_birthday
+            CalendarOccasion.WEDDING -> R.string.calendar_occasion_wedding
+            CalendarOccasion.TRIP -> R.string.calendar_occasion_trip
+            CalendarOccasion.BIRTH -> R.string.calendar_occasion_birth
+            CalendarOccasion.HOLIDAY -> R.string.calendar_occasion_holiday
+            CalendarOccasion.HALLOWEEN -> R.string.calendar_occasion_halloween
+            CalendarOccasion.GRADUATION -> R.string.calendar_occasion_graduation
+            CalendarOccasion.OTHER -> R.string.calendar_occasion_other
+        }
+
+        fun name(theme: CalendarTheme): Int =
+            if (theme == CalendarTheme.CLASSIC) R.string.calendar_theme_classic else name(CalendarOccasion.entries.first { it.theme == theme })
 
         /** "giovedì 24 dicembre 2026", nella lingua della TV. */
         fun day(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()))

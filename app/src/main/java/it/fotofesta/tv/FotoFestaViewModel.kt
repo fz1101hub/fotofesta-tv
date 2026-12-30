@@ -24,6 +24,7 @@ import it.fotofesta.tv.google.LanPhoneConsent
 import it.fotofesta.tv.google.GooglePhotosStream
 import it.fotofesta.tv.google.HttpStatusException
 import it.fotofesta.tv.calendar.CalendarOccasion
+import it.fotofesta.tv.calendar.CalendarTheme
 import it.fotofesta.tv.calendar.CalendarSession
 import it.fotofesta.tv.guests.ChoiceState
 import it.fotofesta.tv.guests.ClueState
@@ -3390,8 +3391,8 @@ class FotoFestaViewModel(application: Application) : AndroidViewModel(applicatio
         navigate(if (_state.value.calendar.calendar == null) Destination.CALENDAR_SETUP else Destination.CALENDAR)
     }
 
-    fun planCalendar(occasion: CalendarOccasion, title: String, lastDay: java.time.LocalDate, count: Int) =
-        calendar.plan(occasion, title, lastDay, count) { navigate(Destination.CALENDAR_EDIT) }
+    fun planCalendar(occasion: CalendarOccasion, title: String, lastDay: java.time.LocalDate, count: Int, theme: CalendarTheme?) =
+        calendar.plan(occasion, title, lastDay, count, theme) { navigate(Destination.CALENDAR_EDIT) }
 
     fun deleteCalendar() = calendar.delete { navigate(calendarReturnTo) }
 

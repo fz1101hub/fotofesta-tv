@@ -151,9 +151,9 @@ fun TvButton(
         modifier = modifier,
         shape = Corners.Medium,
         color = when {
-            selected -> AccentFill
+            selected -> LocalTints.current.selected
             ghost -> Color.Transparent
-            else -> SurfaceRaised.copy(alpha = .92f)
+            else -> LocalTints.current.button.copy(alpha = .92f)
         },
         contentColor = if (selected) OnAccent else TextPrimary,
         border = if (ghost) BorderStroke(1.dp, TextPrimary.copy(alpha = .28f)) else null,
@@ -186,7 +186,7 @@ fun TvIconButton(
     icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
-    FocusSurface(onClick = onClick, modifier = modifier, shape = Corners.Medium, color = SurfaceRaised.copy(alpha = .92f), focusScale = 1.1f) {
+    FocusSurface(onClick = onClick, modifier = modifier, shape = Corners.Medium, color = LocalTints.current.button.copy(alpha = .92f), focusScale = 1.1f) {
         Box(Modifier.padding(11.dp), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
         }
@@ -454,7 +454,7 @@ fun Kicker(text: String, modifier: Modifier = Modifier) {
         text,
         modifier = modifier,
         style = MaterialTheme.typography.labelMedium,
-        color = Lights.Amber,
+        color = LocalTints.current.kicker,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

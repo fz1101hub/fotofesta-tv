@@ -38,12 +38,12 @@ class CalendarStore(
         sweep()
     }
 
-    /** Crea il calendario, o cambia nome, data e numero di caselle a quello che c'è. */
+    /** Crea il calendario, o cambia nome, data, numero di caselle e aspetto a quello che c'è. */
     @Synchronized
-    fun plan(occasion: CalendarOccasion, title: String, lastDay: LocalDate, count: Int) {
+    fun plan(occasion: CalendarOccasion, title: String, lastDay: LocalDate, count: Int, theme: CalendarTheme? = null) {
         val clean = GuestSender.clean(title, SurpriseCalendar.MAX_TITLE).orEmpty()
         val base = _calendar.value ?: SurpriseCalendar(occasion, clean, lastDay, emptyList())
-        store(base.replanned(occasion, clean, lastDay, count))
+        store(base.replanned(occasion, clean, lastDay, count, theme))
         sweep()
     }
 
@@ -167,6 +167,7 @@ class CalendarStore(
         .put("occasion", calendar.occasion.name)
         .put("title", calendar.title)
         .put("last", calendar.lastDay.toString())
+        .also { json -> calendar.theme?.let { json.put("theme", it.name) } }
         .put("boxes", JSONArray().also { all ->
             calendar.boxes.forEach { box ->
                 val item = JSONObject().put("opened", box.opened).put("chosen", box.chosen)
@@ -203,6 +204,7 @@ class CalendarStore(
                     opened = item.optBoolean("opened"),
                 )
             },
+            theme = CalendarTheme.entries.firstOrNull { it.name == json.optString("theme") },
         )
     }
 

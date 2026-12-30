@@ -774,6 +774,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             Destination.CALENDAR_PICK -> CalendarPickScreen(
+                                look = state.calendar.calendar?.look ?: it.fotofesta.tv.calendar.CalendarTheme.CLASSIC,
                                 number = state.calendar.editing,
                                 items = remember(state.collection) { viewModel.calendarCollection() },
                                 copying = state.calendar.copying,

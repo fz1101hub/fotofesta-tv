@@ -66,6 +66,27 @@ class SurpriseCalendarTest {
         val birthday = CalendarOccasion.BIRTHDAY
         val last = birthday.suggestedLastDay(LocalDate.of(2026, 6, 1))
         assertEquals(LocalDate.of(2026, 6, 8), last)
+        assertEquals(LocalDate.of(2026, 10, 31), CalendarOccasion.HALLOWEEN.suggestedLastDay(LocalDate.of(2026, 10, 31)))
+        assertEquals(LocalDate.of(2027, 10, 31), CalendarOccasion.HALLOWEEN.suggestedLastDay(LocalDate.of(2026, 11, 1)))
+    }
+
+    @Test
+    fun theLookFollowsTheOccasionUntilOneIsChosen() {
+        val calendar = advent()
+        assertEquals(CalendarTheme.ADVENT, calendar.look)
+        val trip = calendar.replanned(CalendarOccasion.TRIP, "", calendar.lastDay, 10)
+        assertEquals(CalendarTheme.TRIP, trip.look)
+        val dressed = trip.replanned(CalendarOccasion.TRIP, "", calendar.lastDay, 10, CalendarTheme.HOLIDAY)
+        assertEquals(CalendarTheme.HOLIDAY, dressed.look)
+        // Tornando ad "automatico" l'aspetto è di nuovo quello dell'occasione.
+        assertEquals(CalendarTheme.TRIP, dressed.replanned(CalendarOccasion.TRIP, "", calendar.lastDay, 10).look)
+    }
+
+    @Test
+    fun everyThemeBelongsToOneOccasion() {
+        assertEquals(CalendarTheme.entries, CalendarOccasion.entries.map { it.theme })
+        assertEquals(CalendarTheme.entries.size, CalendarTheme.entries.map { it.confetti.key }.distinct().size)
+        for (occasion in CalendarOccasion.entries) assertTrue(occasion.name, occasion.boxes in 1..SurpriseCalendar.MAX_BOXES)
     }
 
     @Test

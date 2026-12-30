@@ -1,16 +1,44 @@
 package it.fotofesta.tv.calendar
 
+import it.fotofesta.tv.model.PartyTheme
 import java.time.LocalDate
 
-/** Per cosa si contano i giorni: dà il nome al calendario e le prime scelte di data e caselle. */
-enum class CalendarOccasion(val boxes: Int) {
-    ADVENT(24), BIRTHDAY(7), WEDDING(30), TRIP(10), OTHER(24);
+/**
+ * Aspetto del calendario: sfondo, caselle, modo in cui si aprono e coriandoli. [CLASSIC] è quello
+ * dell'app, senza un'occasione. Su Apple TV e Mac cambiano solo colori, simboli e coriandoli.
+ */
+enum class CalendarTheme(val confetti: PartyTheme) {
+    ADVENT(PartyTheme.CHRISTMAS),
+    BIRTHDAY(PartyTheme.BIRTHDAY),
+    WEDDING(PartyTheme.WEDDING),
+    TRIP(PartyTheme.TRIP),
+    BIRTH(PartyTheme.BIRTH),
+    HOLIDAY(PartyTheme.HOLIDAY),
+    HALLOWEEN(PartyTheme.HALLOWEEN),
+    GRADUATION(PartyTheme.GRADUATION),
+    CLASSIC(PartyTheme.NONE),
+}
 
-    /** Ultima casella proposta: la vigilia di Natale, o tanti giorni da domani quante sono le caselle. */
+/** Per cosa si contano i giorni: dà il nome al calendario, l'aspetto e le prime scelte di data e caselle. */
+enum class CalendarOccasion(val boxes: Int, val theme: CalendarTheme) {
+    ADVENT(24, CalendarTheme.ADVENT),
+    BIRTHDAY(7, CalendarTheme.BIRTHDAY),
+    WEDDING(30, CalendarTheme.WEDDING),
+    TRIP(10, CalendarTheme.TRIP),
+    BIRTH(21, CalendarTheme.BIRTH),
+    HOLIDAY(14, CalendarTheme.HOLIDAY),
+    HALLOWEEN(10, CalendarTheme.HALLOWEEN),
+    GRADUATION(10, CalendarTheme.GRADUATION),
+    OTHER(24, CalendarTheme.CLASSIC);
+
+    /** Ultima casella proposta: la vigilia di Natale, Halloween, o tanti giorni da domani quante sono le caselle. */
     fun suggestedLastDay(today: LocalDate): LocalDate {
-        if (this != ADVENT) return today.plusDays(boxes.toLong())
-        val christmasEve = LocalDate.of(today.year, 12, 24)
-        return if (today.isAfter(christmasEve)) christmasEve.plusYears(1) else christmasEve
+        val feast = when (this) {
+            ADVENT -> LocalDate.of(today.year, 12, 24)
+            HALLOWEEN -> LocalDate.of(today.year, 10, 31)
+            else -> return today.plusDays(boxes.toLong())
+        }
+        return if (today.isAfter(feast)) feast.plusYears(1) else feast
     }
 }
 
@@ -24,6 +52,8 @@ data class SurpriseCalendar(
     val title: String,
     val lastDay: LocalDate,
     val boxes: List<Box>,
+    /** L'aspetto scelto a mano; null per avere quello dell'occasione, anche se poi l'occasione cambia. */
+    val theme: CalendarTheme? = null,
 ) {
     data class Box(
         val number: Int,
@@ -37,6 +67,9 @@ data class SurpriseCalendar(
 
     /** Un file nella cartella del calendario ([file]) o una foto di Google Foto ([googleId]), che non si copia. */
     data class Media(val file: String?, val googleId: String?, val video: Boolean, /** Da quale foto della raccolta viene. */ val origin: String?)
+
+    /** L'aspetto con cui si mostra. */
+    val look: CalendarTheme get() = theme ?: occasion.theme
 
     val firstDay: LocalDate get() = dayOf(1)
 
@@ -63,9 +96,9 @@ data class SurpriseCalendar(
         return waiting.firstOrNull { dayOf(it) == today } ?: waiting.firstOrNull() ?: upcoming(today) ?: boxes.size
     }
 
-    /** Lo stesso calendario con altri nome, data o numero di caselle: ogni casella tiene quello che ha. */
-    fun replanned(occasion: CalendarOccasion, title: String, lastDay: LocalDate, count: Int): SurpriseCalendar =
-        SurpriseCalendar(occasion, title, lastDay, List(count.coerceIn(1, MAX_BOXES)) { box(it + 1) ?: Box(it + 1) })
+    /** Lo stesso calendario con altri nome, data, numero di caselle o aspetto: ogni casella tiene quello che ha. */
+    fun replanned(occasion: CalendarOccasion, title: String, lastDay: LocalDate, count: Int, theme: CalendarTheme? = null): SurpriseCalendar =
+        SurpriseCalendar(occasion, title, lastDay, List(count.coerceIn(1, MAX_BOXES)) { box(it + 1) ?: Box(it + 1) }, theme)
 
     companion object {
         const val MAX_BOXES = 31

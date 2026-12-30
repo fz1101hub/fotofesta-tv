@@ -22,6 +22,11 @@ class PartyTheme(val key: String, val colors: List<Int>, val symbols: List<Strin
         val CHRISTMAS = theme("christmas", 0xFF7F6E, 0xFFD76A, 0x58C98A, "🎄", "❄️", "🎁", "⭐")
         val HALLOWEEN = theme("halloween", 0xFF9638, 0xB98CF5, 0x86D66A, "🎃", "🦇", "👻", "🕸️")
 
+        // Solo per i coriandoli del calendario a sorpresa: non sono occasioni di una festa.
+        val TRIP = theme("trip", 0x7FC4FF, 0xFFD487, 0xFF9C7A, "✈️", "🌍", "📷", "⭐")
+        val BIRTH = theme("birth", 0xFFB3C7, 0xA8E6D9, 0xFFD98A, "🍼", "👣", "⭐", "🎀")
+        val HOLIDAY = theme("holiday", 0xFF8F78, 0xFFE08A, 0x59D0C4, "☀️", "🐚", "🍉", "🌴")
+
         private fun theme(key: String, first: Int, second: Int, third: Int, vararg symbols: String) =
             PartyTheme(key, listOf(first, second, third).map { it or (0xFF shl 24) }, symbols.toList())
     }

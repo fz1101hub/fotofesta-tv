@@ -44,6 +44,22 @@ class CalendarStoreTest {
     }
 
     @Test
+    fun theChosenLookSurvivesARestart() {
+        val store = store()
+        store.plan(CalendarOccasion.BIRTH, "", last, 21, CalendarTheme.TRIP)
+        assertEquals(CalendarTheme.TRIP, store().calendar.value?.theme)
+        store.plan(CalendarOccasion.BIRTH, "", last, 21)
+        val automatic = store().calendar.value!!
+        assertNull(automatic.theme)
+        assertEquals(CalendarTheme.BIRTH, automatic.look)
+        // Un tema che questa versione non conosce: resta quello dell'occasione, e le caselle ci sono tutte.
+        val index = File(directory, "calendar.json")
+        index.writeText(index.readText().replaceFirst("{", "{\"theme\":\"SPACE\","))
+        assertEquals(CalendarTheme.BIRTH, store().calendar.value?.look)
+        assertEquals(21, store().calendar.value?.boxes?.size)
+    }
+
+    @Test
     fun aSurpriseNeverReplacesAChoice() {
         val store = store()
         store.plan(CalendarOccasion.BIRTHDAY, "", last, 7)

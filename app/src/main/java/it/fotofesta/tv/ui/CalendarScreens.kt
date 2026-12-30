@@ -2,14 +2,18 @@ package it.fotofesta.tv.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +39,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditCalendar
@@ -52,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -83,18 +91,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import it.fotofesta.tv.R
 import it.fotofesta.tv.calendar.CalendarOccasion
 import it.fotofesta.tv.calendar.CalendarSession
+import it.fotofesta.tv.calendar.CalendarTheme
 import it.fotofesta.tv.calendar.CalendarUiState
 import it.fotofesta.tv.calendar.SurpriseCalendar
 import it.fotofesta.tv.model.FitMode
-import it.fotofesta.tv.model.PartyTheme
 import it.fotofesta.tv.model.PhotoItem
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -128,8 +138,8 @@ fun CalendarScreen(
         return
     }
     val waiting = calendar.waiting(state.today)
-    Box(Modifier.fillMaxSize().stage(Lights.Rose)) {
-        Garland(lit = waiting.isNotEmpty(), spans = 4, drop = 10.dp, bulbs = 6)
+    CalendarStage(calendar.look, Scene.FULL) {
+        if (calendar.look == CalendarTheme.CLASSIC) Garland(lit = waiting.isNotEmpty(), spans = 4, drop = 10.dp, bulbs = 6)
         Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 44.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle(calendarStatus(calendar, state.today), calendarTitle(calendar), modifier = Modifier.weight(1f))
@@ -138,13 +148,14 @@ fun CalendarScreen(
                 TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
             }
             val focus = state.last?.takeIf { it <= calendar.boxes.size } ?: calendar.focus(state.today)
-            CalendarGrid(calendar, Modifier.weight(1f)) { box, modifier, side ->
+            CalendarGrid(calendar, Modifier.weight(1f)) { box, modifier, spot ->
                 val ready = !box.opened && calendar.canOpen(box.number, state.today)
                 val inside = remember(box) { if (box.opened) picture(box) else null }
                 CalendarDoor(
+                    look = calendar.look,
                     box = box,
                     day = calendar.dayOf(box.number),
-                    side = side,
+                    spot = spot,
                     ready = ready,
                     picture = inside,
                     loading = state.opening == box.number,
@@ -169,19 +180,40 @@ private fun calendarStatus(calendar: SurpriseCalendar, today: LocalDate): String
     }
 }
 
-/** Le caselle, tutte in una schermata: larghezza e altezza dipendono da quante sono. */
+/** Il posto di una casella nella griglia. */
+private class DoorSpot(val width: Dp, val height: Dp, val row: Int) {
+    val side: Dp get() = min(width, height)
+}
+
+/** Le caselle, tutte in una schermata: larghezza e altezza dipendono da quante sono e dal disegno del tema. */
 @Composable
-private fun CalendarGrid(calendar: SurpriseCalendar, modifier: Modifier = Modifier, box: @Composable (SurpriseCalendar.Box, Modifier, Dp) -> Unit) {
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+private fun CalendarGrid(calendar: SurpriseCalendar, modifier: Modifier = Modifier, box: @Composable (SurpriseCalendar.Box, Modifier, DoorSpot) -> Unit) {
+    val art = CalendarArt.of(calendar.look)
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = art?.headroom ?: 0.dp), contentAlignment = Alignment.TopCenter) {
         val columns = SurpriseCalendar.columns(calendar.boxes.size)
         val rows = (calendar.boxes.size + columns - 1) / columns
-        val gap = 12.dp
-        val width = min((maxWidth - gap * (columns - 1)) / columns, 230.dp)
-        val height = min((maxHeight - gap * (rows - 1)) / rows, width * 1.08f)
+        val gap = art?.gap ?: 12.dp
+        val widest = min((maxWidth - gap * (columns - 1)) / columns, 230.dp)
+        val height = min((maxHeight - gap * (rows - 1)) / rows, widest * (art?.tall ?: 1.08f))
+        val width = if (art == null) widest else min(widest, height * art.wide)
+        // La riga con il fuoco sta sopra le altre: la casella ingrandita e la sua luce coprono le vicine, non il contrario.
+        var front by remember { mutableIntStateOf(-1) }
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            calendar.boxes.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { item -> key(item.number) { box(item, Modifier.size(width, height), min(width, height)) } }
+            calendar.boxes.chunked(columns).forEachIndexed { index, row ->
+                Row(
+                    Modifier.zIndex(if (index == front) 1f else 0f).onFocusEvent { if (it.hasFocus) front = index },
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    var ahead by remember { mutableIntStateOf(-1) }
+                    row.forEach { item ->
+                        key(item.number) {
+                            box(
+                                item,
+                                Modifier.zIndex(if (item.number == ahead) 1f else 0f).onFocusEvent { if (it.hasFocus) ahead = item.number }.size(width, height),
+                                DoorSpot(width, height, index),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -189,14 +221,15 @@ private fun CalendarGrid(calendar: SurpriseCalendar, modifier: Modifier = Modifi
 }
 
 /**
- * Uno sportello. Chiuso ha il numero e il giorno; quando si può aprire ha il bordo acceso e il pacco
- * regalo; aperto mostra quello che c'era dentro.
+ * Uno sportello, disegnato come vuole il tema. Senza tema, chiuso ha il numero e il giorno; quando si può
+ * aprire ha il bordo acceso e il pacco regalo; aperto mostra quello che c'era dentro.
  */
 @Composable
 private fun CalendarDoor(
+    look: CalendarTheme,
     box: SurpriseCalendar.Box,
     day: LocalDate,
-    side: Dp,
+    spot: DoorSpot,
     ready: Boolean,
     picture: PhotoItem?,
     loading: Boolean,
@@ -213,6 +246,25 @@ private fun CalendarDoor(
             else -> R.string.calendar_box_closed
         },
     )
+    val art = CalendarArt.of(look)
+    if (art != null) {
+        ArtDoor(
+            art = art,
+            box = remember(box.number, day, spot.row) { ArtBox(box.number, box.number.toString(), CalendarSession.shortDay(day), spot.row) },
+            state = if (box.opened) DoorState.OPENED else if (ready) DoorState.READY else DoorState.CLOSED,
+            width = spot.width,
+            height = spot.height,
+            label = label,
+            picture = picture,
+            loading = loading,
+            enabled = enabled,
+            onClick = onClick,
+            modifier = modifier,
+            mark = mark?.let { { it(false) } },
+        )
+        return
+    }
+    val side = spot.side
     FocusSurface(
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = label },
@@ -237,16 +289,7 @@ private fun CalendarDoor(
                     color = TextPrimary,
                 )
             } else {
-                Panel(if (focused) OnLight.copy(alpha = .3f) else light.copy(alpha = .34f))
-                Column(Modifier.align(Alignment.Center).padding(bottom = side * .04f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(box.number.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = (side.value * .38f).sp, lineHeight = (side.value * .42f).sp), maxLines = 1)
-                    Text(
-                        CalendarSession.shortDay(day),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = (side.value * .12f).coerceIn(11f, 18f).sp),
-                        color = if (focused) OnLight else TextSecondary,
-                        maxLines = 1,
-                    )
-                }
+                DoorFace(box.number, day, side, light, focused)
                 if (loading) {
                     CircularProgressIndicator(Modifier.align(Alignment.TopEnd).padding(9.dp).size(18.dp), color = if (focused) OnLight else light, strokeWidth = 2.dp)
                 } else if (mark != null) {
@@ -256,6 +299,21 @@ private fun CalendarDoor(
                 }
             }
         }
+    }
+}
+
+/** Il numero e il giorno di uno sportello chiuso. */
+@Composable
+private fun BoxScope.DoorFace(number: Int, day: LocalDate, side: Dp, light: Color, focused: Boolean) {
+    Panel(if (focused) OnLight.copy(alpha = .3f) else light.copy(alpha = .34f))
+    Column(Modifier.align(Alignment.Center).padding(bottom = side * .04f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(number.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = (side.value * .38f).sp, lineHeight = (side.value * .42f).sp), maxLines = 1)
+        Text(
+            CalendarSession.shortDay(day),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = (side.value * .12f).coerceIn(11f, 18f).sp),
+            color = if (focused) OnLight else TextSecondary,
+            maxLines = 1,
+        )
     }
 }
 
@@ -271,17 +329,10 @@ private fun Panel(color: Color) {
     )
 }
 
-/** Tema dei coriandoli: quello della festa che si aspetta. */
-private fun CalendarOccasion.theme(): PartyTheme = when (this) {
-    CalendarOccasion.ADVENT -> PartyTheme.CHRISTMAS
-    CalendarOccasion.BIRTHDAY -> PartyTheme.BIRTHDAY
-    CalendarOccasion.WEDDING -> PartyTheme.WEDDING
-    CalendarOccasion.TRIP, CalendarOccasion.OTHER -> PartyTheme.NONE
-}
-
 /**
- * Quello che c'è nella casella, a tutto schermo. La prima volta lo sportello gira sui cardini, scendono
- * i coriandoli e la foto si allarga fino a riempire la TV; poi arriva la dedica.
+ * Quello che c'è nella casella, a tutto schermo. La prima volta la casella si apre (lo sportello gira sui
+ * cardini, salta il coperchio, si alza la linguetta: dipende dal tema), scendono i coriandoli e la foto si
+ * allarga fino a riempire la TV; poi arriva la dedica.
  */
 @Composable
 private fun CalendarViewer(
@@ -296,18 +347,22 @@ private fun CalendarViewer(
 ) {
     val box = calendar.box(shown.number) ?: return
     val day = calendar.dayOf(shown.number)
+    val art = CalendarArt.of(calendar.look)
     val reduced = LocalReducedMotion.current
     val animated = shown.fresh && !reduced
     val swing = remember(shown) { Animatable(if (animated) 0f else 1f) }
     val grow = remember(shown) { Animatable(if (animated) 0f else 1f) }
     val appear = remember(shown) { Animatable(if (animated) 1f else 0f) }
     var confetti by remember(shown) { mutableIntStateOf(0) }
+    /** La foto riempie lo schermo: la casella non c'è più. */
+    val filled by remember(shown) { derivedStateOf { grow.value == 1f } }
     val step by rememberUpdatedState(onStep)
     LaunchedEffect(shown) {
         if (animated) {
             delay(450)
             confetti = shown.number
-            swing.animateTo(1f, tween(1_150, easing = FastOutSlowInEasing))
+            // I temi hanno più movimenti in fila, ognuno con la sua partenza dolce: il tempo scorre uguale.
+            swing.animateTo(1f, if (art == null) tween(1_150, easing = FastOutSlowInEasing) else tween(openingMs(art), easing = LinearEasing))
             grow.animateTo(1f, tween(750, easing = FastOutSlowInEasing))
         } else {
             appear.animateTo(1f, tween(if (reduced) 0 else 350))
@@ -321,7 +376,7 @@ private fun CalendarViewer(
     }
     Box(
         // Intorno allo sportello, la luce della sua casella.
-        Modifier.fillMaxSize().then(if (animated) Modifier.stage(Lights.of(shown.number - 1)) else Modifier.background(Color.Black))
+        Modifier.fillMaxSize().then(if (animated && art == null) Modifier.stage(Lights.of(shown.number - 1)) else Modifier.background(Color.Black))
             .onPreviewKeyEvent { event ->
                 val delta = when (event.nativeKeyEvent.keyCode) {
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -1
@@ -332,7 +387,7 @@ private fun CalendarViewer(
                 // Lo sportello si apre alla pressione di OK: il rilascio di quella stessa pressione non deve richiuderlo.
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     if (delta == 0) {
-                        if (grow.value == 1f) onClose()
+                        if (filled) onClose()
                     } else {
                         onStopReplay()
                         onStep(delta)
@@ -344,6 +399,12 @@ private fun CalendarViewer(
             .focusable(),
         contentAlignment = Alignment.Center,
     ) {
+        val opening = animated && !filled
+        val face = remember(calendar, shown.number) { ArtBox(shown.number, shown.number.toString(), CalendarSession.shortDay(day), (shown.number - 1) / SurpriseCalendar.columns(calendar.boxes.size)) }
+        if (opening && art != null) {
+            Backdrop(art, Scene.LAND)
+            Opening { width, height -> ArtBehind(art, face, width, height, { swing.value }, { grow.value }) }
+        }
         key(shown.item.id) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
@@ -351,15 +412,17 @@ private fun CalendarViewer(
                     scaleX = scale
                     scaleY = scale
                     alpha = appear.value
-                    shape = RoundedCornerShape((24 * (1f - grow.value)).dp)
-                    clip = grow.value < 1f
-                },
+                    if (art == null) {
+                        shape = RoundedCornerShape((24 * (1f - grow.value)).dp)
+                        clip = grow.value < 1f
+                    }
+                }.then(if (animated && art != null) Modifier.artReveal(art, { swing.value }, { grow.value }) else Modifier),
             ) {
                 if (shown.item.video) {
                     VideoSlide(
                         shown.item,
                         FitMode.CONTAIN,
-                        active = grow.value == 1f,
+                        active = filled,
                         playing = true,
                         sound = sound,
                         loop = false,
@@ -373,12 +436,22 @@ private fun CalendarViewer(
                 }
             }
         }
-        if (animated && grow.value < 1f) OpeningDoor(shown.number, swing.value, 1f - grow.value)
-        if (grow.value == 1f) {
+        if (opening && art != null) {
+            Opening { width, height -> ArtOpening(art, face, width, height, { swing.value }, { grow.value }) }
+        } else if (opening) {
+            OpeningDoor(shown.number, swing.value, 1f - grow.value)
+        }
+        if (filled) {
             CalendarCaption(stringResource(R.string.calendar_box_day, shown.number, CalendarSession.day(day)), box.note, Modifier.align(Alignment.BottomCenter))
         }
-        ConfettiOverlay(confetti, calendar.occasion.theme())
+        ConfettiOverlay(confetti, calendar.look.confetti)
     }
+}
+
+/** Il posto della casella che si apre, al centro dello schermo e grande quanto la foto prima che si allarghi. */
+@Composable
+private fun Opening(content: @Composable BoxScope.(width: Dp, height: Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize(DOOR_SCALE)) { content(maxWidth, maxHeight) }
 }
 
 /** Lo sportello grande, che gira sul lato sinistro fino a mostrare la foto. */
@@ -411,112 +484,145 @@ private fun CalendarCaption(day: String, note: String?, modifier: Modifier = Mod
     }
 }
 
-/** Per cosa si contano i giorni, il nome, l'ultima casella e quante sono. Con [calendar] cambia quello che c'è. */
+/** Per cosa si contano i giorni, il nome, l'ultima casella, quante sono e l'aspetto. Con [calendar] cambia quello che c'è. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarSetupScreen(
     calendar: SurpriseCalendar?,
     today: LocalDate,
     collection: String,
     demo: Boolean,
-    onSave: (CalendarOccasion, String, LocalDate, Int) -> Unit,
+    onSave: (CalendarOccasion, String, LocalDate, Int, CalendarTheme?) -> Unit,
     onBack: () -> Unit,
 ) {
     var occasion by rememberSaveable { mutableStateOf(calendar?.occasion ?: CalendarOccasion.ADVENT) }
     var title by rememberSaveable { mutableStateOf(calendar?.title.orEmpty()) }
     var last by rememberSaveable { mutableLongStateOf((calendar?.lastDay ?: occasion.suggestedLastDay(today)).toEpochDay()) }
     var count by rememberSaveable { mutableIntStateOf(calendar?.boxes?.size ?: occasion.boxes) }
+    var theme by rememberSaveable { mutableStateOf(calendar?.theme) }
     val lastDay = LocalDate.ofEpochDay(last)
     val firstDay = lastDay.minusDays(count - 1L)
     fun move(days: Long) {
         last = (last + days).coerceIn(minOf(today.toEpochDay(), calendar?.lastDay?.toEpochDay() ?: Long.MAX_VALUE), today.toEpochDay() + SurpriseCalendar.MAX_DAYS_AHEAD)
     }
-    val save = { onSave(occasion, title, lastDay, count) }
-    Column(Modifier.fillMaxSize().stage(Lights.Rose).padding(horizontal = 48.dp, vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            SectionTitle(
-                stringResource(R.string.calendar_name),
-                stringResource(if (calendar == null) R.string.calendar_new else R.string.calendar_change),
-                if (calendar == null) stringResource(R.string.calendar_intro) else null,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(16.dp))
-            TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CalendarOccasion.entries.forEach { choice ->
-                TvButton(
-                    stringResource(
-                        when (choice) {
-                            CalendarOccasion.ADVENT -> R.string.calendar_occasion_advent
-                            CalendarOccasion.BIRTHDAY -> R.string.calendar_occasion_birthday
-                            CalendarOccasion.WEDDING -> R.string.calendar_occasion_wedding
-                            CalendarOccasion.TRIP -> R.string.calendar_occasion_trip
-                            CalendarOccasion.OTHER -> R.string.calendar_occasion_other
-                        },
-                    ),
-                    {
-                        // Data e caselle già scelte per un calendario in corso non si toccano.
-                        if (calendar == null && choice != occasion) {
-                            last = choice.suggestedLastDay(today).toEpochDay()
-                            count = choice.boxes
-                        }
-                        occasion = choice
-                    },
-                    modifier = if (calendar == null && choice == CalendarOccasion.ADVENT) Modifier.initialFocus() else Modifier,
-                    selected = choice == occasion,
+    CalendarStage(theme ?: occasion.theme, Scene.QUIET) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                SectionTitle(
+                    stringResource(R.string.calendar_name),
+                    stringResource(if (calendar == null) R.string.calendar_new else R.string.calendar_change),
+                    if (calendar == null) stringResource(R.string.calendar_intro) else null,
+                    modifier = Modifier.weight(1f),
                 )
+                Spacer(Modifier.width(16.dp))
+                TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CalendarOccasion.entries.forEach { choice ->
+                    TvButton(
+                        stringResource(CalendarSession.name(choice)),
+                        {
+                            // Data e caselle già scelte per un calendario in corso non si toccano.
+                            if (calendar == null && choice != occasion) {
+                                last = choice.suggestedLastDay(today).toEpochDay()
+                                count = choice.boxes
+                            }
+                            // Cambiando occasione si riparte dal suo aspetto: quello scelto prima era per un'altra.
+                            if (choice != occasion) theme = null
+                            occasion = choice
+                        },
+                        modifier = if (calendar == null && choice == CalendarOccasion.ADVENT) Modifier.initialFocus() else Modifier,
+                        selected = choice == occasion,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TvTextField(
+                        title,
+                        { title = it.take(SurpriseCalendar.MAX_TITLE) },
+                        stringResource(R.string.calendar_title_field),
+                        Modifier.fillMaxWidth(),
+                        placeholder = stringResource(CalendarSession.title(occasion)),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Kicker(stringResource(R.string.calendar_last_day))
+                        Text(CalendarSession.day(lastDay), style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(-30L, -7L, -1L, 1L, 7L, 30L).forEach { step -> TvButton(if (step < 0) "−${-step}" else "+$step", { move(step) }) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Kicker(stringResource(R.string.calendar_boxes), Modifier.padding(end = 6.dp))
+                        TvIconButton(stringResource(R.string.calendar_fewer), { count = (count - 1).coerceAtLeast(1) }, Icons.Rounded.Remove)
+                        Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                            Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1)
+                        }
+                        TvIconButton(stringResource(R.string.calendar_more), { count = (count + 1).coerceAtMost(SurpriseCalendar.MAX_BOXES) }, Icons.Rounded.Add)
+                    }
+                    Text(
+                        stringResource(R.string.calendar_first_day, CalendarSession.day(firstDay)) + when {
+                            calendar != null -> ""
+                            demo -> "\n" + stringResource(R.string.calendar_from_demo)
+                            else -> "\n" + stringResource(R.string.calendar_from_collection, collection)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary,
+                    )
+                }
+                Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LookPicker(occasion, theme, lastDay) { theme = it }
+                    TvButton(
+                        stringResource(if (calendar == null) R.string.calendar_create else R.string.calendar_save),
+                        { onSave(occasion, title, lastDay, count, theme) },
+                        modifier = (if (calendar != null) Modifier.initialFocus() else Modifier).fillMaxWidth(),
+                        icon = Icons.Rounded.Check,
+                        selected = true,
+                    )
+                }
             }
         }
-        TvTextField(
-            title,
-            { title = it.take(SurpriseCalendar.MAX_TITLE) },
-            stringResource(R.string.calendar_title_field),
-            Modifier.widthIn(max = 560.dp),
-            placeholder = stringResource(CalendarSession.title(occasion)),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-        )
-        StepRow(stringResource(R.string.calendar_last_day), CalendarSession.day(lastDay), listOf(-30L, -7L, -1L), listOf(1L, 7L, 30L), 300.dp) { move(it) }
-        StepRow(stringResource(R.string.calendar_boxes), count.toString(), listOf(-1L), listOf(1L), 60.dp) { count = (count + it.toInt()).coerceIn(1, SurpriseCalendar.MAX_BOXES) }
-        Text(
-            stringResource(R.string.calendar_first_day, CalendarSession.day(firstDay)) + when {
-                calendar != null -> ""
-                demo -> "\n" + stringResource(R.string.calendar_from_demo)
-                else -> "\n" + stringResource(R.string.calendar_from_collection, collection)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-        )
-        TvButton(
-            stringResource(if (calendar == null) R.string.calendar_create else R.string.calendar_save),
-            save,
-            modifier = if (calendar != null) Modifier.initialFocus() else Modifier,
-            icon = Icons.Rounded.Check,
-            selected = true,
-        )
     }
 }
 
-/** Un valore con i pulsanti per diminuirlo e aumentarlo di quanto dicono. */
+/** L'aspetto del calendario: tre caselle di prova e le frecce per sfogliarli. Si parte da quello dell'occasione. */
 @Composable
-private fun StepRow(label: String, value: String, down: List<Long>, up: List<Long>, width: Dp, onStep: (Long) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Kicker(label)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            down.forEach { step -> StepButton(step, down.size == 1, onStep) }
-            Box(Modifier.width(width), contentAlignment = Alignment.Center) {
-                Text(value, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1)
+private fun LookPicker(occasion: CalendarOccasion, theme: CalendarTheme?, lastDay: LocalDate, onTheme: (CalendarTheme?) -> Unit) {
+    val choices = listOf<CalendarTheme?>(null) + CalendarTheme.entries
+    val look = theme ?: occasion.theme
+    val art = CalendarArt.of(look)
+    fun turn(step: Int) = onTheme(choices[(choices.indexOf(theme) + step).mod(choices.size)])
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Kicker(stringResource(R.string.calendar_theme))
+        Box(Modifier.fillMaxWidth().height(142.dp).clip(Corners.Large).then(if (art == null) Modifier.stage(Lights.Rose) else Modifier), contentAlignment = Alignment.Center) {
+            if (art != null) Backdrop(art, Scene.LAND)
+            val height = 82.dp
+            Row(Modifier.padding(top = if (art == WeddingArt || art == BirthdayArt) 14.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (index in 0..2) {
+                    val day = lastDay.minusDays(2L - index)
+                    if (art == null) {
+                        val light = Lights.of(index)
+                        Box(Modifier.size(82.dp, height).clip(Corners.Medium).background(if (index == 0) lerp(light.unlit(), light, .22f) else light.unlit())) { DoorFace(index + 1, day, height, light, focused = false) }
+                    } else {
+                        ArtBoxFace(art, ArtBox(index + 1, "${index + 1}", CalendarSession.shortDay(day)), if (index == 0) DoorState.READY else DoorState.CLOSED, min(height * art.wide, height / art.tall * 1.05f), height)
+                    }
+                }
             }
-            up.forEach { step -> StepButton(step, up.size == 1, onStep) }
         }
-    }
-}
-
-@Composable
-private fun StepButton(step: Long, icon: Boolean, onStep: (Long) -> Unit) {
-    if (icon) {
-        TvIconButton(stringResource(if (step < 0) R.string.calendar_fewer else R.string.calendar_more), { onStep(step) }, if (step < 0) Icons.Rounded.Remove else Icons.Rounded.Add)
-    } else {
-        TvButton(if (step < 0) "−${-step}" else "+$step", { onStep(step) })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TvIconButton(stringResource(R.string.calendar_theme_previous), { turn(-1) }, Icons.Rounded.ChevronLeft)
+            Text(
+                if (theme == null) stringResource(R.string.calendar_theme_auto, stringResource(CalendarSession.name(look))) else stringResource(CalendarSession.name(theme)),
+                Modifier.weight(1f).padding(horizontal = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+                color = TextPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TvIconButton(stringResource(R.string.calendar_theme_next), { turn(1) }, Icons.Rounded.ChevronRight)
+        }
     }
 }
 
@@ -540,7 +646,7 @@ fun CalendarEditScreen(
             armed = false
         }
     }
-    Column(Modifier.fillMaxSize().stage(Lights.Rose).padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    CalendarStage(calendar.look, Scene.LAND) { Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 30.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val chosen = calendar.boxes.count { it.chosen }
         val ready = calendar.boxes.count { it.media != null }
         SectionTitle(
@@ -561,11 +667,12 @@ fun CalendarEditScreen(
                 ghost = !armed,
             )
         }
-        CalendarGrid(calendar, Modifier.weight(1f)) { box, modifier, side ->
+        CalendarGrid(calendar, Modifier.weight(1f)) { box, modifier, spot ->
             CalendarDoor(
+                look = calendar.look,
                 box = box,
                 day = calendar.dayOf(box.number),
-                side = side,
+                spot = spot,
                 ready = false,
                 picture = remember(box) { if (box.opened) picture(box) else null },
                 loading = false,
@@ -579,11 +686,16 @@ fun CalendarEditScreen(
                         box.note != null -> Icons.Rounded.Favorite
                         else -> null
                     }
-                    if (icon != null) Icon(icon, contentDescription = null, tint = if (focused) OnLight else Lights.of(box.number - 1), modifier = Modifier.size(side * .19f))
+                    if (icon != null && calendar.look != CalendarTheme.CLASSIC) {
+                        // Sui disegni dei temi un'icona da sola si perderebbe.
+                        Icon(icon, contentDescription = null, tint = OnLight, modifier = Modifier.padding(3.dp).background(FocusWhite, CircleShape).padding(4.dp).size(spot.side * .15f))
+                    } else if (icon != null) {
+                        Icon(icon, contentDescription = null, tint = if (focused) OnLight else Lights.of(box.number - 1), modifier = Modifier.size(spot.side * .19f))
+                    }
                 },
             )
         }
-    }
+    } }
 }
 
 /** Una casella da preparare: foto o video, dedica, o di nuovo una sorpresa. */
@@ -603,12 +715,17 @@ fun CalendarBoxScreen(
     // Si salva anche uscendo con Indietro, senza cercare un pulsante.
     val save by rememberUpdatedState { if (note.trim() != box.note.orEmpty()) onNote(note) }
     DisposableEffect(number) { onDispose { save() } }
-    Row(Modifier.fillMaxSize().stage(light).padding(horizontal = 48.dp, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-        Box(Modifier.weight(1f).fillMaxHeight().clip(Corners.Large).background(if (box.chosen) Color.Black else light.unlit()), contentAlignment = Alignment.Center) {
+    val art = CalendarArt.of(calendar.look)
+    CalendarStage(calendar.look, Scene.QUIET, light) { Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight().clip(Corners.Large).background(if (box.chosen) Color.Black else if (art == null) light.unlit() else Color.Transparent), contentAlignment = Alignment.Center) {
             val inside = remember(box) { if (box.chosen) picture(box) else null }
             when {
                 inside != null -> PhotoContent(inside, FitMode.CONTAIN, Modifier.fillMaxSize(), contentDescription = null)
                 box.chosen -> Icon(Icons.Rounded.Movie, contentDescription = null, tint = light, modifier = Modifier.size(120.dp))
+                art != null -> {
+                    Backdrop(art, Scene.LAND)
+                    ArtBoxFace(art, ArtBox(number, "?", ""), DoorState.CLOSED, min(250.dp * art.wide, 250.dp / art.tall * 1.05f), 250.dp)
+                }
                 else -> {
                     Panel(light.copy(alpha = .34f))
                     Text("?", style = MaterialTheme.typography.displayLarge.copy(fontSize = 150.sp, lineHeight = 160.sp), color = light)
@@ -634,13 +751,13 @@ fun CalendarBoxScreen(
             PhoneKeyboardHint()
             TvButton(stringResource(R.string.calendar_done), onBack, icon = Icons.Rounded.Check, selected = true)
         }
-    }
+    } }
 }
 
 /** Le foto e i video della raccolta in uso, da mettere in una casella. */
 @Composable
-fun CalendarPickScreen(number: Int, items: List<PhotoItem>, copying: Boolean, onPick: (PhotoItem) -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().stage(Lights.Rose).padding(start = 48.dp, end = 48.dp, top = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+fun CalendarPickScreen(look: CalendarTheme, number: Int, items: List<PhotoItem>, copying: Boolean, onPick: (PhotoItem) -> Unit, onBack: () -> Unit) {
+    CalendarStage(look, Scene.QUIET) { Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth()) {
             SectionTitle(stringResource(R.string.calendar_box, number), stringResource(R.string.calendar_pick_title), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(16.dp))
@@ -685,14 +802,14 @@ fun CalendarPickScreen(number: Int, items: List<PhotoItem>, copying: Boolean, on
                 }
             }
         }
-    }
+    } }
 }
 
 /** Il QR della pagina con cui preparare le caselle dal telefono. */
 @Composable
 fun CalendarPhoneScreen(state: CalendarUiState, onBack: () -> Unit) {
     val calendar = state.calendar ?: return
-    Column(Modifier.fillMaxSize().stage(Lights.Rose).padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    CalendarStage(calendar.look, Scene.QUIET) { Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         SectionTitle(calendarTitle(calendar), stringResource(R.string.calendar_phone_title))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
             when (val url = state.pageUrl) {
@@ -707,12 +824,12 @@ fun CalendarPhoneScreen(state: CalendarUiState, onBack: () -> Unit) {
                     Text(stringResource(R.string.calendar_phone_body), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
                     Text(stringResource(R.string.calendar_phone_network), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                     val chosen = calendar.boxes.count { it.chosen }
-                    Text(stringResource(R.string.calendar_counts, chosen, calendar.boxes.size - chosen), style = MaterialTheme.typography.titleMedium, color = Lights.Amber)
+                    Text(stringResource(R.string.calendar_counts, chosen, calendar.boxes.size - chosen), style = MaterialTheme.typography.titleMedium, color = LocalTints.current.kicker)
                 }
                 TvButton(stringResource(R.string.calendar_done), onBack, modifier = Modifier.initialFocus(), icon = Icons.Rounded.Check, selected = true)
             }
         }
-    }
+    } }
 }
 
 private const val DOOR_SCALE = .56f
