@@ -1001,10 +1001,15 @@ class GuestUploadServer(
 
         private const val JOIN_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title>
-<style>body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#0d0f13;color:#fff}main{max-width:420px;margin:0 auto;padding:40px 20px}
-h1{font-size:1.6rem;margin:.2em 0}input{width:100%;box-sizing:border-box;font:700 2rem/1 ui-monospace,monospace;letter-spacing:.4em;text-align:center;padding:14px;border-radius:16px;border:2px solid #343945;background:#1b1e25;color:#fff}
-button{width:100%;margin-top:14px;min-height:56px;border:0;border-radius:16px;background:linear-gradient(120deg,#78c2ff,#bfa2ff,#ff8db8);color:#1a0b06;font:800 1.1rem system-ui,sans-serif}p{color:#c8cdd6}#e{color:#ff9fa8;min-height:1.5em}</style></head>
-<body><main><p style="color:#78c2ff;font-weight:800;letter-spacing:.14em">FOTOFESTA</p><h1 id="t"></h1><p id="b"></p>
+<meta name="color-scheme" content="light dark">
+<style>:root{--b:#f8f9ff;--c:#fff;--l:#c3c6cf;--f:#191c20;--m:#43474e;--a:#0061a4;--o:#fff;--e:#ba1a1a}
+@media(prefers-color-scheme:dark){:root{--b:#111418;--c:#1d2024;--l:#43474e;--f:#e1e2e8;--m:#c3c6cf;--a:#9ecaff;--o:#003258;--e:#ffb4ab}}
+@supports(-webkit-touch-callout:none){:root{--b:#f2f2f7;--l:transparent;--f:#000;--m:#5f5f66;--a:#1e6ef4;--e:#d70f2a}}
+@supports(-webkit-touch-callout:none){@media(prefers-color-scheme:dark){:root{--b:#000;--c:#1c1c1e;--f:#fff;--m:#aeaeb2;--a:#1e6ef4;--o:#fff;--e:#ff7075}}}
+body{font:17px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:var(--b);color:var(--f)}main{max-width:420px;margin:0 auto;padding:40px 20px}
+h1{font-size:1.75rem;line-height:1.25;margin:.2em 0}input{width:100%;box-sizing:border-box;font:600 2rem/1 ui-monospace,monospace;letter-spacing:.4em;text-align:center;padding:16px;border-radius:18px;border:1px solid var(--l);background:var(--c);color:var(--f)}
+button{width:100%;margin-top:16px;min-height:56px;border:0;border-radius:28px;background:var(--a);color:var(--o);font:600 1.06rem system-ui,-apple-system,sans-serif}p{color:var(--m)}#e{color:var(--e);min-height:1.5em}</style></head>
+<body><main><p style="font-weight:600">FotoFesta</p><h1 id="t"></h1><p id="b"></p>
 <input id="c" inputmode="numeric" maxlength="4" autocomplete="one-time-code"><button id="go"></button><p id="e"></p></main>
 <script>
 var L={it:["Scrivi il codice della festa","Lo trovi sulla TV, accanto al QR.","Entra","Codice sbagliato: riprova.","Troppi tentativi: aspetta un minuto."],
@@ -1028,8 +1033,8 @@ document.getElementById("go").onclick=go;document.getElementById("c").onkeydown=
         private const val DISCO_CHUNK = 1024L * 1024
 
         private const val EXPIRED_PAGE = """<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title></head>
-<body style="font:18px/1.5 system-ui,sans-serif;margin:32px 20px;background:#0b1222;color:#eef2fa">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>FotoFesta</title></head>
+<body style="font:17px/1.5 system-ui,-apple-system,sans-serif;margin:32px 20px;background:Canvas;color:CanvasText">
 <h1 style="font-size:1.4rem">FotoFesta</h1>
 <p lang="it">Questo link non è più valido: inquadra di nuovo il QR sulla TV.</p>
 <p lang="en">This link is no longer valid: scan the QR code on the TV again.</p>

@@ -1,10 +1,12 @@
 // Prova le pagine dei telefoni (shared/assets/guest) in Chromium con una TV finta.
-// Uso: node scripts/test_guest_pages.js   (serve Playwright)
+// Uso: node scripts/test_guest_pages.js [parte del nome]   (serve Playwright)
+// Le prove si alternano fra iPhone e Android, in chiaro e in scuro. TELEFONO=iphone|android e
+// SCHERMO=light|dark le fanno tutte su uno; SHOTS=cartella salva le schermate.
 "use strict";
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 
 const DIR = path.join(__dirname, "..", "shared", "assets", "guest");
 const CONFIG = { maxWidth: 1920, maxHeight: 1080, fit: "contain", quality: 0.88, maxBytes: 8e6, maxPixels: 16e6, maxSide: 4096, approval: false, videoSeconds: 30, maxVideoBytes: 6e7 };
@@ -498,7 +500,7 @@ test("adesivi: due dita ingrandiscono e girano, un telefono in pausa non apre l'
 });
 
 test("festa a tema: colori, adesivi e cornice; il colore di chi organizza passa davanti", async (page, tv) => {
-  const accent = () => page.evaluate(() => ["--accent", "--tone-2", "--tone-3"].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
+  const accent = () => page.evaluate(() => ["--tint", "--tone-2", "--tone-3"].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
   const plain = await accent();
   tv.party.theme = { key: "christmas", colors: ["#ff7f6e", "#ffd76a", "#58c98a"] };
   await until(async () => (await accent())[0] === "#ff7f6e", "colori del tema");
@@ -533,7 +535,77 @@ test("festa a tema: colori, adesivi e cornice; il colore di chi organizza passa 
   equal((await accent())[0], "#00ccff", "la regia passa davanti");
 });
 
-const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png", fullPage: true }); };
+/** Le scritte che si vedono staccano dallo sfondo: almeno 4,5 a 1, 3 a 1 se sono grandi. Restano fuori quelle spente e quelle sopra immagini e sfumature. */
+async function legible(page, where) {
+  const pale = await page.evaluate(async () => {
+    // A metà di una dissolvenza i colori non sono quelli veri.
+    await Promise.all(document.getAnimations().filter((one) => one.effect.getTiming().iterations !== Infinity).map((one) => one.finished.catch(() => {})));
+    const parse = (color) => { const n = (color.match(/[\d.]+/g) || []).map(Number); return n.length < 3 ? [0, 0, 0, 0] : [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+    const light = (c) => [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => { const v = c[i] / 255; return sum + part * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
+    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+    const found = [];
+    for (const element of document.querySelectorAll("body *")) {
+      const own = Array.from(element.childNodes).some((node) => node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.textContent));
+      if (!own || !element.offsetWidth || element.closest("script, style, canvas, [hidden]")) continue;
+      const style = getComputedStyle(element), layers = [];
+      let skip = style.visibility === "hidden", solid = false;
+      for (let up = element; up && !solid; up = up.parentElement) {
+        const s = getComputedStyle(up), color = parse(s.backgroundColor);
+        if (Number(s.opacity) < 1 || (s.backgroundImage !== "none")) skip = true;
+        if (color[3] > 0) layers.push(color);
+        solid = color[3] === 1;
+      }
+      if (skip) continue;
+      const back = layers.reverse().reduce((under, top) => over(top, under), [255, 255, 255, 1]);
+      const a = light(over(parse(style.color), back)), b = light(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const size = parseFloat(style.fontSize), large = size >= 24 || (size >= 18.6 && Number(style.fontWeight) >= 700);
+      if (ratio < (large ? 3 : 4.5)) found.push((element.id || element.className || element.tagName) + " «" + element.textContent.trim().slice(0, 30) + "» " + ratio.toFixed(2));
+    }
+    return found;
+  });
+  if (pale.length) throw new Error(where + ": poco leggibili: " + pale.join("; "));
+}
+
+const shot = async (page, name) => { await legible(page, name); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png", fullPage: true }); };
+// Un giro completo per ogni telefono: con il colore di chi organizza, che può essere qualsiasi, e con quello di sempre.
+for (const [phone, os] of [["iphone", "ios"], ["android", "android"]]) for (const scheme of ["light", "dark"]) {
+  test("aspetto del telefono: " + phone + " " + scheme + ", tutto si legge con ogni colore della festa", async (page, tv) => {
+    equal(await page.evaluate(() => document.documentElement.dataset.os), os, "sistema");
+    const name = (part) => "aspetto-" + phone + "-" + scheme + "-" + part;
+    await page.fill("#sender", "Sara");
+    await pick(page);
+    await until(() => tv.uploads.length === 1, "foto");
+    const accents = [undefined, "#ffc145", "#ff4f9a", "#1b1464", "#f4f4f4", "#101010", "#4cd787"];
+    tv.party.features.arrivals = true;
+    tv.party.party = { announcement: { text: "Fra dieci minuti la torta!" } };
+    tv.party.phoneWall = { phase: "joining", slot: null };
+    tv.party.disco = { on: true, track: null, position: 0, playing: false };
+    tv.party.play = { now: Date.now(), coins: 3, game: { round: "p1", kind: "likely", prompt: "Votate", open: true, voting: true, revealed: false, input: "choice", you: false, secret: "Chi perde sempre le chiavi?", choices: ["Giulia", "Marco", "Sara"], voted: "Marco" },
+      tombola: { cards: [[4, 0, 21, 0, 40, 0, 63, 0, 85, 0, 12, 0, 33, 45, 0, 0, 71, 88, 9, 0, 27, 38, 0, 56, 69, 0, 0]], drawn: [21, 63], wins: [], won: [], finished: false, choose: true, next: "ambo", count: 1 } };
+    tv.host.pendingPhotos = [{ id: "f1", sender: "Marco" }];
+    tv.host.songs = [{ id: "s1", text: "Bella ciao", sender: "Marco" }];
+    await login(page);
+    for (const id of ["arrive", "phoneWall", "disco", "announcement", "tombolaCount", "hostSongs", "hostPending"]) await until(() => visible(page, id), id);
+    await until(() => page.evaluate(() => !!document.querySelector("#playChoices .mine")), "risposta scelta");
+    await page.evaluate(() => { for (const id of ["setupBox", "signBox"]) document.getElementById(id).open = true; document.getElementById("banner").style.display = "block"; document.getElementById("bannerText").textContent = "La TV non risponde"; document.getElementById("arriveStatus").textContent = "Fatto!"; document.getElementById("signOn").checked = true; });
+    for (const accent of accents) {
+      tv.party.setup = { name: "Sara compie 40 anni", accent, schedule: [{ time: "20:00", title: "Aperitivo" }, { time: "23:30", title: "Torta" }] };
+      await until(() => page.evaluate((wanted) => document.documentElement.style.getPropertyValue("--tint") === wanted, accent || ""), "colore " + accent);
+      await legible(page, "colore " + (accent || "di sempre"));
+      if (process.env.SHOTS && (!accent || accent === "#ff4f9a")) await page.screenshot({ path: process.env.SHOTS + "/" + name(accent ? "rosa" : "base") + ".png", fullPage: true });
+    }
+    // Se il telefono passa dal chiaro allo scuro, il colore della festa si adatta subito.
+    await page.emulateMedia({ colorScheme: scheme === "dark" ? "light" : "dark" });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await legible(page, "cambio di aspetto");
+  }, { phone, scheme, path: "/?k=chiave&arrivo=1" });
+}
+
+test("aspetto del telefono: ogni pagina ha lo stesso stile di base", async () => {
+  const model = fs.readFileSync(path.join(DIR, "..", "..", "guest-style", "system.html"), "utf8");
+  for (const file of ["index", "calendar", "google", "book", "recap", "souvenir", "door"]) if (!fs.readFileSync(path.join(DIR, file + ".html"), "utf8").includes(model)) throw new Error(file + ".html: lancia scripts/guest_style.py");
+});
+
 const buttons = (page, id) => page.evaluate((id) => Array.from(document.querySelectorAll("#" + id + " button")).map((b) => b.textContent), id);
 
 test("didascalia vincente: si scrive, si vota, si vede chi ha vinto", async (page, tv) => {
@@ -1191,9 +1263,11 @@ for (const [locale, code] of [["it-IT", "it"], ["en-US", "en"], ["fr-FR", "fr"],
     equal(await page.evaluate("document.documentElement.lang"), code, "lingua");
     const wide = () => page.evaluate("Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.querySelector('.panel').scrollWidth - document.querySelector('.panel').clientWidth)");
     if (await wide() > 0) throw new Error("pagina troppo larga");
+    await legible(page, "calendario");
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/calendar-" + code + ".png", fullPage: true });
     await page.click(".box:nth-child(2)");
     if (await wide() > 0) throw new Error("casella troppo larga");
+    await legible(page, "casella");
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/calendar-" + code + "-box.png" });
   }, { locale, viewport: { width: 340, height: 700 }, tv: { calendar: calendar() } });
 }
@@ -1226,6 +1300,7 @@ for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"],
       await page.waitForTimeout(700);
       const wide = await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth");
       if (wide > 0) throw new Error(path + ": esce di " + wide + " punti");
+      if (!path.startsWith("/wall")) await legible(page, path);
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-" + path.replace(/\W+/g, "_") + ".png", fullPage: true });
       if (path !== "/?k=chiave") continue;
       await decorate(page, 1200, 900);
@@ -1237,11 +1312,13 @@ for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"],
   }, { locale, viewport: { width: 340, height: 700 } });
 }
 
-async function check(browser, { name, run, options }) {
+const PHONES = { iphone: devices["iPhone 15"].userAgent, android: devices["Pixel 7"].userAgent };
+
+async function check(browser, { name, run, options, phone, scheme }) {
   const tv = Object.assign(freshTv(), options.tv || {});
   const server = tvServer(tv);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const context = await browser.newContext({ locale: options.locale || "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
+  const context = await browser.newContext({ userAgent: PHONES[phone], colorScheme: scheme, locale: options.locale || "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -1257,7 +1334,7 @@ async function check(browser, { name, run, options }) {
     console.log("ok      " + name);
   } catch (error) {
     passed = false;
-    console.log("FALLITA " + name + "\n        " + error.message + (errors.length ? "\n        " + errors.join("\n        ") : ""));
+    console.log("FALLITA " + name + " (" + phone + ", " + scheme + ")" + "\n        " + error.message + (errors.length ? "\n        " + errors.join("\n        ") : ""));
   }
   await context.close();
   server.closeAllConnections();
@@ -1267,10 +1344,14 @@ async function check(browser, { name, run, options }) {
 
 (async () => {
   const browser = await chromium.launch();
+  tests.forEach((one, index) => {
+    one.phone = one.options.phone || process.env.TELEFONO || (index % 2 ? "android" : "iphone");
+    one.scheme = one.options.scheme || process.env.SCHERMO || (index % 4 < 2 ? "dark" : "light");
+  });
   const waiting = tests.filter(({ name }) => !process.argv[2] || name.includes(process.argv[2]));
   let failed = 0;
-  // Quattro alla volta: quasi tutto il tempo è attesa dei giri della pagina.
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  // Otto alla volta: quasi tutto il tempo è attesa dei giri della pagina.
+  await Promise.all(Array.from({ length: 8 }, async () => {
     while (waiting.length) if (!await check(browser, waiting.shift())) failed++;
   }));
   await browser.close();

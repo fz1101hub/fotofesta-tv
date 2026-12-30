@@ -107,8 +107,8 @@ class GoogleConsentPageServer(
         private const val MAX_BODY_BYTES = 1_024
 
         private const val EXPIRED_PAGE = """<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title></head>
-<body style="font:18px/1.5 system-ui,sans-serif;margin:32px 20px;background:#0b1222;color:#eef2fa">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>FotoFesta</title></head>
+<body style="font:17px/1.5 system-ui,-apple-system,sans-serif;margin:32px 20px;background:Canvas;color:CanvasText">
 <h1 style="font-size:1.4rem">FotoFesta</h1>
 <p>Questo link non è più valido: inquadra di nuovo il QR sulla TV.</p>
 <p>This link is no longer valid: scan the QR code on the TV again.</p>

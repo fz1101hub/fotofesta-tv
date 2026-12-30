@@ -100,6 +100,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
+          python3 scripts/guest_style.py --check
           node scripts/test_guest_pages.js
 
   # Schermate nell'emulatore Android TV 1080p: quelle per Google Play in ogni lingua e, in italiano,
