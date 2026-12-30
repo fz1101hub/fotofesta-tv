@@ -145,13 +145,47 @@ private struct GameCardLabel: View {
 
 struct MemoryGameView: View {
     @Environment(AppModel.self) private var model
-    @State private var game: MemoryGame?
-    @State private var level = MemoryLevel.easy
-    @State private var teams = false
+
+    var body: some View {
+        Group {
+            // Le carte nascono insieme alla schermata: altrimenti il telecomando non sa da dove partire.
+            if model.stillPhotos.isEmpty { Color.clear } else { MemoryBoard(photos: model.stillPhotos) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(tv(64, mac: 0))
+        .background(Theme.background.ignoresSafeArea())
+        .windowTitle(L("games.memory_title"))
+    }
+}
+
+private struct MemoryBoard: View {
+    /// Le foto di adesso: la partita in corso tiene le sue anche se ne arrivano altre.
+    let photos: [Photo]
+    @State private var game: MemoryGame
+    @State private var level: MemoryLevel
+    @State private var teams: Bool
     /// Cambia a ogni partita: il controllo in sospeso di quella di prima non vale più.
     @State private var gameID = UUID()
-    @Namespace private var namespace
-    @Environment(\.resetFocus) private var resetFocus
+    @FocusState private var focusedCard: Int?
+
+    init(photos: [Photo]) {
+        var level = MemoryLevel.easy
+        var teams = false
+        #if DEBUG
+        if Self.sample {
+            level = .hard
+            teams = true
+        }
+        #endif
+        self.photos = photos
+        _level = State(initialValue: level)
+        _teams = State(initialValue: teams)
+        _game = State(initialValue: MemoryGame(photos: photos, level: level, teams: teams))
+    }
+
+    #if DEBUG
+    private static let sample = ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] == "memory_teams"
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: stage(32)) {
@@ -161,11 +195,8 @@ struct MemoryGameView: View {
                     Text(headline).font(stageFont(.title).bold()).lineLimit(2).minimumScaleFactor(0.6)
                 }
                 Spacer(minLength: 0)
-                if game == nil {
-                    // Senza carte non c'è niente da premere: così il telecomando parte dalla prima.
-                    EmptyView()
-                } else if game?.fresh == true {
-                    let levels = MemoryGame.levels(photos: model.stillPhotos.count)
+                if game.fresh {
+                    let levels = MemoryGame.levels(photos: photos.count)
                     if levels.count > 1 {
                         Button(L("memory.level", levelName)) {
                             level = levels[((levels.firstIndex(of: level) ?? 0) + 1) % levels.count]
@@ -179,24 +210,22 @@ struct MemoryGameView: View {
                 } else {
                     Button(L("memory.new_game")) {
                         newGame()
-                        resetFocus(in: namespace)
+                        focusedCard = 0
                     }
                 }
             }
-            if let game {
-                // Tre righe stanno sullo schermo con il titolo intero solo un po' più basse e più vicine.
-                let many = game.cards.count > 8
-                VStack(spacing: stage(many ? 24 : 32)) {
-                    ForEach(Array(stride(from: 0, to: game.cards.count, by: game.columns)), id: \.self) { start in
-                        HStack(spacing: stage(32)) {
-                            ForEach(start..<(start + game.columns), id: \.self) { index in
-                                if index < game.cards.count {
-                                    Button { reveal(index) } label: { cardFace(game.cards[index], height: many ? 196 : 300) }
-                                        .cardButtonStyle()
-                                        .prefersDefaultFocus(index == 0, in: namespace)
-                                } else {
-                                    Color.clear.frame(height: 0)
-                                }
+            // Tre righe stanno sullo schermo con il titolo intero solo un po' più basse e più vicine.
+            let many = game.cards.count > 8
+            VStack(spacing: stage(many ? 24 : 32)) {
+                ForEach(Array(stride(from: 0, to: game.cards.count, by: game.columns)), id: \.self) { start in
+                    HStack(spacing: stage(32)) {
+                        ForEach(start..<(start + game.columns), id: \.self) { index in
+                            if index < game.cards.count {
+                                Button { reveal(index) } label: { cardFace(game.cards[index], height: many ? 196 : 300) }
+                                    .cardButtonStyle()
+                                    .focused($focusedCard, equals: index)
+                            } else {
+                                Color.clear.frame(height: 0)
                             }
                         }
                     }
@@ -204,18 +233,13 @@ struct MemoryGameView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(tv(64, mac: 0))
-        .background(Theme.background.ignoresSafeArea())
-        .focusScope(namespace)
-        .onAppear(perform: begin)
-        // Le foto arrivate intanto bastano per cominciare.
-        .onChange(of: model.stillPhotos.count) {
-            guard game == nil else { return }
-            begin()
-            // Le carte sono comparse a schermata già aperta: il telecomando riparte dalla prima.
-            Task { @MainActor in resetFocus(in: namespace) }
+        .defaultFocus($focusedCard, 0)
+        .onAppear {
+            focusedCard = 0
+            #if DEBUG
+            if Self.sample { reveal(3) }
+            #endif
         }
-        .windowTitle(L("games.memory_title"))
     }
 
     private var levelName: String {
@@ -229,12 +253,12 @@ struct MemoryGameView: View {
     private var names: [String] { ["A", "B"].map { L("taboo.side", $0) } }
 
     private var kicker: String {
-        guard let game, game.teams else { return L("memory.kicker", game?.moves ?? 0) }
+        guard game.teams else { return L("memory.kicker", game.moves) }
         return zip(names, game.scores).map { "\($0): \($1)" }.joined(separator: " · ")
     }
 
     private var headline: String {
-        guard let game, game.teams else { return game?.complete == true ? L("memory.complete", game?.moves ?? 0) : L("memory.find_pairs") }
+        guard game.teams else { return game.complete ? L("memory.complete", game.moves) : L("memory.find_pairs") }
         guard game.complete else { return L("memory.turn", names[game.turn]) }
         return game.leader.map { L("teams.winner", names[$0]) } ?? L("teams.tie", names.joined(separator: " · "))
     }
@@ -254,37 +278,21 @@ struct MemoryGameView: View {
         .frame(height: stage(height))
     }
 
-    private func begin() {
-        guard game == nil else { return }
-        #if DEBUG
-        let sample = ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] == "memory_teams"
-        if sample {
-            level = .hard
-            teams = true
-        }
-        #endif
-        newGame()
-        #if DEBUG
-        if sample, game != nil { reveal(3) }
-        #endif
-    }
-
     private func newGame() {
-        guard !model.stillPhotos.isEmpty else { return }
-        game = MemoryGame(photos: model.stillPhotos, level: level, teams: teams)
+        game = MemoryGame(photos: photos, level: level, teams: teams)
         gameID = UUID()
     }
 
     private func reveal(_ index: Int) {
-        guard game?.reveal(index) == true else { return }
+        guard game.reveal(index) else { return }
         let current = gameID
-        let pause = game?.pair == true ? 450 : 900
+        let pause = game.pair ? 450 : 900
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(pause))
             // Una nuova partita nel frattempo invalida il controllo.
             guard gameID == current else { return }
-            game?.settle()
-            if game?.complete == true { PartySynth.playFanfare() }
+            game.settle()
+            if game.complete { PartySynth.playFanfare() }
         }
     }
 }
