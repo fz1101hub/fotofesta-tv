@@ -1,7 +1,7 @@
 // Prova le pagine dei telefoni (shared/assets/guest) in Chromium con una TV finta.
 // Uso: node scripts/test_guest_pages.js [parte del nome]   (serve Playwright)
-// Le prove si alternano fra iPhone e Android, in chiaro e in scuro. TELEFONO=iphone|android e
-// SCHERMO=light|dark le fanno tutte su uno; SHOTS=cartella salva le schermate.
+// Le prove si alternano fra iPhone e Android; TELEFONO=iphone|android le fa tutte su uno,
+// SHOTS=cartella salva le schermate.
 "use strict";
 const http = require("http");
 const fs = require("fs");
@@ -75,6 +75,7 @@ const tvServer = (tv) => http.createServer((request, response) => {
       case "/photos":
         tv.uploads.push({ player: request.headers["x-fotofesta-player"], sender: request.headers["x-fotofesta-sender"], body });
         return json(tv.uploadStatus, tv.uploadBody);
+      case "/photos/delete": return json(200, { status: "deleted" });
       case "/party/action":
         if (tv.busy > 0) { tv.busy--; return json(429, { error: "busy" }); }
         tv.actions.push(Object.fromEntries(new URLSearchParams(body.toString()))); return json(tv.actionStatus, { status: "ok" });
@@ -139,7 +140,10 @@ const until = async (check, what, timeout = 9000) => {
 const text = (page, id) => page.evaluate((id) => document.getElementById(id).textContent, id);
 const visible = (page, id) => page.evaluate((id) => { const e = document.getElementById(id); return !!e && !!(e.offsetWidth || e.offsetHeight) && getComputedStyle(e).visibility !== "hidden"; }, id);
 const pick = (page) => page.setInputFiles("#files", { name: "foto.jpg", mimeType: "image/jpeg", buffer: JPEG });
-const login = async (page) => { await until(() => visible(page, "hostOpen"), "regia"); await page.click("#hostOpen"); await page.fill("#hostPin", "123456"); await page.click("#hostEnter"); await until(() => visible(page, "hostPanel"), "pannello"); };
+/** Passa a una sezione della pagina, come farebbe un dito. */
+const tab = (page, name) => page.click("#tabs button[data-tab=" + name + "]");
+const tabNow = (page) => page.evaluate(() => document.body.dataset.tab);
+const login = async (page) => { await until(() => page.evaluate(() => !document.getElementById("host").hidden), "regia"); await tab(page, "festa"); await until(() => visible(page, "hostOpen"), "regia"); await page.click("#hostOpen"); await page.fill("#hostPin", "123456"); await page.click("#hostEnter"); await until(() => visible(page, "hostPanel"), "pannello"); };
 
 test("festa finita: avviso, niente giochi, niente altre richieste", async (page, tv) => {
   await until(() => visible(page, "react"), "reazioni");
@@ -224,6 +228,7 @@ test("storico: la pagina dice che le foto restano solo quando è acceso", async 
 test("album: se la TV è occupata lo dice, altrimenti scarica", async (page, tv) => {
   tv.party.features.album = true;
   tv.albumBusy = true;
+  await tab(page, "festa");
   await until(() => visible(page, "albumLink"), "pulsante");
   await page.click("#albumLink");
   await until(async () => (await text(page, "takeStatus")).includes("riprova tra un minuto"), "avviso");
@@ -238,6 +243,7 @@ test("album: se la TV è occupata lo dice, altrimenti scarica", async (page, tv)
 test("video ricordo: il pulsante c'è solo quando il video è pronto", async (page, tv) => {
   tv.party.features.album = false;
   await until(() => visible(page, "react"), "reazioni");
+  await tab(page, "festa");
   equal(await visible(page, "recapLink"), false, "prima");
   tv.party.recap = true;
   await until(() => visible(page, "recapLink"), "pulsante");
@@ -264,6 +270,7 @@ test("video ricordo: si scarica, avvisa se la TV è occupata e quando non c'è p
 test("ricordo della festa: pulsante, immagine, salvataggio e quando non c'è più", async (page, tv) => {
   tv.party.features.album = false;
   await until(() => visible(page, "react"), "reazioni");
+  await tab(page, "festa");
   equal(await visible(page, "souvenirLink"), false, "prima");
   tv.party.souvenir = true;
   await until(() => visible(page, "souvenirLink"), "pulsante");
@@ -286,6 +293,7 @@ test("ricordo della festa: pulsante, immagine, salvataggio e quando non c'è pi�
 test("fotolibro: pulsante, copertina, PDF da salvare e quando non c'è più", async (page, tv) => {
   tv.party.features.album = false;
   await until(() => visible(page, "react"), "reazioni");
+  await tab(page, "festa");
   equal(await visible(page, "bookLink"), false, "prima");
   tv.party.book = true;
   await until(() => visible(page, "bookLink"), "pulsante");
@@ -344,6 +352,7 @@ test("caccia al QR: la TV occupata non fa perdere il codice", async (page, tv) =
 
 test("scaletta: dopo mezzanotte non è passata", async (page, tv) => {
   tv.party.setup = { name: "Festa", schedule: [{ time: "20:00", title: "Aperitivo" }, { time: "23:30", title: "Torta" }, { time: "01:00", title: "Balli" }] };
+  await tab(page, "festa");
   await until(() => visible(page, "schedule"), "scaletta");
   equal(await page.evaluate(() => Array.from(document.querySelectorAll("#scheduleList li")).map((li) => li.className)), ["past", "", ""], "passati");
 }, { clock: "2026-12-31T22:00:00" });
@@ -351,6 +360,7 @@ test("scaletta: dopo mezzanotte non è passata", async (page, tv) => {
 test("silent disco: se il telefono blocca l'audio lo dice", async (page, tv) => {
   await page.evaluate(() => { HTMLMediaElement.prototype.play = () => Promise.reject(Object.assign(new Error("x"), { name: "NotAllowedError" })); });
   tv.party.disco = { on: true, track: null, position: 0, playing: false };
+  await tab(page, "festa");
   await until(() => visible(page, "discoToggle"), "disco");
   await page.click("#discoToggle");
   await until(async () => (await text(page, "discoStatus")).includes("attesa"), "attesa");
@@ -535,70 +545,274 @@ test("festa a tema: colori, adesivi e cornice; il colore di chi organizza passa 
   equal((await accent())[0], "#00ccff", "la regia passa davanti");
 });
 
-/** Le scritte che si vedono staccano dallo sfondo: almeno 4,5 a 1, 3 a 1 se sono grandi. Restano fuori quelle spente e quelle sopra immagini e sfumature. */
+/** Una schermata alla volta, fino in fondo alla pagina. */
+async function throughPage(page, look) {
+  const start = await page.evaluate(() => window.scrollY);
+  for (let at = 0; ; ) {
+    const end = await page.evaluate((y) => { window.scrollTo(0, y); return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1)))); }, at);
+    await look();
+    if (end) break;
+    at += await page.evaluate(() => Math.max(200, innerHeight - 170));
+  }
+  await page.evaluate((y) => window.scrollTo(0, y), start);
+}
+
+/**
+ * Le scritte staccano da quello che hanno davvero dietro, foto e sfumature comprese: almeno 4,5 a 1, 3 a 1 se sono
+ * grandi. Si fotografa la pagina senza le scritte e si guarda il punto peggiore. Restano fuori quelle spente.
+ */
 async function legible(page, where) {
-  const pale = await page.evaluate(async () => {
-    // A metà di una dissolvenza i colori non sono quelli veri.
-    await Promise.all(document.getAnimations().filter((one) => one.effect.getTiming().iterations !== Infinity).map((one) => one.finished.catch(() => {})));
-    const parse = (color) => { const n = (color.match(/[\d.]+/g) || []).map(Number); return n.length < 3 ? [0, 0, 0, 0] : [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
-    const light = (c) => [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => { const v = c[i] / 255; return sum + part * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
-    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
-    const found = [];
-    for (const element of document.querySelectorAll("body *")) {
-      const own = Array.from(element.childNodes).some((node) => node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.textContent));
-      if (!own || !element.offsetWidth || element.closest("script, style, canvas, [hidden]")) continue;
-      const style = getComputedStyle(element), layers = [];
-      let skip = style.visibility === "hidden", solid = false;
-      for (let up = element; up && !solid; up = up.parentElement) {
-        const s = getComputedStyle(up), color = parse(s.backgroundColor);
-        if (Number(s.opacity) < 1 || (s.backgroundImage !== "none")) skip = true;
-        if (color[3] > 0) layers.push(color);
-        solid = color[3] === 1;
-      }
-      if (skip) continue;
-      const back = layers.reverse().reduce((under, top) => over(top, under), [255, 255, 255, 1]);
-      const a = light(over(parse(style.color), back)), b = light(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-      const size = parseFloat(style.fontSize), large = size >= 24 || (size >= 18.6 && Number(style.fontWeight) >= 700);
-      if (ratio < (large ? 3 : 4.5)) found.push((element.id || element.className || element.tagName) + " «" + element.textContent.trim().slice(0, 30) + "» " + ratio.toFixed(2));
-    }
-    return found;
+  await page.evaluate(() => {
+    window.seen = new Set(); window.pale = [];
+    document.head.insertAdjacentHTML("beforeend", "<style id='senza'>*, *::before, *::after { transition: none !important; animation: none !important; } .senza * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; } .senza svg, .senza #confetti { visibility: hidden !important; }</style>");
   });
+  await throughPage(page, async () => {
+    const some = await page.evaluate(() => {
+      const parse = (color) => { const n = (color.match(/[\d.]+/g) || []).map(Number); return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+      window.texts = [];
+      for (const element of document.querySelectorAll("body *")) {
+        if (seen.has(element) || !element.offsetWidth || !element.checkVisibility() || element.closest("script, style, canvas, [hidden]")) continue;
+        const nodes = Array.from(element.childNodes).filter((node) => node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.textContent));
+        const style = getComputedStyle(element);
+        if (!nodes.length || style.visibility === "hidden") continue;
+        let faded = false;
+        for (let up = element; up; up = up.parentElement) if (Number(getComputedStyle(up).opacity) < 1) faded = true;
+        if (faded) continue;
+        const points = [];
+        let covered = false;
+        for (const node of nodes) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const box of range.getClientRects()) for (const x of [0.02, 0.2, 0.4, 0.6, 0.8, 0.98]) for (const y of [0.25, 0.5, 0.75]) {
+            const at = [box.left + box.width * x, box.top + box.height * y];
+            const top = at[0] >= 0 && at[1] >= 0 && at[0] < innerWidth && at[1] < innerHeight && document.elementFromPoint(at[0], at[1]);
+            if (top && (top === element || element.contains(top) || top.contains(element))) points.push(at); else covered = true;
+          }
+        }
+        if (covered || !points.length) continue;
+        seen.add(element);
+        const size = parseFloat(style.fontSize);
+        texts.push({ element, was: element.className + style.color, name: (element.id || element.className || element.tagName) + " «" + element.textContent.trim().slice(0, 30) + "»", color: parse(style.color), points, least: size >= 24 || (size >= 18.6 && Number(style.fontWeight) >= 700) ? 3 : 4.5 });
+      }
+      if (texts.length) document.documentElement.classList.add("senza");
+      return texts.length;
+    });
+    if (!some) return;
+    const picture = "data:image/png;base64," + (await page.screenshot({ animations: "disabled" })).toString("base64");
+    await page.evaluate(async (picture) => {
+      document.documentElement.classList.remove("senza");
+      const image = new Image();
+      image.src = picture;
+      await image.decode();
+      const canvas = document.createElement("canvas"), scale = image.naturalWidth / innerWidth;
+      canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      const light = (c) => [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => { const v = c[i] / 255; return sum + part * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
+      for (const one of texts) {
+        // La pagina intanto vive: se la TV ha appena cambiato questo pezzo si guarda al giro dopo.
+        if (one.element.className + getComputedStyle(one.element).color !== one.was) { seen.delete(one.element); continue; }
+        let worst = 99;
+        for (const [x, y] of one.points) {
+          const i = (Math.floor(y * scale) * canvas.width + Math.floor(x * scale)) * 4, back = [data[i], data[i + 1], data[i + 2]];
+          const a = light([0, 1, 2].map((k) => one.color[k] * one.color[3] + back[k] * (1 - one.color[3]))), b = light(back);
+          worst = Math.min(worst, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+        }
+        if (worst < one.least) pale.push(one.name + " " + worst.toFixed(2));
+      }
+    }, picture);
+  });
+  const pale = await page.evaluate(() => { document.getElementById("senza").remove(); return window.pale; });
   if (pale.length) throw new Error(where + ": poco leggibili: " + pale.join("; "));
 }
 
-const shot = async (page, name) => { await legible(page, name); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png", fullPage: true }); };
+/** Niente si tocca né si copre: scritte, pulsanti, campi, foto e disegni stanno ognuno al suo posto, dentro lo schermo e dentro il proprio pulsante. */
+async function tidy(page, where) {
+  const wrong = await page.evaluate(() => {
+    const found = [], parts = [];
+    const name = (e) => (e.id ? "#" + e.id : e.tagName.toLowerCase() + (typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : "")) + (e.textContent.trim() ? " «" + e.textContent.trim().slice(0, 24) + "»" : "");
+    const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    if (wide > 0) found.push("la pagina esce di " + wide + " punti");
+    const whole = "button, input, textarea, img, canvas, video, svg, .hang i, .pick, .button, .quick label, .box, .announce, #nameBox, #signBox, #list, .clock, .secret, #playList, .drawn, .card90, .choices, .no-game, #treasureStatus, #banner, .panel";
+    const scope = document.querySelector("#editor:not([hidden]), .sheet:not([hidden])") || document.body;
+    for (const element of scope.querySelectorAll("*")) {
+      if (!element.checkVisibility() || element.closest("script, style, [hidden], #lights, #confetti") || element.parentElement.closest("svg")) continue;
+      const style = getComputedStyle(element), fixed = !!element.closest("#tabs");
+      if (style.visibility === "hidden" || Number(style.opacity) < 0.1) continue;
+      const add = (box, kind) => { if (box.width > 1 && box.height > 1) parts.push({ element, kind, fixed, left: box.left, right: box.right, top: box.top + scrollY, bottom: box.bottom + scrollY }); };
+      if (element.matches(whole)) add(element.getBoundingClientRect(), "whole");
+      for (const node of element.childNodes) {
+        if (node.nodeType !== 3 || !node.textContent.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        // Fra una riga e l'altra il carattere occupa più della riga: conta la parte scritta.
+        for (const box of range.getClientRects()) { const cut = box.height * 0.16; add({ left: box.left, right: box.right, top: box.top + cut, bottom: box.bottom - cut, width: box.width, height: box.height - 2 * cut }, "text"); }
+        // Tagliate con i puntini si può solo dove è previsto: nomi dei file e simili.
+        if (style.overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1 && !element.matches("textarea, input, #list *, .item .text")) found.push(name(element) + " è tagliato");
+      }
+    }
+    const width = document.documentElement.clientWidth;
+    for (const one of parts) {
+      const row = one.element.closest("#stickerTray, #editorFrames, .tray");
+      if (!row && (one.left < -0.5 || one.right > width + 0.5)) found.push(name(one.element) + " esce dallo schermo");
+      const home = one.kind === "text" && one.element.closest("button, .pick, .button, .quick label, .card90 i");
+      if (home) { const box = home.getBoundingClientRect(); if (one.left < box.left - 0.5 || one.right > box.right + 0.5 || one.top < box.top + scrollY - 0.5 || one.bottom > box.bottom + scrollY + 0.5) found.push(name(home) + ": la scritta esce dal pulsante"); }
+    }
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i], b = parts[j];
+      if (a.fixed !== b.fixed || a.element === b.element || a.element.contains(b.element) || b.element.contains(a.element)) continue;
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left), down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (across > 0.5 && down > 0.5) found.push(name(a.element) + " e " + name(b.element) + " si sovrappongono di " + across.toFixed(0) + "×" + down.toFixed(0));
+    }
+    const main = document.querySelector("main"), tabs = document.getElementById("tabs");
+    if (main && scope === document.body) {
+      const low = parts.filter((one) => !one.fixed), first = Math.min(...low.map((one) => one.top)), last = Math.max(...low.map((one) => one.bottom));
+      if (document.documentElement.dataset.os === "android" && first < 54) found.push("qualcosa sta sulle lampadine: " + first);
+      if (tabs && tabs.offsetWidth) {
+        // In fondo alla pagina la barra di Android sta sotto all'ultima cosa; in cima quella di iPhone sta sopra alla prima.
+        const before = scrollY;
+        window.scrollTo(0, 1e6);
+        const bar = tabs.getBoundingClientRect();
+        if (document.documentElement.dataset.os === "android" && last > bar.top + scrollY + 0.5) found.push("la barra in basso copre l'ultima riga");
+        window.scrollTo(0, 0);
+        if (document.documentElement.dataset.os === "ios" && first < tabs.getBoundingClientRect().bottom) found.push("il selettore copre la prima riga");
+        window.scrollTo(0, before);
+      }
+    }
+    return Array.from(new Set(found));
+  });
+  if (wrong.length) throw new Error(where + ": " + wrong.slice(0, 12).join("; "));
+}
+
+const shot = async (page, name) => {
+  await tidy(page, name);
+  await legible(page, name);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png" });
+};
+
+/** Tutto quello che la pagina sa mostrare, insieme: niente deve accavallarsi neanche così. */
+function fullParty(tv) {
+  Object.assign(tv.party.features, { arrivals: true, album: true });
+  Object.assign(tv.party, { recap: true, souvenir: true, book: true });
+  tv.party.party = { announcement: { text: "Fra dieci minuti la torta!" }, shots: { left: 12, limit: 24, disposable: false } };
+  tv.party.phoneWall = { phase: "joining", slot: null };
+  tv.party.disco = { on: true, track: null, position: 0, playing: false };
+  tv.party.setup = { name: "Sara compie 40 anni", schedule: [{ time: "20:00", title: "Aperitivo" }, { time: "23:30", title: "Torta" }] };
+  tv.party.play = { now: Date.now(), coins: 3, game: { round: "p1", kind: "likely", prompt: "Votate", open: true, voting: true, revealed: false, input: "choice", you: false, secret: "Chi perde sempre le chiavi?", choices: ["Giulia", "Marco", "Sara"], voted: "Marco" },
+    bingo: { cells: ["Qualcuno balla scalzo", "Un brindisi in tre", "Qualcuno chiede la password del Wi-Fi", "Un selfie in cinque", "Una mossa di ballo degli anni Ottanta", "Un abbraccio", "Una foto mossa", "Il bis di torta", "Un coro"], marks: [true].concat(Array(8).fill(false)), line: false, full: false, finished: false },
+    teams: { names: ["Dalla parte della sposa", "Dalla parte dello sposo"], points: [3, 5], mine: 1, finished: false },
+    tombola: { cards: [[4, 0, 21, 0, 40, 0, 63, 0, 85, 0, 12, 0, 33, 45, 0, 0, 71, 88, 9, 0, 27, 38, 0, 56, 69, 0, 0]], drawn: [21, 63], wins: [], won: [], finished: false, choose: true, next: "ambo", count: 1, call: "'A figliola", meaning: "La ragazza nuda" } };
+}
+const shownNow = (page, id) => until(() => page.evaluate((id) => !document.getElementById(id).hidden, id), id);
+const PARTY_PARTS = ["arrive", "phoneWall", "disco", "announcement", "tombolaCount", "team", "bingo", "schedule", "takeHome"];
+
 // Un giro completo per ogni telefono: con il colore di chi organizza, che può essere qualsiasi, e con quello di sempre.
-for (const [phone, os] of [["iphone", "ios"], ["android", "android"]]) for (const scheme of ["light", "dark"]) {
-  test("aspetto del telefono: " + phone + " " + scheme + ", tutto si legge con ogni colore della festa", async (page, tv) => {
+for (const [phone, os] of [["iphone", "ios"], ["android", "android"]]) {
+  test("aspetto del telefono: " + phone + ", tutto si legge con ogni colore della festa", async (page, tv) => {
     equal(await page.evaluate(() => document.documentElement.dataset.os), os, "sistema");
-    const name = (part) => "aspetto-" + phone + "-" + scheme + "-" + part;
     await page.fill("#sender", "Sara");
     await pick(page);
     await until(() => tv.uploads.length === 1, "foto");
-    const accents = [undefined, "#ffc145", "#ff4f9a", "#1b1464", "#f4f4f4", "#101010", "#4cd787"];
-    tv.party.features.arrivals = true;
-    tv.party.party = { announcement: { text: "Fra dieci minuti la torta!" } };
-    tv.party.phoneWall = { phase: "joining", slot: null };
-    tv.party.disco = { on: true, track: null, position: 0, playing: false };
-    tv.party.play = { now: Date.now(), coins: 3, game: { round: "p1", kind: "likely", prompt: "Votate", open: true, voting: true, revealed: false, input: "choice", you: false, secret: "Chi perde sempre le chiavi?", choices: ["Giulia", "Marco", "Sara"], voted: "Marco" },
-      tombola: { cards: [[4, 0, 21, 0, 40, 0, 63, 0, 85, 0, 12, 0, 33, 45, 0, 0, 71, 88, 9, 0, 27, 38, 0, 56, 69, 0, 0]], drawn: [21, 63], wins: [], won: [], finished: false, choose: true, next: "ambo", count: 1 } };
+    // Il caso peggiore: una foto tutta bianca dietro alle scritte.
+    if (os === "ios") await until(() => page.evaluate(() => document.getElementById("scene").style.backgroundImage.startsWith("url")), "la foto mandata fa da sfondo");
+    fullParty(tv);
     tv.host.pendingPhotos = [{ id: "f1", sender: "Marco" }];
     tv.host.songs = [{ id: "s1", text: "Bella ciao", sender: "Marco" }];
     await login(page);
-    for (const id of ["arrive", "phoneWall", "disco", "announcement", "tombolaCount", "hostSongs", "hostPending"]) await until(() => visible(page, id), id);
+    for (const id of PARTY_PARTS.concat("hostSongs", "hostPending")) await shownNow(page, id);
     await until(() => page.evaluate(() => !!document.querySelector("#playChoices .mine")), "risposta scelta");
     await page.evaluate(() => { for (const id of ["setupBox", "signBox"]) document.getElementById(id).open = true; document.getElementById("banner").style.display = "block"; document.getElementById("bannerText").textContent = "La TV non risponde"; document.getElementById("arriveStatus").textContent = "Fatto!"; document.getElementById("signOn").checked = true; });
-    for (const accent of accents) {
-      tv.party.setup = { name: "Sara compie 40 anni", accent, schedule: [{ time: "20:00", title: "Aperitivo" }, { time: "23:30", title: "Torta" }] };
+    for (const accent of [undefined, "#ffc145", "#ff4f9a", "#1b1464", "#f4f4f4", "#101010", "#4cd787"]) {
+      tv.party.setup = Object.assign({}, tv.party.setup, { accent });
       await until(() => page.evaluate((wanted) => document.documentElement.style.getPropertyValue("--tint") === wanted, accent || ""), "colore " + accent);
-      await legible(page, "colore " + (accent || "di sempre"));
-      if (process.env.SHOTS && (!accent || accent === "#ff4f9a")) await page.screenshot({ path: process.env.SHOTS + "/" + name(accent ? "rosa" : "base") + ".png", fullPage: true });
+      for (const name of ["foto", "gioca", "festa"]) {
+        await tab(page, name);
+        await legible(page, name + ", colore " + (accent || "di sempre"));
+        if (process.env.SHOTS && (!accent || accent === "#ff4f9a")) await page.screenshot({ path: process.env.SHOTS + "/aspetto-" + phone + "-" + name + (accent ? "-rosa" : "") + ".png" });
+      }
     }
-    // Se il telefono passa dal chiaro allo scuro, il colore della festa si adatta subito.
-    await page.emulateMedia({ colorScheme: scheme === "dark" ? "light" : "dark" });
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await legible(page, "cambio di aspetto");
-  }, { phone, scheme, path: "/?k=chiave&arrivo=1" });
+  }, { phone, path: "/?k=chiave&arrivo=1", viewport: { width: 360, height: 740 } });
+
+  // Dal telefono più stretto al tablet, con il testo normale e grande, in tutte le lingue.
+  for (const locale of ["it-IT", "en-US", "fr-FR", "es-ES", "de-DE", "pt-BR", "ro-RO", "pl-PL", "uk-UA", "zh-CN"]) {
+    test("impaginazione: " + phone + " " + locale.slice(0, 2) + ", niente si sovrappone", async (page, tv) => {
+      await pick(page);
+      await until(() => tv.uploads.length === 1, "foto");
+      const wrong = [];
+      for (const full of [false, true]) {
+        if (full) {
+          fullParty(tv);
+          tv.host.pendingPhotos = [{ id: "f1", sender: "Marco" }];
+          await login(page);
+          for (const id of PARTY_PARTS) await shownNow(page, id);
+          await page.evaluate(() => { for (const id of ["setupBox", "signBox"]) document.getElementById(id).open = true; });
+        }
+        for (const [width, height] of [[320, 568], [360, 740], [393, 720], [430, 932], [768, 1024], [740, 360]]) {
+          await page.setViewportSize({ width, height });
+          for (const size of ["100%", "130%"]) {
+            await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, size);
+            for (const name of ["foto", "gioca", "festa"]) {
+              await tab(page, name);
+              await tidy(page, [name, full ? "festa piena" : "festa vuota", width, size].join(", ")).catch((error) => wrong.push(error.message));
+              if (process.env.SHOTS && size === "130%" && width === 320) await page.screenshot({ path: process.env.SHOTS + "/stretto-" + phone + "-" + locale.slice(0, 2) + "-" + name + (full ? "-piena" : "") + ".png", fullPage: true });
+            }
+          }
+        }
+      }
+      if (wrong.length) throw new Error(wrong.length + " impaginazioni sbagliate: " + wrong.slice(0, 6).join("\n        "));
+    }, { phone, locale, path: "/?k=chiave&arrivo=1" });
+  }
+}
+
+test("sezioni: un gioco porta in Gioca, ma non chi scrive né chi conduce", async (page, tv) => {
+  await until(() => visible(page, "react"), "Foto");
+  await tab(page, "gioca");
+  equal(await visible(page, "playEmpty"), true, "nessun gioco");
+  await tab(page, "foto");
+  const game = (round) => ({ now: Date.now(), coins: 0, game: { round, kind: "likely", prompt: "Votate", open: true, voting: true, revealed: false, input: "choice", you: false, secret: "Chi?", choices: ["Giulia", "Marco"] } });
+  tv.party.play = game("a");
+  await until(async () => await tabNow(page) === "gioca", "passaggio a Gioca");
+  equal([await visible(page, "play"), await visible(page, "playEmpty")], [true, false], "gioco");
+  // Chi torna alle foto ci resta, anche se il gioco va avanti.
+  await tab(page, "foto");
+  tv.party.play = game("b");
+  await page.waitForTimeout(2600);
+  equal(await tabNow(page), "foto", "si resta dove si è scelto");
+  tv.party.play = null;
+  await until(() => page.evaluate(() => document.getElementById("play").hidden), "gioco finito");
+  // Chi sta scrivendo una dedica non perde la tastiera: ci va appena ha finito.
+  await page.click("#quickMessage");
+  equal([await tabNow(page), await page.evaluate(() => document.activeElement.id)], ["festa", "messageText"], "dedica");
+  tv.party.play = game("c");
+  for (let i = 0; i < 6; i++) { await page.type("#messageText", "ciao "); await page.waitForTimeout(500); }
+  equal(await tabNow(page), "festa", "mentre scrive");
+  equal(await page.evaluate(() => document.querySelector("#tabs [data-tab=gioca]").classList.contains("news")), true, "puntino");
+  await until(async () => await tabNow(page) === "gioca", "dopo aver scritto");
+  equal(await page.inputValue("#messageText"), "ciao ".repeat(6), "la dedica resta");
+  await page.reload();
+  await until(() => visible(page, "play"), "dopo aver ricaricato si resta in Gioca");
+  // Chi conduce tiene i comandi sotto le dita.
+  tv.party.play = null;
+  await login(page);
+  await until(() => page.evaluate(() => document.getElementById("play").hidden), "gioco finito");
+  tv.party.play = game("d");
+  await until(() => page.evaluate(() => document.querySelector("#tabs [data-tab=gioca]").classList.contains("news")), "puntino per la regia");
+  equal(await tabNow(page), "festa", "la regia non si sposta");
+});
+
+for (const [phone, own] of [["iphone", "document.getElementById('scene').style.backgroundImage"], ["android", "document.querySelector('#hang i:nth-child(2)').style.getPropertyValue('--photo')"]]) {
+  test("le foto di questo telefono vestono la pagina: " + phone, async (page, tv) => {
+    equal(await page.evaluate(own), "", "all'inizio quelle di sempre");
+    await pick(page);
+    await until(async () => (await page.evaluate(own)).startsWith("url("), "foto mandata");
+    await page.reload();
+    await until(() => visible(page, "react"), "di nuovo");
+    equal((await page.evaluate(own)).startsWith("url("), true, "dopo aver ricaricato");
+    await page.click("#list button");
+    await page.click("#list button");
+    await until(async () => (await page.evaluate(own)) === "", "tolta dalla TV, tolta anche da qui");
+  }, { phone, storage: { "fotofesta.own.altra": "[]" }, tv: { party: Object.assign(freshTv().party, { features: { reactions: true, messages: true, songs: true, delete: true } }) } });
 }
 
 test("aspetto del telefono: ogni pagina ha lo stesso stile di base", async () => {
@@ -1092,6 +1306,9 @@ test("bingo e squadre: insieme agli altri giochi, la TV dice cosa è segnato", a
   const bingo = { cells, marks: cells.map(() => false), line: false, full: false, finished: false };
   const teams = { names: ["Dalla parte della sposa", "Dalla parte dello sposo $&"], points: [3, 5], mine: -1, finished: false };
   tv.party.play = { now: Date.now(), coins: 4, game: null, bingo, teams };
+  await until(() => page.evaluate(() => document.querySelector("#tabs [data-tab=gioca]").classList.contains("news")), "puntino");
+  equal(await tabNow(page), "foto", "squadre e bingo non spostano da dove si è");
+  await tab(page, "gioca");
   await until(() => visible(page, "bingo"), "bingo");
   equal(await visible(page, "play"), false, "nessun gioco in corso");
   equal(await text(page, "teamInfo"), await page.evaluate("T.teamPick"), "scelta");
@@ -1314,11 +1531,11 @@ for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"],
 
 const PHONES = { iphone: devices["iPhone 15"].userAgent, android: devices["Pixel 7"].userAgent };
 
-async function check(browser, { name, run, options, phone, scheme }) {
+async function check(browser, { name, run, options, phone }) {
   const tv = Object.assign(freshTv(), options.tv || {});
   const server = tvServer(tv);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const context = await browser.newContext({ userAgent: PHONES[phone], colorScheme: scheme, locale: options.locale || "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
+  const context = await browser.newContext({ userAgent: PHONES[phone], locale: options.locale || "it-IT", viewport: options.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Rome" });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -1334,7 +1551,7 @@ async function check(browser, { name, run, options, phone, scheme }) {
     console.log("ok      " + name);
   } catch (error) {
     passed = false;
-    console.log("FALLITA " + name + " (" + phone + ", " + scheme + ")" + "\n        " + error.message + (errors.length ? "\n        " + errors.join("\n        ") : ""));
+    console.log("FALLITA " + name + " (" + phone + ")" + "\n        " + error.message + (errors.length ? "\n        " + errors.join("\n        ") : ""));
   }
   await context.close();
   server.closeAllConnections();
@@ -1346,7 +1563,6 @@ async function check(browser, { name, run, options, phone, scheme }) {
   const browser = await chromium.launch();
   tests.forEach((one, index) => {
     one.phone = one.options.phone || process.env.TELEFONO || (index % 2 ? "android" : "iphone");
-    one.scheme = one.options.scheme || process.env.SCHERMO || (index % 4 < 2 ? "dark" : "light");
   });
   const waiting = tests.filter(({ name }) => !process.argv[2] || name.includes(process.argv[2]));
   let failed = 0;

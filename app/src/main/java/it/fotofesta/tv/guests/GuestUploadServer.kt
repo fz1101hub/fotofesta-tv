@@ -1,5 +1,6 @@
 package it.fotofesta.tv.guests
 
+import it.fotofesta.tv.network.LocalHttpServer
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.EOFException
@@ -1001,14 +1002,8 @@ class GuestUploadServer(
 
         private const val JOIN_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title>
-<meta name="color-scheme" content="light dark">
-<style>:root{--b:#f8f9ff;--c:#fff;--l:#c3c6cf;--f:#191c20;--m:#43474e;--a:#0061a4;--o:#fff;--e:#ba1a1a}
-@media(prefers-color-scheme:dark){:root{--b:#111418;--c:#1d2024;--l:#43474e;--f:#e1e2e8;--m:#c3c6cf;--a:#9ecaff;--o:#003258;--e:#ffb4ab}}
-@supports(-webkit-touch-callout:none){:root{--b:#f2f2f7;--l:transparent;--f:#000;--m:#5f5f66;--a:#1e6ef4;--e:#d70f2a}}
-@supports(-webkit-touch-callout:none){@media(prefers-color-scheme:dark){:root{--b:#000;--c:#1c1c1e;--f:#fff;--m:#aeaeb2;--a:#1e6ef4;--o:#fff;--e:#ff7075}}}
-body{font:17px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:var(--b);color:var(--f)}main{max-width:420px;margin:0 auto;padding:40px 20px}
-h1{font-size:1.75rem;line-height:1.25;margin:.2em 0}input{width:100%;box-sizing:border-box;font:600 2rem/1 ui-monospace,monospace;letter-spacing:.4em;text-align:center;padding:16px;border-radius:18px;border:1px solid var(--l);background:var(--c);color:var(--f)}
-button{width:100%;margin-top:16px;min-height:56px;border:0;border-radius:28px;background:var(--a);color:var(--o);font:600 1.06rem system-ui,-apple-system,sans-serif}p{color:var(--m)}#e{color:var(--e);min-height:1.5em}</style></head>
+<style>${LocalHttpServer.SMALL_PAGE_STYLE}input{width:100%;box-sizing:border-box;font:600 2rem/1 ui-monospace,monospace;letter-spacing:.4em;text-align:center;padding:16px;border-radius:18px;border:1px solid var(--l);background:var(--c);color:var(--f)}
+button{width:100%;margin-top:16px;min-height:58px;border:0;border-radius:var(--r);background:var(--a);color:var(--o);font:700 1.1rem system-ui,-apple-system,sans-serif}#e{color:var(--e);min-height:1.5em}</style></head>
 <body><main><p style="font-weight:600">FotoFesta</p><h1 id="t"></h1><p id="b"></p>
 <input id="c" inputmode="numeric" maxlength="4" autocomplete="one-time-code"><button id="go"></button><p id="e"></p></main>
 <script>
@@ -1033,15 +1028,14 @@ document.getElementById("go").onclick=go;document.getElementById("c").onkeydown=
         private const val DISCO_CHUNK = 1024L * 1024
 
         private const val EXPIRED_PAGE = """<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>FotoFesta</title></head>
-<body style="font:17px/1.5 system-ui,-apple-system,sans-serif;margin:32px 20px;background:Canvas;color:CanvasText">
-<h1 style="font-size:1.4rem">FotoFesta</h1>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoFesta</title><style>${LocalHttpServer.SMALL_PAGE_STYLE}</style></head>
+<body><main><h1>FotoFesta</h1>
 <p lang="it">Questo link non è più valido: inquadra di nuovo il QR sulla TV.</p>
 <p lang="en">This link is no longer valid: scan the QR code on the TV again.</p>
 <p lang="fr">Ce lien n’est plus valide : scannez à nouveau le QR code sur la TV.</p>
 <p lang="es">Este enlace ya no es válido: vuelve a escanear el QR de la TV.</p>
 <p lang="de">Dieser Link ist nicht mehr gültig: Scanne den QR-Code auf dem Fernseher erneut.</p>
-</body></html>"""
+</main></body></html>"""
 
         internal fun hostHeader(address: InetAddress, port: Int): String {
             val host = address.hostAddress.orEmpty()

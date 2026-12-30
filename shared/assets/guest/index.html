@@ -111,6 +111,9 @@
 
   /* Tre sezioni: ogni parte dice in quali si vede; quelle senza segno ci sono sempre. */
   body[data-tab=foto] [data-in]:not([data-in~=foto]), body[data-tab=gioca] [data-in]:not([data-in~=gioca]), body[data-tab=festa] [data-in]:not([data-in~=festa]) { display: none !important; }
+  /* Un campo o un pulsante raggiunto da solo si ferma prima delle barre, mai dietro. */
+  html { scroll-padding: 16px 0 104px; }
+  html[data-os=ios] { scroll-padding: 78px 0 16px; }
   #tabs { position: -webkit-sticky; position: sticky; z-index: 40; flex: none; display: flex; }
   #tabs button { position: relative; flex: 1; min-width: 0; margin: 0; padding: 0 4px; border: 0; background: none; color: inherit; cursor: pointer; }
   #tabs span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
@@ -126,7 +129,7 @@
   [data-os=android] #tabs button[aria-current] i { background: var(--soft); color: var(--on-soft); }
   /* iPhone: selettore di vetro in alto, perché in basso c'è già la barra di Safari. */
   [data-os=ios] #tabs { top: max(8px, env(safe-area-inset-top)); width: calc(100% - 36px); max-width: 524px; min-height: 46px; margin: 8px auto 0; padding: 4px; border-radius: 24px; background: rgba(58,52,60,.55); box-shadow: inset 0 0 0 .7px rgba(255,255,255,.28); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
-  [data-os=ios] #tabs button { border-radius: 20px; font: 600 .97rem/1.2 var(--text); transition: background .25s; }
+  [data-os=ios] #tabs button { border-radius: 20px; font: 600 .97rem/1.2 var(--text); font-size: min(.97rem, 4.5vw); transition: background .25s; }
   [data-os=ios] #tabs i { position: static; width: 0; height: 0; margin: 0 auto; }
   [data-os=ios] #tabs svg { display: none; }
   [data-os=ios] #tabs span { display: block; }
@@ -219,8 +222,7 @@
   .box > :first-child { margin-top: 0; }
   .box > :last-child { margin-bottom: 0; }
   /* Il gioco non sta in una scheda: titolo grande sullo sfondo, e le sue parti fanno da pannelli. */
-  .game { --raised: var(--card); padding: 8px 0 4px; scroll-margin: 70px 0 96px; }
-  #tombola, #play { scroll-margin: 70px 0 96px; }
+  .game { --raised: var(--card); padding: 8px 0 4px; }
   .game-kicker, .announce-kicker { display: inline-block; font: var(--strong) .9rem/1.25 var(--text); }
   .game-kicker { display: block; color: var(--kicker); }
   .game-question { font: var(--title) 1.9rem/1.16 var(--display); margin: .15rem 0 .7rem; text-wrap: balance; }
@@ -243,7 +245,7 @@
 
   /* Reazioni */
   .reactions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-  .reactions button { width: 100%; min-width: 0; height: 46px; font-size: 1.75rem; line-height: 1; padding: 0; border-radius: 16px; border: 0; background: none; cursor: pointer; transition: transform .15s; }
+  .reactions button { width: 100%; min-width: 0; height: 48px; font-size: clamp(1.2rem, 8vw, 1.8rem); line-height: 1; padding: 0; border-radius: 16px; border: 0; background: none; cursor: pointer; transition: transform .15s; }
   .reactions button:active { transform: scale(.92); }
   .reactions button.sent { animation: pop .35s ease-out; background: var(--soft); }
   #react { padding: 12px 12px 8px; }
@@ -493,7 +495,7 @@
   .drawn small { color: var(--accent); font: var(--strong) 1.05rem/1.25 var(--text); overflow-wrap: anywhere; }
   .drawn span { min-width: 0; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
   .card90 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-top: 12px; padding: 6px; border-radius: var(--radius-xs); background: var(--raised); }
-  .card90 i { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 8px; background: rgba(255,255,255,.14); color: var(--fg); font: 700 1rem/1 var(--text); font-variant-numeric: tabular-nums; }
+  .card90 i { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 8px; background: rgba(255,255,255,.14); color: var(--fg); font: 700 1rem/1 var(--text); font-size: min(1rem, 4.4vw); font-variant-numeric: tabular-nums; }
   .card90 i.empty { background: transparent; }
   .card90 i.hit { background: var(--fill); color: var(--on-fill); font-weight: 700; }
   .card90 i.new { box-shadow: 0 0 0 2px var(--fg); }
@@ -5747,11 +5749,12 @@ senderInput.addEventListener("input", () => {
 
 // ---------------------------------------------------------------------------------------------
 // Tre sezioni: Foto, Gioca e Festa. Quando sulla TV parte un gioco si passa a Gioca da soli, senza
-// però togliere la tastiera a chi sta scrivendo né i comandi a chi conduce: lì compare un puntino.
+// però far scappare la pagina da sotto le dita a chi scrive o tocca qualcosa, né togliere i comandi a chi
+// conduce: lì compare un puntino.
 // ---------------------------------------------------------------------------------------------
 const TAB_KEY = "fotofesta.tab";
-let calledTo = null, lastTyped = -9999;
-document.addEventListener("input", () => { lastTyped = performance.now(); });
+let calledTo = null, lastTouch = -9999;
+for (const event of ["input", "pointerdown", "touchmove"]) document.addEventListener(event, () => { lastTouch = performance.now(); }, { passive: true });
 const tabButton = (name) => document.querySelector("#tabs button[data-tab=" + name + "]");
 function setTab(name) {
   tabButton(name).classList.remove("news");
@@ -5773,7 +5776,8 @@ function callTo(name, go) {
   if (go) { calledTo = name; followCall(); }
 }
 function followCall() {
-  if (!calledTo || !$("editor").hidden || performance.now() - lastTyped < 4000 || hostToken && document.body.dataset.tab === "festa") return;
+  const hosting = document.body.dataset.tab === "festa" && (hostToken || $("hostPin").offsetParent);
+  if (!calledTo || !$("editor").hidden || hosting || performance.now() - lastTouch < 4000) return;
   setTab(calledTo);
 }
 document.querySelectorAll("#tabs button").forEach((button) => button.addEventListener("click", () => { calledTo = null; setTab(button.dataset.tab); }));

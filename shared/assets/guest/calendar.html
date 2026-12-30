@@ -103,21 +103,29 @@
   .row { display: flex; gap: 10px; }
   .row .button { margin: .6rem 0 0; min-height: 50px; font-size: 1rem; padding: 12px 14px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin: 1.2rem 0; }
-  .box { display: flex; align-items: flex-start; position: relative; aspect-ratio: 1; padding: 10px 12px; border: 0; border-radius: var(--radius-s); background: var(--card); color: var(--fg); font: var(--title) 1.5rem/1 var(--text); text-align: left; overflow: hidden; background-size: cover; background-position: center; cursor: pointer; }
+  .box { display: flex; align-items: flex-start; position: relative; aspect-ratio: 1; padding: 10px 12px; border: 0; border-radius: var(--radius-s); background: var(--card); color: var(--fg); font: var(--title) 1.6rem/1 var(--display); text-align: left; overflow: hidden; background-size: cover; background-position: center; cursor: pointer; }
   .box:active { opacity: .7; }
   .box small { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 12px 9px; font: 400 .74rem/1.2 var(--text); color: var(--muted); }
+  /* Ora blu: ogni casella ha la sua luce, come le finestrelle sulla TV */
+  [data-os=android] .box:not(.filled):nth-child(5n+1) { background-color: #2f3f86; }
+  [data-os=android] .box:not(.filled):nth-child(5n+2) { background-color: #573a63; }
+  [data-os=android] .box:not(.filled):nth-child(5n+3) { background-color: #234e63; }
+  [data-os=android] .box:not(.filled):nth-child(5n+4) { background-color: #453a7a; }
+  [data-os=android] .box:not(.filled):nth-child(5n) { background-color: #5a4a3a; }
+  [data-os=ios] .box { box-shadow: inset 0 0 0 .7px rgba(255,255,255,.22); }
   .box.filled { background-color: #3a3a3c; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.9); }
   .box.filled small { background: linear-gradient(transparent, rgba(0,0,0,.75)); color: #fff; }
   .box.opened { opacity: .55; }
   .box .sign { position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; color: var(--accent); }
   .box.filled .sign { color: #fff; }
   /* Il foglio che sale dal basso, con la maniglia: come quelli del telefono */
-  .sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.4); }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.55); }
   .panel { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--card); border-radius: 28px 28px 0 0; padding: 12px max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
   .panel::before { content: ""; display: block; width: 32px; height: 4px; margin: 0 auto 16px; border-radius: 2px; background: var(--faint); }
-  [data-os=ios] .panel { border-radius: 34px 34px 0 0; }
+  .panel { background: #202c5b; }
+  [data-os=ios] .panel { border-radius: 34px 34px 0 0; background: #2b2528; }
   [data-os=ios] .panel::before { width: 36px; height: 5px; border-radius: 3px; background: var(--line); }
-  .panel h2 { font: var(--title) 1.45rem/1.25 var(--text); margin: 0; }
+  .panel h2 { font: var(--title) 1.6rem/1.25 var(--display); margin: 0; }
   .preview { width: 100%; max-height: 30vh; object-fit: contain; border-radius: var(--radius-xs); margin-top: 12px; background: #000; }
   label { display: block; margin-top: 1rem; color: var(--muted); font-weight: var(--strong); font-size: .94rem; }
   textarea { margin-top: 6px; min-height: 76px; }
