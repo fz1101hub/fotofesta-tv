@@ -152,7 +152,7 @@ fun TvButton(
         shape = Corners.Medium,
         color = when {
             selected -> LocalTints.current.selected
-            ghost -> Color.Transparent
+            ghost -> LocalTints.current.ghost
             else -> LocalTints.current.button.copy(alpha = .92f)
         },
         contentColor = if (selected) OnAccent else TextPrimary,
@@ -560,8 +560,8 @@ fun TvTextField(
         unfocusedLabelColor = if (selected) TextPrimary else TextSecondary,
         focusedTextColor = TextPrimary,
         unfocusedTextColor = TextPrimary,
-        focusedContainerColor = SurfaceDark,
-        unfocusedContainerColor = SurfaceDark,
+        focusedContainerColor = LocalTints.current.field,
+        unfocusedContainerColor = LocalTints.current.field,
         cursorColor = Accent,
     )
     Box(modifier.focusProperties { down = below }.onFocusChanged { selected = it.isFocused }.clickable(interactionSource = null, indication = null) { editing = true }) {

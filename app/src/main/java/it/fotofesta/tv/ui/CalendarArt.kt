@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -115,6 +114,9 @@ internal abstract class CalendarArt(
     abstract fun Pen.closed(w: Float, h: Float, box: ArtBox)
     abstract fun Pen.ready(w: Float, h: Float, box: ArtBox)
 
+    /** Il contorno della casella: lo seguono il bordo bianco e la luce di quando ha il fuoco. */
+    open fun silhouette(w: Float, h: Float, box: ArtBox, state: DoorState): Path = Pen.box(0f, 0f, w, h, 10f)
+
     /** Una casella aperta: prima questo, poi la foto in [photo], poi [over]. */
     abstract fun Pen.under(w: Float, h: Float, box: ArtBox)
     abstract fun Pen.over(w: Float, h: Float, box: ArtBox)
@@ -126,6 +128,9 @@ internal abstract class CalendarArt(
 
     /** Sfondo delle schermate con testi e campi: solo la parte scura del cielo. */
     val quietLow: Color get() = lerp(sky[0], sky[1], .5f)
+
+    /** Il fondo dei campi di testo. */
+    val field: Color get() = lerp(sky[0], button, .5f)
 
     companion object {
         const val BOX_HEIGHT = 110f
@@ -150,7 +155,14 @@ internal class Ink(val text: Color, val paper: Color, val atLeast: Float)
 internal fun rgb(value: Int): Color = Color(value or (0xFF shl 24))
 
 /** Matita: forme e scritte in unità del disegno, con i tracciati scritti come nell'SVG. */
-internal class Pen(private val scope: DrawScope, private val measurer: TextMeasurer, /** Quanto sarà ingrandito il disegno. */ private val zoom: Float) {
+internal class Pen(
+    private val scope: DrawScope,
+    private val measurer: TextMeasurer,
+    /** Quanto sarà ingrandito il disegno. */
+    private val zoom: Float,
+    /** L'ombra delle caselle; trasparente con il fuoco, perché sporcherebbe il bordo bianco. */
+    val shade: Color = Color.Black.copy(alpha = .32f),
+) {
     fun rect(x: Float, y: Float, w: Float, h: Float, color: Color, r: Float = 0f, line: Float = 0f) =
         scope.drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(r), style(line))
 
@@ -162,6 +174,12 @@ internal class Pen(private val scope: DrawScope, private val measurer: TextMeasu
 
     fun line(d: String, color: Color, width: Float, dash: FloatArray? = null) =
         scope.drawPath(path(d), color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash?.let { PathEffect.dashPathEffect(it) }))
+
+    /** [shape] allargata di [spread] da ogni parte. */
+    fun around(shape: Path, spread: Float, color: Color) {
+        scope.drawPath(shape, color)
+        scope.drawPath(shape, color, style = Stroke(spread * 2, join = StrokeJoin.Round))
+    }
 
     /** Come [line], ma con le estremità tagliate dritte. */
     fun flat(d: String, color: Color, width: Float) = scope.drawPath(path(d), color, style = Stroke(width))
@@ -215,7 +233,7 @@ internal class Pen(private val scope: DrawScope, private val measurer: TextMeasu
 }
 
 /** Colori dei pulsanti e delle etichette, che i temi del calendario adattano al loro sfondo. */
-internal class Tints(val button: Color, val selected: Color, val kicker: Color)
+internal class Tints(val button: Color, val selected: Color, val kicker: Color, val field: Color = SurfaceDark, val ghost: Color = Color.Transparent)
 
 internal val LocalTints = androidx.compose.runtime.staticCompositionLocalOf { Tints(SurfaceRaised, AccentFill, Lights.Amber) }
 
@@ -239,7 +257,7 @@ internal fun CalendarStage(theme: CalendarTheme, scene: Scene, light: Color = Li
         Box(Modifier.fillMaxSize().stage(light), content = content)
         return
     }
-    val tints = remember(art) { Tints(art.button, art.selected, art.accent) }
+    val tints = remember(art) { Tints(art.button, art.selected, art.accent, field = art.field, ghost = art.sky[0].copy(alpha = .7f)) }
     CompositionLocalProvider(LocalTints provides tints) {
         Box(Modifier.fillMaxSize()) {
             Backdrop(art, scene)
@@ -254,9 +272,13 @@ internal fun Backdrop(art: CalendarArt, scene: Scene) {
     // In un livello a parte, che la TV disegna una volta sola: i movimenti del fuoco non lo rifanno.
     Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
         val zoom = maxOf(size.width / 960f, size.height / 540f)
-        val w = size.width / zoom
+        val w = 960f
         val h = size.height / zoom
-        scale(zoom, zoom, Offset.Zero) {
+        // Nei riquadri più stretti di una TV si vede la parte destra, dove stanno la luna, il sole e il tocco.
+        withTransform({
+            translate(size.width - 960f * zoom, 0f)
+            scale(zoom, zoom, Offset.Zero)
+        }) {
             Pen(this, measurer, zoom / density).run {
                 if (scene == Scene.QUIET) {
                     wash(w, h, listOf(art.sky[0], art.quietLow), floatArrayOf(0f, 1f))
@@ -274,7 +296,7 @@ internal fun Backdrop(art: CalendarArt, scene: Scene) {
 
 /** Un disegno grande [width] per [height] che può uscire dai bordi di [bleed], in un livello che si disegna una volta sola. */
 @Composable
-internal fun ArtLayer(width: Dp, height: Dp, modifier: Modifier = Modifier, bleed: Dp = 12.dp, draw: Pen.(w: Float, h: Float) -> Unit) {
+internal fun ArtLayer(width: Dp, height: Dp, modifier: Modifier = Modifier, bleed: Dp = 12.dp, shadow: Boolean = true, draw: Pen.(w: Float, h: Float) -> Unit) {
     val measurer = rememberTextMeasurer()
     Canvas(modifier.requiredSize(width + bleed * 2, height + bleed * 2).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
         val zoom = height.toPx() / CalendarArt.BOX_HEIGHT
@@ -283,20 +305,20 @@ internal fun ArtLayer(width: Dp, height: Dp, modifier: Modifier = Modifier, blee
         withTransform({
             translate(margin, margin)
             scale(zoom, zoom, Offset.Zero)
-        }) { Pen(this, measurer, zoom / density).draw(w, CalendarArt.BOX_HEIGHT) }
+        }) { (if (shadow) Pen(this, measurer, zoom / density) else Pen(this, measurer, zoom / density, Color.Transparent)).draw(w, CalendarArt.BOX_HEIGHT) }
     }
 }
 
 /** Una casella a tema, senza telecomando: anche per l'anteprima di quando si sceglie l'aspetto. */
 @Composable
-internal fun ArtBoxFace(art: CalendarArt, box: ArtBox, state: DoorState, width: Dp, height: Dp, picture: PhotoItem? = null) {
+internal fun ArtBoxFace(art: CalendarArt, box: ArtBox, state: DoorState, width: Dp, height: Dp, picture: PhotoItem? = null, shadow: Boolean = true) {
     Box(Modifier.size(width, height), contentAlignment = Alignment.Center) {
         when (state) {
-            DoorState.CLOSED -> ArtLayer(width, height) { w, h -> with(art) { closed(w, h, box) } }
+            DoorState.CLOSED -> ArtLayer(width, height, shadow = shadow) { w, h -> with(art) { closed(w, h, box) } }
             // Coperchi, linguette e luce escono dalla casella.
-            DoorState.READY -> ArtLayer(width, height, bleed = height * .45f) { w, h -> with(art) { ready(w, h, box) } }
+            DoorState.READY -> ArtLayer(width, height, bleed = height * .45f, shadow = shadow) { w, h -> with(art) { ready(w, h, box) } }
             DoorState.OPENED -> {
-                ArtLayer(width, height) { w, h -> with(art) { under(w, h, box) } }
+                ArtLayer(width, height, shadow = shadow) { w, h -> with(art) { under(w, h, box) } }
                 val unit = height / CalendarArt.BOX_HEIGHT
                 val w = width / unit
                 val frame = remember(art, w) { art.photo(w, CalendarArt.BOX_HEIGHT) }
@@ -351,18 +373,13 @@ internal fun ArtDoor(
                 scaleX = scale
                 scaleY = scale
             }
-            .drawWithContent {
-                val steps = if (focused) 9 else if (state == DoorState.READY) 5 else 0
-                for (i in steps downTo 1) ring(i * 2.6.dp.toPx(), art.glow.copy(alpha = .075f), Fill)
-                drawContent()
-                if (focused) ring(3.dp.toPx(), FocusWhite, Stroke(3.dp.toPx()))
-            }
             .graphicsLayer { alpha = if (enabled) 1f else .55f }
             .onFocusEvent { focused = it.isFocused }
             .clickable(interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        ArtBoxFace(art, box, state, width, height, picture)
+        if (focused || state == DoorState.READY) Halo(art, box, state, width, height, focused)
+        ArtBoxFace(art, box, state, width, height, picture, shadow = !focused)
         if (loading) {
             Box(Modifier.align(Alignment.TopEnd).padding(5.dp).background(OnLight.copy(alpha = .75f), CircleShape).padding(5.dp)) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = FocusWhite, strokeWidth = 2.dp)
@@ -373,5 +390,16 @@ internal fun ArtDoor(
     }
 }
 
-private fun DrawScope.ring(spread: Float, color: Color, style: DrawStyle) =
-    drawRoundRect(color, Offset(-spread, -spread), Size(size.width + 2 * spread, size.height + 2 * spread), CornerRadius(10.dp.toPx() + spread), style)
+/** La luce intorno alla sagoma e, con il fuoco, il bordo bianco staccato da un filo scuro: si vede su ogni sfondo e su ogni colore. */
+@Composable
+private fun Halo(art: CalendarArt, box: ArtBox, state: DoorState, width: Dp, height: Dp, focused: Boolean) {
+    val unit = height / CalendarArt.BOX_HEIGHT
+    ArtLayer(width, height, bleed = 30.dp + height * if (state == DoorState.READY) .35f else .1f) { w, h ->
+        val shape = art.silhouette(w, h, box, state)
+        for (step in (if (focused) 20 else 12) downTo 1) around(shape, step * (1.3.dp / unit), art.glow.copy(alpha = .038f))
+        if (focused) {
+            around(shape, 5.5.dp / unit, FocusWhite)
+            around(shape, 2.4.dp / unit, art.sky[0])
+        }
+    }
+}

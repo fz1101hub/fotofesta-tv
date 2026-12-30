@@ -1,8 +1,11 @@
 package it.fotofesta.tv.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -14,7 +17,6 @@ import kotlin.random.Random
 // Gli otto temi del calendario a sorpresa. Sfondi in unità di 960 per 540, caselle alte 110.
 // ---------------------------------------------------------------------------------------------
 
-private val Shade = Color.Black.copy(alpha = .32f)
 private val Paper = rgb(0xFFFAF0)
 
 /** Un filo che pende in [spans] campate larghe quanto lo schermo: il suo tracciato, e dove sta ognuno dei [per] oggetti per campata. */
@@ -119,7 +121,7 @@ internal object AdventArt : CalendarArt(
     }
 
     private fun Pen.frame(w: Float, h: Float) {
-        rect(1f, 4f, w, h, Shade, 9f)
+        rect(1f, 4f, w, h, shade, 9f)
         rect(0f, 0f, w, h, Frame, 9f)
     }
 
@@ -142,6 +144,12 @@ internal object AdventArt : CalendarArt(
         repeat(7) { rect(5f, h * .1f + it * h * .118f, w - 10, h * .055f, slats, 1.5f) }
     }
 
+    /** Il davanzale, con il giorno. */
+    fun Pen.sill(w: Float, h: Float, box: ArtBox) {
+        rect(0f, h - 21, w, 21f, Frame, 7f)
+        day(w / 2, h - 6.5f, box.day, DayInk)
+    }
+
     fun Pen.disc(w: Float, h: Float, box: ArtBox) {
         circle(w / 2, h * .41f, h * .25f, Paper)
         number(w / 2, h * .515f, h * .3f, box.label, numbers[kind(box)])
@@ -154,8 +162,7 @@ internal object AdventArt : CalendarArt(
         at(EDGE, EDGE) { shutter(half - 1, h - 15, box, right = false, ajar = false) }
         at(w / 2 + 1, EDGE) { shutter(half - 1, h - 15, box, right = true, ajar = false) }
         disc(w, h, box)
-        rect(0f, h - 21, w, 21f, Frame, 7f)
-        day(w / 2, h - 6.5f, box.day, DayInk)
+        sill(w, h, box)
         snow(w)
     }
 
@@ -259,7 +266,7 @@ internal object BirthdayArt : CalendarArt(
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) {
-        rect(4f, h * .2f, w - 6, h * .85f, Shade, 10f)
+        rect(4f, h * .2f, w - 6, h * .85f, shade, 10f)
         body(w, h, box)
         lid(w, h, box)
         tag(w, h, box)
@@ -267,7 +274,7 @@ internal object BirthdayArt : CalendarArt(
 
     override fun Pen.ready(w: Float, h: Float, box: ArtBox) {
         val top = h * LID
-        rect(4f, h * .2f, w - 6, h * .85f, Shade, 10f)
+        rect(4f, h * .2f, w - 6, h * .85f, shade, 10f)
         // Luce e stelline dalla scatola socchiusa.
         glow(w * .42f, top - 6, w * .5f, rgb(0xFFE98F).copy(alpha = .75f))
         fill(star(16f, -2f, 4, 11f, 4f), rgb(0xFFF3B0))
@@ -279,8 +286,21 @@ internal object BirthdayArt : CalendarArt(
         tag(w, h, box)
     }
 
+    override fun silhouette(w: Float, h: Float, box: ArtBox, state: DoorState): Path {
+        val top = h * LID
+        val body = Pen.box(5f, top, w - 10, h - top, 8f)
+        if (state == DoorState.OPENED) return Pen.box(8f, 1f, w - 16, h * .8f, 8f) + Pen.box(0f, h * .7f + 1, w, h * .3f, 8f)
+        val lid = Pen.box(0f, top * .35f, w, top * .75f, 6f) + Pen.path("M${w / 2} ${top * .5f} C${w / 2 - 10} ${top * .38f - 24} ${w / 2 - 38} ${top * .38f - 22} ${w / 2 - 34} ${top * .38f - 4} L${w / 2 + 34} ${top * .38f - 4} C${w / 2 + 38} ${top * .38f - 22} ${w / 2 + 10} ${top * .38f - 24} ${w / 2} ${top * .5f}Z")
+        if (state == DoorState.CLOSED) return body + lid
+        // Il coperchio alzato come in ready, e la fessura da cui esce la luce.
+        lid.translate(Offset(-w, -top))
+        lid.transform(Matrix().apply { rotateZ(9f) })
+        lid.translate(Offset(w, top - 7))
+        return body + lid + Pen.path("M5 ${top + 2} H${w - 5} L$w ${top - 7} L${w * .012f} ${top - 7 - w * .156f}Z")
+    }
+
     override fun Pen.under(w: Float, h: Float, box: ArtBox) {
-        rect(4f, 6f, w - 6, h, Shade, 10f)
+        rect(4f, 6f, w - 6, h, shade, 10f)
         rect(8f, 1f, w - 16, h * .8f, Color.White, 8f)
     }
 
@@ -296,6 +316,7 @@ internal object BirthdayArt : CalendarArt(
     const val LID = .24f
 }
 
+private operator fun Path.plus(other: Path) = Path.combine(PathOperation.Union, this, other)
 private operator fun Strand.Spot.component1() = x
 private operator fun Strand.Spot.component2() = y
 private operator fun Strand.Spot.component3() = index
@@ -323,10 +344,10 @@ internal object WeddingArt : CalendarArt(
         glow(900f, 60f, 260f, rgb(0xE9A9BD).copy(alpha = .18f))
         val random = Random(9)
         repeat(40) { circle(random.nextFloat() * 960, random.between(120f, 540f), random.between(2f, 8f), rgb(0xFFE1B8).copy(alpha = random.between(.05f, .2f))) }
-        rect(20f, 20f, 920f, 500f, accent.copy(alpha = .28f), 16f, line = 1f)
     }
 
     override fun Pen.hang() {
+        rect(20f, 20f, 920f, 500f, accent.copy(alpha = .28f), 16f, line = 1f)
         val random = Random(4)
         line(Strand(2, 4f, 20f, 1).path, rgb(0x7D9A7C), 2f)
         val greens = listOf(rgb(0x8FB08C), rgb(0x6F9472), rgb(0xA9C3A0), rgb(0x587E63))
@@ -377,7 +398,7 @@ internal object WeddingArt : CalendarArt(
     }
 
     private fun Pen.back(w: Float, h: Float, box: ArtBox) {
-        rect(1f, 5f, w, h, Shade, 7f)
+        rect(1f, 5f, w, h, shade, 7f)
         rect(0f, 0f, w, h, paper(box), 6f)
     }
 
@@ -402,8 +423,13 @@ internal object WeddingArt : CalendarArt(
         at(w / 2, h * .88f) { fill("M0 5 C-10 -4 -14 1 -11 6 C-9 10 -4 12 0 16 C4 12 9 10 11 6 C14 1 10 -4 0 5Z", rgb(0xA8324A)) }
     }
 
+    override fun silhouette(w: Float, h: Float, box: ArtBox, state: DoorState): Path {
+        val envelope = Pen.box(0f, 0f, w, h, 7f)
+        return if (state == DoorState.READY) envelope + Pen.path("M3 3 L${w / 2} ${-h * .3f} L${w - 3} 3Z") + Pen.box(9f, -13f, w - 18, h * .5f, 4f) else envelope
+    }
+
     override fun Pen.under(w: Float, h: Float, box: ArtBox) {
-        rect(1f, 5f, w, h, Shade, 7f)
+        rect(1f, 5f, w, h, shade, 7f)
         rect(0f, 0f, w, h, rgb(0xFFFAF2), 6f)
         number(w / 2, h - 6.5f, 16f, box.label, Berry)
     }
@@ -450,7 +476,7 @@ internal object TripArt : CalendarArt(
     /** La carta con i dentelli, che ha i buchi sul bordo. */
     fun Pen.perforated(w: Float, h: Float) {
         val paper = teeth(w, h)
-        at(1f, 4f) { scopePath(paper, Shade) }
+        at(1f, 4f) { scopePath(paper, shade) }
         scopePath(paper, Paper)
     }
 
@@ -463,14 +489,15 @@ internal object TripArt : CalendarArt(
         fun hole(x: Float, y: Float) = holes.addOval(Rect(x - 3.1f, y - 3.1f, x + 3.1f, y + 3.1f))
         for (k in 0..across) for (y in listOf(0f, h)) hole(k * w / across, y)
         for (k in 1 until down) for (x in listOf(0f, w)) hole(x, k * h / down)
-        return Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, Pen.box(0f, 0f, w, h), holes)
+        return Path.combine(PathOperation.Difference, Pen.box(0f, 0f, w, h), holes)
     }
 
     private fun Pen.stamp(w: Float, h: Float, box: ArtBox, ready: Boolean) {
         val (color, ink) = if (ready) Sun to Brown else stamps[(box.index + box.row * 2) % stamps.size]
         perforated(w, h)
         val bottom = h - EDGE
-        val shape = (if (ready) Color.White.copy(alpha = .55f) else Color.White.copy(alpha = .26f))
+        // Il disegnino schiarisce i francobolli con le scritte scure e scurisce quelli con le scritte bianche: si leggono sempre.
+        val shape = if (ready) Color.White.copy(alpha = .55f) else if (ink == Brown) Color.White.copy(alpha = .26f) else Color.Black.copy(alpha = .2f)
         within(Pen.box(EDGE, EDGE, w - 2 * EDGE, h - 2 * EDGE, 2f)) {
             rect(0f, 0f, w, h, color)
             when (box.index % 4) {
@@ -557,7 +584,7 @@ internal object BirthArt : CalendarArt(
     }
 
     fun Pen.cube(w: Float, h: Float, lit: Boolean) {
-        rect(2f, 8f, w, h, Shade, 13f)
+        rect(2f, 8f, w, h, shade, 13f)
         rect(0f, SIDE, w, h - SIDE, rgb(0xC08F58), 13f)
         rect(0f, 0f, w, h - SIDE, if (lit) rgb(0xFFF1CF) else Wood, 13f)
         line("M12 5 Q${w * .4f} 9 ${w - 14} 5 M10 ${h - SIDE - 5} Q${w * .6f} ${h - SIDE - 9} ${w - 12} ${h - SIDE - 4}", rgb(0xB98650).copy(alpha = .35f), 1f)
@@ -631,7 +658,7 @@ internal object HolidayArt : CalendarArt(
 
     /** La cabina senza la porta. */
     fun Pen.cabin(w: Float, h: Float, box: ArtBox) {
-        oval(w / 2, h, w * .52f, 6f, Shade)
+        oval(w / 2, h, w * .52f, 6f, shade)
         within(walls(w, h)) {
             rect(0f, 0f, w, h, Paper)
             val wide = (w - 12) / 9
@@ -645,12 +672,13 @@ internal object HolidayArt : CalendarArt(
         line(d, color(box), 3f)
     }
 
-    /** La porta chiusa, con il salvagente e il numero. */
-    fun Pen.panel(w: Float, h: Float, box: ArtBox) {
+    /** La porta, con il salvagente e il numero; di [back] è solo legno. */
+    fun Pen.panel(w: Float, h: Float, box: ArtBox, back: Boolean = false) {
         val door = door(w, h)
         val color = color(box)
         rect(door.left, door.top, door.width, door.height, Paper, 5f)
         rect(door.left + 4, door.top + 4, door.width - 8, door.height - 8, color, 3f, line = 2.4f)
+        if (back) return
         val y = door.top + door.height * .43f
         val r = minOf(door.width * .33f, door.height * .3f)
         circle(w / 2, y, r, rgb(0xE9E4D8), line = 9f)
@@ -689,7 +717,14 @@ internal object HolidayArt : CalendarArt(
         rect(door.left - 3, door.top - 3, door.width + 6, door.height, Color.White, 6f)
     }
 
-    override fun photo(w: Float, h: Float) = door(w, h).let { Rect(it.left, it.top, it.right, h - 7) }
+    override fun silhouette(w: Float, h: Float, box: ArtBox, state: DoorState): Path {
+        val eaves = h * ROOF + 5
+        val cabin = Pen.path("M-1 $eaves L${w / 2} -2 L${w + 1} $eaves L${w - 5} ${eaves + 2} V${h}H5V${eaves + 2}Z")
+        val door = door(w, h)
+        return if (state == DoorState.READY) cabin + Pen.path("M${door.left} ${door.top} l-14 9 V${h + 8} l14 -7Z") else cabin
+    }
+
+    override fun photo(w: Float, h: Float) = door(w, h).let { Rect(it.left + 1.5f, it.top + 1.5f, it.right - 1.5f, h - 7) }
 
     override fun Pen.over(w: Float, h: Float, box: ArtBox) {
         circle(w / 2, h * .185f, 12f, Color.White)
@@ -769,8 +804,8 @@ internal object HalloweenArt : CalendarArt(
         }
     }
 
-    /** Il battente di assi, con le cerniere di ferro e il numero. */
-    fun Pen.planks(w: Float, h: Float, box: ArtBox) {
+    /** Il battente di assi, con le cerniere di ferro e il numero; di [back] non c'è scritto niente. */
+    fun Pen.planks(w: Float, h: Float, box: ArtBox, back: Boolean = false) {
         val (wood, gaps) = colors(box)
         within(arch(w, h, FRAME)) {
             rect(0f, 0f, w, h, wood)
@@ -778,6 +813,7 @@ internal object HalloweenArt : CalendarArt(
             rect(0f, h * .33f, w, 7f, Iron)
             rect(0f, h * .84f, w, 7f, Iron)
         }
+        if (back) return
         if (box.index % 3 == 2) eyes(w / 2, h * .22f, 1f)
         circle(w - 21, h * .6f, 4f, rgb(0xD9B24A))
         number(w / 2, h * .65f, h * .28f, box.label, Bone)
@@ -810,6 +846,23 @@ internal object HalloweenArt : CalendarArt(
         fill(leaf, colors(box).first)
         line(leaf, Iron, 2f)
     }
+
+    override fun silhouette(w: Float, h: Float, box: ArtBox, state: DoorState): Path {
+        val stone = arch(w, h, 0f)
+        when (state) {
+            DoorState.READY -> return stone + leaf(w, h)
+            DoorState.OPENED -> Unit
+            DoorState.CLOSED -> {
+                stone.translate(Offset(-w / 2, -h))
+                stone.transform(Matrix().apply { rotateZ(TILT[box.index % TILT.size]) })
+                stone.translate(Offset(w / 2, h))
+            }
+        }
+        return stone
+    }
+
+    /** La porta spalancata, vista di taglio. */
+    private fun leaf(w: Float, h: Float) = Pen.path("M$FRAME ${minOf(w * .42f, h * .5f)} Q$FRAME 22 20 16 L-9 34 V${h + 7} L$FRAME ${h}Z")
 
     override fun Pen.under(w: Float, h: Float, box: ArtBox) = within(arch(w, h, FRAME)) { rect(0f, 0f, w, h, Dark) }
     override fun photo(w: Float, h: Float) = Rect(FRAME, FRAME, w - FRAME, h)
@@ -890,7 +943,7 @@ internal object GraduationArt : CalendarArt(
     }
 
     private fun Pen.shut(w: Float, h: Float, box: ArtBox, ready: Boolean) {
-        rect(2f, 5f, w, h, Shade, 6f)
+        rect(2f, 5f, w, h, shade, 6f)
         rect(4f, 3f, w - 3, h - 3, Cream, 4f)
         line("M${w - 3} 8 V${h - 6} M${w - 1} 8 V${h - 6}", rgb(0xC9B48A), .8f)
         if (box.index % 2 == 1) fill("M${w * .72f} ${h - 4} v11 l5 -4 l5 4 v-11Z", rgb(0xE23F3F))
@@ -901,7 +954,7 @@ internal object GraduationArt : CalendarArt(
     override fun Pen.ready(w: Float, h: Float, box: ArtBox) = shut(w, h, box, ready = true)
 
     override fun Pen.under(w: Float, h: Float, box: ArtBox) {
-        rect(2f, 5f, w, h, Shade, 6f)
+        rect(2f, 5f, w, h, shade, 6f)
         rect(0f, 0f, w, h, cover(box), 6f)
         fill("M5 5 Q${w * .27f} -1 ${w / 2} 6 Q${w * .73f} -1 ${w - 5} 5 V${h - 6} Q${w * .73f} ${h - 12} ${w / 2} ${h - 5} Q${w * .27f} ${h - 12} 5 ${h - 6}Z", Page)
         number(w - 21, h - 9f, 13.5f, box.label, rgb(0x7A2A22))

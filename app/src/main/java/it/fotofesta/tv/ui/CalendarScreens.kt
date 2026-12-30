@@ -403,16 +403,16 @@ private fun CalendarViewer(
         val face = remember(calendar, shown.number) { ArtBox(shown.number, shown.number.toString(), CalendarSession.shortDay(day), (shown.number - 1) / SurpriseCalendar.columns(calendar.boxes.size)) }
         if (opening && art != null) {
             Backdrop(art, Scene.LAND)
-            Opening { width, height -> ArtBehind(art, face, width, height, { swing.value }, { grow.value }) }
+            ArtBehind(art, face, { swing.value }, { grow.value })
         }
         key(shown.item.id) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    val scale = DOOR_SCALE + (1f - DOOR_SCALE) * grow.value
-                    scaleX = scale
-                    scaleY = scale
                     alpha = appear.value
                     if (art == null) {
+                        val scale = DOOR_SCALE + (1f - DOOR_SCALE) * grow.value
+                        scaleX = scale
+                        scaleY = scale
                         shape = RoundedCornerShape((24 * (1f - grow.value)).dp)
                         clip = grow.value < 1f
                     }
@@ -437,7 +437,7 @@ private fun CalendarViewer(
             }
         }
         if (opening && art != null) {
-            Opening { width, height -> ArtOpening(art, face, width, height, { swing.value }, { grow.value }) }
+            ArtOpening(art, face, { swing.value }, { grow.value })
         } else if (opening) {
             OpeningDoor(shown.number, swing.value, 1f - grow.value)
         }
@@ -446,12 +446,6 @@ private fun CalendarViewer(
         }
         ConfettiOverlay(confetti, calendar.look.confetti)
     }
-}
-
-/** Il posto della casella che si apre, al centro dello schermo e grande quanto la foto prima che si allarghi. */
-@Composable
-private fun Opening(content: @Composable BoxScope.(width: Dp, height: Dp) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize(DOOR_SCALE)) { content(maxWidth, maxHeight) }
 }
 
 /** Lo sportello grande, che gira sul lato sinistro fino a mostrare la foto. */
@@ -506,7 +500,7 @@ fun CalendarSetupScreen(
         last = (last + days).coerceIn(minOf(today.toEpochDay(), calendar?.lastDay?.toEpochDay() ?: Long.MAX_VALUE), today.toEpochDay() + SurpriseCalendar.MAX_DAYS_AHEAD)
     }
     CalendarStage(theme ?: occasion.theme, Scene.QUIET) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(if (calendar == null) 12.dp else 20.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 SectionTitle(
                     stringResource(R.string.calendar_name),
@@ -517,7 +511,7 @@ fun CalendarSetupScreen(
                 Spacer(Modifier.width(16.dp))
                 TvButton(stringResource(R.string.action_back), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CalendarOccasion.entries.forEach { choice ->
                     TvButton(
                         stringResource(CalendarSession.name(choice)),
@@ -537,7 +531,7 @@ fun CalendarSetupScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TvTextField(
                         title,
                         { title = it.take(SurpriseCalendar.MAX_TITLE) },
@@ -547,8 +541,10 @@ fun CalendarSetupScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Kicker(stringResource(R.string.calendar_last_day))
-                        Text(CalendarSession.day(lastDay), style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Kicker(stringResource(R.string.calendar_last_day), Modifier.alignByBaseline())
+                            Text(CalendarSession.day(lastDay), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleSmall, color = TextPrimary, maxLines = 1)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(-30L, -7L, -1L, 1L, 7L, 30L).forEach { step -> TvButton(if (step < 0) "−${-step}" else "+$step", { move(step) }) }
                         }
@@ -571,7 +567,7 @@ fun CalendarSetupScreen(
                         color = TextSecondary,
                     )
                 }
-                Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LookPicker(occasion, theme, lastDay) { theme = it }
                     TvButton(
                         stringResource(if (calendar == null) R.string.calendar_create else R.string.calendar_save),
@@ -593,17 +589,17 @@ private fun LookPicker(occasion: CalendarOccasion, theme: CalendarTheme?, lastDa
     val look = theme ?: occasion.theme
     val art = CalendarArt.of(look)
     fun turn(step: Int) = onTheme(choices[(choices.indexOf(theme) + step).mod(choices.size)])
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Kicker(stringResource(R.string.calendar_theme))
-        Box(Modifier.fillMaxWidth().height(142.dp).clip(Corners.Large).then(if (art == null) Modifier.stage(Lights.Rose) else Modifier), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(124.dp).clip(Corners.Large).then(if (art == null) Modifier.stage(Lights.Rose) else Modifier), contentAlignment = Alignment.Center) {
             if (art != null) Backdrop(art, Scene.LAND)
-            val height = 82.dp
+            val height = 76.dp
             Row(Modifier.padding(top = if (art == WeddingArt || art == BirthdayArt) 14.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (index in 0..2) {
                     val day = lastDay.minusDays(2L - index)
                     if (art == null) {
                         val light = Lights.of(index)
-                        Box(Modifier.size(82.dp, height).clip(Corners.Medium).background(if (index == 0) lerp(light.unlit(), light, .22f) else light.unlit())) { DoorFace(index + 1, day, height, light, focused = false) }
+                        Box(Modifier.size(height, height).clip(Corners.Medium).background(if (index == 0) lerp(light.unlit(), light, .22f) else light.unlit())) { DoorFace(index + 1, day, height, light, focused = false) }
                     } else {
                         ArtBoxFace(art, ArtBox(index + 1, "${index + 1}", CalendarSession.shortDay(day)), if (index == 0) DoorState.READY else DoorState.CLOSED, min(height * art.wide, height / art.tall * 1.05f), height)
                     }
@@ -724,7 +720,7 @@ fun CalendarBoxScreen(
                 box.chosen -> Icon(Icons.Rounded.Movie, contentDescription = null, tint = light, modifier = Modifier.size(120.dp))
                 art != null -> {
                     Backdrop(art, Scene.LAND)
-                    ArtBoxFace(art, ArtBox(number, "?", ""), DoorState.CLOSED, min(250.dp * art.wide, 250.dp / art.tall * 1.05f), 250.dp)
+                    ArtBoxFace(art, ArtBox(number, "?", CalendarSession.shortDay(calendar.dayOf(number))), DoorState.CLOSED, min(250.dp * art.wide, 250.dp / art.tall * 1.05f), 250.dp)
                 }
                 else -> {
                     Panel(light.copy(alpha = .34f))

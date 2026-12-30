@@ -1,14 +1,22 @@
 package it.fotofesta.tv.ui
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -29,11 +37,32 @@ internal fun openingMs(art: CalendarArt): Int = when (art) {
     else -> 1_250
 }
 
-/** Il movimento della foto (e della carta che le sta sotto) mentre la casella si apre. */
-private fun GraphicsLayerScope.reveal(art: CalendarArt, t: Float) {
+/** Quanto dello schermo è alta la casella che si apre. */
+private const val OPENING_SCALE = .64f
+
+/** Dove sta la casella in uno schermo grande [screen], e dove sta la foto nella casella. */
+private class Place(art: CalendarArt, screen: Size) {
+    private val unit = screen.height * OPENING_SCALE / CalendarArt.BOX_HEIGHT
+    private val wide = CalendarArt.BOX_HEIGHT * art.wide
+    val frame = art.photo(wide, CalendarArt.BOX_HEIGHT)
+    val width = wide * unit
+    val left = (screen.width - width) / 2
+    val center = Offset(left, (screen.height - CalendarArt.BOX_HEIGHT * unit) / 2) + frame.center * unit
+
+    /** Quanto è rimpicciolita la foto per riempire la sua cornice. */
+    val scale = maxOf(frame.width * unit / screen.width, frame.height * unit / screen.height)
+    val outline: Path = art.outline(frame, wide).apply {
+        translate(-frame.center)
+        transform(Matrix().apply { scale(unit / scale, unit / scale) })
+    }
+}
+
+/** Il movimento della foto, e di quello che le sta sotto, mentre la casella si apre: la casella è larga [width] e comincia a [left] dal bordo. */
+private fun GraphicsLayerScope.reveal(art: CalendarArt, t: Float, left: Float, width: Float) {
+    val height = width / art.wide
     when (art) {
         // Esce dalla scatola mentre la scatola scende.
-        BirthdayArt -> translationY = size.height * .16f * (1 - t.part(.3f, .9f))
+        BirthdayArt -> translationY = height * .12f * (1 - t.part(.3f, .9f))
         // Il retro del francobollo: compare a metà del giro.
         TripArt -> {
             cameraDistance = 16f * density
@@ -44,63 +73,93 @@ private fun GraphicsLayerScope.reveal(art: CalendarArt, t: Float) {
         BirthArt -> {
             val turned = t.part(0f, 1f)
             cameraDistance = 24f * density
-            transformOrigin = TransformOrigin(0f, .5f)
-            translationX = size.width * (1 - turned)
+            transformOrigin = TransformOrigin(left / size.width, .5f)
+            translationX = width * (1 - turned)
             rotationY = 90f * (1 - turned)
+            alpha = if (turned > 0f) 1f else 0f
         }
         else -> Unit
     }
 }
 
-/** Per la foto a tutto schermo: si muove con la casella, e all'inizio se ne vede solo la parte che sta nella finestra, nella porta o sulle pagine. */
-internal fun Modifier.artReveal(art: CalendarArt, swing: () -> Float, grow: () -> Float): Modifier = graphicsLayer {
-    reveal(art, swing())
-    val opened = grow()
-    clip = opened < 1f
-    if (opened < 1f) {
+/** Per la foto a tutto schermo: all'inizio è piccola, dentro la finestra, la porta o la pagina, e si muove con la casella; poi si allarga. */
+internal fun Modifier.artReveal(art: CalendarArt, swing: () -> Float, grow: () -> Float): Modifier = this
+    .graphicsLayer {
+        val place = Place(art, size)
+        reveal(art, swing(), place.left, place.width)
+    }
+    .graphicsLayer {
+        val opened = grow()
+        val place = Place(art, size)
+        scaleX = place.scale + (1 - place.scale) * opened
+        scaleY = scaleX
+        translationX = (place.center.x - size.width / 2) * (1 - opened)
+        translationY = (place.center.y - size.height / 2) * (1 - opened)
+        clip = opened < 1f
         shape = GenericShape { size, _ ->
-            val unit = size.height / CalendarArt.BOX_HEIGHT
-            val w = size.width / unit
-            val frame = art.photo(w, CalendarArt.BOX_HEIGHT)
             // Il ritaglio si allarga più in fretta della foto, fino a non tagliare più niente.
-            val wider = 1 + opened * 3f
-            addPath(
-                art.outline(frame, w).apply {
-                    translate(-frame.center)
-                    transform(Matrix().apply { scale(unit * wider, unit * wider) })
-                    translate(frame.center * unit)
-                },
-            )
+            addPath(place.outline.apply { transform(Matrix().apply { scale(1 + opened * 2.5f, 1 + opened * 2.5f) }) }, size.center)
         }
+    }
+
+/** La casella che si apre, al centro dello schermo: quando la foto si allarga, si allarga e svanisce con lei. */
+@Composable
+private fun OpeningBox(art: CalendarArt, grow: () -> Float, content: @Composable BoxScope.(width: Dp, height: Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val height = maxHeight * OPENING_SCALE
+        val width = height * art.wide
+        Box(
+            Modifier.size(width, height).graphicsLayer {
+                val frame = art.photo(CalendarArt.BOX_HEIGHT * art.wide, CalendarArt.BOX_HEIGHT).center
+                transformOrigin = TransformOrigin(frame.x / (CalendarArt.BOX_HEIGHT * art.wide), frame.y / CalendarArt.BOX_HEIGHT)
+                scaleX = 1 + grow() * .5f
+                scaleY = scaleX
+            },
+        ) { content(width, height) }
     }
 }
 
 /** Quello che sta dietro la foto: la carta del francobollo, le pagine del libro, il legno del cubo. */
 @Composable
-internal fun BoxScope.ArtBehind(art: CalendarArt, box: ArtBox, width: Dp, height: Dp, swing: () -> Float, grow: () -> Float) {
-    ArtLayer(
-        width, height,
-        Modifier.align(Alignment.Center).graphicsLayer {
-            reveal(art, swing())
+internal fun ArtBehind(art: CalendarArt, box: ArtBox, swing: () -> Float, grow: () -> Float) = OpeningBox(art, grow) { width, height ->
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            reveal(art, swing(), 0f, size.width)
             alpha *= 1 - grow()
         },
-    ) { w, h -> with(art) { under(w, h, box) } }
+        contentAlignment = Alignment.Center,
+    ) {
+        // La scatola del pacco ha la sua ombra: quella della foto si vedrebbe sotto.
+        ArtLayer(width, height, shadow = art != BirthdayArt) { w, h -> with(art) { under(w, h, box) } }
+    }
 }
 
 /** Le parti della casella che si aprono davanti alla foto. */
 @Composable
-internal fun BoxScope.ArtOpening(art: CalendarArt, box: ArtBox, width: Dp, height: Dp, swing: () -> Float, grow: () -> Float) {
-    /** Una parte che svanisce mentre la foto si allarga, con il suo movimento. */
+internal fun ArtOpening(art: CalendarArt, box: ArtBox, swing: () -> Float, grow: () -> Float) = OpeningBox(art, grow) { width, height ->
+    /** Una parte che svanisce mentre la foto si allarga, con il suo movimento: gira intorno ai bordi della casella anche se il disegno ne esce. */
     @Composable
-    fun Part(bleed: Dp = height * .1f, move: GraphicsLayerScope.(t: Float) -> Unit = {}, draw: Pen.(w: Float, h: Float) -> Unit) = ArtLayer(
-        width, height,
-        Modifier.align(Alignment.Center).graphicsLayer {
+    fun Part(bleed: Dp = height * .1f, move: GraphicsLayerScope.(t: Float) -> Unit = {}, draw: Pen.(w: Float, h: Float) -> Unit) = Box(
+        Modifier.fillMaxSize().graphicsLayer {
             cameraDistance = 16f * density
             move(swing())
             alpha *= 1 - grow()
         },
-        bleed, draw,
-    )
+        contentAlignment = Alignment.Center,
+    ) { ArtLayer(width, height, bleed = bleed, draw = draw) }
+
+    /** Una porta che gira sul lato sinistro, a [hinge] dal bordo: superati i novanta gradi se ne vede il dietro, senza scritte. */
+    @Composable
+    fun Leaf(hinge: Float, angle: (t: Float) -> Float, draw: Pen.(w: Float, h: Float, back: Boolean) -> Unit) {
+        for (back in listOf(false, true)) {
+            Part(move = { t ->
+                val turned = angle(t)
+                transformOrigin = TransformOrigin(hinge, .5f)
+                rotationY = -turned
+                alpha = if ((turned > 90f) == back) 1f else 0f
+            }) { w, h -> draw(w, h, back) }
+        }
+    }
 
     when (art) {
         AdventArt -> with(AdventArt) {
@@ -112,10 +171,13 @@ internal fun BoxScope.ArtOpening(art: CalendarArt, box: ArtBox, width: Dp, heigh
                     rotationY = (if (right) 118f else -118f) * t.part(.1f, 1f)
                 }) { w, h ->
                     val half = w / 2 - AdventArt.EDGE
-                    at(if (right) w / 2 else AdventArt.EDGE, AdventArt.EDGE) { shutter(half, h - 15, box, right, ajar = false) }
+                    at(if (right) w / 2 + .5f else AdventArt.EDGE, AdventArt.EDGE) { shutter(half - .5f, h - 15, box, right, ajar = false) }
                 }
             }
-            Part(move = { t -> alpha = 1 - t.part(0f, .2f) }) { w, h -> disc(w, h, box) }
+            Part(move = { t -> alpha = 1 - t.part(0f, .2f) }) { w, h ->
+                disc(w, h, box)
+                sill(w, h, box)
+            }
         }
 
         BirthdayArt -> with(BirthdayArt) {
@@ -123,6 +185,7 @@ internal fun BoxScope.ArtOpening(art: CalendarArt, box: ArtBox, width: Dp, heigh
                 translationY = size.height * 1.05f * t.part(.35f, 1f)
                 alpha = 1 - t.part(.6f, 1f)
             }) { w, h ->
+                rect(4f, h * .4f, w - 6, h * .65f, shade, 10f)
                 body(w, h, box)
                 tag(w, h, box)
             }
@@ -132,7 +195,7 @@ internal fun BoxScope.ArtOpening(art: CalendarArt, box: ArtBox, width: Dp, heigh
                 translationY = -size.height * .75f * up
                 translationX = size.width * .22f * up
                 rotationZ = 34f * up
-                alpha = 1 - t.part(.4f, .7f)
+                alpha = 1 - t.part(.45f, .75f)
             }) { w, h -> lid(w, h, box) }
         }
 
@@ -177,11 +240,10 @@ internal fun BoxScope.ArtOpening(art: CalendarArt, box: ArtBox, width: Dp, heigh
         }) { w, h -> with(art) { closed(w, h, box) } }
 
         HolidayArt -> with(HolidayArt) {
-            Part { w, h -> over(w, h, box) }
-            Part(move = { t ->
-                transformOrigin = TransformOrigin(.16f, .5f)
-                rotationY = -115f * t.part(.05f, 1f)
-            }) { w, h -> panel(w, h, box) }
+            Part { w, h -> roof(w, h, box) }
+            // Il numero passa dalla porta al tetto.
+            Part(move = { t -> alpha = t.part(.5f, 1f) }) { w, h -> over(w, h, box) }
+            Leaf(.16f, { t -> 125f * t.part(.05f, 1f) }) { w, h, back -> panel(w, h, box, back) }
         }
 
         HalloweenArt -> with(HalloweenArt) {
@@ -193,24 +255,13 @@ internal fun BoxScope.ArtOpening(art: CalendarArt, box: ArtBox, width: Dp, heigh
                 eyes(w * .33f, h * .68f, .7f)
             }
             Part { w, h -> stone(w, h) }
-            Part(move = { t ->
-                transformOrigin = TransformOrigin(.05f, .5f)
-                // Si socchiude, ci ripensa, poi si spalanca.
-                rotationY = -20f * t.part(.05f, .25f) + 7f * t.part(.27f, .38f) - 99f * t.part(.42f, .8f)
-            }) { w, h -> planks(w, h, box) }
+            // Si socchiude, ci ripensa, poi si spalanca.
+            Leaf(.07f, { t -> 26f * t.part(.05f, .25f) - 10f * t.part(.27f, .38f) + 106f * t.part(.42f, .8f) }) { w, h, back -> planks(w, h, box, back) }
         }
 
         GraduationArt -> with(GraduationArt) {
             Part { w, h -> over(w, h, box) }
-            // Superati i novanta gradi della copertina si vede il dietro, senza scritte.
-            for (inside in listOf(false, true)) {
-                Part(move = { t ->
-                    val angle = 168f * t.part(.05f, 1f)
-                    transformOrigin = TransformOrigin(0f, .5f)
-                    rotationY = -angle
-                    alpha = if ((angle > 90f) == inside) 1f else 0f
-                }) { w, h -> if (inside) rect(0f, 0f, w - 5, h - 3, cover(box), 6f) else front(w, h, box, ready = false) }
-            }
+            Leaf(0f, { t -> 168f * t.part(.05f, 1f) }) { w, h, back -> if (back) rect(0f, 0f, w - 5, h - 3, cover(box), 6f) else front(w, h, box, ready = false) }
         }
     }
 }
