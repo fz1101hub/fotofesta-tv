@@ -199,12 +199,20 @@ internal class Pen(
     /** Numero in DynaPuff, centrato in [x] e appoggiato su [base]. */
     fun number(x: Float, base: Float, size: Float, text: String, color: Color) = write(x, base, size, text, color, DynaPuffBold)
 
-    /** Il giorno: mai più piccolo di quanto si legga dal divano, anche con le caselle piccole. */
-    fun day(x: Float, base: Float, text: String, color: Color, size: Float = 11.5f) = write(x, base, maxOf(size, SMALLEST_DAY / zoom), text, color, FigtreeSemi)
+    /** Il giorno: mai più piccolo di quanto si legga dal divano, anche con le caselle piccole, a meno che non esca dal suo spazio largo [room]. */
+    fun day(x: Float, base: Float, text: String, color: Color, size: Float = 11.5f, room: Float = Float.MAX_VALUE) =
+        write(x, base, maxOf(size, SMALLEST_DAY / zoom), text, color, FigtreeSemi, room)
 
-    private fun write(x: Float, base: Float, size: Float, text: String, color: Color, style: TextStyle) {
+    /** Quanto spazio vuole il giorno: "28. Sept." è largo quasi il doppio di "8 dic". */
+    fun dayWidth(text: String, size: Float = 11.5f): Float = if (text.isEmpty()) 0f else measured(text, maxOf(size, SMALLEST_DAY / zoom), FigtreeSemi).size.width.toFloat()
+
+    private fun measured(text: String, size: Float, style: TextStyle) =
+        measurer.measure(text, style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, density = Density(1f, 1f))
+
+    private fun write(x: Float, base: Float, size: Float, text: String, color: Color, style: TextStyle, room: Float = Float.MAX_VALUE) {
         if (text.isEmpty()) return
-        val layout = measurer.measure(text, style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, density = Density(1f, 1f))
+        val natural = measured(text, size, style)
+        val layout = if (natural.size.width <= room) natural else measured(text, size * room / natural.size.width, style)
         scope.drawText(layout, color, Offset(x - layout.size.width / 2f, base - layout.firstBaseline))
     }
 

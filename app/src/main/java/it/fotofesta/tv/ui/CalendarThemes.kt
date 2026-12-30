@@ -46,9 +46,16 @@ private fun sag(x: Float, span: Float, drop: Float): Float {
 
 private fun Random.between(low: Float, high: Float) = low + nextFloat() * (high - low)
 
+/** Se un puntino in ([x], [y]) sta dietro al titolo: accanto alle lettere sembrerebbe punteggiatura. */
+private fun behindTitle(x: Float, y: Float) = x < 500 && y > 36 && y < 116
+
+private fun Pen.speck(x: Float, y: Float, radius: Float, color: Color) {
+    if (!behindTitle(x, y)) circle(x, y, radius, color)
+}
+
 private fun Pen.stars(count: Int, seed: Int, bottom: Float, color: Color = Color.White) {
     val random = Random(seed)
-    repeat(count) { circle(random.nextFloat() * 960, random.nextFloat() * bottom, random.between(.5f, 1.9f), color.copy(alpha = random.between(.25f, .85f))) }
+    repeat(count) { speck(random.nextFloat() * 960, random.nextFloat() * bottom, random.between(.5f, 1.9f), color.copy(alpha = random.between(.25f, .85f))) }
 }
 
 private fun star(x: Float, y: Float, points: Int, outer: Float, inner: Float): String = (0 until points * 2).joinToString("", postfix = "Z") { i ->
@@ -100,7 +107,7 @@ internal object AdventArt : CalendarArt(
         }
         fill(trees, rgb(0x1F5553))
         fill("M0 512 Q200 488 440 510 T960 498 V540 H0Z", rgb(0xDFEEF2).copy(alpha = .92f))
-        repeat(70) { circle(random.nextFloat() * 960, random.nextFloat() * 540, random.between(1f, 3f), Color.White.copy(alpha = random.between(.25f, .75f))) }
+        repeat(70) { speck(random.nextFloat() * 960, random.nextFloat() * 540, random.between(1f, 3f), Color.White.copy(alpha = random.between(.25f, .75f))) }
     }
 
     override fun Pen.hang() {
@@ -147,7 +154,7 @@ internal object AdventArt : CalendarArt(
     /** Il davanzale, con il giorno. */
     fun Pen.sill(w: Float, h: Float, box: ArtBox) {
         rect(0f, h - 21, w, 21f, Frame, 7f)
-        day(w / 2, h - 6.5f, box.day, DayInk)
+        day(w / 2, h - 6.5f, box.day, DayInk, room = w - 8)
     }
 
     fun Pen.disc(w: Float, h: Float, box: ArtBox) {
@@ -169,11 +176,11 @@ internal object AdventArt : CalendarArt(
     override fun Pen.ready(w: Float, h: Float, box: ArtBox) {
         frame(w, h)
         rect(EDGE, EDGE, w - 2 * EDGE, h - 15, Light, 4f)
-        val open = (w - 2 * EDGE) * .25f
+        val open = (w - 2 * EDGE) * .21f
         at(EDGE, EDGE) { shutter(open, h - 15, box, right = false, ajar = true) }
         at(w - EDGE - open, EDGE) { shutter(open, h - 15, box, right = true, ajar = true) }
         number(w / 2, h * .58f, h * .32f, box.label, DarkInk)
-        day(w / 2, h * .77f, box.day, DarkInk, 10.5f)
+        day(w / 2, h * .77f, box.day, DarkInk, 10.5f, room = w - 2 * EDGE - 2 * open - 4)
         snow(w)
     }
 
@@ -214,8 +221,12 @@ internal object BirthdayArt : CalendarArt(
         glow(60f, 520f, 360f, rgb(0xFFB545).copy(alpha = .25f))
         val random = Random(5)
         repeat(75) { i ->
-            at(random.nextFloat() * 960, random.nextFloat() * 540, turn = random.nextFloat() * 180) {
-                rect(0f, 0f, random.between(4f, 9f), 3f, flags[i % 5].copy(alpha = random.between(.35f, .85f)), 1f)
+            val x = random.nextFloat() * 960
+            val y = random.nextFloat() * 540
+            at(x, y, turn = random.nextFloat() * 180) {
+                val color = flags[i % 5].copy(alpha = random.between(.35f, .85f))
+                val long = random.between(4f, 9f)
+                if (!behindTitle(x, y)) rect(0f, 0f, long, 3f, color, 1f)
             }
         }
     }
@@ -260,9 +271,10 @@ internal object BirthdayArt : CalendarArt(
     }
 
     fun Pen.tag(w: Float, h: Float, box: ArtBox) {
-        rect(w / 2 - h * .25f, h * .38f, h * .5f, h * .53f, Paper, 14f)
+        val wide = (dayWidth(box.day) + 12).coerceIn(h * .5f, w * .74f)
+        rect((w - wide) / 2, h * .38f, wide, h * .53f, Paper, 14f)
         number(w / 2, h * .665f, h * .29f, box.label, Night)
-        day(w / 2, h * .825f, box.day, DayInk)
+        day(w / 2, h * .825f, box.day, DayInk, room = wide - 6)
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) {
@@ -407,7 +419,7 @@ internal object WeddingArt : CalendarArt(
         line("M2 ${h - 4} L${w * .42f} ${h * .5f} M${w - 2} ${h - 4} L${w * .58f} ${h * .5f}", Fold.copy(alpha = .28f), 1.4f)
         flap(w, h, box)
         seal(w, h, box)
-        day(w / 2, h * .925f, box.day, DayInk)
+        day(w / 2, h * .925f, box.day, DayInk, room = w - 12)
     }
 
     override fun Pen.ready(w: Float, h: Float, box: ArtBox) {
@@ -418,7 +430,7 @@ internal object WeddingArt : CalendarArt(
         rect(9f, -13f, w - 18, h * .66f, Card, 4f)
         rect(13f, -9f, w - 26, h * .66f - 8, Gold, 2f, line = 1f)
         number(w / 2, h * .28f, h * .32f, box.label, Berry)
-        day(w / 2, h * .43f, box.day, rgb(0x7A5B4E))
+        day(w / 2, h * .43f, box.day, rgb(0x7A5B4E), room = w - 34)
         pocket(w, h, box, h * .42f)
         at(w / 2, h * .88f) { fill("M0 5 C-10 -4 -14 1 -11 6 C-9 10 -4 12 0 16 C4 12 9 10 11 6 C14 1 10 -4 0 5Z", rgb(0xA8324A)) }
     }
@@ -511,7 +523,7 @@ internal object TripArt : CalendarArt(
             }
         }
         number(w * .38f, h * .58f, h * .36f, box.label, ink)
-        day(w * .38f, h * .8f, box.day, ink)
+        day(w * .38f, h * .8f, box.day, ink, room = w * .76f - 26)
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) = stamp(w, h, box, ready = false)
@@ -594,7 +606,7 @@ internal object BirthArt : CalendarArt(
         cube(w, h, ready)
         rect(EDGE, EDGE, w - 2 * EDGE, h - SIDE - 2 * EDGE, if (ready) color(box) else Face, 8f)
         number(w / 2, h * .56f, h * .43f, box.label, if (ready) Color.White else color(box))
-        day(w / 2, h * .75f, box.day, if (ready) Color.White else DayInk)
+        day(w / 2, h * .75f, box.day, if (ready) Color.White else DayInk, room = w - 2 * EDGE - 8)
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) = face(w, h, box, ready = false)
@@ -691,7 +703,7 @@ internal object HolidayArt : CalendarArt(
         }
         flat(bands, color, 9f)
         number(w / 2, y + r * .36f, r * 1.02f, box.label, Sea)
-        day(w / 2, h * .92f, box.day, DayInk)
+        day(w / 2, h * .92f, box.day, DayInk, room = door(w, h).width - 20)
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) {
@@ -705,7 +717,7 @@ internal object HolidayArt : CalendarArt(
         val door = door(w, h)
         rect(door.left, door.top, door.width, door.height, Lit, 5f)
         number(w / 2 + 3, h * .66f, h * .29f, box.label, LitInk)
-        day(w / 2 + 3, h * .79f, box.day, LitInk, 12f)
+        day(w / 2 + 3, h * .79f, box.day, LitInk, 12f, room = door.width - 14)
         fill("M${door.left} ${door.top} l-13 9 V${h + 7} l13 -7Z", color(box))
         line("M${door.left} ${door.top} l-13 9 V${h + 7} l13 -7Z", Color.White, 2f)
         roof(w, h, box)
@@ -817,7 +829,7 @@ internal object HalloweenArt : CalendarArt(
         if (box.index % 3 == 2) eyes(w / 2, h * .22f, 1f)
         circle(w - 21, h * .6f, 4f, rgb(0xD9B24A))
         number(w / 2, h * .65f, h * .28f, box.label, Bone)
-        day(w / 2, h * .785f, box.day, DayInk, 12f)
+        day(w / 2, h * .785f, box.day, DayInk, 12f, room = w - 2 * FRAME - 8)
     }
 
     fun Pen.eyes(x: Float, y: Float, zoom: Float) = at(x, y, zoom = zoom) {
@@ -840,7 +852,7 @@ internal object HalloweenArt : CalendarArt(
         stone(w, h)
         for (x in listOf(w * .42f, w * .64f)) oval(x, h * .23f, 5.5f, 7.5f, SlimeInk)
         number(w * .54f, h * .65f, h * .34f, box.label, SlimeInk)
-        day(w * .54f, h * .8f, box.day, SlimeInk, 12.5f)
+        day(w * .54f, h * .8f, box.day, SlimeInk, 12.5f, room = w * .92f - 2 * FRAME - 8)
         val spring = minOf(w * .42f, h * .5f)
         val leaf = "M$FRAME $spring Q$FRAME 22 20 16 L-9 34 V${h + 7} L$FRAME ${h}Z"
         fill(leaf, colors(box).first)
@@ -903,7 +915,7 @@ internal object GraduationArt : CalendarArt(
         glow(480f, 20f, 460f, rgb(0xFFB45C).copy(alpha = .26f))
         glow(120f, 560f, 360f, rgb(0xFFB45C).copy(alpha = .16f))
         val random = Random(13)
-        repeat(30) { circle(random.nextFloat() * 960, random.between(100f, 540f), random.between(1f, 3.4f), Gold.copy(alpha = random.between(.12f, .42f))) }
+        repeat(30) { speck(random.nextFloat() * 960, random.between(100f, 540f), random.between(1f, 3.4f), Gold.copy(alpha = random.between(.12f, .42f))) }
         // Il tocco, in basso a destra.
         at(842f, 482f, turn = -8f, zoom = 1.5f) {
             fill("M-26 9 V24 Q0 38 26 24 V9 L0 20Z", rgb(0x120C0E))
@@ -939,7 +951,7 @@ internal object GraduationArt : CalendarArt(
         rect(19f, 8f, w - 32, h - 19, foil, 4f, line = 1.6f)
         rect(23f, 12f, w - 40, h - 27, foil, 2f, line = .7f)
         number(w / 2 + 4, h * .57f, h * .35f, box.label, if (ready) Brown else Cream)
-        day(w / 2 + 4, h * .76f, box.day, if (ready) Brown else Cream)
+        day(w / 2 + 4, h * .76f, box.day, if (ready) Brown else Cream, room = w - 46)
     }
 
     private fun Pen.shut(w: Float, h: Float, box: ArtBox, ready: Boolean) {
