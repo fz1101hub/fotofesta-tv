@@ -1642,7 +1642,7 @@
     <string name="calendar_theme_next">Nächstes Aussehen</string>
     <string name="calendar_new">Worauf wartet ihr?</string>
     <string name="calendar_change">Name und Datum</string>
-    <string name="calendar_intro">Jeden Tag öffnet sich ein Türchen mit einem Foto oder Video. Auswählen kann der Fernseher oder du.</string>
+    <string name="calendar_intro">Jeden Tag ein Türchen mit einem Foto oder Video, ausgesucht vom Fernseher oder von dir.</string>
     <string name="calendar_title_field">Name (optional)</string>
     <string name="calendar_last_day">Tag des letzten Türchens</string>
     <string name="calendar_boxes">Anzahl der Türchen</string>

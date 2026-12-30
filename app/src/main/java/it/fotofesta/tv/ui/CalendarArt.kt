@@ -99,8 +99,8 @@ internal abstract class CalendarArt(
     /** Il cielo: in alto, a metà e all'orizzonte. */
     val sky: List<Color>,
     val gap: Dp,
-    /** Spazio sopra la prima riga, per quello che sporge dalle caselle. */
-    val headroom: Dp,
+    /** Quanto la casella da aprire esce in alto dal suo posto, in parti della sua altezza: coperchi e linguette non devono coprire il titolo. */
+    val rise: Float,
     /** Quanto può essere alta una casella rispetto alla larghezza, e larga rispetto all'altezza. */
     val tall: Float,
     val wide: Float,

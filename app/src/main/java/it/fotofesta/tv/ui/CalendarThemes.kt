@@ -73,7 +73,7 @@ private const val PLANE = "M0 -14 C3 -14 3.4 -8 3.4 -4 L16 5 V9 L3.4 5 L2.6 13 L
 /** Finestre nella neve: le persiane si aprono sulla luce accesa. */
 internal object AdventArt : CalendarArt(
     accent = rgb(0xFFD27A), button = rgb(0x265452), selected = rgb(0x9C3530), glow = rgb(0xFFC862),
-    sky = listOf(rgb(0x061019), rgb(0x0B2229), rgb(0x12363A)), gap = 13.dp, headroom = 6.dp, tall = 1.08f, wide = 1.25f,
+    sky = listOf(rgb(0x061019), rgb(0x0B2229), rgb(0x12363A)), gap = 13.dp, rise = .1f, tall = 1.08f, wide = 1.25f,
 ) {
     private val Frame = rgb(0xF4EAD8)
     private val Light = rgb(0xFFD873)
@@ -195,7 +195,7 @@ internal object AdventArt : CalendarArt(
 /** Pacchi regalo: salta il coperchio ed esce la foto. */
 internal object BirthdayArt : CalendarArt(
     accent = rgb(0xFFC94D), button = rgb(0x71357F), selected = rgb(0xA8326E), glow = rgb(0xFFD34D),
-    sky = listOf(rgb(0x1C0D3A), rgb(0x3A1660), rgb(0x7A2A78)), gap = 20.dp, headroom = 18.dp, tall = 1f, wide = 1.3f,
+    sky = listOf(rgb(0x1C0D3A), rgb(0x3A1660), rgb(0x7A2A78)), gap = 20.dp, rise = .36f, tall = 1f, wide = 1.3f,
 ) {
     private val Night = rgb(0x3A1660)
     private val DayInk = rgb(0x5F4A76)
@@ -260,9 +260,9 @@ internal object BirthdayArt : CalendarArt(
     }
 
     fun Pen.tag(w: Float, h: Float, box: ArtBox) {
-        rect(w / 2 - h * .25f, h * .4f, h * .5f, h * .49f, Paper, 14f)
-        number(w / 2, h * .69f, h * .3f, box.label, Night)
-        day(w / 2, h * .82f, box.day, DayInk)
+        rect(w / 2 - h * .25f, h * .38f, h * .5f, h * .53f, Paper, 14f)
+        number(w / 2, h * .665f, h * .29f, box.label, Night)
+        day(w / 2, h * .825f, box.day, DayInk)
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) {
@@ -326,7 +326,7 @@ private operator fun Strand.Spot.component3() = index
 /** Buste con la ceralacca: la foto esce come un invito. */
 internal object WeddingArt : CalendarArt(
     accent = rgb(0xF0CF9A), button = rgb(0x6A3C4F), selected = rgb(0x9C2F45), glow = rgb(0xFFE3B0),
-    sky = listOf(rgb(0x1F111C), rgb(0x3B1F30), rgb(0x6B3A4C)), gap = 18.dp, headroom = 26.dp, tall = .98f, wide = 1.4f,
+    sky = listOf(rgb(0x1F111C), rgb(0x3B1F30), rgb(0x6B3A4C)), gap = 18.dp, rise = .36f, tall = .98f, wide = 1.4f,
 ) {
     private val Wax = rgb(0x9C2F45)
     private val Berry = rgb(0x7C3B4F)
@@ -443,7 +443,7 @@ internal object WeddingArt : CalendarArt(
 /** Francobolli: aperti, prendono il timbro postale. */
 internal object TripArt : CalendarArt(
     accent = rgb(0xFFD487), button = rgb(0x1E5678), selected = rgb(0xA8451F), glow = rgb(0xFFE08A),
-    sky = listOf(rgb(0x0A1C3F), rgb(0x1F5480), rgb(0xF0A374)), gap = 15.dp, headroom = 4.dp, tall = .9f, wide = 1.25f,
+    sky = listOf(rgb(0x0A1C3F), rgb(0x1F5480), rgb(0xF0A374)), gap = 15.dp, rise = .06f, tall = .9f, wide = 1.25f,
 ) {
     private val Brown = rgb(0x4A2A00)
     private val Sun = rgb(0xFFD34D)
@@ -538,12 +538,12 @@ internal object TripArt : CalendarArt(
 /** Cubi di legno: il cubo si gira e mostra la foto. */
 internal object BirthArt : CalendarArt(
     accent = rgb(0xFFD9A0), button = rgb(0x4A5090), selected = rgb(0x7A50BD), glow = rgb(0xFFF0B8),
-    sky = listOf(rgb(0x1A1C4A), rgb(0x363A80), rgb(0x7F74B8)), gap = 16.dp, headroom = 12.dp, tall = .98f, wide = 1.25f,
+    sky = listOf(rgb(0x1A1C4A), rgb(0x363A80), rgb(0x7F74B8)), gap = 16.dp, rise = .06f, tall = .98f, wide = 1.25f,
 ) {
     private val Wood = rgb(0xEDC894)
     private val Face = rgb(0xFFF8EA)
     private val DayInk = rgb(0x6F5B40)
-    private val colors = listOf(rgb(0xC43D66), rgb(0x1F7A91), rgb(0xA8650A), rgb(0x47803A), rgb(0x7A50BD))
+    private val colors = listOf(rgb(0xC43D66), rgb(0x1F7A91), rgb(0x9E5E08), rgb(0x3F7433), rgb(0x7A50BD))
     override val inks = colors.flatMap { listOf(Ink(it, Face, 4.5f), Ink(Color.White, it, 4.5f)) } + Ink(DayInk, Face, 4.5f)
 
     private fun color(box: ArtBox) = colors[(box.index + box.row * 2) % colors.size]
@@ -617,7 +617,7 @@ internal object BirthArt : CalendarArt(
 /** Cabine sulla spiaggia: si apre la porta. */
 internal object HolidayArt : CalendarArt(
     accent = rgb(0xFFE08A), button = rgb(0x0C687C), selected = rgb(0xB04A30), glow = rgb(0xFFF2A0),
-    sky = listOf(rgb(0x06364F), rgb(0x0F7F92), rgb(0xFFB07A)), gap = 18.dp, headroom = 6.dp, tall = 1.2f, wide = 1.15f,
+    sky = listOf(rgb(0x06364F), rgb(0x0F7F92), rgb(0xFFB07A)), gap = 18.dp, rise = .07f, tall = 1.2f, wide = 1.15f,
 ) {
     private val Sea = rgb(0x134B5C)
     private val DayInk = rgb(0x4E5B61)
@@ -679,8 +679,8 @@ internal object HolidayArt : CalendarArt(
         rect(door.left, door.top, door.width, door.height, Paper, 5f)
         rect(door.left + 4, door.top + 4, door.width - 8, door.height - 8, color, 3f, line = 2.4f)
         if (back) return
-        val y = door.top + door.height * .43f
-        val r = minOf(door.width * .33f, door.height * .3f)
+        val y = door.top + door.height * .41f
+        val r = minOf(door.width * .33f, door.height * .28f)
         circle(w / 2, y, r, rgb(0xE9E4D8), line = 9f)
         // Quattro fasce colorate, un ottavo di giro ciascuna.
         val spot = PI.toFloat() / 8
@@ -691,7 +691,7 @@ internal object HolidayArt : CalendarArt(
         }
         flat(bands, color, 9f)
         number(w / 2, y + r * .36f, r * 1.02f, box.label, Sea)
-        day(w / 2, h * .935f, box.day, DayInk)
+        day(w / 2, h * .92f, box.day, DayInk)
     }
 
     override fun Pen.closed(w: Float, h: Float, box: ArtBox) {
@@ -740,7 +740,7 @@ internal object HolidayArt : CalendarArt(
 /** Porte stregate: si aprono cigolando, e qualcuno guarda. */
 internal object HalloweenArt : CalendarArt(
     accent = rgb(0xFF9D3C), button = rgb(0x4E2C6E), selected = rgb(0xA84A12), glow = rgb(0x9DFF6A),
-    sky = listOf(rgb(0x0D0718), rgb(0x24103D), rgb(0x5A2350)), gap = 22.dp, headroom = 10.dp, tall = 1.15f, wide = 1.15f,
+    sky = listOf(rgb(0x0D0718), rgb(0x24103D), rgb(0x5A2350)), gap = 22.dp, rise = .06f, tall = 1.15f, wide = 1.15f,
 ) {
     private val Dark = rgb(0x150A22)
     private val Iron = rgb(0x2C2338)
@@ -887,7 +887,7 @@ internal object HalloweenArt : CalendarArt(
 /** Libri: si aprono a metà, con la foto sulle pagine. */
 internal object GraduationArt : CalendarArt(
     accent = rgb(0xFFD27A), button = rgb(0x73282C), selected = rgb(0x2F6E52), glow = rgb(0xFFD76A),
-    sky = listOf(rgb(0x1C0A0C), rgb(0x3D1315), rgb(0x6B2420)), gap = 16.dp, headroom = 16.dp, tall = .95f, wide = 1.3f,
+    sky = listOf(rgb(0x1C0A0C), rgb(0x3D1315), rgb(0x6B2420)), gap = 16.dp, rise = .06f, tall = .95f, wide = 1.3f,
 ) {
     private val Gold = rgb(0xFFD98A)
     private val Page = rgb(0xFFF8E8)

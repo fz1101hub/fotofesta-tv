@@ -143,6 +143,7 @@ object ScreenshotScenario {
                 }
                 "calendar_setup", "calendar_new", "calendar_edit", "calendar_box", "calendar_box_chosen", "calendar_pick", "calendar_phone",
                 "calendar", "calendar_home", "calendar_short", "calendar_finished", "calendar_note", "calendar_door" -> calendar(scenario.removePrefix("calendar").removePrefix("_"))
+                in CalendarOccasion.entries.flatMap { listOf(themed(it), themed(it) + "_open") } -> themedCalendar(scenario)
                 // Fa davvero un video: prova il codificatore dell'emulatore.
                 "recap_ready" -> {
                     party(listOf("Giulia", "Marco", "Sara"))
@@ -442,6 +443,29 @@ object ScreenshotScenario {
             }
             if (screen == "note" || screen == "door") {
                 vm.calendar.open(8)
+                until("casella aperta") { it.calendar.shown != null }
+            }
+        }
+
+        private fun themed(occasion: CalendarOccasion) = "calendar_look_" + occasion.name.lowercase()
+
+        /** Il calendario di un'occasione con il suo aspetto; con "_open" si apre la casella di oggi. */
+        private suspend fun themedCalendar(scenario: String) {
+            val occasion = CalendarOccasion.entries.first { scenario.removeSuffix("_open") == themed(it) }
+            demo()
+            vm.back()
+            val keeper = services.calendar
+            val photos = vm.calendarCollection().filterNot { it.video }
+            val opened = if (occasion.boxes > 12) 9 else 4
+            withContext(Dispatchers.IO) {
+                keeper.store.delete()
+                keeper.store.plan(occasion, "", LocalDate.now().plusDays(occasion.boxes - opened - 1L), occasion.boxes)
+                (1..opened).forEach { check(keeper.open(it, photos) != null) { "casella $it non aperta" } }
+            }
+            until("calendario") { it.calendar.calendar == keeper.store.calendar.value }
+            vm.openCalendar()
+            if (scenario.endsWith("_open")) {
+                vm.calendar.open(opened + 1)
                 until("casella aperta") { it.calendar.shown != null }
             }
         }

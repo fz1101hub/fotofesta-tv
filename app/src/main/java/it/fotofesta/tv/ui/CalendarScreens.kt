@@ -189,16 +189,19 @@ private class DoorSpot(val width: Dp, val height: Dp, val row: Int) {
 @Composable
 private fun CalendarGrid(calendar: SurpriseCalendar, modifier: Modifier = Modifier, box: @Composable (SurpriseCalendar.Box, Modifier, DoorSpot) -> Unit) {
     val art = CalendarArt.of(calendar.look)
-    BoxWithConstraints(modifier.fillMaxWidth().padding(top = art?.headroom ?: 0.dp), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = if (art == null) Alignment.TopCenter else Alignment.Center) {
         val columns = SurpriseCalendar.columns(calendar.boxes.size)
         val rows = (calendar.boxes.size + columns - 1) / columns
         val gap = art?.gap ?: 12.dp
         val widest = min((maxWidth - gap * (columns - 1)) / columns, 230.dp)
-        val height = min((maxHeight - gap * (rows - 1)) / rows, widest * (art?.tall ?: 1.08f))
+        // Sopra la prima riga resta lo spazio per coperchi e linguette; una parte c'è già, sotto il titolo.
+        val rise = art?.rise ?: 0f
+        val slack = if (art == null) 0.dp else 10.dp
+        val height = min((maxHeight + slack - gap * (rows - 1)) / (rows + rise), widest * (art?.tall ?: 1.08f))
         val width = if (art == null) widest else min(widest, height * art.wide)
         // La riga con il fuoco sta sopra le altre: la casella ingrandita e la sua luce coprono le vicine, non il contrario.
         var front by remember { mutableIntStateOf(-1) }
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        Column(Modifier.padding(top = (height * rise - slack).coerceAtLeast(0.dp)), verticalArrangement = Arrangement.spacedBy(gap)) {
             calendar.boxes.chunked(columns).forEachIndexed { index, row ->
                 Row(
                     Modifier.zIndex(if (index == front) 1f else 0f).onFocusEvent { if (it.hasFocus) front = index },
@@ -307,7 +310,7 @@ private fun CalendarDoor(
 private fun BoxScope.DoorFace(number: Int, day: LocalDate, side: Dp, light: Color, focused: Boolean) {
     Panel(if (focused) OnLight.copy(alpha = .3f) else light.copy(alpha = .34f))
     Column(Modifier.align(Alignment.Center).padding(bottom = side * .04f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(number.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = (side.value * .38f).sp, lineHeight = (side.value * .42f).sp), maxLines = 1)
+        Text(number.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = (side.value * .38f).sp, lineHeight = (side.value * .42f).sp), color = if (focused) OnLight else TextPrimary, maxLines = 1)
         Text(
             CalendarSession.shortDay(day),
             style = MaterialTheme.typography.bodySmall.copy(fontSize = (side.value * .12f).coerceIn(11f, 18f).sp),

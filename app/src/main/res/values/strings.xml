@@ -1644,7 +1644,7 @@
     <string name="calendar_theme_next">Next look</string>
     <string name="calendar_new">What are you waiting for?</string>
     <string name="calendar_change">Name and date</string>
-    <string name="calendar_intro">One box opens every day, with a photo or a video inside. The TV can choose them, or you can.</string>
+    <string name="calendar_intro">One box opens every day, with a photo or video picked by the TV or by you.</string>
     <string name="calendar_title_field">Name (optional)</string>
     <string name="calendar_last_day">Day of the last box</string>
     <string name="calendar_boxes">How many boxes</string>

@@ -1700,7 +1700,7 @@
     <string name="calendar_theme_next">Apparence suivante</string>
     <string name="calendar_new">Qu’attendez-vous ?</string>
     <string name="calendar_change">Nom et date</string>
-    <string name="calendar_intro">Chaque jour une case s’ouvre, avec une photo ou une vidéo à l’intérieur. La TV peut les choisir, ou vous.</string>
+    <string name="calendar_intro">Chaque jour, une case s’ouvre sur une photo ou une vidéo choisie par la TV ou par vous.</string>
     <string name="calendar_title_field">Nom (facultatif)</string>
     <string name="calendar_last_day">Jour de la dernière case</string>
     <string name="calendar_boxes">Nombre de cases</string>

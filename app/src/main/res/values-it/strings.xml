@@ -1700,7 +1700,7 @@
     <string name="calendar_theme_next">Aspetto successivo</string>
     <string name="calendar_new">Che cosa aspettate?</string>
     <string name="calendar_change">Nome e data</string>
-    <string name="calendar_intro">Ogni giorno si apre una casella, con dentro una foto o un video. Li può scegliere la TV, oppure tu.</string>
+    <string name="calendar_intro">Ogni giorno si apre una casella con una foto o un video, scelti dalla TV o da te.</string>
     <string name="calendar_title_field">Nome (facoltativo)</string>
     <string name="calendar_last_day">Giorno dell’ultima casella</string>
     <string name="calendar_boxes">Quante caselle</string>

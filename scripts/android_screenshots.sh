@@ -122,9 +122,16 @@ elif [ "$SET" = calendar ]; then
   shoot calendar_short 4
   shoot calendar_finished 4
   shoot calendar_note 4
+  for look in birthday wedding trip birth holiday halloween graduation other; do
+    shoot "calendar_look_$look" 4
+  done
   # Le animazioni dell'emulatore sono spente: per vedere lo sportello a metà si accendono, dieci volte più lente.
   adb shell settings put global animator_duration_scale 10
   shoot calendar_door 6
+  # La porta stregata cigola a lungo prima di spalancarsi.
+  for look in birthday:9 wedding:9 trip:10 birth:7 holiday:7 halloween:14 graduation:5 other:6; do
+    shoot "calendar_look_${look%:*}_open" "${look#*:}"
+  done
   adb shell settings put global animator_duration_scale 0
 elif [ "$SET" = games ]; then
   shoot wave_party_games 3
