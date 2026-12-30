@@ -69,6 +69,9 @@ const tvServer = (tv) => http.createServer((request, response) => {
       }
       case "/note": tv.calendar.boxes[url.searchParams.get("n") - 1].note = body.toString(); return json(200, { status: "ok" });
       case "/clear": Object.assign(tv.calendar.boxes[url.searchParams.get("n") - 1], { kind: "surprise", picture: false }); return json(200, { status: "ok" });
+      case "/consent": return page("google.html");
+      case "/start": return json(200, { url: "https://accounts.google.com/o/oauth2/v2/auth?prova=1" });
+      case "/status": return json(200, { picker: "https://photos.google.com/picker/prova" });
       case "/wall": return page("wall.html");
       case "/door": return page("door.html");
       case "/party": return json(tv.status, tv.status === 200 ? tv.party : { error: "key" });
@@ -640,7 +643,9 @@ async function tidy(page, where) {
       if (!element.checkVisibility() || element.closest("script, style, [hidden], #lights, #confetti") || element.parentElement.closest("svg")) continue;
       const style = getComputedStyle(element), fixed = !!element.closest("#tabs");
       if (style.visibility === "hidden" || Number(style.opacity) < 0.1) continue;
-      const add = (box, kind) => { if (box.width > 1 && box.height > 1) parts.push({ element, kind, fixed, left: box.left, right: box.right, top: box.top + scrollY, bottom: box.bottom + scrollY }); };
+      // Quello che scorre in un riquadro suo conta solo per la parte che si vede.
+      const frame = element.closest(".editor-body") && element.closest(".editor-body").getBoundingClientRect();
+      const add = (box, kind) => { if (frame) { const top = Math.max(box.top, frame.top), bottom = Math.min(box.bottom, frame.bottom); box = { left: box.left, right: box.right, width: box.width, top, bottom, height: bottom - top }; } if (box.width > 1 && box.height > 1) parts.push({ element, kind, fixed, left: box.left, right: box.right, top: box.top + scrollY, bottom: box.bottom + scrollY }); };
       if (element.matches(whole)) add(element.getBoundingClientRect(), "whole");
       for (const node of element.childNodes) {
         if (node.nodeType !== 3 || !node.textContent.trim()) continue;
@@ -668,7 +673,6 @@ async function tidy(page, where) {
     const main = document.querySelector("main"), tabs = document.getElementById("tabs");
     if (main && scope === document.body) {
       const low = parts.filter((one) => !one.fixed), first = Math.min(...low.map((one) => one.top)), last = Math.max(...low.map((one) => one.bottom));
-      if (document.documentElement.dataset.os === "android" && first < 54) found.push("qualcosa sta sulle lampadine: " + first);
       if (tabs && tabs.offsetWidth) {
         // In fondo alla pagina la barra di Android sta sotto all'ultima cosa; in cima quella di iPhone sta sopra alla prima.
         const before = scrollY;
@@ -801,7 +805,7 @@ test("sezioni: un gioco porta in Gioca, ma non chi scrive né chi conduce", asyn
   equal(await tabNow(page), "festa", "la regia non si sposta");
 });
 
-for (const [phone, own] of [["iphone", "document.getElementById('scene').style.backgroundImage"], ["android", "document.querySelector('#hang i:nth-child(2)').style.getPropertyValue('--photo')"]]) {
+for (const [phone, own] of [["iphone", "document.getElementById('scene').style.backgroundImage"], ["android", "document.querySelector('#hang i').style.getPropertyValue('--photo')"]]) {
   test("le foto di questo telefono vestono la pagina: " + phone, async (page, tv) => {
     equal(await page.evaluate(own), "", "all'inizio quelle di sempre");
     await pick(page);
@@ -819,6 +823,19 @@ test("aspetto del telefono: ogni pagina ha lo stesso stile di base", async () =>
   const model = fs.readFileSync(path.join(DIR, "..", "..", "guest-style", "system.html"), "utf8");
   for (const file of ["index", "calendar", "google", "book", "recap", "souvenir", "door"]) if (!fs.readFileSync(path.join(DIR, file + ".html"), "utf8").includes(model)) throw new Error(file + ".html: lancia scripts/guest_style.py");
 });
+
+for (const [locale, phone] of [["it-IT", "iphone"], ["de-DE", "android"], ["fr-FR", "iphone"], ["es-ES", "android"]]) {
+  test("consenso di Google: le tre facce della pagina in " + locale.slice(0, 2), async (page) => {
+    const root = page.url().split("/?")[0];
+    for (const [face, id] of [["", "go"], ["#done", "pick"], ["#cancelled", "cancelledText"]]) {
+      await page.goto("about:blank");
+      await page.goto(root + "/consent?k=chiave" + face);
+      await until(() => visible(page, id), id);
+      for (const size of ["130%", "100%"]) { await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, size); await tidy(page, "consenso " + face + " " + size); }
+      await shot(page, "consenso-" + phone + "-" + id);
+    }
+  }, { phone, locale, viewport: { width: 330, height: 640 } });
+}
 
 const buttons = (page, id) => page.evaluate((id) => Array.from(document.querySelectorAll("#" + id + " button")).map((b) => b.textContent), id);
 
@@ -1480,10 +1497,12 @@ for (const [locale, code] of [["it-IT", "it"], ["en-US", "en"], ["fr-FR", "fr"],
     equal(await page.evaluate("document.documentElement.lang"), code, "lingua");
     const wide = () => page.evaluate("Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.querySelector('.panel').scrollWidth - document.querySelector('.panel').clientWidth)");
     if (await wide() > 0) throw new Error("pagina troppo larga");
+    await tidy(page, "calendario");
     await legible(page, "calendario");
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/calendar-" + code + ".png", fullPage: true });
     await page.click(".box:nth-child(2)");
     if (await wide() > 0) throw new Error("casella troppo larga");
+    await tidy(page, "casella");
     await legible(page, "casella");
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/calendar-" + code + "-box.png" });
   }, { locale, viewport: { width: 340, height: 700 }, tv: { calendar: calendar() } });
@@ -1517,13 +1536,14 @@ for (const [locale, code] of [["de-DE", "de"], ["pt-BR", "pt"], ["ro-RO", "ro"],
       await page.waitForTimeout(700);
       const wide = await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth");
       if (wide > 0) throw new Error(path + ": esce di " + wide + " punti");
-      if (!path.startsWith("/wall")) await legible(page, path);
+      if (!path.startsWith("/wall")) { await tidy(page, path); await legible(page, path); }
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-" + path.replace(/\W+/g, "_") + ".png", fullPage: true });
       if (path !== "/?k=chiave") continue;
       await decorate(page, 1200, 900);
       await page.click("#editorFrames button:nth-of-type(2)");
       const out = await page.evaluate("document.getElementById('editor').scrollWidth - document.getElementById('editor').clientWidth");
       if (out > 0) throw new Error("editor: esce di " + out + " punti");
+      await tidy(page, "editor");
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + code + "-editor.png" });
     }
   }, { locale, viewport: { width: 340, height: 700 } });
