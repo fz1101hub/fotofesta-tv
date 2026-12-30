@@ -207,21 +207,14 @@ struct MemoryGameView: View {
         .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
         .focusScope(namespace)
-        .onAppear {
-            guard game == nil else { return }
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] == "memory_teams" {
-                level = .hard
-                teams = true
-            }
-            #endif
-            newGame()
-            #if DEBUG
-            if teams { reveal(3) }
-            #endif
-        }
+        .onAppear(perform: begin)
         // Le foto arrivate intanto bastano per cominciare.
-        .onChange(of: model.stillPhotos.count) { if game == nil { newGame() } }
+        .onChange(of: model.stillPhotos.count) {
+            guard game == nil else { return }
+            begin()
+            // Le carte sono comparse a schermata già aperta: il telecomando riparte dalla prima.
+            Task { @MainActor in resetFocus(in: namespace) }
+        }
         .windowTitle(L("games.memory_title"))
     }
 
@@ -259,6 +252,21 @@ struct MemoryGameView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: stage(height))
+    }
+
+    private func begin() {
+        guard game == nil else { return }
+        #if DEBUG
+        let sample = ProcessInfo.processInfo.environment["FOTOFESTA_SCREENSHOT"] == "memory_teams"
+        if sample {
+            level = .hard
+            teams = true
+        }
+        #endif
+        newGame()
+        #if DEBUG
+        if sample, game != nil { reveal(3) }
+        #endif
     }
 
     private func newGame() {

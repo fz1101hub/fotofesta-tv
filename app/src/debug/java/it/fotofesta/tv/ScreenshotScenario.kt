@@ -210,6 +210,13 @@ object ScreenshotScenario {
                         }
                     )
                 }
+                // Con otto foto c'è anche il livello medio.
+                "memory_teams" -> {
+                    party(PEOPLE)
+                    eightPhotos()
+                    vm.navigate(Destination.GAMES)
+                    vm.navigate(Destination.MEMORY)
+                }
                 "guests" -> {
                     demo()
                     vm.navigate(Destination.GUESTS)
@@ -503,13 +510,15 @@ object ScreenshotScenario {
             until("schermata $destination") { it.destination == destination }
         }
 
+        /** I giochi con tante carte vogliono otto foto diverse: le stesse della festa di prova, girate nell'altro verso. */
+        private suspend fun eightPhotos() {
+            PEOPLE.forEachIndexed { index, sender -> upload(sender, portrait = index % 2 != 0) }
+            until("otto foto") { it.guests.shown >= PEOPLE.size * 2 }
+        }
+
         private suspend fun playGame(kind: PartyPlay.Kind, moment: String = "") {
             fullParty()
-            // I giochi con tante carte vogliono otto foto diverse: le stesse di prima, girate nell'altro verso.
-            if (kind in setOf(PartyPlay.Kind.MERCHANT, PartyPlay.Kind.CLUE, PartyPlay.Kind.TALK, PartyPlay.Kind.TIMELINE)) {
-                PEOPLE.forEachIndexed { index, sender -> upload(sender, portrait = index % 2 != 0) }
-                until("otto foto") { it.guests.shown >= PEOPLE.size * 2 }
-            }
+            if (kind in setOf(PartyPlay.Kind.MERCHANT, PartyPlay.Kind.CLUE, PartyPlay.Kind.TALK, PartyPlay.Kind.TIMELINE)) eightPhotos()
             // Un villaggio più grande della festa di prova.
             if (kind == PartyPlay.Kind.WOLVES) EXTRAS.forEachIndexed { index, name -> services.partyHub.join("telefono-prova-${PEOPLE.size + index}", name) }
             // La patata, il mimo e altri giochi vogliono i telefoni con la pagina aperta.
