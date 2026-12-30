@@ -1348,6 +1348,7 @@
 "memory.turn" = "Am Zug: %@";
 "play.waiting_lines" = "Warte auf die ersten Sprüche …";
 "play.prompt_dub_photo" = "Kein Video da: Gebt dem Foto eine Stimme";
+"merchant.left" = "Noch im Spiel: %ld";
 "mac.home" = "Start";
 "mac.photos" = "Fotos";
 "mac.shows" = "Shows";

@@ -1814,4 +1814,5 @@
     <string name="memory_turn">À vous : %s</string>
     <string name="play_waiting_lines">En attente des premières répliques…</string>
     <string name="play_prompt_dub_photo">Pas de vidéo : donnez une voix à la photo</string>
+    <string name="merchant_left">Encore en jeu : %d</string>
 </resources>

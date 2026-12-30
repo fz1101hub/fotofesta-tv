@@ -1348,6 +1348,7 @@
 "memory.turn" = "Tocca a: %@";
 "play.waiting_lines" = "Aspetto le prime battute…";
 "play.prompt_dub_photo" = "Niente video: date voce alla foto";
+"merchant.left" = "Ancora in gioco: %ld";
 "mac.home" = "Home";
 "mac.photos" = "Foto";
 "mac.shows" = "Spettacoli";

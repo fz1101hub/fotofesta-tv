@@ -1348,6 +1348,7 @@
 "memory.turn" = "Le toca a: %@";
 "play.waiting_lines" = "Esperando las primeras frases…";
 "play.prompt_dub_photo" = "Sin vídeo: ponedle voz a la foto";
+"merchant.left" = "Aún en juego: %ld";
 "mac.home" = "Inicio";
 "mac.photos" = "Fotos";
 "mac.shows" = "Espectáculos";

@@ -150,6 +150,8 @@ struct MemoryGameView: View {
     @State private var teams = false
     /// Cambia a ogni partita: il controllo in sospeso di quella di prima non vale più.
     @State private var gameID = UUID()
+    @Namespace private var namespace
+    @Environment(\.resetFocus) private var resetFocus
 
     var body: some View {
         VStack(alignment: .leading, spacing: stage(32)) {
@@ -159,7 +161,10 @@ struct MemoryGameView: View {
                     Text(headline).font(stageFont(.title).bold()).lineLimit(2).minimumScaleFactor(0.6)
                 }
                 Spacer(minLength: 0)
-                if game?.fresh != false {
+                if game == nil {
+                    // Senza carte non c'è niente da premere: così il telecomando parte dalla prima.
+                    EmptyView()
+                } else if game?.fresh == true {
                     let levels = MemoryGame.levels(photos: model.stillPhotos.count)
                     if levels.count > 1 {
                         Button(L("memory.level", levelName)) {
@@ -172,17 +177,23 @@ struct MemoryGameView: View {
                         newGame()
                     }
                 } else {
-                    Button(L("memory.new_game")) { newGame() }
+                    Button(L("memory.new_game")) {
+                        newGame()
+                        resetFocus(in: namespace)
+                    }
                 }
             }
             if let game {
-                VStack(spacing: stage(32)) {
+                // Tre righe stanno sullo schermo con il titolo intero solo un po' più basse e più vicine.
+                let many = game.cards.count > 8
+                VStack(spacing: stage(many ? 24 : 32)) {
                     ForEach(Array(stride(from: 0, to: game.cards.count, by: game.columns)), id: \.self) { start in
                         HStack(spacing: stage(32)) {
                             ForEach(start..<(start + game.columns), id: \.self) { index in
                                 if index < game.cards.count {
-                                    Button { reveal(index) } label: { cardFace(game.cards[index], height: game.cards.count > 8 ? 210 : 300) }
+                                    Button { reveal(index) } label: { cardFace(game.cards[index], height: many ? 196 : 300) }
                                         .cardButtonStyle()
+                                        .prefersDefaultFocus(index == 0, in: namespace)
                                 } else {
                                     Color.clear.frame(height: 0)
                                 }
@@ -195,6 +206,7 @@ struct MemoryGameView: View {
         }
         .padding(tv(64, mac: 0))
         .background(Theme.background.ignoresSafeArea())
+        .focusScope(namespace)
         .onAppear {
             guard game == nil else { return }
             #if DEBUG

@@ -1348,6 +1348,7 @@
 "memory.turn" = "Your turn: %@";
 "play.waiting_lines" = "Waiting for the first lines…";
 "play.prompt_dub_photo" = "No video here: give the photo a voice";
+"merchant.left" = "Still in play: %ld";
 "mac.home" = "Home";
 "mac.photos" = "Photos";
 "mac.shows" = "Shows";

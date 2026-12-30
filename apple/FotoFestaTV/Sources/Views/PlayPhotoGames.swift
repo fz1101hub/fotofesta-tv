@@ -148,7 +148,8 @@ private struct MerchantContent: View {
                 HStack {
                     BigText(news)
                     Spacer(minLength: stage(24))
-                    Text(verbatim: "\(state.cards.filter { !$0.out && $0.prize == nil }.count)").font(.system(size: stage(64), weight: .bold).monospacedDigit())
+                    Text(L("merchant.left", state.cards.filter { !$0.out && $0.prize == nil }.count))
+                        .font(stageFont(.headline)).foregroundStyle(Theme.secondaryText).lineLimit(1).fixedSize()
                 }
                 cards(columns: state.cards.count > 16 ? 8 : state.cards.count > 10 ? 6 : 5, owners: true)
             }

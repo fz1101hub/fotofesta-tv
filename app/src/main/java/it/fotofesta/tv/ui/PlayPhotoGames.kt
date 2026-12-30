@@ -115,7 +115,7 @@ internal fun MerchantContent(state: MerchantState, photo: (String) -> PhotoItem?
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineSmall, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text("$left", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                Text(stringResource(R.string.merchant_left, left), style = MaterialTheme.typography.titleMedium, color = TextSecondary, maxLines = 1)
             }
             MerchantCards(state, photos, Modifier.weight(1f), columns = if (state.cards.size > 16) 8 else if (state.cards.size > 10) 6 else 5, owners = true)
         }
