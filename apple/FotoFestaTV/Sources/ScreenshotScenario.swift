@@ -164,6 +164,13 @@ extension AppModel {
             path = [.calendar]
             return
         }
+        // Il calendario di un'occasione, con i suoi colori: "look_wedding".
+        if screen.hasPrefix("look_"), let occasion = CalendarOccasion(rawValue: String(screen.dropFirst("look_".count))) {
+            store.plan(occasion: occasion, title: "", lastDay: today + (occasion.boxes - 4), boxes: occasion.boxes)
+            for number in 1...3 { _ = await keeper.open(number, from: photos) }
+            path = [.calendar]
+            return
+        }
         switch screen {
         case "short": store.plan(occasion: .birthday, title: "", lastDay: today + 3, boxes: 7)
         case "finished": store.plan(occasion: .wedding, title: "", lastDay: today, boxes: 7)

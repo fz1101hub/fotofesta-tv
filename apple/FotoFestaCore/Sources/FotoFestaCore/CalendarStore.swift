@@ -40,12 +40,12 @@ public final class CalendarStore: @unchecked Sendable {
         lock.withLock { self.handler = handler }
     }
 
-    /// Crea il calendario, o cambia nome, data e numero di caselle a quello che c'è.
-    public func plan(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int) {
+    /// Crea il calendario, o cambia nome, data, numero di caselle e aspetto a quello che c'è.
+    public func plan(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int, theme: CalendarTheme? = nil) {
         let title = GuestSender.clean(title, maxLength: SurpriseCalendar.maxTitle) ?? ""
         lock.withLock {
-            store(current?.replanned(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes)
-                ?? SurpriseCalendar(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes))
+            store(current?.replanned(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes, theme: theme)
+                ?? SurpriseCalendar(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes, theme: theme))
             sweep()
         }
     }

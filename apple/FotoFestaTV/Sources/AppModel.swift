@@ -1828,9 +1828,9 @@ final class AppModel {
     var collectionIsDemo: Bool { baseIsDemo }
 
     /// Crea il calendario e passa a prepararne le caselle, o salva nome e data di quello che c'è.
-    func planCalendar(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int) {
+    func planCalendar(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int, theme: CalendarTheme?) {
         let isNew = calendar.calendar == nil
-        calendar.plan(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes)
+        calendar.plan(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes, theme: theme)
         if isNew { path.append(.calendarEdit) } else { goBack() }
     }
 

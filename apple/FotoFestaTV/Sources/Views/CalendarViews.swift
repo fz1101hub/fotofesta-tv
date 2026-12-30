@@ -3,9 +3,9 @@ import SwiftUI
 
 // MARK: - Calendario a sorpresa: una casella al giorno, con dentro una foto o un video
 
-extension CalendarOccasion {
-    /// Colore di una casella: i tre dell'occasione, a turno. Chiari, da scriverci sopra in scuro.
-    func color(_ number: Int) -> Color { Color(hex: theme.colors[(number - 1) % theme.colors.count]) }
+extension CalendarTheme {
+    /// Colore di una casella: i tre del tema, a turno. Chiari, da scriverci sopra in scuro.
+    func color(_ number: Int) -> Color { Color(hex: party.colors[(number - 1) % party.colors.count]) }
 }
 
 /// Testo sopra il colore di una casella.
@@ -49,6 +49,8 @@ private struct BoxLabel: View {
     let size: CGSize
     var picture: Photo?
     var mark: String?
+    /// Il simbolo del tema, sulle caselle ancora chiuse.
+    var symbol: String?
     var busy = false
 
     var body: some View {
@@ -90,6 +92,14 @@ private struct BoxLabel: View {
                     .padding(size.height * 0.09)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if let symbol, look != .opened {
+                Image(systemName: symbol)
+                    .font(.system(size: size.height * 0.13, weight: .semibold))
+                    .foregroundStyle(symbolInk)
+                    .padding(size.height * 0.09)
+            }
+        }
         .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(L("calendar.box", box.number)), \(day.short), \(state)")
@@ -107,6 +117,15 @@ private struct BoxLabel: View {
             return Theme.text
             #endif
         }
+    }
+
+    private var symbolInk: Color {
+        if look == .ready { return boxInk.opacity(0.75) }
+        #if os(tvOS)
+        return color.opacity(0.75)
+        #else
+        return Theme.secondaryText
+        #endif
     }
 
     private var state: String {
@@ -159,11 +178,12 @@ struct CalendarView: View {
                     BoxLabel(
                         box: box,
                         day: calendar.day(of: box.number),
-                        color: calendar.occasion.color(box.number),
+                        color: calendar.look.color(box.number),
                         look: box.opened ? .opened : calendar.canOpen(box.number, on: session.today) ? .ready : .closed,
                         size: size,
                         picture: box.opened ? session.picture(of: box) : nil,
                         mark: !box.opened ? nil : box.media?.video == true ? "play.fill" : box.note != nil ? "heart.fill" : nil,
+                        symbol: calendar.look.symbol,
                         busy: session.opening == box.number
                     )
                 }
@@ -268,7 +288,7 @@ private struct OpenedBox: View {
         ZStack {
             // Intorno allo sportello, la luce della sua casella.
             if shown.fresh {
-                RadialGradient(colors: [calendar.occasion.color(shown.number).opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: stage(1200))
+                RadialGradient(colors: [calendar.look.color(shown.number).opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: stage(1200))
             }
             Group {
                 if shown.photo.isVideo {
@@ -281,13 +301,13 @@ private struct OpenedBox: View {
             .clipShape(RoundedRectangle(cornerRadius: full ? 0 : stage(28), style: .continuous))
             .scaleEffect(full ? 1 : Self.doorScale)
             if shown.fresh {
-                Door(number: shown.number, color: calendar.occasion.color(shown.number), swing: phase == .closed ? 0 : 1)
+                Door(number: shown.number, color: calendar.look.color(shown.number), symbol: calendar.look.symbol, swing: phase == .closed ? 0 : 1)
                     .scaleEffect(full ? 1 : Self.doorScale)
                     .opacity(full ? 0 : 1)
                     .accessibilityHidden(true)
             }
             if full { caption.transition(.opacity) }
-            ConfettiOverlay(trigger: confetti, theme: calendar.occasion.theme)
+            ConfettiOverlay(trigger: confetti, theme: calendar.look.party)
         }
         .ignoresSafeArea()
         .task {
@@ -332,6 +352,7 @@ private struct OpenedBox: View {
 private struct Door: View, Animatable {
     let number: Int
     let color: Color
+    let symbol: String?
     var swing: Double
 
     var animatableData: Double {
@@ -350,6 +371,13 @@ private struct Door: View, Animatable {
             // Oltre i novanta gradi si vede il dietro dello sportello: lì il numero sarebbe scritto al contrario.
             if swing < 0.8 {
                 Text(String(number)).font(.system(size: stage(420), weight: .bold, design: .rounded)).foregroundStyle(boxInk)
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: stage(110), weight: .semibold))
+                        .foregroundStyle(boxInk.opacity(0.6))
+                        .padding(stage(110))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
             }
         }
         .rotation3DEffect(.degrees(-112 * swing), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.4)
@@ -365,6 +393,8 @@ struct CalendarSetupView: View {
     @State private var title: String
     @State private var lastDay: CalendarDay
     @State private var count: Int
+    /// Nil: l'aspetto dell'occasione.
+    @State private var theme: CalendarTheme?
     private let isNew: Bool
     /// Un calendario già finito può tenere la sua data.
     private let days: ClosedRange<CalendarDay>
@@ -376,6 +406,7 @@ struct CalendarSetupView: View {
         _title = State(initialValue: calendar?.title ?? "")
         _lastDay = State(initialValue: calendar?.lastDay ?? occasion.suggestedLastDay(from: today))
         _count = State(initialValue: calendar?.boxes.count ?? occasion.boxes)
+        _theme = State(initialValue: calendar?.theme)
         isNew = calendar == nil
         days = min(today, calendar?.lastDay ?? today)...(today + SurpriseCalendar.maxDaysAhead)
     }
@@ -393,22 +424,48 @@ struct CalendarSetupView: View {
 
     #if os(tvOS)
     private var fields: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            HStack(spacing: 20) {
-                ForEach(CalendarOccasion.allCases, id: \.self) { choice in
-                    SwitchButton(title: choice.name, on: choice == occasion) { choose(choice) }
+        VStack(alignment: .leading, spacing: 30) {
+            VStack(alignment: .leading, spacing: 20) {
+                ForEach([CalendarOccasion.allCases.prefix(5), CalendarOccasion.allCases.dropFirst(5)], id: \.first) { row in
+                    HStack(spacing: 20) {
+                        ForEach(row, id: \.self) { choice in
+                            SwitchButton(title: choice.name, on: choice == occasion) { choose(choice) }
+                        }
+                    }
                 }
             }
             .focusSection()
-            TextField(titlePrompt, text: titleText).frame(maxWidth: 900)
+            HStack(alignment: .bottom, spacing: 64) {
+                TextField(titlePrompt, text: titleText).frame(maxWidth: 900)
+                stepper(L("calendar.boxes"), String(count), width: 100, [-1], [1]) { step in
+                    count = min(max(count + step, 1), SurpriseCalendar.maxBoxes)
+                }
+            }
             stepper(L("calendar.last_day"), lastDay.long, width: 660, [-30, -7, -1], [1, 7, 30]) { step in
                 lastDay = min(max(lastDay + step, days.lowerBound), days.upperBound)
             }
-            stepper(L("calendar.boxes"), String(count), width: 120, [-1], [1]) { step in
-                count = min(max(count + step, 1), SurpriseCalendar.maxBoxes)
+            HStack(alignment: .bottom, spacing: 64) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(L("calendar.theme")).font(.headline).foregroundStyle(Theme.secondaryText)
+                    HStack(spacing: 32) {
+                        Menu {
+                            ForEach(themes, id: \.self) { choice in
+                                Button { theme = choice } label: {
+                                    if choice == theme { Label(themeName(choice), systemImage: "checkmark") } else { Text(themeName(choice)) }
+                                }
+                            }
+                        } label: {
+                            Text(themeName(theme))
+                        }
+                        ThemeSample(theme: theme ?? occasion.theme, lastDay: lastDay)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(summary).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                    saveButton
+                }
             }
-            Text(summary).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
-            saveButton
+            .focusSection()
         }
     }
 
@@ -446,6 +503,11 @@ struct CalendarSetupView: View {
                     Stepper(value: $count, in: 1...SurpriseCalendar.maxBoxes) {
                         LabeledContent(L("calendar.boxes"), value: String(count))
                     }
+                    Picker(L("calendar.theme"), selection: $theme) {
+                        ForEach(themes, id: \.self) { Text(themeName($0)).tag($0) }
+                    }
+                    ThemeSample(theme: theme ?? occasion.theme, lastDay: lastDay)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 } footer: {
                     Text(summary).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -467,10 +529,16 @@ struct CalendarSetupView: View {
     #endif
 
     private var saveButton: some View {
-        Button { model.planCalendar(occasion: occasion, title: title, lastDay: lastDay, boxes: count) } label: {
+        Button { model.planCalendar(occasion: occasion, title: title, lastDay: lastDay, boxes: count, theme: theme) } label: {
             Label(isNew ? L("calendar.create") : L("calendar.save"), systemImage: "checkmark")
         }
         .buttonStyle(.borderedProminent)
+    }
+
+    private var themes: [CalendarTheme?] { [nil] + CalendarTheme.allCases }
+
+    private func themeName(_ choice: CalendarTheme?) -> String {
+        choice?.name ?? L("calendar.theme_auto", occasion.theme.name)
     }
 
     private var titlePrompt: String { "\(L("calendar.title_field")): \(occasion.defaultTitle)" }
@@ -491,7 +559,32 @@ struct CalendarSetupView: View {
             lastDay = choice.suggestedLastDay(from: .today)
             count = choice.boxes
         }
+        // Cambiando occasione si riparte dal suo aspetto: quello scelto prima era per un'altra.
+        if choice != occasion { theme = nil }
         occasion = choice
+    }
+}
+
+/// Tre caselle di prova, per vedere l'aspetto mentre lo si sceglie: la prima è da aprire.
+private struct ThemeSample: View {
+    let theme: CalendarTheme
+    let lastDay: CalendarDay
+
+    var body: some View {
+        HStack(spacing: tv(20, mac: 8)) {
+            ForEach(1...3, id: \.self) { number in
+                BoxLabel(
+                    box: SurpriseCalendar.Box(number: number),
+                    day: lastDay - (3 - number),
+                    color: theme.color(number),
+                    look: number == 1 ? .ready : .closed,
+                    size: CGSize(width: tv(150, mac: 66), height: tv(110, mac: 52)),
+                    symbol: theme.symbol
+                )
+                .clipShape(RoundedRectangle(cornerRadius: tv(16, mac: 8), style: .continuous))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -535,7 +628,7 @@ struct CalendarEditView: View {
                 let label = BoxLabel(
                     box: box,
                     day: calendar.day(of: box.number),
-                    color: calendar.occasion.color(box.number),
+                    color: calendar.look.color(box.number),
                     look: box.opened ? .opened : .closed,
                     size: size,
                     picture: box.opened ? session.picture(of: box) : nil,
@@ -625,9 +718,9 @@ struct CalendarBoxView: View {
             }
         } else {
             Theme.panel(0.14).overlay {
-                Image(systemName: box.chosen ? "film" : "gift.fill")
+                Image(systemName: box.chosen ? "film" : calendar.look.symbol ?? "gift.fill")
                     .font(.system(size: tv(200, mac: 80)))
-                    .foregroundStyle(calendar.occasion.color(number))
+                    .foregroundStyle(calendar.look.color(number))
                     .accessibilityHidden(true)
             }
         }

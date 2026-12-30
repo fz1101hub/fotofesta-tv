@@ -47,6 +47,24 @@ final class CalendarStoreTests: XCTestCase {
         XCTAssertEqual(calendar.box(4)?.opened, true)
     }
 
+    /// L'aspetto scelto resta; quello di una versione più nuova vale come automatico, senza perdere il calendario.
+    func testTheChosenLookSurvivesARestart() throws {
+        let store = store()
+        store.plan(occasion: .birthday, title: "", lastDay: last, boxes: 7, theme: .holiday)
+        XCTAssertEqual(self.store().calendar?.look, .holiday)
+        store.plan(occasion: .birthday, title: "", lastDay: last, boxes: 7)
+        XCTAssertNil(self.store().calendar?.theme)
+        XCTAssertEqual(self.store().calendar?.look, .birthday)
+        let calendar = SurpriseCalendar(occasion: .trip, title: "", lastDay: last, boxes: 2, theme: .halloween)
+        let newer = String(decoding: try JSONEncoder().encode(calendar), as: UTF8.self).replacingOccurrences(of: "halloween", with: "carnival")
+        XCTAssertEqual(try JSONDecoder().decode(SurpriseCalendar.self, from: Data(newer.utf8)).look, .trip)
+        // I calendari salvati prima dei temi.
+        let older = newer.replacingOccurrences(of: #"\,?"themeKey":"carnival""#, with: "", options: .regularExpression)
+        XCTAssertFalse(older.contains("themeKey"))
+        let fixed = older.replacingOccurrences(of: "{,", with: "{")
+        XCTAssertEqual(try JSONDecoder().decode(SurpriseCalendar.self, from: Data(fixed.utf8)).look, .trip)
+    }
+
     func testASurpriseNeverReplacesAChoice() throws {
         let store = store()
         store.plan(occasion: .birthday, title: "", lastDay: last, boxes: 7)

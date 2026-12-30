@@ -61,6 +61,42 @@ final class SurpriseCalendarTests: XCTestCase {
         XCTAssertEqual(calendar.replanned(occasion: .other, title: "", lastDay: day(2027, 3, 1), boxes: 0).boxes.count, 1)
     }
 
+    /// L'aspetto segue l'occasione finché non se ne sceglie un altro a mano.
+    func testTheLookFollowsTheOccasion() {
+        XCTAssertEqual(CalendarOccasion.allCases.map(\.theme), CalendarTheme.allCases)
+        let calendar = SurpriseCalendar(occasion: .birth, title: "", lastDay: day(2027, 3, 1), boxes: 21)
+        XCTAssertNil(calendar.theme)
+        XCTAssertEqual(calendar.look, .birth)
+        XCTAssertEqual(calendar.replanned(occasion: .holiday, title: "", lastDay: day(2027, 3, 1), boxes: 14).look, .holiday)
+        let chosen = calendar.replanned(occasion: .holiday, title: "", lastDay: day(2027, 3, 1), boxes: 14, theme: .classic)
+        XCTAssertEqual(chosen.look, .classic)
+        XCTAssertEqual(chosen.replanned(occasion: .trip, title: "", lastDay: day(2027, 3, 1), boxes: 14).look, .trip)
+    }
+
+    func testHalloweenEndsOnTheThirtyFirstOfOctober() {
+        XCTAssertEqual(CalendarOccasion.halloween.suggestedLastDay(from: day(2026, 10, 31)), day(2026, 10, 31))
+        XCTAssertEqual(CalendarOccasion.halloween.suggestedLastDay(from: day(2026, 11, 1)), day(2027, 10, 31))
+        XCTAssertEqual(CalendarOccasion.birth.suggestedLastDay(from: day(2026, 11, 1)), day(2026, 11, 22))
+    }
+
+    /// Ogni tema ha i suoi colori, tutti chiari quanto basta per scriverci sopra in scuro.
+    func testEveryThemeHasItsOwnReadableColors() {
+        XCTAssertEqual(Set(CalendarTheme.allCases.map(\.party.colors)).count, CalendarTheme.allCases.count)
+        for theme in CalendarTheme.allCases {
+            XCTAssertEqual(theme.party.colors.count, 3)
+            XCTAssertEqual(theme.party.symbols.count, 4)
+            for color in theme.party.colors {
+                let channels = [16, 8, 0].map { shift -> Double in
+                    let value = Double((color >> UInt32(shift)) & 255) / 255
+                    return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+                }
+                let luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+                // Il testo delle caselle è 0x14171F, con luminanza circa 0,0085.
+                XCTAssertGreaterThan((luminance + 0.05) / 0.0585, 4.5, "\(theme): \(String(color, radix: 16))")
+            }
+        }
+    }
+
     func testSuggestedDays() {
         XCTAssertEqual(CalendarOccasion.advent.suggestedLastDay(from: day(2026, 11, 20)), day(2026, 12, 24))
         XCTAssertEqual(CalendarOccasion.advent.suggestedLastDay(from: day(2026, 12, 24)), day(2026, 12, 24))

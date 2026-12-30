@@ -55,24 +55,68 @@ public struct CalendarDay: Hashable, Comparable, Codable, Sendable {
     public static func - (day: CalendarDay, days: Int) -> CalendarDay { CalendarDay(number: day.number - days) }
 }
 
-/// Per cosa si contano i giorni: dà il nome al calendario e le prime scelte di data e caselle.
+/// Aspetto del calendario: colori delle caselle, simboli e coriandoli. `classic` è quello dell'app, senza
+/// un'occasione. Su Android TV e Fire TV cambiano anche lo sfondo e il disegno delle caselle.
+public enum CalendarTheme: String, CaseIterable, Sendable {
+    case advent, birthday, wedding, trip, birth, holiday, halloween, graduation, classic
+
+    /// Colori delle caselle e disegni dei coriandoli.
+    public var party: PartyTheme {
+        switch self {
+        case .advent: PartyTemplate.christmas.theme
+        case .birthday: PartyTemplate.birthday.theme
+        case .wedding: PartyTemplate.wedding.theme
+        case .trip: PartyTheme(key: "trip", colors: [0x7FC4FF, 0xFFD487, 0xFF9C7A], symbols: ["✈️", "🌍", "📷", "⭐"])
+        case .birth: PartyTheme(key: "birth", colors: [0xFFB3C7, 0xA8E6D9, 0xFFD98A], symbols: ["🍼", "👣", "⭐", "🎀"])
+        case .holiday: PartyTheme(key: "holiday", colors: [0xFF8F78, 0xFFE08A, 0x59D0C4], symbols: ["☀️", "🐚", "🍉", "🌴"])
+        case .halloween: PartyTemplate.halloween.theme
+        case .graduation: PartyTemplate.graduation.theme
+        case .classic: PartyTemplate.none.theme
+        }
+    }
+
+    /// Simbolo di sistema sulle caselle chiuse; nil per lasciarle com'erano.
+    public var symbol: String? {
+        switch self {
+        case .advent: "snowflake"
+        case .birthday: "gift.fill"
+        case .wedding: "heart.fill"
+        case .trip: "airplane"
+        case .birth: "teddybear.fill"
+        case .holiday: "beach.umbrella.fill"
+        case .halloween: "moon.stars.fill"
+        case .graduation: "graduationcap.fill"
+        case .classic: nil
+        }
+    }
+}
+
+/// Per cosa si contano i giorni: dà il nome al calendario, l'aspetto e le prime scelte di data e caselle.
 public enum CalendarOccasion: String, Codable, CaseIterable, Sendable {
-    case advent, birthday, wedding, trip, other
+    case advent, birthday, wedding, trip, birth, holiday, halloween, graduation, other
+
+    public var theme: CalendarTheme { CalendarTheme(rawValue: rawValue) ?? .classic }
 
     public var boxes: Int {
         switch self {
         case .advent, .other: 24
         case .birthday: 7
         case .wedding: 30
-        case .trip: 10
+        case .trip, .halloween, .graduation: 10
+        case .birth: 21
+        case .holiday: 14
         }
     }
 
-    /// Ultima casella proposta: la vigilia di Natale, o tanti giorni da domani quante sono le caselle.
+    /// Ultima casella proposta: la vigilia di Natale, Halloween, o tanti giorni da domani quante sono le caselle.
     public func suggestedLastDay(from today: CalendarDay) -> CalendarDay {
-        guard self == .advent else { return today + boxes }
-        let eve = CalendarDay(year: today.year, month: 12, day: 24)
-        return today > eve ? CalendarDay(year: today.year + 1, month: 12, day: 24) : eve
+        let feast: (Int) -> CalendarDay
+        switch self {
+        case .advent: feast = { CalendarDay(year: $0, month: 12, day: 24) }
+        case .halloween: feast = { CalendarDay(year: $0, month: 10, day: 31) }
+        default: return today + boxes
+        }
+        return today > feast(today.year) ? feast(today.year + 1) : feast(today.year)
     }
 }
 
@@ -116,8 +160,17 @@ public struct SurpriseCalendar: Codable, Equatable, Sendable {
     public private(set) var title: String
     public private(set) var lastDay: CalendarDay
     public internal(set) var boxes: [Box]
+    /// Come testo: un aspetto che questa versione non conosce vale come automatico, e il calendario si apre lo stesso.
+    private var themeKey: String?
 
-    public init(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes count: Int) {
+    /// L'aspetto scelto a mano; nil per avere quello dell'occasione, anche se poi l'occasione cambia.
+    public var theme: CalendarTheme? { themeKey.flatMap(CalendarTheme.init) }
+
+    /// L'aspetto con cui si mostra.
+    public var look: CalendarTheme { theme ?? occasion.theme }
+
+    public init(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes count: Int, theme: CalendarTheme? = nil) {
+        themeKey = theme?.rawValue
         self.occasion = occasion
         self.title = title
         self.lastDay = lastDay
@@ -154,9 +207,9 @@ public struct SurpriseCalendar: Codable, Equatable, Sendable {
         return waiting.first { day(of: $0) == today } ?? waiting.first ?? upcoming(after: today) ?? boxes.count
     }
 
-    /// Lo stesso calendario con altri nome, data o numero di caselle: ogni casella tiene quello che ha.
-    public func replanned(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes count: Int) -> SurpriseCalendar {
-        var new = SurpriseCalendar(occasion: occasion, title: title, lastDay: lastDay, boxes: count)
+    /// Lo stesso calendario con altri nome, data, numero di caselle o aspetto: ogni casella tiene quello che ha.
+    public func replanned(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes count: Int, theme: CalendarTheme? = nil) -> SurpriseCalendar {
+        var new = SurpriseCalendar(occasion: occasion, title: title, lastDay: lastDay, boxes: count, theme: theme)
         new.boxes = new.boxes.map { box($0.number) ?? $0 }
         return new
     }

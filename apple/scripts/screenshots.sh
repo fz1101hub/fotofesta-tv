@@ -133,7 +133,8 @@ answer_phones() {
 # Calendario a sorpresa; l'ultimo scenario lo lascia vuoto.
 calendar() {
   local screen
-  for screen in grid short finished note door edit change box box_chosen pick phone home setup; do
+  for screen in grid short finished note door edit change box box_chosen pick phone home \
+    look_wedding look_trip look_birth look_holiday look_halloween look_graduation look_other setup; do
     launch "calendar_$screen"
     capture "calendar_$screen" 8
   done

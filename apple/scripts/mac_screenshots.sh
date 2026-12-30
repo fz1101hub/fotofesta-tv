@@ -105,7 +105,10 @@ calendar() {
     shot "$scenario" 8 Light
     shot "$scenario" 8 Dark
   done
-  for scenario in short finished note door change box box_chosen pick phone setup; do shot "calendar_$scenario" 8 Light; done
+  for scenario in look_birth look_halloween; do shot "calendar_$scenario" 8 Dark; done
+  for scenario in short finished note door change box box_chosen pick phone look_wedding look_trip look_birth look_holiday look_halloween look_graduation look_other setup; do
+    shot "calendar_$scenario" 8 Light
+  done
 }
 
 # Menu dei giochi con i telefoni e giochi con le foto della raccolta, nei loro momenti.

@@ -73,8 +73,8 @@ final class CalendarSession {
         if today != now { today = now }
     }
 
-    func plan(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int) {
-        store.plan(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes)
+    func plan(occasion: CalendarOccasion, title: String, lastDay: CalendarDay, boxes: Int, theme: CalendarTheme?) {
+        store.plan(occasion: occasion, title: title, lastDay: lastDay, boxes: boxes, theme: theme)
         last = nil
         refresh()
         fill()
@@ -242,6 +242,10 @@ extension CalendarOccasion {
         case .birthday: L("calendar.title_birthday")
         case .wedding: L("calendar.title_wedding")
         case .trip: L("calendar.title_trip")
+        case .birth: L("calendar.title_birth")
+        case .holiday: L("calendar.title_holiday")
+        case .halloween: L("calendar.title_halloween")
+        case .graduation: L("calendar.title_graduation")
         case .other: L("calendar.title_other")
         }
     }
@@ -252,19 +256,18 @@ extension CalendarOccasion {
         case .birthday: L("calendar.occasion_birthday")
         case .wedding: L("calendar.occasion_wedding")
         case .trip: L("calendar.occasion_trip")
+        case .birth: L("calendar.occasion_birth")
+        case .holiday: L("calendar.occasion_holiday")
+        case .halloween: L("calendar.occasion_halloween")
+        case .graduation: L("calendar.occasion_graduation")
         case .other: L("calendar.occasion_other")
         }
     }
+}
 
-    /// Colori e disegni dei coriandoli quando si apre una casella.
-    var theme: PartyTheme {
-        switch self {
-        case .advent: PartyTemplate.christmas.theme
-        case .birthday: PartyTemplate.birthday.theme
-        case .wedding: PartyTemplate.wedding.theme
-        case .trip, .other: PartyTemplate.none.theme
-        }
-    }
+extension CalendarTheme {
+    /// Si chiama come la sua occasione; quello senza occasione, come l'app.
+    var name: String { CalendarOccasion(rawValue: rawValue)?.name ?? L("calendar.theme_classic") }
 }
 
 extension SurpriseCalendar {
